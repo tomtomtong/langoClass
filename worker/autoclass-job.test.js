@@ -349,11 +349,11 @@ test("a spell scene becomes a spelling race cue, with blanks in the video until 
   }
 });
 
-test("a say-it-with-me scene is transcribed in its own language, e.g. Japanese", async () => {
+test("a say-it-with-me scene is marked in its own language, e.g. Japanese", async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "autoclass-build-"));
   try {
     const input = structuredClone(animalHomes);
-    input.scenes[1] = { ...input.scenes[1], sentence: "ねこ", sttLanguage: "ja", accept: ["猫"] };
+    input.scenes[1] = { ...input.scenes[1], sentence: "ねこ", language: "ja" };
     const { script, errors } = validateLessonScript(input);
     assert.deepEqual(errors, []);
     const voice = async (text) => {
@@ -364,7 +364,7 @@ test("a say-it-with-me scene is transcribed in its own language, e.g. Japanese",
     (await import("node:fs")).mkdirSync(path.join(dir, "assets", "voice"), { recursive: true });
     await buildLesson(dir, script, { voice, mediaUrl: "/uploads/autoclass/animal-homes/r1" });
     const cues = JSON.parse(readFileSync(path.join(dir, "out", "cues.json"), "utf8"));
-    assert.deepEqual(cues.cues[0].exercise.items, [{ topic: "ねこ", correctAnswer: "ねこ", sttLanguage: "ja", accept: ["猫"], timeLimit: 15 }]);
+    assert.deepEqual(cues.cues[0].exercise.items, [{ topic: "ねこ", correctAnswer: "ねこ", sttLanguage: "ja", timeLimit: 15 }]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -391,7 +391,7 @@ test("the builder writes the project and cues from a script, timed to the voice"
     const times = cues.cues.map((c) => c.at);
     assert.deepEqual(times, [...times].sort((a, b) => a - b));
     assert.ok(cues.cues.every((c) => c.at < built.total));
-    // A say-it-with-me scene is transcribed in English unless the script says otherwise.
+    // A say-it-with-me scene is in English unless the script says otherwise.
     assert.equal(cues.cues[0].exercise.items[0].sttLanguage, "en");
     assert.equal(cues.cues[1].exercise.type, "mcquiz");
     // Phones see the question (view only) from when its options appear, before the page pauses.

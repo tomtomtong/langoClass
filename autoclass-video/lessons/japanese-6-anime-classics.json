@@ -83,7 +83,7 @@
       "ask": "輪到你喇！撳咪高峰，大聲講：ドラえもん！",
       "again": "我哋再一齊講一次：ドラえもん！好叻呀！",
       "seconds": 15,
-      "sttLanguage": "ja"
+      "language": "ja"
     },
     {
       "kind": "quiz",
@@ -263,10 +263,7 @@
       "ask": "最後一次！撳咪高峰，一齊講：ふじさん、すし、さくら！",
       "again": "我哋再一齊講一次：ふじさん、すし、さくら！講得好呀！",
       "seconds": 20,
-      "sttLanguage": "ja",
-      "accept": [
-        "富士山 寿司 桜"
-      ]
+      "language": "ja"
     }
   ],
   "outro": {

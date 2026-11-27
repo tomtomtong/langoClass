@@ -248,18 +248,13 @@ test("quiz media must be the right kind of file in the media folder, and a short
   ]);
 });
 
-test("a say-it-with-me scene may name the language it is transcribed in", () => {
+test("a say-it-with-me scene may name the language the sentence is in", () => {
   const input = copy();
-  assert.equal("sttLanguage" in validateLessonScript(input).script.scenes[1], false, "English unless asked");
-  input.scenes[1].sttLanguage = "ja";
-  assert.equal(validateLessonScript(input).script.scenes[1].sttLanguage, "ja");
-  input.scenes[1].sttLanguage = "japanese";
-  assert.deepEqual(paths(validateLessonScript(input)), ["scenes[1].sttLanguage"]);
-  input.scenes[1].sttLanguage = "ja";
-  input.scenes[1].accept = ["猫"];
-  assert.deepEqual(validateLessonScript(input).script.scenes[1].accept, ["猫"]);
-  input.scenes[1].accept = [];
-  assert.deepEqual(paths(validateLessonScript(input)), ["scenes[1].accept"]);
+  assert.equal("language" in validateLessonScript(input).script.scenes[1], false, "English unless asked");
+  input.scenes[1].language = "ja";
+  assert.equal(validateLessonScript(input).script.scenes[1].language, "ja");
+  input.scenes[1].language = "japanese";
+  assert.deepEqual(paths(validateLessonScript(input)), ["scenes[1].language"]);
 });
 
 test("a quiz may play a video (e.g. the ad) after the answer, up to a minute", () => {

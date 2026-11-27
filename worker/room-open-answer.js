@@ -10,10 +10,11 @@
 // Practice (exercise.practice, only the autoclass page sends it): the students say a sentence
 // after Uncle Tommy. It is only encouragement, so it is kept apart from real answers:
 //   - no points and no semester scores, not even zeros (openAnswerExerciseId stays empty);
-//   - the recording is transcribed and dropped, never kept for replay (room.js);
-//   - no model marks it: the transcript is compared with the sentence here (practiceVerdict),
-//     so thirty students cost thirty transcriptions and nothing else;
-//   - a transcription that fails or hears nothing still counts as having a go ("tried");
+//   - the recording is marked and dropped, never kept for replay (room.js);
+//   - it is not transcribed and no model marks it: the room sends the recording to Suntone (through
+//     the router, ai.js evaluatePronunciation) and the pronunciation score becomes the verdict
+//     (practiceVerdict), so thirty students cost thirty pronunciation scores and nothing else;
+//   - a score that fails or never comes still counts as having a go ("tried");
 //   - the room does not read the sentence aloud: the lesson video already did.
 //
 // Autoclass questions (exercise.autoclass, also only from the autoclass page): a real open question
@@ -29,9 +30,9 @@ const MAX_ANSWER_SECONDS = 120;
 // transcribed and sent; it counts if it arrives this soon after the close.
 const LATE_GRACE_MS = 8000;
 const RESPONSE_MAX = 500;
-// Share of the sentence's words the transcript must have for each practice verdict.
-const PRACTICE_GREAT = 0.8;
-const PRACTICE_ALMOST = 0.4;
+// The pronunciation score (0 to 100) a practice go needs for each verdict.
+const PRACTICE_GREAT = 80;
+const PRACTICE_ALMOST = 50;
 
 export function openAnswerTopics(exercise) {
   const items = Array.isArray(exercise?.items) ? exercise.items : [];
@@ -44,7 +45,6 @@ export function openAnswerTopics(exercise) {
         image: String(item?.image || item?.imageUrl || "").trim(),
         correctAnswer: clip(item?.correctAnswer || item?.answer || item?.expectedAnswer, 500),
         sttLanguage: languageOf(item?.sttLanguage),
-        accept: acceptOf(item?.accept),
         answerSeconds: secondsOf(item?.timeLimit ?? item?.answerSeconds),
         practice: exercise?.practice === true,
         warmup: exercise?.warmup === true,
@@ -52,12 +52,6 @@ export function openAnswerTopics(exercise) {
       };
     })
     .filter(Boolean);
-}
-
-// Other ways of writing the sentence that the transcription may give back (Japanese: "ねこ" is
-// often heard as "猫"); the verdict takes the best match of the sentence and these.
-function acceptOf(value) {
-  return (Array.isArray(value) ? value : []).map((entry) => clip(entry, 200)).filter(Boolean).slice(0, 5);
 }
 
 function secondsOf(value) {
@@ -75,7 +69,6 @@ function newRound(topics, index, now) {
     image: current.image || "",
     correctAnswer: current.correctAnswer || "",
     sttLanguage: current.sttLanguage || "",
-    accept: current.accept || [],
     answerSeconds: current.answerSeconds || DEFAULT_ANSWER_SECONDS,
     topics,
     questionIndex: index,
@@ -200,7 +193,8 @@ export function openAnswerSubmitCheck(state, ctx) {
   if (round.phase === "ready") return { ok: false, error: "The question has not opened yet." };
   if (!accepting(round, ctx.now)) return { ok: false, error: "Time is up for this question." };
   if (responseOf(round, playerId)) return { ok: false, error: "You already submitted an answer." };
-  return { ok: true, sttLanguage: round.sttLanguage || "", practice: !!round.practice, warmup: !!round.warmup };
+  // For a practice round `sttLanguage` is the language the sentence is in, and `sentence` is what the recording is marked against.
+  return { ok: true, sttLanguage: round.sttLanguage || "", practice: !!round.practice, warmup: !!round.warmup, sentence: round.correctAnswer || round.topic || "" };
 }
 
 export function submitOpenAnswer(state, data, ctx) {
@@ -303,7 +297,7 @@ function submitWarmup(state, data, ctx, text) {
 function submitPractice(state, data, ctx, text) {
   const round = state.open;
   const playerId = ctx.playerId;
-  // Nothing heard, or the transcription failed: still a go, as long as they recorded.
+  // No score (the marking failed, or it does not cover this language): still a go, as long as they recorded.
   if (!text && !data.hadAudio) return done(state, { ack: { ok: false, error: "Record your answer before submitting." } });
   round.responses.push({
     playerId,
@@ -315,7 +309,7 @@ function submitPractice(state, data, ctx, text) {
     analysis: "",
     spokenFeedback: null,
     answerVerdict: null,
-    practiceVerdict: practiceVerdict(round.correctAnswer || round.topic, text, round.accept),
+    practiceVerdict: practiceVerdict(data.score),
     isCorrect: null,
     points: 0,
     analysisStatus: "done",
@@ -330,43 +324,15 @@ function submitPractice(state, data, ctx, text) {
   return result;
 }
 
-// How much of the sentence the transcript has: "great", "almost" or "tried". Kind on purpose:
-// word order, case, punctuation and a dropped plural "s" do not matter, and a child is never told
-// they were wrong (the transcription is often unsure of young voices). Chinese and Japanese are
-// compared by character, since they have no spaces; katakana counts as hiragana and the long-vowel
-// mark is ignored, so "ドラえもん" matches "どらえもん".
-export function practiceVerdict(sentence, transcript, accept = []) {
-  const heard = practiceTokens(transcript);
-  const share = Math.max(...[sentence, ...(Array.isArray(accept) ? accept : [])].map((target) => practiceShare(practiceTokens(target), heard)));
-  if (share >= PRACTICE_GREAT) return "great";
-  if (share >= PRACTICE_ALMOST) return "almost";
+// "great", "almost" or "tried" from the pronunciation score. Kind on purpose: a score that is low
+// or missing is "tried", and a student is never told they were wrong (young and older voices are
+// often marked low).
+export function practiceVerdict(score) {
+  const value = Number(score);
+  if (score == null || !Number.isFinite(value)) return "tried";
+  if (value >= PRACTICE_GREAT) return "great";
+  if (value >= PRACTICE_ALMOST) return "almost";
   return "tried";
-}
-
-// The share of the target's tokens the transcript has (each heard token counts once).
-function practiceShare(target, heard) {
-  if (!target.length || !heard.length) return 0;
-  const left = [...heard];
-  let matched = 0;
-  for (const token of target) {
-    const index = left.indexOf(token);
-    if (index < 0) continue;
-    matched += 1;
-    left.splice(index, 1);
-  }
-  return matched / target.length;
-}
-
-function practiceTokens(text) {
-  const clean = String(text || "").toLowerCase().normalize("NFKC");
-  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(clean)) {
-    const kana = clean.replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60)).replace(/\u30fc/g, "");
-    return kana.match(/[\u3040-\u309f\u3400-\u9fff]/g) || [];
-  }
-  return (clean.match(/[a-z0-9']+/g) || [])
-    .map((word) => word.replace(/'s$|'/g, ""))
-    .map((word) => (word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word))
-    .filter(Boolean);
 }
 
 export function applyOpenAnswerJob(state, job, outcome, now) {

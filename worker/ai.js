@@ -102,6 +102,40 @@ export async function transcribeTimed(env, { audioBase64, format, language } = {
   return { text: String(data?.transcription?.transcript || "").trim(), words: Array.isArray(words) ? words : [] };
 }
 
+// Pronunciation marking for "say it with me": Suntone, through the router's /evaluate, as the Lango
+// app does. Returns how close a 16 kHz WAV recording is to `text`, 0 to 100. Throws for a language
+// Suntone does not mark (Cantonese) or a recording that is not a WAV.
+const SUNTONE_CODES = { en: "en", zh: "zh-tw", ja: "jp", ko: "kr", fr: "fr", de: "de", ru: "ru", es: "sp", ar: "ar" };
+const SUNTONE_SAMPLE_RATE = 16000;
+const EVALUATE_TIMEOUT_MS = 20_000;
+
+export function suntoneLanguage(value) {
+  return SUNTONE_CODES[speakLangCode(value)] || "";
+}
+
+export async function evaluatePronunciation(env, { audioBase64, format, text, language } = {}) {
+  const code = suntoneLanguage(language);
+  if (!code) throw new Error(`Pronunciation marking does not cover "${language || "this language"}".`);
+  const audio = audioPayload(audioBase64, format);
+  if (audio.format !== "wav") throw new Error("Pronunciation marking needs a WAV recording.");
+  const refText = String(text || "").trim();
+  if (!refText) throw new Error("Pronunciation marking needs the sentence.");
+  const form = new FormData();
+  form.append("audio", new File([base64ToBytes(audio.base64)], "recording.wav", { type: "audio/wav" }));
+  form.append("refText", refText);
+  // A single word is marked as a word, anything longer as a sentence (as in the app).
+  form.append("exerciseType", /\s/u.test(refText) ? "sentence" : "vocabulary");
+  form.append("languageCode", code);
+  form.append("sampleRate", String(SUNTONE_SAMPLE_RATE));
+  form.append("userId", "autoclass");
+  const response = await timedFetch(`${routerBase(env)}/evaluate`, { method: "POST", body: form }, EVALUATE_TIMEOUT_MS);
+  const data = await readJson(response);
+  if (!response.ok) throw new Error(`Pronunciation (router): ${errorMessage(data, response.status)}`);
+  const overall = Number((data?.result || data)?.overall);
+  if (!Number.isFinite(overall)) throw new Error("Pronunciation (router): no score returned.");
+  return Math.max(0, Math.min(100, overall));
+}
+
 export function speechProvider(env, variant) {
   const chosen = setting(env, "GAMEPLAY_TTS_PROVIDER", "").toLowerCase();
   if (chosen === "elevenlabs" || chosen === "inworld" || chosen === "openrouter") return chosen;
