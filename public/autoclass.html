@@ -90,8 +90,8 @@
           <select id="class-select"></select>
           <button id="open-room" class="btn">Open room</button>
         </div>
-        <label for="group-code">Link with other places (optional)</label>
-        <input id="group-code" class="group-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Group code, 4 digits" autocomplete="off" />
+        <label for="group-code">Group code (empty: places on the same lesson and day link up by themselves)</label>
+        <input id="group-code" class="group-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Auto" autocomplete="off" />
       </div>
 
       <div id="room-step" hidden>
@@ -271,6 +271,7 @@
   <script src="/i18n-exercise.js"></script>
   <script src="/exercise-utils.js"></script>
   <script src="/autoclass-analysis.js"></script>
+  <script src="/autoclass-group-code.js"></script>
   <script src="/autoclass.js"></script>
 </body>
 </html>

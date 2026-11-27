@@ -171,6 +171,7 @@ test("a linked room answers its own student, shares the answer, and another room
     assert.equal((await b.send(b.host, "join_group", { code: "1234", lessonId: "animal-homes", lessonTitle: "Animal Homes" })).members, 2);
     const wrong = await a.send(a.host, "join_group", { code: "1234", lessonId: "other", lessonTitle: "x" });
     assert.equal(wrong.ok, false);
+    assert.equal(wrong.errorCode, "lesson", "the page tells this from other failures, to try the next code");
     assert.equal((await a.send(a.host, "join_group", { code: "12", lessonId: "animal-homes" })).ok, false);
     assert.equal((await a.send(a.students.ada, "join_group", { code: "1234", lessonId: "animal-homes" })).ok, false, "a student cannot link the room");
 

@@ -75,4 +75,10 @@ When the same lesson runs live in several places (rooms linked by a four-digit g
 - When many ask at once they wait for a slot (`tutor.groupRate` answers a minute, default 10). One that
   waits two minutes is let go with a kind line ("not this time, ask again soon"): never blame, never
   name anyone, and the student may ask again at once.
+- **Places link up by themselves**: opening the same lesson on the same (Hong Kong) day gives the same
+  four-digit group code (`public/autoclass-group-code.js`); if another lesson holds it, the next codes
+  are tried. A code typed in the field or in the link (`?group=1234`) is used as it is, and
+  `?group=off` links to nobody. The chip and the waiting room show "已連 N 個地方 · 組 1234" so a host can
+  check everyone is in the same group; tests or rehearsals on the same lesson that day join too, so use
+  `?group=off` for them.
 - Linking never holds the class up: if the group cannot be reached the place carries on by itself.
