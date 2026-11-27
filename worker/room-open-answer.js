@@ -44,6 +44,7 @@ export function openAnswerTopics(exercise) {
         image: String(item?.image || item?.imageUrl || "").trim(),
         correctAnswer: clip(item?.correctAnswer || item?.answer || item?.expectedAnswer, 500),
         sttLanguage: languageOf(item?.sttLanguage),
+        accept: acceptOf(item?.accept),
         answerSeconds: secondsOf(item?.timeLimit ?? item?.answerSeconds),
         practice: exercise?.practice === true,
         warmup: exercise?.warmup === true,
@@ -51,6 +52,12 @@ export function openAnswerTopics(exercise) {
       };
     })
     .filter(Boolean);
+}
+
+// Other ways of writing the sentence that the transcription may give back (Japanese: "ねこ" is
+// often heard as "猫"); the verdict takes the best match of the sentence and these.
+function acceptOf(value) {
+  return (Array.isArray(value) ? value : []).map((entry) => clip(entry, 200)).filter(Boolean).slice(0, 5);
 }
 
 function secondsOf(value) {
@@ -68,6 +75,7 @@ function newRound(topics, index, now) {
     image: current.image || "",
     correctAnswer: current.correctAnswer || "",
     sttLanguage: current.sttLanguage || "",
+    accept: current.accept || [],
     answerSeconds: current.answerSeconds || DEFAULT_ANSWER_SECONDS,
     topics,
     questionIndex: index,
@@ -307,7 +315,7 @@ function submitPractice(state, data, ctx, text) {
     analysis: "",
     spokenFeedback: null,
     answerVerdict: null,
-    practiceVerdict: practiceVerdict(round.correctAnswer || round.topic, text),
+    practiceVerdict: practiceVerdict(round.correctAnswer || round.topic, text, round.accept),
     isCorrect: null,
     points: 0,
     analysisStatus: "done",
@@ -324,12 +332,20 @@ function submitPractice(state, data, ctx, text) {
 
 // How much of the sentence the transcript has: "great", "almost" or "tried". Kind on purpose:
 // word order, case, punctuation and a dropped plural "s" do not matter, and a child is never told
-// they were wrong (the transcription is often unsure of young voices). Chinese is compared by
-// character, since it has no spaces.
-export function practiceVerdict(sentence, transcript) {
-  const target = practiceTokens(sentence);
+// they were wrong (the transcription is often unsure of young voices). Chinese and Japanese are
+// compared by character, since they have no spaces; katakana counts as hiragana and the long-vowel
+// mark is ignored, so "ドラえもん" matches "どらえもん".
+export function practiceVerdict(sentence, transcript, accept = []) {
   const heard = practiceTokens(transcript);
-  if (!target.length || !heard.length) return "tried";
+  const share = Math.max(...[sentence, ...(Array.isArray(accept) ? accept : [])].map((target) => practiceShare(practiceTokens(target), heard)));
+  if (share >= PRACTICE_GREAT) return "great";
+  if (share >= PRACTICE_ALMOST) return "almost";
+  return "tried";
+}
+
+// The share of the target's tokens the transcript has (each heard token counts once).
+function practiceShare(target, heard) {
+  if (!target.length || !heard.length) return 0;
   const left = [...heard];
   let matched = 0;
   for (const token of target) {
@@ -338,15 +354,15 @@ export function practiceVerdict(sentence, transcript) {
     matched += 1;
     left.splice(index, 1);
   }
-  const share = matched / target.length;
-  if (share >= PRACTICE_GREAT) return "great";
-  if (share >= PRACTICE_ALMOST) return "almost";
-  return "tried";
+  return matched / target.length;
 }
 
 function practiceTokens(text) {
   const clean = String(text || "").toLowerCase().normalize("NFKC");
-  if (/[\u3400-\u9fff]/.test(clean)) return clean.match(/[\u3400-\u9fff]/g) || [];
+  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(clean)) {
+    const kana = clean.replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60)).replace(/\u30fc/g, "");
+    return kana.match(/[\u3040-\u309f\u3400-\u9fff]/g) || [];
+  }
   return (clean.match(/[a-z0-9']+/g) || [])
     .map((word) => word.replace(/'s$|'/g, ""))
     .map((word) => (word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word))

@@ -349,6 +349,27 @@ test("a spell scene becomes a spelling race cue, with blanks in the video until 
   }
 });
 
+test("a say-it-with-me scene is transcribed in its own language, e.g. Japanese", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "autoclass-build-"));
+  try {
+    const input = structuredClone(animalHomes);
+    input.scenes[1] = { ...input.scenes[1], sentence: "ねこ", sttLanguage: "ja", accept: ["猫"] };
+    const { script, errors } = validateLessonScript(input);
+    assert.deepEqual(errors, []);
+    const voice = async (text) => {
+      const name = `assets/voice/${text.length}-${Math.abs([...text].reduce((n, c) => n * 31 + c.charCodeAt(0), 7))}.mp3`;
+      writeFileSync(path.join(dir, name), "mp3");
+      return { file: name, seconds: 2 };
+    };
+    (await import("node:fs")).mkdirSync(path.join(dir, "assets", "voice"), { recursive: true });
+    await buildLesson(dir, script, { voice, mediaUrl: "/uploads/autoclass/animal-homes/r1" });
+    const cues = JSON.parse(readFileSync(path.join(dir, "out", "cues.json"), "utf8"));
+    assert.deepEqual(cues.cues[0].exercise.items, [{ topic: "ねこ", correctAnswer: "ねこ", sttLanguage: "ja", accept: ["猫"], timeLimit: 15 }]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("the builder writes the project and cues from a script, timed to the voice", async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "autoclass-build-"));
   try {
@@ -370,6 +391,8 @@ test("the builder writes the project and cues from a script, timed to the voice"
     const times = cues.cues.map((c) => c.at);
     assert.deepEqual(times, [...times].sort((a, b) => a - b));
     assert.ok(cues.cues.every((c) => c.at < built.total));
+    // A say-it-with-me scene is transcribed in English unless the script says otherwise.
+    assert.equal(cues.cues[0].exercise.items[0].sttLanguage, "en");
     assert.equal(cues.cues[1].exercise.type, "mcquiz");
     // Phones see the question (view only) from when its options appear, before the page pauses.
     assert.ok(cues.cues[1].previewAt > 0 && cues.cues[1].previewAt < cues.cues[1].at);

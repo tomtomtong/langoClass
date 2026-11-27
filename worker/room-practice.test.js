@@ -110,6 +110,25 @@ test("a normal Everyone Answers round is unchanged: the topic is read and answer
   assert.equal(open.session.openAnswerExerciseId, "autoclass-animal-homes-say1");
 });
 
+test("Japanese is compared by character, katakana as hiragana, ignoring the long-vowel mark", () => {
+  assert.equal(practiceVerdict("おはよう", "おはよう。"), "great");
+  assert.equal(practiceVerdict("ありがとう", "ありがとうございます"), "great", "extra words do not count against");
+  assert.equal(practiceVerdict("ドラえもん", "どらえもん"), "great", "katakana as hiragana");
+  assert.equal(practiceVerdict("ラーメン", "らめん"), "great", "the long-vowel mark is ignored");
+  assert.equal(practiceVerdict("いぬ ねこ とり さかな", "いぬ ねこ"), "almost", "4 of 9 characters");
+  assert.equal(practiceVerdict("おはよう", "こんにちは"), "tried");
+  assert.equal(practiceVerdict("おはよう", ""), "tried");
+  assert.equal(practiceVerdict("出口 でぐち", "でぐち"), "almost");
+});
+
+test("other spellings of the sentence count too: the transcription often gives kanji", () => {
+  assert.equal(practiceVerdict("ねこ", "猫。"), "tried", "without the other spelling");
+  assert.equal(practiceVerdict("ねこ", "猫。", ["猫"]), "great");
+  assert.equal(practiceVerdict("いぬ ねこ とり さかな", "犬、猫、鳥、魚。", ["犬 猫 鳥 魚"]), "great");
+  assert.equal(practiceVerdict("ねこ", "いぬ", ["猫"]), "tried");
+  assert.equal(practiceVerdict("ねこ", "ねこ", ["猫"]), "great", "the sentence itself still counts");
+});
+
 test("the verdict is kind: order, case, punctuation and a dropped plural do not matter", () => {
   assert.equal(practiceVerdict(SENTENCE, "A bird lives in a nest."), "great");
   assert.equal(practiceVerdict(SENTENCE, "a bird live in a nest"), "great", "dropped s");

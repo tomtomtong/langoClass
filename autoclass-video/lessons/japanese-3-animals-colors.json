@@ -82,7 +82,11 @@
       "sentence": "ねこ",
       "ask": "輪到你喇！撳咪高峰，大聲講：ねこ！",
       "again": "我哋再一齊講一次：ねこ！好叻呀！",
-      "seconds": 15
+      "seconds": 15,
+      "sttLanguage": "ja",
+      "accept": [
+        "猫"
+      ]
     },
     {
       "kind": "quiz",
@@ -274,7 +278,11 @@
       "sentence": "いぬ ねこ とり さかな",
       "ask": "最後一次！撳咪高峰，一齊講：いぬ、ねこ、とり、さかな！",
       "again": "我哋再一齊講一次：いぬ、ねこ、とり、さかな！講得好呀！",
-      "seconds": 20
+      "seconds": 20,
+      "sttLanguage": "ja",
+      "accept": [
+        "犬 猫 鳥 魚"
+      ]
     }
   ],
   "outro": {

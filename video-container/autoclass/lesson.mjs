@@ -452,7 +452,7 @@ ${scene.revealVideo ? `      // The reveal video takes the screen at ${r3(videoA
         type: "openanswer",
         practice: true,
         title: `${lesson.title} · Say it with me`,
-        items: [{ topic: scene.sentence, correctAnswer: scene.sentence, sttLanguage: "en", timeLimit: scene.seconds || 15 }],
+        items: [{ topic: scene.sentence, correctAnswer: scene.sentence, sttLanguage: scene.sttLanguage || "en", ...(scene.accept?.length ? { accept: scene.accept } : {}), timeLimit: scene.seconds || 15 }],
       },
     };
     return { id, duration: r3(end), html: sceneFile(id, body, script, css), tommy: "hidden", cue };
