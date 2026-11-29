@@ -213,6 +213,22 @@
     if (document.fullscreenElement) document.exitFullscreen();
     else promo.requestFullscreen?.().catch(() => {});
   });
+  // Controls show while the pointer moves over the video, and stay while it is paused; otherwise they hide.
+  const videoPane = promo.closest(".pane-video");
+  let idleTimer = 0;
+  function wakeControls() {
+    videoPane.classList.remove("idle");
+    clearTimeout(idleTimer);
+    if (!promo.paused) idleTimer = setTimeout(() => videoPane.classList.add("idle"), 2500);
+  }
+  ["pointermove", "pointerdown", "keydown"].forEach((type) => videoPane.addEventListener(type, wakeControls));
+  videoPane.addEventListener("pointerleave", () => {
+    clearTimeout(idleTimer);
+    if (!promo.paused) videoPane.classList.add("idle");
+  });
+  promo.addEventListener("pause", wakeControls);
+  promo.addEventListener("play", wakeControls);
+  videoPane.classList.add("idle"); // hidden until someone moves over it
   ["play", "pause", "volumechange"].forEach((type) => promo.addEventListener(type, syncPromoButtons));
   promo.addEventListener("timeupdate", () => {
     if (promo.duration) el("promo-fill").style.transform = `scaleX(${promo.currentTime / promo.duration})`;

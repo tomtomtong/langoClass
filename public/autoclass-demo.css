@@ -153,9 +153,13 @@ body {
 .slot.next .badge { background: var(--gold-soft); color: var(--gold-ink); }
 
 /* ---- Bottom right: the videos ---- */
-.pane-video { background: var(--stage); }
+.pane-video { position: relative; background: var(--stage); }
+.pane-video.idle { cursor: none; }
 #promo { flex: 1; min-height: 0; width: 100%; background: #000; object-fit: contain; }
-.promo-bar { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem 0.8rem 0.8rem; background: var(--stage); }
+/* The controls sit over the bottom of the video and show only when the pointer moves over it (or a button has
+   focus, or the video is paused); a few seconds after the pointer stops they fade away and the video is clean. */
+.promo-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 0.5rem; padding: 3rem 0.8rem 0.8rem; background: linear-gradient(180deg, transparent, rgba(10, 14, 24, 0.88) 55%); opacity: 0; pointer-events: none; transition: opacity 0.25s ease-out; }
+.pane-video:not(.idle) .promo-bar, .promo-bar:focus-within { opacity: 1; pointer-events: auto; }
 .promo-title { margin: 0; font-size: 1rem; font-weight: 800; color: #e4ebf7; text-align: center; }
 .promo-progress { height: 6px; overflow: hidden; border-radius: 999px; background: #33456a; }
 .promo-progress i { display: block; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: left; }
@@ -181,7 +185,7 @@ body {
 .auto:has(input:focus-visible) { border-radius: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .slot, .promo-btn { transition: none; }
+  .slot, .promo-btn, .promo-bar { transition: none; }
   .cd-tommy { animation: none; }
 }
 
