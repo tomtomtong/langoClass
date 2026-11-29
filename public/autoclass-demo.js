@@ -12,6 +12,9 @@
     { lesson: "japanese-1-hello", title: "日文（一）：打招呼同漢字", sub: "Japanese in Cantonese" },
     { lesson: "japanese-3-animals-colors", title: "日文（三）：動物同顏色", sub: "Japanese in Cantonese" },
     { lesson: "japanese-6-anime-classics", title: "日文（六）：估動畫同經典", sub: "Japanese in Cantonese" },
+    { lesson: "kids-trivia-1-animals", title: "冷知識小學堂（一）：動物", sub: "Trivia for kids" },
+    { lesson: "kids-trivia-2-body", title: "冷知識小學堂（二）：身體", sub: "Trivia for kids" },
+    { lesson: "kids-trivia-3-space-earth", title: "冷知識小學堂（三）：地球同太空", sub: "Trivia for kids" },
   ];
   // The timetable: from START every LENGTH minutes with a GAP between, until a lesson would end after END.
   const LOBBY_LEAD = 300; // seconds before a lesson starts that its waiting room (QR code, who has joined) goes up
