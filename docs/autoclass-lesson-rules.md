@@ -46,6 +46,25 @@ as `warnings` when a lesson is saved (`PUT /api/autoclass/lessons/:id`). A warni
 - Banks of lines hold 3 to 5 variants per situation; more is better for a course taught over
   several weeks.
 
+## Mandarin (or any other Chinese) inside a Cantonese lesson
+
+Cantonese and Mandarin are both written in Chinese characters, so a TTS model cannot tell which one
+a phrase should be read in: the Cantonese voice reads 你好 as nei5 hou2. One TTS call must never
+carry both. Mark the Mandarin words in every spoken line and the renderer voices each piece on its
+own, in its own voice, then joins them (`video-container/autoclass/voice-segments.mjs`, `makeVoice`
+in `job.mjs`):
+
+- `大家跟我講：<zh>你好</zh>！` is read as "大家跟我講：" (Cantonese) + "你好！" (Mandarin).
+  `<yue>…</yue>` does the opposite in a Mandarin-voiced lesson. Tags do not nest or span lines.
+- Mark **every** Mandarin word Tommy says: in `say`, `repeat`, a quiz `ask` (the options he reads
+  out), `reveal`, `wrongLines`, and a `speak` scene's `ask` and `again`. An unmarked one is read in
+  Cantonese; `lessonWarnings()` catches a teach pair's `home` or a `zh` speak scene's `sentence`
+  left outside `<zh>`, but not every word.
+- A `speak` scene for Mandarin has `language: "zh"` (marking by Suntone); `home`, `sentence` and
+  quiz `options` are shown, never voiced, so they carry no tags. Put the pinyin in `sentence`.
+- Keep a tagged phrase short (a word or a sentence): each piece is its own TTS call and a short
+  breath is put between pieces.
+
 ## The students' phones (join page)
 
 - Elderly theme: targets at least 64px, one-column answers, big type, Cantonese by default.
