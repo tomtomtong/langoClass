@@ -21,13 +21,40 @@
   const LOBBY_MIN = 30; // the shortest wait, when the page is opened late or in the middle of a lesson
   const START = "10:00", END = "17:00", LENGTH = 30, GAP = 10;
   const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  // The order is shuffled, and is a different one every (Hong Kong) day. It comes from the date, not
+  // from Math.random, so every screen and every reload shows the same lesson at the same time.
+  // Every lesson comes up once before any comes round again, and the same one never runs twice in a row.
+  function dayOrder(count, slots) {
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hong_Kong" }).format(new Date()); // "2026-11-29"
+    let seed = 0;
+    for (const ch of day) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
+    const random = () => {
+      seed = (seed + 0x6d2b79f5) >>> 0;
+      let x = seed;
+      x = Math.imul(x ^ (x >>> 15), x | 1);
+      x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+    const order = [];
+    while (order.length < slots) {
+      const round = Array.from({ length: count }, (_, i) => i);
+      for (let i = round.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [round[i], round[j]] = [round[j], round[i]];
+      }
+      if (count > 1 && round[0] === order[order.length - 1]) round.push(round.shift());
+      order.push(...round);
+    }
+    return order.slice(0, slots);
+  }
   const SCHEDULE = [];
   {
     const [sh, sm] = START.split(":").map(Number);
     const [eh, em] = END.split(":").map(Number);
-    for (let t = sh * 60 + sm, i = 0; t + LENGTH <= eh * 60 + em; t += LENGTH + GAP, i++) {
-      SCHEDULE.push({ ...LESSONS[i % LESSONS.length], from: hhmm(t), to: hhmm(t + LENGTH) });
-    }
+    const times = [];
+    for (let t = sh * 60 + sm; t + LENGTH <= eh * 60 + em; t += LENGTH + GAP) times.push(t);
+    const order = dayOrder(LESSONS.length, times.length);
+    times.forEach((t, i) => SCHEDULE.push({ ...LESSONS[order[i]], from: hhmm(t), to: hhmm(t + LENGTH) }));
   }
   // Files in public/demo-media/, played in order and then round again.
   const PROMOS = [
