@@ -28,7 +28,7 @@
   }
   // Files in public/demo-media/, played in order and then round again.
   const PROMOS = [
-    { src: "/demo-media/promo-video-1121.mp4", label: "Promo" },
+    { src: "/demo-media/promo-latest.mp4", label: "Promo" },
     { src: "/demo-media/lango-reels-60s.mp4", label: "Reels 60s" },
     { src: "/demo-media/lango-parent-student-guide.mp4", label: "家長學生教學" },
     { src: "/demo-media/eiken-pre2-internship.mp4", label: "Eiken Pre2" },
@@ -41,7 +41,6 @@
   const list = el("schedule");
   const autoBox = el("auto");
   const promo = el("promo");
-  const tabs = el("promo-tabs");
 
   const toMin = (hhmm) => {
     const [h, m] = String(hhmm).split(":").map(Number);
@@ -182,24 +181,45 @@
     if (Math.floor(sec / 60) !== lastMinute) render();
   }
 
-  // Promo videos: one at a time, next one when it ends.
+  // Promo videos: one at a time, round and round. Buttons: previous, play/pause, next, sound.
   let promoIndex = 0;
   function playPromo(index, autoplay) {
-    promoIndex = index;
-    promo.src = PROMOS[index].src;
+    promoIndex = (index + PROMOS.length) % PROMOS.length;
+    promo.src = PROMOS[promoIndex].src;
+    el("promo-title").textContent = `${PROMOS[promoIndex].label}（${promoIndex + 1} / ${PROMOS.length}）`;
+    el("promo-fill").style.transform = "scaleX(0)";
     if (autoplay) promo.play().catch(() => {});
-    [...tabs.children].forEach((b, i) => b.setAttribute("aria-selected", String(i === index)));
   }
-  PROMOS.forEach((p, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.setAttribute("role", "tab");
-    b.textContent = p.label;
-    b.addEventListener("click", () => playPromo(i, true));
-    tabs.appendChild(b);
+  function syncPromoButtons() {
+    const playing = !promo.paused;
+    const play = el("promo-play");
+    play.classList.toggle("is-paused", !playing);
+    play.setAttribute("aria-label", playing ? "暫停" : "播放");
+    play.title = playing ? "暫停" : "播放";
+    const sound = el("promo-sound");
+    sound.classList.toggle("is-on", !promo.muted);
+    sound.setAttribute("aria-label", promo.muted ? "開聲音" : "閂聲音");
+    sound.title = promo.muted ? "開聲音" : "閂聲音";
+  }
+  el("promo-prev").addEventListener("click", () => playPromo(promoIndex - 1, true));
+  el("promo-next").addEventListener("click", () => playPromo(promoIndex + 1, true));
+  el("promo-play").addEventListener("click", () => (promo.paused ? promo.play().catch(() => {}) : promo.pause()));
+  el("promo-sound").addEventListener("click", () => {
+    promo.muted = !promo.muted;
+    syncPromoButtons();
   });
-  promo.addEventListener("ended", () => playPromo((promoIndex + 1) % PROMOS.length, true));
+  // Full screen for the video itself (the player buttons stay on the page; Esc comes back).
+  el("promo-full").addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else promo.requestFullscreen?.().catch(() => {});
+  });
+  ["play", "pause", "volumechange"].forEach((type) => promo.addEventListener(type, syncPromoButtons));
+  promo.addEventListener("timeupdate", () => {
+    if (promo.duration) el("promo-fill").style.transform = `scaleX(${promo.currentTime / promo.duration})`;
+  });
+  promo.addEventListener("ended", () => playPromo(promoIndex + 1, true));
   playPromo(0, true); // muted, so the browser allows autoplay; the lesson keeps the sound
+  syncPromoButtons();
 
   // Start: the lesson that is due (waiting room or on), else count down to the next one.
   const due0 = dueLesson(nowSeconds());

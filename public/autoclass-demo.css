@@ -41,8 +41,8 @@ body {
 .demo {
   height: 100vh;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(22rem, 1fr);
-  grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(24rem, 1fr);
+  grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.25fr);
   gap: 1rem;
   padding: 1rem;
 }
@@ -155,26 +155,25 @@ body {
 /* ---- Bottom right: the videos ---- */
 .pane-video { background: var(--stage); }
 #promo { flex: 1; min-height: 0; width: 100%; background: #000; object-fit: contain; }
-.promo-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.6rem; background: var(--stage); }
-.promo-tabs button {
-  flex: 1 1 30%;
-  min-height: 2.75rem;
-  padding: 0.4rem 0.5rem;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #e4ebf7;
-  background: #26344d;
-  border: 0;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background-color 0.15s ease-out;
-}
-.promo-tabs button:hover { background: #33456a; }
-.promo-tabs button[aria-selected="true"] { color: #fff; background: linear-gradient(90deg, var(--purple), var(--purple-deep)); }
+.promo-bar { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem 0.8rem 0.8rem; background: var(--stage); }
+.promo-title { margin: 0; font-size: 1rem; font-weight: 800; color: #e4ebf7; text-align: center; }
+.promo-progress { height: 6px; overflow: hidden; border-radius: 999px; background: #33456a; }
+.promo-progress i { display: block; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: left; }
+.promo-buttons { display: flex; justify-content: center; align-items: center; gap: 0.75rem; }
+.promo-btn { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; padding: 0; color: #fff; background: #26344d; border: 0; border-radius: 50%; cursor: pointer; transition: background-color 0.15s ease-out; }
+.promo-btn svg { width: 1.6rem; height: 1.6rem; fill: currentColor; }
+.promo-btn:hover { background: #33456a; }
+.promo-btn--main { width: 4.5rem; height: 4.5rem; background: linear-gradient(90deg, var(--purple), var(--purple-deep)); }
+.promo-btn--main:hover { background: linear-gradient(90deg, var(--purple), var(--purple-deep)); filter: brightness(1.12); }
+.promo-btn--main svg { width: 2rem; height: 2rem; }
+/* One icon of each pair at a time: pause or play, speaker or muted. */
+.promo-btn--main .i-play, .promo-btn--main.is-paused .i-pause { display: none; }
+.promo-btn--main.is-paused .i-play { display: block; }
+#promo-sound .i-sound, #promo-sound.is-on .i-muted { display: none; }
+#promo-sound.is-on .i-sound { display: block; }
 
 /* Keyboard focus, drawn for both the light and the dark panes. */
-.slot:focus-visible, .auto:has(input:focus-visible), .promo-tabs button:focus-visible {
+.slot:focus-visible, .auto:has(input:focus-visible), .promo-btn:focus-visible {
   outline: 3px solid var(--gold-soft);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--selection);
@@ -182,7 +181,7 @@ body {
 .auto:has(input:focus-visible) { border-radius: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .slot, .promo-tabs button { transition: none; }
+  .slot, .promo-btn { transition: none; }
   .cd-tommy { animation: none; }
 }
 
