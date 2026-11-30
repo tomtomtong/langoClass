@@ -235,8 +235,9 @@ export async function buildLesson(dir, lesson, { voice, mediaUrl, media = noMedi
     const breaks = [];
     for (const [i, pair] of scene.pairs.entries()) {
       const vSay = await voice(pair.say);
-      // A pair without `repeat` is only explained: no "say it with me" line or card.
-      const vRepeat = pair.repeat ? await voice(pair.repeat) : null;
+      // A pair without `repeat` (or `chant`) is only explained: no "say it with me" line or card.
+      const vRepeat = pair.chant || pair.repeat ? await voice(pair.chant || pair.repeat) : null;
+      const sayHtml = pair.chant ? esc(pair.chant) : L.sayWithMe(esc(pair.home));
       const at = t;
       const sayAt = at + 0.2;
       const repeatAt = sayAt + vSay.seconds + 0.4;
@@ -248,13 +249,54 @@ export async function buildLesson(dir, lesson, { voice, mediaUrl, media = noMedi
       // Quiet moment: Tommy has finished (and the class is still saying the word); the pair leaves
       // 0.5 s after the video resumes.
       breaks.push(r3(start + leaveAt - 0.5));
+      if (pair.image) {
+        // A fact card: the picture pops in and floats, the big word or number lands as Tommy says it,
+        // the name slides in, then the sentence and the chant the class says back.
+        const big = pair.big || "";
+        const bigClass = [...big].length <= 2 ? "xl" : [...big].length <= 4 ? "lg" : "md";
+        const homeAtF = sayAt + vSay.seconds * 0.4;
+        const floats = Math.max(1, Math.floor((leaveAt - (at + 0.9)) / 1.3));
+        parts.push(`    <div id="${id}-pair${i}" class="fact">
+      <div id="${id}-animal${i}" class="fact-pic"><img src="${esc(await media(pair.image))}" alt="" /></div>
+      <span id="${id}-sparkA${i}" class="spark sp1">✦</span><span id="${id}-sparkB${i}" class="spark sp2">✦</span><span id="${id}-sparkC${i}" class="spark sp3">✦</span>${big ? `
+      <div id="${id}-big${i}" class="fact-big fact-big-${bigClass}">${esc(big)}</div>` : ""}
+      <div id="${id}-home${i}" class="fact-home">${esc(pair.home)}</div>
+    </div>
+    <p id="${id}-sentence${i}" class="sentence fact-sentence">${esc(pair.sentence)}</p>${vRepeat ? `
+    <p id="${id}-say${i}" class="say fact-say">${sayHtml}</p>` : ""}`);
+        const count = /^\d{1,3}$/.test(big)
+          ? `      const c${n}_${i} = { v: 0 };
+      tl.to(c${n}_${i}, { v: ${Number(big)}, duration: 0.9, ease: "power1.out",
+        onUpdate: () => { document.getElementById("${id}-big${i}").textContent = Math.round(c${n}_${i}.v); } }, ${r3(homeAtF)});
+`
+          : "";
+        lines.push(`      tl.fromTo("#${id}-pair${i}", { opacity: 0 }, { opacity: 1, duration: 0.01 }, ${r3(at)});
+      tl.fromTo("#${id}-animal${i}", { scale: 0.5, rotation: -7, opacity: 0, y: 50, filter: "blur(10px)" },
+        { scale: 1, rotation: 0, opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "back.out(1.5)" }, ${r3(at)});
+      tl.to("#${id}-animal${i}", { y: -14, duration: 1.3, ease: "sine.inOut", yoyo: true, repeat: ${floats} }, ${r3(at + 0.9)});
+${big ? `      tl.fromTo("#${id}-big${i}", { scale: 0.2, opacity: 0, rotation: -10 },
+        { scale: 1, opacity: 1, rotation: 0, duration: 0.8, ease: "elastic.out(1, 0.55)" }, ${r3(homeAtF - 0.1)});
+${count}` : ""}      tl.fromTo("#${id}-pair${i} .spark", { scale: 0, opacity: 0, rotation: -40 },
+        { scale: 1.2, opacity: 1, rotation: 20, duration: 0.45, ease: "back.out(2)", stagger: 0.12 }, ${r3(homeAtF)});
+      tl.to("#${id}-pair${i} .spark", { scale: 0, opacity: 0, duration: 0.35, ease: "power2.in", stagger: 0.12 }, ${r3(homeAtF + 1.3)});
+      tl.fromTo("#${id}-home${i}", { opacity: 0, x: -50, filter: "blur(10px)" },
+        { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, ${r3(homeAtF + 0.25)});
+      tl.fromTo("#${id}-sentence${i}", { opacity: 0, filter: "blur(8px)", y: 14 },
+        { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.3, ease: "power4.out" }, ${r3(homeAtF + 0.7)});
+${vRepeat ? `      tl.fromTo("#${id}-say${i}", { opacity: 0, scale: 0.8 },
+        { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" }, ${r3(repeatAt)});
+` : ""}      tl.to(["#${id}-pair${i}", "#${id}-sentence${i}"${vRepeat ? `, "#${id}-say${i}"` : ""}],
+        { opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power3.in" }, ${r3(leaveAt)});`);
+        t = leaveAt + 0.35;
+        continue;
+      }
       parts.push(`    <div id="${id}-pair${i}" class="pair">
       <div id="${id}-animal${i}" class="animal">${esc(pair.emoji)}</div>
       <div id="${id}-arrow${i}" class="arrow"></div>
       <div id="${id}-home${i}" class="home">${esc(pair.home)}</div>
     </div>
     <p id="${id}-sentence${i}" class="sentence">${esc(pair.sentence)}</p>${vRepeat ? `
-    <p id="${id}-say${i}" class="say">${L.sayWithMe(esc(pair.home))}</p>` : ""}`);
+    <p id="${id}-say${i}" class="say">${sayHtml}</p>` : ""}`);
       // The home and its sentence land as Tommy reaches the second sentence (about halfway).
       const homeAt = sayAt + vSay.seconds * 0.45;
       lines.push(`      tl.fromTo("#${id}-pair${i}", { opacity: 0 }, { opacity: 1, duration: 0.01 }, ${r3(at)});
@@ -684,8 +726,14 @@ ${cards}
     const v = await voice(lesson.outro.say);
     placeVoice(v, start + 0.5);
     const end = 0.5 + v.seconds + 2.2;
-    const rows = lesson.outro.rows.map(([e, word, link, hl]) =>
-      `      <div class="recap-row"><span class="em">${esc(e)}</span><span>${esc(word)}</span>${link ? `<span class="to">${esc(link)}</span>` : ""}<span class="h">${esc(hl)}</span></div>`).join("\n");
+    const withPictures = lesson.outro.rows.some((row) => row[4]);
+    const rowHtml = [];
+    for (const [e, word, link, hl, image] of lesson.outro.rows) {
+      const mark = image ? `<span class="em em-img"><img src="${esc(await media(image))}" alt="" /></span>` : `<span class="em">${esc(e)}</span>`;
+      rowHtml.push(`      <div class="recap-row">${mark}<span>${esc(word)}</span>${link ? `<span class="to">${esc(link)}</span>` : ""}<span class="h">${esc(hl)}</span></div>`);
+    }
+    const rows = rowHtml.join("\n");
+    const badge = lesson.outro.badge ? `\n    <div id="outro-badge">${esc(lesson.outro.badge)}</div>` : "";
     // Each recap row lands as Tommy says it: spread across the middle of his line.
     const rowStart = 0.5 + v.seconds * 0.22;
     const rowStep = (v.seconds * 0.6) / lesson.outro.rows.length;
@@ -693,14 +741,34 @@ ${cards}
     <div id="outro-recap">
 ${rows}
     </div>
-    <p id="outro-bye" data-hold>${esc(lesson.outro.bye)}</p>`;
+    <p id="outro-bye" data-hold>${esc(lesson.outro.bye)}</p>${badge}`;
     const script = `      tl.fromTo("#outro-title .word", { opacity: 0, filter: "blur(6px)" },
         { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power4.out", stagger: 0.1 }, 0.5);
       tl.fromTo("#outro-recap .recap-row", { opacity: 0, x: 40, filter: "blur(8px)" },
         { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out", stagger: ${r3(rowStep)} }, ${r3(rowStart)});
       tl.fromTo("#outro-bye", { opacity: 0, filter: "blur(8px)" },
-        { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, ${r3(0.5 + v.seconds * 0.85)});`;
-    const css = `
+        { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, ${r3(0.5 + v.seconds * 0.85)});${withPictures ? `
+      tl.fromTo("#outro-recap .em-img", { scale: 0.5 }, { scale: 1, duration: 0.5, ease: "back.out(1.7)", stagger: ${r3(rowStep)} }, ${r3(rowStart)});` : ""}${lesson.outro.badge ? `
+      // The card is stamped on at the end, like a sticker.
+      tl.fromTo("#outro-badge", { opacity: 0, scale: 3, rotation: -32 }, { opacity: 1, scale: 1, rotation: -7, duration: 0.45, ease: "back.out(1.8)" }, ${r3(Math.min(end - 1.2, 0.5 + v.seconds * 0.8))});` : ""}`;
+    const css = `${withPictures ? `
+    #outro-title { top: 150px; }
+    #outro-recap { top: 330px; gap: 20px; }` : ""}
+    #outro-badge {
+      position: absolute;
+      left: 1400px;
+      top: 150px;
+      padding: 16px 38px;
+      border-radius: 28px;
+      background: var(--gold);
+      color: #3b2a00;
+      font-size: 44px;
+      font-weight: 900;
+      box-shadow: 0 14px 34px rgba(80, 40, 120, 0.22);
+      transform: rotate(-7deg);
+    }
+    .recap-row .em-img { width: 100px; height: 100px; }
+    .recap-row .em-img img { width: 100px; height: 100px; border-radius: 26px; object-fit: cover; display: block; box-shadow: 0 8px 20px rgba(80, 40, 120, 0.18); }
     #outro-title {
       position: absolute;
       left: 900px;
