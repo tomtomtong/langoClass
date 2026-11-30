@@ -1,17 +1,20 @@
-// Guest join web: /join.html?room=123456 (and ?variant=hk-elderly).
+// Guest join web: /join-next/?room=123456&name=... (and ?variant=hk-elderly to force the look).
 import { parseJoinLink } from "@lango/core";
 import { JoinRoom } from "@lango/join";
 
 function linkParams() {
-  if (typeof window === "undefined") return { roomId: "", elderly: false };
+  if (typeof window === "undefined") return { roomId: "", name: "", studentId: "", elderly: false, locale: "" };
   const href = window.location.href;
+  const link = parseJoinLink(href);
+  const params = new URL(href).searchParams;
   return {
-    roomId: parseJoinLink(href).roomId,
-    elderly: new URL(href).searchParams.get("variant") === "hk-elderly",
+    ...link,
+    elderly: params.get("variant") === "hk-elderly",
+    locale: params.get("lang") || window.navigator.language || "",
   };
 }
 
 export default function App() {
-  const { roomId, elderly } = linkParams();
-  return <JoinRoom guest initialPin={roomId} variant={elderly ? "hk-elderly" : "default"} />;
+  const { roomId, name, studentId, elderly, locale } = linkParams();
+  return <JoinRoom initialPin={roomId} initialName={name} studentId={studentId} variant={elderly ? "hk-elderly" : undefined} locale={locale} />;
 }

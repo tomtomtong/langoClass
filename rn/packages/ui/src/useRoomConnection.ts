@@ -12,6 +12,8 @@ export const appStateWakeSource: WakeSource = (wake) => {
   return () => sub.remove();
 };
 
+export const platformWakeSource: WakeSource = Platform.OS === "web" ? browserWakeSource : appStateWakeSource;
+
 export type ConnectionStatus = "idle" | "connecting" | "connected" | "reconnecting" | "error";
 
 export function defaultOrigin(): string {
@@ -32,7 +34,7 @@ export function useRoomConnection(pin: string, { origin = defaultOrigin() }: { o
     socketRef.current?.destroy();
     const next = createRoomSocket({
       origin,
-      wakeSource: Platform.OS === "web" ? browserWakeSource : appStateWakeSource,
+      wakeSource: platformWakeSource,
     });
     socketRef.current = next;
     return next;

@@ -5,7 +5,22 @@
   "description": "Student join module. Used by Lango 3.0 (signed-in students) and apps/join-web (guests). Must stay on Lango 3.0's versions: Expo SDK 57, React Native 0.86, React 19.2, and add no native modules Lango 3.0 lacks.",
   "main": "src/index.ts",
   "types": "src/index.ts",
-  "scripts": { "typecheck": "tsc -p ." },
-  "dependencies": { "@lango/core": "*", "@lango/ui": "*" },
-  "peerDependencies": { "react": "19.2.x", "react-native": "0.86.x" }
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@lango/core": "*",
+    "@lango/ui": "*"
+  },
+  "peerDependencies": {
+    "react": "19.2.x",
+    "react-native": "0.86.x",
+    "expo-audio": "~57.0.5"
+  },
+  "peerDependenciesMeta": {
+    "expo-audio": {
+      "optional": true
+    }
+  }
 }

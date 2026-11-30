@@ -15,9 +15,11 @@
   "dependencies": {
     "@expo/metro-runtime": "~57.0.19",
     "@lango/core": "*",
+    "@lango/join": "*",
     "@lango/ui": "*",
     "@react-native-tvos/config-tv": "^0.1.7",
     "expo": "~57.0.34",
+    "expo-audio": "~57.0.5",
     "expo-constants": "~57.0.25",
     "expo-linking": "~57.0.14",
     "expo-router": "~57.0.32",

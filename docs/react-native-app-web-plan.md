@@ -83,6 +83,35 @@ worker/              唔郁
   螢幕常亮（`expo-keep-awake`，取代 `join-awake.js`）、推送通知（之後）。
 - Guest web：唔使登入；完結畫面可以加「下載 Lango 3.0」入口。
 
+### Phase 1 進度（2026-11-30）
+
+已做（第 1、2 步：狀態層 + MC 主線）：
+- `packages/core/src/room/`：room event type、exercise 類型、`playerReducer`（跟 `join.js` + `join-room-quiz.js`），9 個 test。
+- `packages/join/src/usePlayerRoom.ts`：同舊頁一樣用兩條 room socket（session 同 quiz，因為每條 socket 喺 server 得一個 role），
+  quiz 座位每 2.5 秒重試、斷線自動重新入房、按 server 時間計倒數。
+- 畫面：入房（房號 + 名，QR 冇名會建議一個）、等候、睇大屏、MC / Fast MC 題目（讀題時只睇唔撳）、答啱 / 差少少 / 時間到、
+  排行榜（前 5 + 自己）、本輪完成（答對 n / 總數、全班總分）、Fast MC 逐題結果、課堂完咗。
+- 長者模式跟房間（host 揀 elderly 就自動轉）：廣東話、7:1 對比、64pt、一欄答案、冇 A/B 字母、頂部「你係：名」唔遮內容。
+- `rn/scripts/fake-host.mjs`：本機扮老師開房跑 MC（要 `worker-dev-login`）。
+- 本機 Worker 實測：elderly 房 MC 三題（答啱、冇答、答錯）同 default 房 Fast MC 三題，由入房到課堂完咗都啱。
+- Guest join web bundle 142 KB gzip。
+
+已做（第 3 步：其他題型）：
+- 錄音：`packages/join/src/audio/`。Web 用 AudioWorklet（舊瀏覽器用 ScriptProcessor）；iOS / Android 用 expo-audio 嘅
+  `useAudioStream` 攞 PCM。兩邊都轉做 16 kHz 單聲道 WAV（同舊頁一樣），所以 Android 都可以評「跟住讀」。
+  `JoinRoom` 有 `useRecorder` prop，Lango 3.0 可以傳自己個錄音。
+- `activities/`：搶答（搶、等 Tommy 講完先開錄音、最多等 30 秒、交答案、再試）、全班作答（窗口倒數、冇聲提示、
+  結果同評分；熱身同跟住讀只講多謝）、投票、串字比賽、反應（一粒圓掣）、問 Tommy（只喺睇大屏時出）。
+- `rn/scripts/fake-host-activities.mjs`：本機扮老師跑睇片（反應、問 Tommy、投票、串字）、搶答、全班作答。
+- 本機 Worker 實測（elderly 房，用假咪聲）：反應、投票、串字（啱、錯、時間到、答案）、搶答錄音交到 server 並評分、
+  全班作答錄音交到 server、轉文字、評分同 Tommy 回饋都出到。問 Tommy 喺 browser pane 冇咪，只試到「用唔到咪」。
+
+未做：
+- Native 錄音（`recorder.native.ts`）未喺真機試；要 EAS build 再試 iOS 同 Android。
+- 入房後客氣咁問一次咪權限（lesson rules）。
+- 第 4 步：記住座位（重開頁面自動返入房）、螢幕常亮、QR 開 app、喺 Lango 3.0 試裝、guest 完結頁「下載 Lango 3.0」。
+- 音效、動畫、題目圖片實測、舊 iPad / 平價 Android 實機。
+
 ### Phase 2 — Host（約 3–4 週，跟 host-app-plan）
 - Layout shell：sidebar、課程 grid、課程詳情、設定；TV D-pad focus。
 - 課堂：等候室（QR、PIN）、章節旅程、MC / Fast MC / Buzz In / Video、結果、排行榜、開放題、投票。

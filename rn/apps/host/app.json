@@ -31,6 +31,12 @@
         {
           "isTV": false
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Lango Class 會用咪錄低你講嘅答案，等老師同 Tommy 聽到。"
+        }
       ]
     ],
     "owner": "lango.hk",

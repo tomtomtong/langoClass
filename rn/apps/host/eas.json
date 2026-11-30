@@ -6,22 +6,31 @@
   "build": {
     "base": {
       "node": "26.13.0",
-      "env": { "EXPO_PUBLIC_LANGO_ORIGIN": "https://class.lango.ai" }
+      "env": {
+        "EXPO_PUBLIC_LANGO_ORIGIN": "https://class.lango.ai"
+      }
     },
     "simulator": {
       "extends": "base",
-      "ios": { "simulator": true }
+      "ios": {
+        "simulator": true
+      }
     },
     "preview": {
       "extends": "base",
       "distribution": "internal",
-      "channel": "preview"
+      "channel": "preview",
+      "android": {
+        "buildType": "apk"
+      }
     },
     "production": {
       "extends": "base",
       "autoIncrement": true,
       "channel": "production",
-      "android": { "buildType": "app-bundle" }
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
   }
 }

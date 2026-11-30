@@ -1,0 +1,334 @@
+// The panels a host can open over any screen: a poll, a spelling race,
+// emoji reactions, and Ask Tommy. They come on the class socket and in the
+// join ack (join-poll.js, join-spell.js, join-reactions.js, join-tutor.js).
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  applySpellState,
+  initialSpellState,
+  skipWord,
+  spellAnswered,
+  spellWord,
+  tapSlot,
+  tapTile,
+  type PlayerState,
+  type RoomSocket,
+  type SpellState,
+} from "@lango/core";
+import type { Recorder } from "../audio/types.ts";
+import { emitAck, useRecording } from "./common.ts";
+
+export type Poll = { id: string | number; question: string; options: string[] };
+
+export function usePoll(session: RoomSocket, state: PlayerState) {
+  const [poll, setPoll] = useState<Poll | null>(null);
+  const [myVote, setMyVote] = useState<number | null>(null);
+  const pollRef = useRef(poll);
+  pollRef.current = poll;
+
+  const show = useCallback((data: any) => {
+    if (!data?.open || !Array.isArray(data.options)) {
+      setPoll(null);
+      setMyVote(null);
+      return;
+    }
+    if (pollRef.current?.id !== data.id) setMyVote(null);
+    if (data.myVote !== null && data.myVote !== undefined) setMyVote(Number(data.myVote));
+    setPoll({ id: data.id, question: String(data.question || ""), options: data.options.map(String) });
+  }, []);
+
+  useEffect(() => {
+    session.on("poll_state", show);
+    return () => {
+      session.off("poll_state", show);
+    };
+  }, [session, show]);
+  useEffect(() => {
+    if (state.joinAck) show(state.joinAck.poll);
+  }, [state.joinAck, show]);
+  const ended = state.screen.name === "ended" || !state.seat;
+  useEffect(() => {
+    if (ended) setPoll(null);
+  }, [ended]);
+
+  const vote = useCallback(
+    (index: number) => {
+      const current = pollRef.current;
+      if (!current || myVote !== null || !state.seat) return;
+      setMyVote(index);
+      session.emit("send_poll_vote", { roomId: state.seat.roomId, id: current.id, index }, (res) => {
+        if (pollRef.current?.id !== current.id) return;
+        setMyVote(res?.ok ? Number(res.index) : null);
+      });
+    },
+    [myVote, session, state.seat]
+  );
+
+  return { poll, myVote, vote };
+}
+
+const NEXT_WORD_MS = 650;
+const WRONG_MS = 600;
+const SHOW_ANSWERS_MS = 12000;
+
+export function useSpell(session: RoomSocket, state: PlayerState) {
+  const [spell, setSpell] = useState<SpellState>(initialSpellState);
+  const [flash, setFlash] = useState<"" | "right" | "wrong">("");
+  const [now, setNow] = useState(Date.now());
+  const spellRef = useRef(spell);
+  spellRef.current = spell;
+
+  const onState = useCallback((data: any) => setSpell((prev) => applySpellState(prev, data, Date.now())), []);
+  useEffect(() => {
+    session.on("spell_state", onState);
+    return () => {
+      session.off("spell_state", onState);
+    };
+  }, [session, onState]);
+  useEffect(() => {
+    if (state.joinAck?.spell) onState(state.joinAck.spell);
+  }, [state.joinAck, onState]);
+  const ended = state.screen.name === "ended" || !state.seat;
+  useEffect(() => {
+    if (ended) setSpell(initialSpellState());
+  }, [ended]);
+
+  // The answers stay up a little, then the panel goes.
+  const answers = spell.answers;
+  useEffect(() => {
+    if (!answers) return;
+    const timer = setTimeout(() => setSpell(initialSpellState()), SHOW_ANSWERS_MS);
+    return () => clearTimeout(timer);
+  }, [answers]);
+
+  const racing = !!spell.race && !spell.answers;
+  useEffect(() => {
+    if (!racing) return;
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [racing]);
+
+  const submit = useCallback(
+    (next: SpellState) => {
+      const race = next.race;
+      const answer = spellWord(next);
+      if (!race || !answer || !state.seat) return;
+      const index = next.current;
+      setSpell({ ...next, busy: true });
+      session.emit("send_spell", { roomId: state.seat.roomId, id: race.id, index, answer }, (res) => {
+        if (spellRef.current.race?.id !== race.id) return;
+        if (res?.ok && res.correct) {
+          setFlash("right");
+          setTimeout(() => {
+            setFlash("");
+            setSpell((prev) => (prev.race?.id === race.id ? spellAnswered(prev, index, true, res.points as number | undefined) : prev));
+          }, NEXT_WORD_MS);
+          return;
+        }
+        if (res && !res.ok) {
+          // The race closed meanwhile; the spell_state that follows shows the words.
+          setSpell((prev) => ({ ...prev, busy: false }));
+          return;
+        }
+        setFlash("wrong");
+        setTimeout(() => {
+          setFlash("");
+          setSpell((prev) => spellAnswered(prev, index, false));
+        }, WRONG_MS);
+      });
+    },
+    [session, state.seat]
+  );
+
+  const tile = useCallback(
+    (index: number) => {
+      const next = tapTile(spellRef.current, index);
+      if (next === spellRef.current) return;
+      if (spellWord(next)) submit(next);
+      else setSpell(next);
+    },
+    [submit]
+  );
+  const slot = useCallback((index: number) => setSpell((prev) => tapSlot(prev, index)), []);
+  const skip = useCallback(() => setSpell((prev) => skipWord(prev)), []);
+  const msLeft = spell.race ? Math.max(0, spell.race.deadline - now) : 0;
+
+  return { spell, flash, msLeft, tile, slot, skip };
+}
+
+const REACTION_GAP_MS = 700;
+
+export function useReactions(session: RoomSocket, state: PlayerState) {
+  const [emojis, setEmojis] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
+  const lastSent = useRef(0);
+
+  const apply = useCallback((data: any) => {
+    if (data && "reactions" in data) data = { enabled: data.reactions, emojis: data.reactionEmojis, emojiOpen: data.reactionEmojiOpen };
+    const list = data?.enabled && data.emojiOpen && Array.isArray(data.emojis) ? data.emojis.map(String) : [];
+    setEmojis(list);
+    if (!list.length) setOpen(false);
+  }, []);
+  useEffect(() => {
+    session.on("reactions_state", apply);
+    return () => {
+      session.off("reactions_state", apply);
+    };
+  }, [session, apply]);
+  useEffect(() => {
+    if (state.joinAck) apply(state.joinAck);
+  }, [state.joinAck, apply]);
+
+  // The tray tucks itself away, so it never stays over the screen.
+  const [openedAt, setOpenedAt] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => setOpen(false), openedAt ? 2500 : 8000);
+    return () => clearTimeout(timer);
+  }, [open, openedAt]);
+
+  const toggle = useCallback(() => {
+    setOpenedAt(0);
+    setOpen((value) => !value);
+  }, []);
+  const send = useCallback(
+    (emoji: string) => {
+      const now = Date.now();
+      if (now - lastSent.current < REACTION_GAP_MS || !state.seat) return;
+      lastSent.current = now;
+      session.emit("send_reaction", { roomId: state.seat.roomId, emoji }, () => {});
+      setOpenedAt(now);
+    },
+    [session, state.seat]
+  );
+  // Only on the waiting and watch screens, never over a question.
+  const screen = state.screen.name;
+  const shown = emojis.length > 0 && (screen === "waiting" || screen === "watch");
+  return { shown, emojis, open: shown && open, toggle, send };
+}
+
+export type TutorStatus =
+  | "join.askIdle"
+  | "join.askRecording"
+  | "join.askSending"
+  | "join.askWait"
+  | "join.askAgainLater"
+  | "join.askNotHeard"
+  | "join.askFailed"
+  | "join.askTooShort"
+  | "join.askMic"
+  | "join.askAnswering"
+  | "join.askDeclined"
+  | "join.askQueued"
+  | "join.askLater";
+
+export function useTutor(session: RoomSocket, state: PlayerState, recorder: Recorder) {
+  const [enabled, setEnabled] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState(0);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [status, setStatus] = useState<TutorStatus>("join.askIdle");
+  const [heard, setHeard] = useState("");
+  const [now, setNow] = useState(Date.now());
+  const rec = useRecording(recorder, { minMs: 800, maxMs: 12000 });
+  const openRef = useRef(panelOpen);
+  openRef.current = panelOpen;
+
+  const lockFor = (ms: number) => setLockedUntil(ms > 0 ? Date.now() + ms : 0);
+  const apply = useCallback((tutor: any) => {
+    setEnabled(!!tutor?.enabled);
+    if (tutor?.enabled) lockFor(tutor.full ? 1e12 : Number(tutor.waitMs) || 0);
+  }, []);
+  const onStatus = useCallback((data: any) => {
+    if (!data) return;
+    if (data.state === "later") lockFor(0);
+    if (!openRef.current) return;
+    if (data.state === "answering") setStatus("join.askAnswering");
+    else if (data.state === "declined") setStatus("join.askDeclined");
+    else if (data.state === "failed") setStatus("join.askFailed");
+    else if (data.state === "queued") setStatus("join.askQueued");
+    else if (data.state === "later") {
+      setStatus("join.askLater");
+      setHeard("");
+    }
+  }, []);
+  useEffect(() => {
+    session.on("tutor_state", apply).on("ask_status", onStatus);
+    return () => {
+      session.off("tutor_state", apply).off("ask_status", onStatus);
+    };
+  }, [session, apply, onStatus]);
+  useEffect(() => {
+    if (state.joinAck) apply(state.joinAck.tutor);
+  }, [state.joinAck, apply]);
+
+  const locked = lockedUntil > now;
+  useEffect(() => {
+    if (!lockedUntil || lockedUntil > Date.now() + 1e11) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, lockedUntil - Date.now()) + 50);
+    return () => clearTimeout(timer);
+  }, [lockedUntil]);
+
+  // Only on the watch screen; the panel closes if that screen goes.
+  const onWatch = state.screen.name === "watch";
+  const shown = enabled && onWatch;
+  const close = useCallback(() => {
+    rec.cancel();
+    setPanelOpen(false);
+  }, [rec.cancel]);
+  useEffect(() => {
+    if (!shown) close();
+  }, [shown, close]);
+
+  const openPanel = useCallback(() => {
+    if (!shown || lockedUntil > Date.now()) return;
+    setStatus("join.askIdle");
+    setHeard("");
+    setPanelOpen(true);
+  }, [shown, lockedUntil]);
+
+  const send = useCallback(async () => {
+    const result = await rec.finish();
+    if (!result.ok) {
+      setStatus(result.reason === "tooShort" ? "join.askTooShort" : "join.askFailed");
+      return;
+    }
+    if (!session.connected || !state.seat) {
+      rec.sent();
+      setStatus("join.askFailed");
+      return;
+    }
+    setStatus("join.askSending");
+    const res = await emitAck(session, "ask_question", { roomId: state.seat.roomId, audioBase64: result.recording.base64, format: result.recording.format }, 60000);
+    rec.sent();
+    if (!openRef.current) return;
+    if (res.ok) {
+      setHeard(String(res.text || ""));
+      setStatus("join.askWait");
+      lockFor(Number(res.waitMs) || 0);
+      return;
+    }
+    if (res.waitMs) {
+      lockFor(Number(res.waitMs));
+      setStatus("join.askAgainLater");
+    } else setStatus(/hear/i.test(String(res.error || "")) ? "join.askNotHeard" : "join.askFailed");
+  }, [rec.finish, rec.sent, session, state.seat]);
+  const sendRef = useRef(send);
+  sendRef.current = send;
+
+  const toggleMic = useCallback(async () => {
+    if (rec.phase === "recording") {
+      await sendRef.current();
+      return;
+    }
+    if (rec.phase !== "idle") return;
+    setHeard("");
+    const failed = await rec.start(() => void sendRef.current());
+    if (failed && !failed.ok) setStatus("join.askMic");
+    else setStatus("join.askRecording");
+  }, [rec.phase, rec.start]);
+
+  return { shown, locked, panelOpen, status, heard, record: rec, openPanel, close, toggleMic };
+}
+export type TutorRoom = ReturnType<typeof useTutor>;
+export type SpellRoom = ReturnType<typeof useSpell>;
+export type PollRoom = ReturnType<typeof usePoll>;
+export type ReactionsRoom = ReturnType<typeof useReactions>;
