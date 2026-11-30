@@ -92,6 +92,20 @@ export async function requireTeacher(request, env) {
   return { token, teacherId };
 }
 
+// For things only an admin may do (an approval): the admin's own token, checked against the CMS, and
+// nothing else. requireTeacher refuses an admin's writes on purpose (an admin only looks at a teacher's
+// account), so an admin action cannot go through it.
+export async function requireAdmin(request, env) {
+  const header = request.headers.get("authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : header.trim();
+  if (!token) return json({ message: "Missing auth token." }, 401);
+  const base = String(env.CMS_API_BASE || CMS_BASE_DEFAULT).replace(/\/$/, "");
+  const admin = await isAdminToken(base, token);
+  if (admin === null) return cmsUnavailable(null);
+  if (!admin) return json({ message: "Only an admin can do this." }, 403);
+  return { token, adminId: String(request.headers.get("x-teacher-id") || "").trim() || "admin" };
+}
+
 export async function readDoc(env, name, fallback) {
   const row = await env.DB.prepare("SELECT body FROM documents WHERE name = ?").bind(name).first();
   if (!row?.body) return structuredClone(fallback);
