@@ -9,5 +9,10 @@ export type Recorder = {
   isRecording(): boolean;
   // Loudness of the latest sound, 0 to about 1.
   level(): number;
+  // Optional, for the kind "switch on your microphone" card after joining.
+  // A recorder without them (Lango 3.0's own, say) just gets no card.
+  permission?(): Promise<MicPermission>;
+  requestPermission?(): Promise<boolean>;
 };
+export type MicPermission = "granted" | "prompt" | "denied";
 export type UseRecorder = () => Recorder;

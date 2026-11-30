@@ -1,10 +1,12 @@
 // Panels over the page: poll and spelling race (they cover the screen while
-// open), the reactions round button, and the Ask Tommy panel.
+// open), the reactions round button, the Ask Tommy panel and the
+// "switch on your microphone" card.
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { spellAllSolved } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import type { PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
+import type { MicCardRoom } from "../activities/useMicCard.ts";
 import { RecordButton } from "./RecordButton.tsx";
 import { Body, Button, Title, useStyles } from "./kit.tsx";
 
@@ -176,6 +178,28 @@ export function TutorPanel({ room }: { room: TutorRoom }) {
       {!!room.heard && <Text style={s.answer}>“{room.heard}”</Text>}
       {!done && <RecordButton {...room.record} idleKey="join.askButton" onPress={room.toggleMic} testID="ask-mic" />}
       <Button label={t("join.askClose")} onPress={room.close} testID="ask-close" />
+    </Sheet>
+  );
+}
+
+export function MicCard({ room }: { room: MicCardRoom }) {
+  const { t } = useI18n();
+  if (!room.shown) return null;
+  if (room.view === "done") {
+    return (
+      <Sheet label={t("join.micTitle")}>
+        <Title>{`✅ ${t("join.micDone")}`}</Title>
+      </Sheet>
+    );
+  }
+  const blocked = room.view === "blocked";
+  return (
+    <Sheet label={t("join.micTitle")}>
+      <Title>{`🎤 ${t("join.micTitle")}`}</Title>
+      <Body live>{t(blocked ? (room.canOpenSettings ? "join.micBlockedApp" : "join.micBlocked") : "join.micBody")}</Body>
+      {!blocked && <Button label={`🎤 ${t("join.micButton")}`} onPress={room.allow} disabled={room.busy} testID="mic-allow" />}
+      {blocked && room.canOpenSettings && <Button label={t("join.micOpenSettings")} onPress={room.openSettings} testID="mic-settings" />}
+      <Button label={t("join.micLater")} onPress={room.close} testID="mic-later" quiet />
     </Sheet>
   );
 }

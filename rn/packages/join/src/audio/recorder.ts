@@ -1,7 +1,7 @@
 // Web microphone (the guest join page): the PCM capture of
 // public/audio-wav-utils.js, on the audio thread where AudioWorklet exists.
 import { useMemo } from "react";
-import type { Recorder } from "./types.ts";
+import type { MicPermission, Recorder } from "./types.ts";
 import { rms, toRecording } from "./wav.ts";
 
 const WORKLET_NAME = "lango-pcm-capture";
@@ -93,6 +93,7 @@ export function createWebRecorder(): Recorder {
     async start() {
       close();
       stream = await microphone();
+      rememberMic();
       const Ctor = window.AudioContext || (window as any).webkitAudioContext;
       if (!Ctor) throw new Error("This browser cannot record audio.");
       context = new Ctor();
@@ -146,7 +147,46 @@ export function createWebRecorder(): Recorder {
     },
     isRecording: () => recording,
     level: () => lastLevel,
+    permission: webPermission,
+    requestPermission: webRequestPermission,
   };
+}
+
+// Safari cannot query the microphone permission, so a granted one is
+// remembered (the same flag as the old page, public/join-awake.js).
+const MIC_FLAG = "lango_mic_ready";
+function rememberMic() {
+  try {
+    localStorage.setItem(MIC_FLAG, "1");
+  } catch {
+    /* private mode */
+  }
+}
+
+async function webPermission(): Promise<MicPermission> {
+  if (!navigator.mediaDevices?.getUserMedia) return "denied";
+  try {
+    const status = await navigator.permissions?.query({ name: "microphone" as PermissionName });
+    if (status?.state) return status.state as MicPermission;
+  } catch {
+    /* Safari: fall back to the flag */
+  }
+  try {
+    return localStorage.getItem(MIC_FLAG) === "1" ? "granted" : "prompt";
+  } catch {
+    return "prompt";
+  }
+}
+
+async function webRequestPermission(): Promise<boolean> {
+  try {
+    const stream = await microphone();
+    stream.getTracks().forEach((track) => track.stop());
+    rememberMic();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function useRecorder(): Recorder {

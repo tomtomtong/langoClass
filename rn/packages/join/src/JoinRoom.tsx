@@ -1,8 +1,8 @@
 // The one entry point Lango 3.0 and the guest web render: the whole student
 // side of a class, from the room code to the end of class.
 // No router and no native module beyond what Lango 3.0 already ships.
-import { useEffect, useMemo, useRef } from "react";
-import { createI18n, lookLocale, normalizePin } from "@lango/core";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createI18n, lookLocale, normalizePin, type Seat } from "@lango/core";
 import en from "@lango/core/i18n/en";
 import yue from "@lango/core/i18n/yue";
 import zhTW from "@lango/core/i18n/zh-TW";
@@ -16,12 +16,16 @@ import type { UseRecorder } from "./audio/types.ts";
 import { useBuzzIn } from "./activities/useBuzzIn.ts";
 import { useOpenAnswer } from "./activities/useOpenAnswer.ts";
 import { usePoll, useReactions, useSpell, useTutor } from "./activities/useOverlays.ts";
+import { useMicCard } from "./activities/useMicCard.ts";
+import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
+// No extension: Metro picks useKeepAwake.native.ts on iOS and Android.
+import { useKeepAwake } from "./device/useKeepAwake";
 import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
 import { OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
-import { PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorPanel } from "./screens/Overlays.tsx";
+import { MicCard, PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorPanel } from "./screens/Overlays.tsx";
 import { Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
-import { StatusScreen } from "./screens/StatusScreen.tsx";
+import { GetAppCard, StatusScreen } from "./screens/StatusScreen.tsx";
 import { QuestionScreen } from "./screens/QuestionScreen.tsx";
 import { ResultScreen } from "./screens/ResultScreen.tsx";
 import { FastResultsScreen, FinishedScreen } from "./screens/FinishedScreen.tsx";
@@ -44,9 +48,14 @@ export type JoinRoomProps = {
   onEnded?: () => void;
   // The microphone for spoken answers; Lango 3.0 can pass its own recorder.
   useRecorder?: UseRecorder;
+  // Where the seat is kept between visits; the web default is localStorage,
+  // the app default only memory (Lango 3.0 can pass its own).
+  seatStore?: SeatStore;
+  // Guests see "Download Lango 3.0" on the class-ended screen when this is set.
+  appDownloadUrl?: string;
 };
 
-export function JoinRoom({ initialPin = "", initialName = "", studentId = "", variant, origin = defaultOrigin(), locale, onJoined, onEnded, useRecorder = useDefaultRecorder }: JoinRoomProps) {
+export function JoinRoom({ initialPin = "", initialName = "", studentId = "", variant, origin = defaultOrigin(), locale, onJoined, onEnded, useRecorder = useDefaultRecorder, seatStore, appDownloadUrl }: JoinRoomProps) {
   const room = usePlayerRoom({ origin });
   const { state } = room;
   const recorder = useRecorder();
@@ -56,6 +65,9 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   const spell = useSpell(room.session, state);
   const reactions = useReactions(room.session, state);
   const tutor = useTutor(room.session, state, recorder);
+  const mic = useMicCard(recorder, state);
+  const store = useMemo(() => seatStore || defaultSeatStore(), [seatStore]);
+  useKeepAwake(!!state.seat && state.screen.name !== "ended");
   const look = state.look;
   const elderlyLook = variant ? variant === "hk-elderly" : look.theme === "elderly";
   const activeLocale = look.uiLocale || look.theme ? lookLocale(look) : locale || (elderlyLook ? "yue" : "en");
@@ -64,20 +76,48 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
     [activeLocale, elderlyLook]
   );
 
-  // Straight in when the link already says who the student is (join.js initRoomJoin).
+  // Straight in when the link already says who the student is (join.js initRoomJoin),
+  // or back into the seat this device last had in that room (a reload, the app
+  // coming back): the same id, so the name is not "already taken".
   const autoJoined = useRef(false);
+  const [stored, setStored] = useState<Seat | null | undefined>(undefined);
   useEffect(() => {
-    if (autoJoined.current) return;
-    if (normalizePin(initialPin).length === 6 && (initialName.trim() || studentId)) {
+    let live = true;
+    store.load().then(
+      (seat) => live && setStored(seat),
+      () => live && setStored(null)
+    );
+    return () => {
+      live = false;
+    };
+  }, [store]);
+  useEffect(() => {
+    if (autoJoined.current || stored === undefined) return;
+    const pin = normalizePin(initialPin);
+    const sameRoom = !!stored && (!pin || stored.roomId === pin);
+    if (studentId && pin.length === 6) {
       autoJoined.current = true;
-      room.join(initialPin, initialName, studentId);
+      room.join(pin, initialName, studentId);
+    } else if (sameRoom && stored) {
+      autoJoined.current = true;
+      room.join(stored.roomId, initialName.trim() || stored.displayName, stored.userId);
+    } else if (pin.length === 6 && initialName.trim()) {
+      autoJoined.current = true;
+      room.join(pin, initialName, "");
     }
-  }, [initialPin, initialName, studentId, room.join]);
+  }, [stored, initialPin, initialName, studentId, room.join]);
 
-  const seatKey = state.seat ? `${state.seat.roomId}:${state.seat.userId}` : "";
+  const seatKey = state.seat ? `${state.seat.roomId}:${state.seat.userId}:${state.seat.displayName}` : "";
   useEffect(() => {
-    if (state.seat) onJoined?.(state.seat);
+    if (!state.seat) return;
+    store.save(state.seat).catch(() => {});
+    onJoined?.(state.seat);
   }, [seatKey]);
+  // A finished class, or a seat the room no longer takes: forget it.
+  const joinError = state.screen.name === "join" && !!(state.screen.errorKey || state.screen.error);
+  useEffect(() => {
+    if (state.screen.name === "ended" || joinError) store.clear().catch(() => {});
+  }, [state.screen.name, joinError, store]);
   const ended = state.screen.name === "ended";
   useEffect(() => {
     if (ended) onEnded?.();
@@ -158,7 +198,12 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       );
       break;
     case "ended":
-      body = <StatusScreen titleKey="join.endedTitle" statusKey={screen.statusKey} action={{ labelKey: "join.rejoin", onPress: room.leave }} />;
+      body = (
+        <>
+          <StatusScreen titleKey="join.endedTitle" statusKey={screen.statusKey} action={{ labelKey: "join.rejoin", onPress: room.leave }} />
+          {!studentId && !!appDownloadUrl && <GetAppCard url={appDownloadUrl} />}
+        </>
+      );
       break;
   }
 
@@ -174,6 +219,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
               <TutorPanel room={tutor} />
               <SpellPanel room={spell} />
               <PollPanel room={poll} />
+              <MicCard room={mic} />
             </>
           }
         >

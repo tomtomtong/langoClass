@@ -2,7 +2,7 @@
 // into the same 16 kHz WAV as the web, so pronunciation marking works on
 // Android too. expo-audio is already in Lango 3.0.
 import { useMemo, useRef } from "react";
-import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream, type AudioStreamBuffer } from "expo-audio";
+import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream, type AudioStreamBuffer } from "expo-audio";
 import type { Recorder } from "./types.ts";
 import { rms, toRecording } from "./wav.ts";
 
@@ -56,6 +56,15 @@ export function useRecorder(): Recorder {
       },
       isRecording: () => recording.current,
       level: () => lastLevel.current,
+      async permission() {
+        const status = await getRecordingPermissionsAsync();
+        if (status.granted) return "granted";
+        return status.canAskAgain === false ? "denied" : "prompt";
+      },
+      async requestPermission() {
+        const status = await requestRecordingPermissionsAsync();
+        return status.granted;
+      },
     }),
     [stream]
   );

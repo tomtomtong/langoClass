@@ -59,7 +59,8 @@ export function Body({ children, tone = "ink", live }: { children: ReactNode; to
   );
 }
 
-export function Button({ label, onPress, disabled, testID }: { label: string; onPress: () => void; disabled?: boolean; testID?: string }) {
+// "quiet" is the second choice on a card (Later, Close): outlined, so the main one stands out.
+export function Button({ label, onPress, disabled, testID, quiet }: { label: string; onPress: () => void; disabled?: boolean; testID?: string; quiet?: boolean }) {
   const { s } = useStyles();
   return (
     <Pressable
@@ -68,9 +69,9 @@ export function Button({ label, onPress, disabled, testID }: { label: string; on
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       testID={testID}
-      style={({ pressed }) => [s.button, disabled && s.disabled, pressed && s.pressed]}
+      style={({ pressed }) => [s.button, quiet && s.buttonQuiet, disabled && s.disabled, pressed && s.pressed]}
     >
-      <Text style={s.buttonText}>{label}</Text>
+      <Text style={[s.buttonText, quiet && s.buttonQuietText]}>{label}</Text>
     </Pressable>
   );
 }
@@ -99,6 +100,8 @@ function makeStyles(t: Tokens) {
     body: { fontSize: t.font.body, lineHeight: Math.round(t.font.body * 1.4), textAlign: "center" },
     button: { minHeight: t.minTouch, borderRadius: t.radius.md, backgroundColor: t.color.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: t.space.md },
     buttonText: { color: t.color.onPrimary, fontSize: t.font.body, fontWeight: "800" },
+    buttonQuiet: { backgroundColor: t.color.surface, borderWidth: 2, borderColor: t.color.primary },
+    buttonQuietText: { color: t.color.primary },
     disabled: { opacity: 0.45 },
     pressed: { transform: [{ scale: 0.98 }] },
     field: { gap: t.space.xs },

@@ -106,10 +106,23 @@ worker/              唔郁
 - 本機 Worker 實測（elderly 房，用假咪聲）：反應、投票、串字（啱、錯、時間到、答案）、搶答錄音交到 server 並評分、
   全班作答錄音交到 server、轉文字、評分同 Tommy 回饋都出到。問 Tommy 喺 browser pane 冇咪，只試到「用唔到咪」。
 
+已做（第 4 步之一：裝置）：
+- 入房後客氣咁問一次咪（`activities/useMicCard.ts`、`MicCard`）：只喺等候、睇大屏、結果頁出，唔會遮住題目。
+  封咗咪嘅話，Web 叫佢去瀏覽器設定，app 有「去設定」掣（返嚟會再查）。Recorder 多咗 optional 嘅
+  `permission()` / `requestPermission()`；Lango 3.0 自己個 recorder 冇呢兩個就唔出卡。
+- 記住座位（`device/seatStore.ts`）：Web 用舊頁同一個 localStorage key，重新載入（唔帶名都得）自動返同一個座位，
+  唔會再「名已經有人用」；完堂或者入唔到就清走。App 預設只記喺 memory，Lango 3.0 可以傳 `seatStore`。
+- 螢幕常亮（`device/useKeepAwake`）：Web 用 Wake Lock（tab 返嚟或者撳一下再攞），app 用 `expo-keep-awake`；入咗房先開，完堂就收。
+- Guest 完堂頁「下載 Lango 3.0」卡：`appDownloadUrl` prop，join web 用 `EXPO_PUBLIC_LANGO_APP_URL`，未設定就唔出。
+- Host app 加咗 `/join` 測試頁、expo-audio、expo-updates；iOS TestFlight build 4 上咗，Android preview APK 有。
+- 本機 Worker 實測（elderly 房，390px）：咪卡（封咗、問、搞掂）、重新載入返座位、完堂清座位同下載卡。
+
 未做：
-- Native 錄音（`recorder.native.ts`）未喺真機試；要 EAS build 再試 iOS 同 Android。
-- 入房後客氣咁問一次咪權限（lesson rules）。
-- 第 4 步：記住座位（重開頁面自動返入房）、螢幕常亮、QR 開 app、喺 Lango 3.0 試裝、guest 完結頁「下載 Lango 3.0」。
+- Native 錄音、咪卡、常亮未喺真機試（TestFlight / APK 已經有）。
+- QR 開 app：要喺 class.lango.ai 放 `apple-app-site-association` 同 `assetlinks.json`（要 Lango 3.0 嘅 bundle ID / package、
+  SHA256），Lango 3.0 加 associated domains 同處理 `/join` link；冇裝 app 就照開 guest web。
+- 喺 Lango 3.0 試裝 `packages/join`。
+- App Store / Play Store 下載 link（`EXPO_PUBLIC_LANGO_APP_URL`）。
 - 音效、動畫、題目圖片實測、舊 iPad / 平價 Android 實機。
 
 ### Phase 2 — Host（約 3–4 週，跟 host-app-plan）

@@ -16,5 +16,14 @@ function linkParams() {
 
 export default function App() {
   const { roomId, name, studentId, elderly, locale } = linkParams();
-  return <JoinRoom initialPin={roomId} initialName={name} studentId={studentId} variant={elderly ? "hk-elderly" : undefined} locale={locale} />;
+  return (
+    <JoinRoom
+      initialPin={roomId}
+      initialName={name}
+      studentId={studentId}
+      variant={elderly ? "hk-elderly" : undefined}
+      locale={locale}
+      appDownloadUrl={process.env.EXPO_PUBLIC_LANGO_APP_URL || undefined}
+    />
+  );
 }
