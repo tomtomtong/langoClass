@@ -248,6 +248,15 @@ test("quiz media must be the right kind of file in the media folder, and a short
   ]);
 });
 
+test("a say-it-with-me scene may name the language the sentence is in", () => {
+  const input = copy();
+  assert.equal("language" in validateLessonScript(input).script.scenes[1], false, "English unless asked");
+  input.scenes[1].language = "ja";
+  assert.equal(validateLessonScript(input).script.scenes[1].language, "ja");
+  input.scenes[1].language = "japanese";
+  assert.deepEqual(paths(validateLessonScript(input)), ["scenes[1].language"]);
+});
+
 test("a quiz may play a video (e.g. the ad) after the answer, up to a minute", () => {
   const input = copy();
   input.scenes[2].revealVideo = { src: "/uploads/autoclass/_media/remy-martin-ad.mp4", from: 2, seconds: 30 };

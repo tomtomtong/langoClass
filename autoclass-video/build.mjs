@@ -9,11 +9,10 @@
 // Tommy's lines are voiced with the router's Inworld TTS and cached in assets/voice/ by text.
 // Quiz pictures and sound clips (/uploads/autoclass/_media/<name>) are read from media/<name> here
 // (not in git: upload the same files with PUT /api/autoclass/media/<name> for the real render).
-import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { validateLessonScript } from "../lib/autoclass-script.mjs";
 import { buildLesson } from "../video-container/autoclass/lesson.mjs";
+import { makeVoice } from "../video-container/autoclass/job.mjs";
 import { speak } from "../video-container/voice.mjs";
 
 const ROUTER = (process.env.ROUTER_BASE || "https://newcms.lango.ai/api/router").replace(/\/$/, "");
@@ -27,16 +26,24 @@ if (!checked.ok) {
 const lesson = checked.script;
 const { language, speakingRate } = lesson.voice;
 
-async function voice(text) {
-  const key = createHash("sha1").update(`${language}|${speakingRate}|${text}`).digest("hex").slice(0, 12);
-  const path = `assets/voice/${key}.mp3`;
-  if (!existsSync(path)) {
-    writeFileSync(path, await speak(ROUTER, text, language, speakingRate));
-    console.log(`voiced: ${text}`);
-  }
-  const seconds = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path]).toString().trim());
-  return { file: path, seconds };
-}
+// The same voicing as the container (makeVoice in video-container/autoclass/job.mjs): lines with
+// <zh>/<yue> tags are cut at the tags and every piece is voiced on its own. Pieces are kept in
+// assets/voice/ by voiceKey, so a second build only voices what changed.
+const localVoiceCache = async (url) => {
+  const name = url.split("/").pop();
+  return existsSync(`assets/voice/${name}`) ? new Response(readFileSync(`assets/voice/${name}`)) : new Response("", { status: 404 });
+};
+const voice = makeVoice({
+  dir: ".",
+  language,
+  rate: speakingRate,
+  cacheUrl: "local://voice",
+  fetchImpl: localVoiceCache,
+  speakLine: (text, lang, rate) => {
+    console.log(`voiced (${lang}): ${text}`);
+    return speak(ROUTER, text, lang, rate);
+  },
+});
 
 function media(url) {
   const name = url.split("/").pop();

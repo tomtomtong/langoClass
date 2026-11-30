@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { speak, voiceKey } from "../voice.mjs";
 import { buildLesson } from "./lesson.mjs";
+import { hasVoiceTags, splitVoiceSegments } from "./voice-segments.mjs";
 
 const VOICE_WORKERS = 3;
 const MAX_CACHED_BYTES = 5 * 1024 * 1024;
@@ -126,28 +127,70 @@ export async function renderSeeThrough({ job, dir, lessonId, mediaUrl, render, l
 
 // voice(text) → Promise<{ file, seconds }>, each distinct text once: from the cache when it has it,
 // otherwise from TTS, and then also copied to out/_voice/<key>.mp3 for the Worker to cache.
-export function makeVoice({ dir, language, rate, cacheUrl, speakLine, onDone = () => {}, stats = { cached: 0, voiced: 0 }, fetchImpl = fetch, seconds = audioSeconds }) {
+//
+// A line with <zh>…</zh> / <yue>…</yue> tags (voice-segments.mjs) is cut at the tags and every piece
+// is voiced on its own in its own language, because Cantonese and Mandarin are both Chinese
+// characters and one TTS call cannot be told which to use for which words. The pieces are cached
+// one by one (so a Mandarin word is voiced once however many lines use it) and joined here.
+export function makeVoice({ dir, language, rate, cacheUrl, speakLine, onDone = () => {}, stats = { cached: 0, voiced: 0 }, fetchImpl = fetch, seconds = audioSeconds, join = joinAudio }) {
   const voiced = new Map();
-  return (text) => {
-    if (!voiced.has(text)) {
-      voiced.set(text, (async () => {
-        const key = voiceKey(text, language, rate);
+  const pieces = new Map();
+  // One piece, in one language: the single-voice path every line used before tags existed.
+  const voicePiece = (text, lang) => {
+    const id = `${lang}\n${text}`;
+    if (!pieces.has(id)) {
+      pieces.set(id, (async () => {
+        const key = voiceKey(text, lang, rate);
         const file = path.join("assets", "voice", `${key}.mp3`);
         let bytes = cacheUrl ? await fromCache(fetchImpl, `${cacheUrl}/${key}.mp3`, stats) : null;
         if (bytes) stats.cached += 1;
         else {
-          bytes = await speakLine(text, language, rate);
+          bytes = await speakLine(text, lang, rate);
           stats.voiced += 1;
           fs.mkdirSync(path.join(dir, "out", "_voice"), { recursive: true });
           fs.writeFileSync(path.join(dir, "out", "_voice", `${key}.mp3`), bytes);
         }
         fs.writeFileSync(path.join(dir, file), bytes);
+        return file;
+      })());
+    }
+    return pieces.get(id);
+  };
+  return (text) => {
+    if (!voiced.has(text)) {
+      voiced.set(text, (async () => {
+        const parts = hasVoiceTags(text) ? splitVoiceSegments(text, language) : [{ language, text }];
+        if (!parts.length) throw new Error(`Nothing to say in: ${text}`);
+        let file;
+        if (parts.length === 1) file = await voicePiece(parts[0].text, parts[0].language);
+        else {
+          const files = await Promise.all(parts.map((part) => voicePiece(part.text, part.language)));
+          // Never cached: the joined line is rebuilt from the cached pieces in a moment.
+          file = path.join("assets", "voice", `${voiceKey(text, `${language}+tags`, rate)}.mp3`);
+          join(files.map((f) => path.join(dir, f)), path.join(dir, file));
+        }
         onDone();
         return { file, seconds: seconds(path.join(dir, file)) };
       })());
     }
     return voiced.get(text);
   };
+}
+
+// Joins voice pieces from different voices into one mp3: each is brought to the same sample
+// rate, one channel and loudness (the Cantonese and Mandarin voices are not equally loud), with a
+// short breath between them.
+export const PIECE_GAP_SECONDS = 0.12;
+export function joinAudio(inputs, output) {
+  const args = ["-y", "-v", "error"];
+  for (const input of inputs) args.push("-i", input);
+  const chains = inputs.map((_, i) => {
+    const gap = i < inputs.length - 1 ? `,apad=pad_dur=${PIECE_GAP_SECONDS}` : "";
+    return `[${i}:a]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,aformat=sample_fmts=fltp:channel_layouts=mono${gap}[a${i}]`;
+  });
+  const labels = inputs.map((_, i) => `[a${i}]`).join("");
+  args.push("-filter_complex", `${chains.join(";")};${labels}concat=n=${inputs.length}:v=0:a=1[out]`, "-map", "[out]", "-c:a", "libmp3lame", "-q:a", "2", output);
+  execFileSync("ffmpeg", args);
 }
 
 // Downloads each quiz picture and sound clip into assets/media/ and returns media(url) → the file,

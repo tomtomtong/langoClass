@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { completeText, speak, speakAsTommy, speechProvider, speechReady, transcribe } from "./ai.js";
+import { completeText, evaluatePronunciation, speak, speakAsTommy, speechProvider, speechReady, suntoneLanguage, transcribe } from "./ai.js";
 import { buzzFeedbackPrompt, parseBuzzFeedback } from "./buzz-feedback.js";
 
 const originalFetch = globalThis.fetch;
@@ -173,4 +173,40 @@ test("Chinese text saved with the English speech language is read in Chinese, no
   await speak(env, "深偽係指？", { language: "en" });
   await speak(env, "Hello Ada", { language: "en" });
   assert.deepEqual(urls, ["https://cms.example/api/router/elevenlabs-tts", "https://cms.example/api/router/tts"]);
+});
+
+const WAV = Buffer.from("RIFF....WAVEfmt ").toString("base64");
+
+test("pronunciation marking sends the recording and the sentence to the router's Suntone", async () => {
+  let seen;
+  globalThis.fetch = async (url, init) => {
+    seen = { url, form: init.body };
+    return new Response(JSON.stringify({ result: { overall: 87.5, pronunciation: 90 } }));
+  };
+  const score = await evaluatePronunciation({ CMS_API_BASE: "https://cms.example" }, { audioBase64: WAV, format: "wav", text: "おはよう", language: "ja" });
+  assert.equal(score, 87.5);
+  assert.equal(seen.url, "https://cms.example/api/router/evaluate");
+  assert.equal(seen.form.get("refText"), "おはよう");
+  assert.equal(seen.form.get("languageCode"), "jp");
+  assert.equal(seen.form.get("exerciseType"), "vocabulary", "one word");
+  assert.equal(seen.form.get("sampleRate"), "16000");
+  assert.equal(seen.form.get("audio").type, "audio/wav");
+
+  await evaluatePronunciation({}, { audioBase64: `data:audio/wav;base64,${WAV}`, format: "wav", text: "A bird lives in a nest.", language: "en-US" });
+  assert.equal(seen.form.get("exerciseType"), "sentence", "more than one word");
+  assert.equal(seen.form.get("languageCode"), "en");
+});
+
+test("pronunciation marking maps languages like the app, clamps the score and refuses what it cannot mark", async () => {
+  assert.deepEqual(["en", "ja", "zh", "ko", "es", "yue", "xx", ""].map(suntoneLanguage), ["en", "jp", "zh-tw", "kr", "sp", "", "", ""]);
+  globalThis.fetch = async () => new Response(JSON.stringify({ overall: 140 }));
+  assert.equal(await evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "ねこ", language: "ja" }), 100, "top-level overall, clamped");
+  await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "你好", language: "yue" }), /does not cover/);
+  await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "webm", text: "ねこ", language: "ja" }), /WAV/);
+  await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: " ", language: "ja" }), /sentence/);
+  await assert.rejects(evaluatePronunciation({}, { audioBase64: "", format: "wav", text: "ねこ", language: "ja" }), /Record/);
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: "boom" }), { status: 502 });
+  await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "ねこ", language: "ja" }), /boom/);
+  globalThis.fetch = async () => new Response(JSON.stringify({ result: {} }));
+  await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "ねこ", language: "ja" }), /no score/);
 });

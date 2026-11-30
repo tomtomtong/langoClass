@@ -10,10 +10,11 @@
 // Practice (exercise.practice, only the autoclass page sends it): the students say a sentence
 // after Uncle Tommy. It is only encouragement, so it is kept apart from real answers:
 //   - no points and no semester scores, not even zeros (openAnswerExerciseId stays empty);
-//   - the recording is transcribed and dropped, never kept for replay (room.js);
-//   - no model marks it: the transcript is compared with the sentence here (practiceVerdict),
-//     so thirty students cost thirty transcriptions and nothing else;
-//   - a transcription that fails or hears nothing still counts as having a go ("tried");
+//   - the recording is marked and dropped, never kept for replay (room.js);
+//   - it is not transcribed and no model marks it: the room sends the recording to Suntone (through
+//     the router, ai.js evaluatePronunciation) and the pronunciation score becomes the verdict
+//     (practiceVerdict), so thirty students cost thirty pronunciation scores and nothing else;
+//   - a score that fails or never comes still counts as having a go ("tried");
 //   - the room does not read the sentence aloud: the lesson video already did.
 //
 // Autoclass questions (exercise.autoclass, also only from the autoclass page): a real open question
@@ -29,9 +30,9 @@ const MAX_ANSWER_SECONDS = 120;
 // transcribed and sent; it counts if it arrives this soon after the close.
 const LATE_GRACE_MS = 8000;
 const RESPONSE_MAX = 500;
-// Share of the sentence's words the transcript must have for each practice verdict.
-const PRACTICE_GREAT = 0.8;
-const PRACTICE_ALMOST = 0.4;
+// The pronunciation score (0 to 100) a practice go needs for each verdict.
+const PRACTICE_GREAT = 80;
+const PRACTICE_ALMOST = 50;
 
 export function openAnswerTopics(exercise) {
   const items = Array.isArray(exercise?.items) ? exercise.items : [];
@@ -192,7 +193,8 @@ export function openAnswerSubmitCheck(state, ctx) {
   if (round.phase === "ready") return { ok: false, error: "The question has not opened yet." };
   if (!accepting(round, ctx.now)) return { ok: false, error: "Time is up for this question." };
   if (responseOf(round, playerId)) return { ok: false, error: "You already submitted an answer." };
-  return { ok: true, sttLanguage: round.sttLanguage || "", practice: !!round.practice, warmup: !!round.warmup };
+  // For a practice round `sttLanguage` is the language the sentence is in, and `sentence` is what the recording is marked against.
+  return { ok: true, sttLanguage: round.sttLanguage || "", practice: !!round.practice, warmup: !!round.warmup, sentence: round.correctAnswer || round.topic || "" };
 }
 
 export function submitOpenAnswer(state, data, ctx) {
@@ -295,7 +297,7 @@ function submitWarmup(state, data, ctx, text) {
 function submitPractice(state, data, ctx, text) {
   const round = state.open;
   const playerId = ctx.playerId;
-  // Nothing heard, or the transcription failed: still a go, as long as they recorded.
+  // No score (the marking failed, or it does not cover this language): still a go, as long as they recorded.
   if (!text && !data.hadAudio) return done(state, { ack: { ok: false, error: "Record your answer before submitting." } });
   round.responses.push({
     playerId,
@@ -307,7 +309,7 @@ function submitPractice(state, data, ctx, text) {
     analysis: "",
     spokenFeedback: null,
     answerVerdict: null,
-    practiceVerdict: practiceVerdict(round.correctAnswer || round.topic, text),
+    practiceVerdict: practiceVerdict(data.score),
     isCorrect: null,
     points: 0,
     analysisStatus: "done",
@@ -322,35 +324,15 @@ function submitPractice(state, data, ctx, text) {
   return result;
 }
 
-// How much of the sentence the transcript has: "great", "almost" or "tried". Kind on purpose:
-// word order, case, punctuation and a dropped plural "s" do not matter, and a child is never told
-// they were wrong (the transcription is often unsure of young voices). Chinese is compared by
-// character, since it has no spaces.
-export function practiceVerdict(sentence, transcript) {
-  const target = practiceTokens(sentence);
-  const heard = practiceTokens(transcript);
-  if (!target.length || !heard.length) return "tried";
-  const left = [...heard];
-  let matched = 0;
-  for (const token of target) {
-    const index = left.indexOf(token);
-    if (index < 0) continue;
-    matched += 1;
-    left.splice(index, 1);
-  }
-  const share = matched / target.length;
-  if (share >= PRACTICE_GREAT) return "great";
-  if (share >= PRACTICE_ALMOST) return "almost";
+// "great", "almost" or "tried" from the pronunciation score. Kind on purpose: a score that is low
+// or missing is "tried", and a student is never told they were wrong (young and older voices are
+// often marked low).
+export function practiceVerdict(score) {
+  const value = Number(score);
+  if (score == null || !Number.isFinite(value)) return "tried";
+  if (value >= PRACTICE_GREAT) return "great";
+  if (value >= PRACTICE_ALMOST) return "almost";
   return "tried";
-}
-
-function practiceTokens(text) {
-  const clean = String(text || "").toLowerCase().normalize("NFKC");
-  if (/[\u3400-\u9fff]/.test(clean)) return clean.match(/[\u3400-\u9fff]/g) || [];
-  return (clean.match(/[a-z0-9']+/g) || [])
-    .map((word) => word.replace(/'s$|'/g, ""))
-    .map((word) => (word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word))
-    .filter(Boolean);
 }
 
 export function applyOpenAnswerJob(state, job, outcome, now) {

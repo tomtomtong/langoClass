@@ -4,7 +4,7 @@ import { parseTutorReply, tutorDropped, tutorJobFor, tutorLanguage, tutorPrompt 
 import { clearRoomGroup, hostCheck, joinCheck, roomGroupCode, setRoomGroup } from "./room-group.js";
 import { TUTOR_AUDIO_PREFIX } from "./group.js";
 import { highlightsPrompt, parseHighlights } from "./room-highlights.js";
-import { completeText, speak, speakAsTommy, speechReady, textModelReady, transcribe } from "./ai.js";
+import { completeText, evaluatePronunciation, speak, speakAsTommy, speechReady, textModelReady, transcribe } from "./ai.js";
 import { withSettings } from "./app-settings.js";
 import { buzzFeedbackPrompt, parseBuzzFeedback } from "./buzz-feedback.js";
 import { semesterLeaderboard } from "./d1-api.js";
@@ -168,18 +168,22 @@ export class RoomDurableObject extends DurableObject {
           return;
         }
       }
-      // A question for Tommy and a practice sentence are only read, so their recordings are not
-      // kept for replay.
-      const keep = incoming.event !== "ask_question" && !check.practice;
-      const spoken = await this.#spokenAnswer(incoming.data, check.sttLanguage, { keep });
-      if (spoken.error && (check.practice || check.warmup)) {
-        // A practice go still counts when the transcription fails (room-open-answer.js).
-        incoming = { ...incoming, data: { text: "", hadAudio: true } };
-      } else if (spoken.error) {
-        send(ws, { t: "ack", id: incoming.id, data: { ok: false, error: spoken.error } });
-        return;
+      if (check.practice) {
+        // "Say it with me" is marked on pronunciation, not transcribed, and the recording is not kept.
+        incoming = { ...incoming, data: await this.#practiceScore(incoming.data, check) };
       } else {
-        incoming = { ...incoming, data: spoken.data };
+        // A question for Tommy is only read, so its recording is not kept for replay.
+        const keep = incoming.event !== "ask_question";
+        const spoken = await this.#spokenAnswer(incoming.data, check.sttLanguage, { keep });
+        if (spoken.error && check.warmup) {
+          // A warm-up go still counts when the transcription fails (room-open-answer.js).
+          incoming = { ...incoming, data: { text: "", hadAudio: true } };
+        } else if (spoken.error) {
+          send(ws, { t: "ack", id: incoming.id, data: { ok: false, error: spoken.error } });
+          return;
+        } else {
+          incoming = { ...incoming, data: spoken.data };
+        }
       }
       state = this.#read();
       if (state?.closed) return;
@@ -471,6 +475,25 @@ export class RoomDurableObject extends DurableObject {
       }
     }));
     return { ok: true, picks: voiced };
+  }
+
+  // A practice go ("say it with me") becomes a pronunciation score (Suntone) before the room sees
+  // it; the recording is dropped. A score that fails still counts as a go (room-open-answer.js).
+  async #practiceScore(data, check) {
+    const audio = String(data?.audioBase64 || "").trim();
+    if (!audio) return { hadAudio: false };
+    try {
+      const score = await evaluatePronunciation(await withSettings(this.env), {
+        audioBase64: audio,
+        format: data?.format,
+        text: check.sentence,
+        language: check.sttLanguage,
+      });
+      return { hadAudio: true, score };
+    } catch (error) {
+      console.error(JSON.stringify({ message: "practice_score_failed", error: error instanceof Error ? error.message : String(error) }));
+      return { hadAudio: true };
+    }
   }
 
   // A spoken answer becomes text before the room sees it; the recording is

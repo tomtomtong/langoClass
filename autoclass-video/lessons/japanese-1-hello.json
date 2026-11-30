@@ -81,7 +81,8 @@
       "sentence": "おはよう",
       "ask": "輪到你喇！撳咪高峰，大聲講：おはよう！",
       "again": "我哋再一齊講一次：おはよう！講得好呀！",
-      "seconds": 15
+      "seconds": 15,
+      "language": "ja"
     },
     {
       "kind": "quiz",
@@ -247,7 +248,8 @@
       "sentence": "ありがとう",
       "ask": "最後一句！撳咪高峰，講：ありがとう！",
       "again": "我哋一齊再講：ありがとう！多謝大家今日咁落力！",
-      "seconds": 15
+      "seconds": 15,
+      "language": "ja"
     }
   ],
   "outro": {

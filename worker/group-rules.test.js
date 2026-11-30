@@ -40,6 +40,7 @@ test("rooms join a group of the same lesson, again harmlessly, and leave", () =>
   assert.equal(joinGroup(group, { roomId: "r2", lessonId: "animal-homes" }, T0).members, 2);
   const other = joinGroup(group, { roomId: "r3", lessonId: "other-lesson" }, T0);
   assert.equal(other.ok, false);
+  assert.equal(other.errorCode, "lesson");
   assert.match(other.error, /another lesson/);
   assert.equal(memberCount(group), 2);
   assert.equal(joinGroup(group, { roomId: "", lessonId: "animal-homes" }, T0).ok, false);
@@ -53,6 +54,7 @@ test("a group holds at most 100 rooms, but a room already in can always join aga
   for (let i = 0; i < GROUP_MAX_ROOMS; i += 1) assert.equal(joinGroup(group, { roomId: `r${i}`, lessonId: "animal-homes" }, T0).ok, true);
   const full = joinGroup(group, { roomId: "late", lessonId: "animal-homes" }, T0);
   assert.equal(full.ok, false);
+  assert.equal(full.errorCode, "full");
   assert.match(full.error, /full/);
   assert.equal(joinGroup(group, { roomId: "r5", lessonId: "animal-homes" }, T0).ok, true);
 });

@@ -8,6 +8,7 @@
 - `inflight` 超時係 **3 分鐘**（要容得下排隊 2 分鐘 + 整答案），唔係 90 秒。
 - 群組內答案以「`<roomId>:<askId>`」識別（每個 room 都用 `ask-1`、`ask-2`…，唔加 room 會撞）；host 頁攞到嘅 `askId` 就係呢個格式。
 - 50 個地方嘅驗證用**進程內測試**（`worker/group-flow.test.js`，真嘅 `RoomDurableObject` + `GroupDurableObject`，假儲存同假模型），冇做外部 `scripts/group-load-test.mjs`。
+- **自動分組**：host 冇填 code 就用「課堂 id + 香港日期」算出嘅 4 位數字（`public/autoclass-group-code.js`），被另一堂課佔用就順延試下 4 個 code；填咗 code 或用 `?group=1234` 就照用；`?group=off` 唔連。chip 同等候室顯示「組 1234」。
 - `groupRate`、`watchMax` 只喺新 render 嘅 cues 入面出現；舊 cues 冇呢兩個值，host 頁用預設（10、3），所以唔使重新 render。
 
 版本：

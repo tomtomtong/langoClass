@@ -99,7 +99,7 @@
   function emit(event, data = {}) {
     return new Promise((resolve, reject) => {
       state.socket.emit(event, { roomId: state.roomId, ...data }, (res) => {
-        if (res && res.ok === false) reject(new Error(res.error || `${event} failed.`));
+        if (res && res.ok === false) reject(Object.assign(new Error(res.error || `${event} failed.`), { code: res.errorCode }));
         else resolve(res || {});
       });
     });
@@ -517,7 +517,7 @@
   // "今堂：<lesson>", and how many places are linked, so the host can check before starting.
   function showLobbyLesson() {
     const title = state.lesson?.title ? `今堂：${state.lesson.title}` : "";
-    const linked = state.group ? `已連 ${state.group.members} 個地方` : state.groupError ? "未連到其他地方" : "";
+    const linked = state.group ? `已連 ${state.group.members} 個地方（組 ${state.group.code}）` : state.groupError ? "未連到其他地方" : "";
     el("scene-lesson").textContent = [title, linked].filter(Boolean).join(" · ");
   }
 
@@ -1415,10 +1415,18 @@
   const PULL_EVERY_MS = 20 * 1000;
   const DEFAULT_WATCH_MAX = 3;
 
-  function groupCode() {
+  // Which group codes to try. A code typed in the field, or in the link (?group=1234), is used as it is.
+  // `?group=off` links to nobody. Otherwise the places on the same lesson and day link up by
+  // themselves: the day's code for this lesson (worker group codes are four digits), and the next few
+  // if another lesson already holds it.
+  function groupPlan() {
+    const param = (params.get("group") || "").trim().toLowerCase();
+    if (param === "off") return { codes: [], auto: false };
     const typed = el("group-code").value.trim();
-    const code = /^\d{4}$/.test(typed) ? typed : /^\d{4}$/.test(params.get("group") || "") ? params.get("group") : "";
-    return code;
+    if (/^\d{4}$/.test(typed)) return { codes: [typed], auto: false };
+    if (/^\d{4}$/.test(param)) return { codes: [param], auto: false };
+    const auto = window.LangoAutoGroup;
+    return { codes: auto ? auto.candidates(LESSON, auto.hkDate()) : [], auto: true };
   }
 
   function showGroup(text, { error = false, retry = false } = {}) {
@@ -1430,22 +1438,36 @@
 
   // Links this room to the others with the same code. Failing is allowed: the class goes on by itself.
   async function joinGroup() {
-    const code = groupCode();
     const tutor = tutorConfig();
-    if (!code || !tutor || !state.socket || !state.roomId) return;
-    try {
-      const res = await emit("join_group", { code, lessonId: LESSON, lessonTitle: state.lesson?.title || "", rate: tutor.groupRate });
-      state.group = { code, members: res.members || 1, title: res.lessonTitle || state.lesson?.title || "" };
-      state.groupError = "";
-      showLobbyLesson();
-      showGroup(`已連 ${state.group.members} 個地方${state.group.title ? ` · ${state.group.title}` : ""}`);
-      scheduleWatch();
-    } catch (err) {
-      state.group = null;
-      state.groupError = err.message;
-      showLobbyLesson();
-      showGroup(`未連到：${err.message}`, { error: true, retry: true });
+    const plan = groupPlan();
+    if (!plan.codes.length || !tutor || !state.socket || !state.roomId) return;
+    // Already linked (the socket came back): go back to the same group.
+    const codes = state.group ? [state.group.code] : plan.codes;
+    let failure = null;
+    for (const code of codes) {
+      try {
+        const res = await emit("join_group", { code, lessonId: LESSON, lessonTitle: state.lesson?.title || "", rate: tutor.groupRate });
+        state.group = { code, members: res.members || 1, title: res.lessonTitle || state.lesson?.title || "", auto: plan.auto };
+        state.groupError = "";
+        showLobbyLesson();
+        showGroup(groupText());
+        scheduleWatch();
+        return;
+      } catch (err) {
+        failure = err;
+        if (err.code !== "lesson") break; // only "another lesson has this code" is worth trying the next code for
+      }
     }
+    state.group = null;
+    state.groupError = failure?.message || "Could not link.";
+    showLobbyLesson();
+    showGroup(`未連到：${state.groupError}`, { error: true, retry: true });
+  }
+
+  // "已連 3 個地方 · Animal Homes · 組 1234": the code lets a host check that everyone is in the same group.
+  function groupText() {
+    const group = state.group;
+    return `已連 ${group.members} 個地方${group.title ? ` · ${group.title}` : ""} · 組 ${group.code}`;
   }
 
   let watchTimer = null;
@@ -1465,7 +1487,7 @@
       const res = await emit("group_pull", {});
       if (state.group && res.members) {
         state.group.members = res.members;
-        showGroup(`已連 ${res.members} 個地方${state.group.title ? ` · ${state.group.title}` : ""}`);
+        showGroup(groupText());
       }
       const answer = res.answer;
       if (!answer || state.seenAsks.has(answer.askId) || state.watchSlot) return;
@@ -2316,6 +2338,10 @@
   el("lobby-music").addEventListener("click", toggleMusic);
   el("group-retry").addEventListener("click", () => void joinGroup());
   if (/^\d{4}$/.test(params.get("group") || "")) el("group-code").value = params.get("group");
+  if ((params.get("group") || "").trim().toLowerCase() === "off") {
+    el("group-code").disabled = true;
+    el("group-code").placeholder = "Off";
+  }
   el("scene-music").addEventListener("click", toggleMusic);
 
   init();

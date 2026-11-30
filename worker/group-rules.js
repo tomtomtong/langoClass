@@ -62,10 +62,10 @@ export function memberCount(group) {
 export function joinGroup(group, { roomId, lessonId }, now) {
   if (!roomId) return { ok: false, error: "No room." };
   if (group.lessonId && String(lessonId || "") !== group.lessonId) {
-    return { ok: false, error: "This group code is already used by another lesson." };
+    return { ok: false, errorCode: "lesson", error: "This group code is already used by another lesson." };
   }
   if (!group.members[roomId] && memberCount(group) >= GROUP_MAX_ROOMS) {
-    return { ok: false, error: "This group is full." };
+    return { ok: false, errorCode: "full", error: "This group is full." };
   }
   group.members[roomId] ||= { joinedAt: now };
   group.lastActive = now;
