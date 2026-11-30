@@ -1,0 +1,57 @@
+// Fills one of the dev account's empty courses with three sections, so the
+// host app's course and section screens have something to show. Local
+// development only (a Worker started with DEV_LOGIN=1):
+//   node scripts/seed-host-course.mjs --origin http://localhost:8791
+import { parseArgs } from "node:util";
+
+const { values } = parseArgs({ options: { origin: { type: "string", default: "http://localhost:8791" } } });
+const origin = values.origin;
+
+async function api(path, { method = "GET", body, token } = {}) {
+  const res = await fetch(new URL(path, origin), {
+    method,
+    headers: {
+      accept: "application/json",
+      ...(body ? { "content-type": "application/json" } : {}),
+      ...(token ? { authorization: `Bearer ${token}`, "x-teacher-id": "835" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${method} ${path} ${res.status} ${JSON.stringify(data)}`);
+  return data;
+}
+
+const mc = (title, question, options, correct) => ({
+  type: "mc_quiz",
+  title,
+  items: [{ title: question, timeLimit: 20, options: options.map((text, i) => ({ text, isCorrect: i === correct })) }],
+});
+
+const { token } = await api("/api/lango/login", { method: "POST", body: { login: "lango-developer-alex", password: "lango123" } });
+const { courses } = await api("/api/cms/courses?classId=62", { token });
+const course = courses.find((c) => c.name === "RN host test") || courses.find((c) => !c.sectionCount);
+if (!course) throw new Error("No empty course to fill; create one in the CMS first.");
+await api(`/api/cms/courses/${course.id}`, {
+  method: "PUT",
+  token,
+  body: { name: "RN host test", description: "Three sections for the host app.", classIds: [62], langCode: "en" },
+});
+await api(`/api/cms/courses/${course.id}/sections`, {
+  method: "PUT",
+  token,
+  body: {
+    sections: [
+      {
+        title: "Fruit",
+        exercises: [
+          mc("Fruit quiz", "Which one is a fruit?", ["Apple", "Chair", "Shoe"], 0),
+          { type: "buzz_in", title: "Name a fruit", items: [{ topic: "Name a fruit that is yellow." }] },
+        ],
+      },
+      { title: "Numbers", exercises: [mc("Adding", "1 + 1 = ?", ["1", "2", "3"], 1)] },
+      { title: "Colours", exercises: [{ type: "open_answer", title: "Your favourite colour", items: [{ question: "What is your favourite colour?" }] }] },
+    ],
+  },
+});
+console.log(`course ${course.id} "RN host test" has 3 sections`);

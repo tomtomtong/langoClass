@@ -5,6 +5,14 @@
   "description": "Shared React Native components and design tokens (default and hk-elderly).",
   "main": "src/index.ts",
   "types": "src/index.ts",
-  "scripts": { "typecheck": "tsc -p ." },
-  "peerDependencies": { "react": "*", "react-native": "*" }
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
 }

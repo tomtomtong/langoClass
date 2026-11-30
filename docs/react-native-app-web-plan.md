@@ -133,6 +133,25 @@ worker/              唔郁
 - Autoclass 頁（`autoclass.js` 2.3k）入 host app，跟 lesson rules。
 - 驗收：`stress:20x20` 通過；新舊 host 同一間房結果一樣。
 
+### Phase 2 進度（2026-12-01）
+
+已做（第 1 步：登入到等候室，iPad 先）：
+- `packages/core/src/host/`：`api.ts`（登入、班表、開房 / 關房、課程、host 進度，同 `host.js api()` 一樣帶 token 同 teacher id）、
+  `course.ts`（章節排序、上一節做完先開、揀開始嗰節）、`lobby.ts`（名單：已入房 → 訪客 → 未入），4 個 test。
+- `packages/ui/src/QrCode.tsx`：用 `qrcode` 嘅純 JS 核心、用 View 畫，iPad / Android / TV / web 都得。
+- `apps/host`：登入 → 揀班（即開房）→ 等候室（大 QR、房號、學生即時入房）→ 揀課程 → 章節（鎖住 / 做完 / 練習列表）。
+  頂部有語言（廣東話、繁中、简中、English）同長者模式（會叫學生頁轉長者模式）。離開等候室要確認「結束課堂」。
+  登入、設定同開緊嘅房會記住（web 用 localStorage，app 暫時只記喺 memory），重新載入返返同一間房。等候室保持螢幕常亮。
+- QR 條 link 用 `EXPO_PUBLIC_LANGO_JOIN_PATH`（預設 `/join.html`，本機試用 `/join-next/`）；本機 Worker 會用 LAN 地址。
+- `rn/scripts/seed-host-course.mjs`：本機開發帳戶整一個有 3 個章節嘅測試課程。
+- 本機 Worker 實測（1180×820）：登入、班表、開房、學生入房即時出名（名單學生同訪客）、長者模式傳到學生頁、
+  重新載入返同一間房、揀課程、章節鎖住、結束課堂（學生見到「課堂已結束」）。iOS bundle 砌到。
+
+未做：
+- 第 2 步：開練習（MC / Fast MC）、讀題、倒數、答題數、結果、排行榜。
+- App 嘅登入同房間記錄要 `expo-secure-store`（要重新 build）。
+- 等候室嘅倒數鐘、背景音樂、學生入房動畫；TV focus 同 QR 配對登入。
+
 ### Phase 3 — 動畫同媒體（同 Phase 1–2 並行）
 - GSAP（`lango-gsap.js` 1.9k）native 用唔到 → Reanimated；Lottie → `lottie-react-native`。
 - Uncle Tommy sprite / webm loop：native 用 `expo-video` 或 sprite sheet，web 照用 webm。
