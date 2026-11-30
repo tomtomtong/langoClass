@@ -12,6 +12,7 @@ import elderlyMessages from "@lango/core/i18n/hk-elderly";
 import { I18nProvider, ThemeProvider, defaultOrigin } from "@lango/ui";
 import { loadJson, removeKey, saveJson } from "./storage.ts";
 import { useHostRoom, type HostRoom } from "./useHostRoom.ts";
+import { useHostQuiz, type HostQuiz } from "./useHostQuiz.ts";
 
 export const HOST_LOCALES = [
   { code: "yue", label: "廣東話" },
@@ -57,6 +58,9 @@ type HostSessionValue = {
   openRoom(classItem: ClassItem): Promise<void>;
   endRoom(): Promise<void>;
   room: HostRoom;
+  quiz: HostQuiz;
+  // Bumped when the host's progress changed (an exercise finished), so the sections reload it.
+  progressVersion: number;
 };
 
 const HostSessionContext = createContext<HostSessionValue | null>(null);
@@ -101,6 +105,10 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
 
   const room = useHostRoom({ origin, roomId, uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" });
 
+  const [progressVersion, setProgressVersion] = useState(0);
+  const bumpProgress = useCallback(() => setProgressVersion((n) => n + 1), []);
+  const quiz = useHostQuiz({ socket: room.socket, roomId, api, classItem, course, onProgress: bumpProgress });
+
   // The room ended without us (the server closed it): back to picking a class.
   useEffect(() => {
     if (roomId && /ended|not found/i.test(room.error)) setRoomId("");
@@ -108,6 +116,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
 
   const endRoom = useCallback(async () => {
     if (!roomId) return;
+    await quiz.close().catch(() => {});
     const closing = roomId;
     setRoomId("");
     try {
@@ -115,7 +124,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     } catch {
       /* the room may already be gone */
     }
-  }, [api, roomId, classItem]);
+  }, [api, roomId, classItem, quiz]);
 
   const openRoom = useCallback(
     async (next: ClassItem) => {
@@ -152,7 +161,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     return createI18n({ locale, messages: MESSAGES, overlays: prefs.elderly ? [elderlyMessages[locale]] : [] });
   }, [prefs.locale, prefs.elderly]);
 
-  const value: HostSessionValue = { origin, api, user, prefs, setPrefs, signIn, signOut, classItem, course, setCourse, openRoom, endRoom, room };
+  const value: HostSessionValue = { origin, api, user, prefs, setPrefs, signIn, signOut, classItem, course, setCourse, openRoom, endRoom, room, quiz, progressVersion };
   return (
     <HostSessionContext.Provider value={value}>
       <ThemeProvider variant={prefs.elderly ? "hk-elderly" : "default"}>

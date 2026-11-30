@@ -22,11 +22,8 @@ async function api(path, { method = "GET", body, token } = {}) {
   return data;
 }
 
-const mc = (title, question, options, correct) => ({
-  type: "mc_quiz",
-  title,
-  items: [{ title: question, timeLimit: 20, options: options.map((text, i) => ({ text, isCorrect: i === correct })) }],
-});
+const item = (question, options, correct, timeLimit = 20) => ({ title: question, timeLimit, options: options.map((text, i) => ({ text, isCorrect: i === correct })) });
+const mc = (title, question, options, correct) => ({ type: "mc_quiz", title, items: [item(question, options, correct)] });
 
 const { token } = await api("/api/lango/login", { method: "POST", body: { login: "lango-developer-alex", password: "lango123" } });
 const { courses } = await api("/api/cms/courses?classId=62", { token });
@@ -45,7 +42,16 @@ await api(`/api/cms/courses/${course.id}/sections`, {
       {
         title: "Fruit",
         exercises: [
-          mc("Fruit quiz", "Which one is a fruit?", ["Apple", "Chair", "Shoe"], 0),
+          {
+            type: "mc_quiz",
+            title: "Fruit quiz",
+            items: [item("Which one is a fruit?", ["Apple", "Chair", "Shoe", "Cloud"], 0), item("Which fruit is yellow?", ["Banana", "Grape", "Cherry"], 0)],
+          },
+          {
+            type: "fast_mc_quiz",
+            title: "Quick fruit",
+            items: [item("Lemons taste…", ["Sour", "Sweet"], 0, 10), item("Apples grow on…", ["Trees", "Rocks"], 0, 10)],
+          },
           { type: "buzz_in", title: "Name a fruit", items: [{ topic: "Name a fruit that is yellow." }] },
         ],
       },

@@ -1,10 +1,10 @@
 // The course's sections in order (public/host.js enterSectionStep): a section
 // opens once the one before is done; inside, the host may pick any exercise.
-// Starting an exercise from the app comes in the next step of Phase 2.
+// MC and Fast MC start from here; the other kinds come in the next steps.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Redirect, router } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
-import { emptyHostProgress, exerciseDone, exerciseSubtitleKey, sectionCards, sectionExercises, startingSection, type CmsSection, type HostProgress } from "@lango/core";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { emptyHostProgress, exerciseDone, exerciseSubtitleKey, isLiveQuiz, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Chip, Grid, Heading, Screen, useStyles } from "../src/kit.tsx";
@@ -13,7 +13,8 @@ export default function Sections() {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
-  const { api, user, room, classItem, course } = useHostSession();
+  const { api, user, room, classItem, course, quiz, progressVersion } = useHostSession();
+  const [exerciseId, setExerciseId] = useState<number | null>(null);
   const [sections, setSections] = useState<CmsSection[] | null>(null);
   const [progress, setProgress] = useState<HostProgress>(emptyHostProgress());
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -34,6 +35,11 @@ export default function Sections() {
   useEffect(() => {
     void load();
   }, [load]);
+  // An exercise finished: reload the progress so the next section opens.
+  useEffect(() => {
+    if (!progressVersion || !course || !classItem) return;
+    api.hostProgress(classItem.id, course.id).then(setProgress, () => {});
+  }, [progressVersion]);
 
   const cards = useMemo(() => sectionCards(sections || [], progress), [sections, progress]);
   useEffect(() => {
@@ -45,6 +51,16 @@ export default function Sections() {
   if (!course) return <Redirect href="/courses" />;
 
   const selected = cards.find((card) => Number(card.section.id) === selectedId) || null;
+  const exercises = selected ? sectionExercises(selected.section) : [];
+  // The first one not done yet, unless the host picked another.
+  const chosen: CmsExercise | null =
+    exercises.find((exercise) => Number(exercise.id) === exerciseId) || exercises.find((exercise) => !exerciseDone(progress, exercise.id)) || exercises[0] || null;
+  const canStart = !!chosen && isLiveQuiz(chosen) && !quiz.busy;
+  const startChosen = async () => {
+    if (!chosen || !selected) return;
+    const ok = await quiz.start(chosen, Number(selected.section.id));
+    if (ok) router.replace("/quiz");
+  };
   const doneSections = cards.filter((card) => card.complete).length;
 
   return (
@@ -72,7 +88,14 @@ export default function Sections() {
           {cards.map((card) => (
             <Card
               key={card.section.id}
-              onPress={card.unlocked ? () => setSelectedId(Number(card.section.id)) : undefined}
+              onPress={
+                card.unlocked
+                  ? () => {
+                      setSelectedId(Number(card.section.id));
+                      setExerciseId(null);
+                    }
+                  : undefined
+              }
               active={Number(card.section.id) === selectedId}
               testID={`section-${card.section.id}`}
             >
@@ -93,22 +116,35 @@ export default function Sections() {
       {selected && (
         <Card>
           <Heading>{selected.section.title || "Section"}</Heading>
-          {sectionExercises(selected.section).map((exercise, index) => {
+          {exercises.map((exercise, index) => {
             const sub = exerciseSubtitleKey(exercise);
             const done = exerciseDone(progress, exercise.id);
+            const picked = chosen?.id === exercise.id;
             return (
-              <View key={exercise.id} style={s.exercise} testID={`exercise-${exercise.id}`}>
+              <Pressable
+                key={exercise.id}
+                onPress={() => setExerciseId(Number(exercise.id))}
+                accessibilityRole="button"
+                accessibilityState={{ selected: picked }}
+                style={({ pressed, focused }: any) => [s.exercise, picked && s.exercisePicked, (pressed || focused) && s.exerciseFocus]}
+                testID={`exercise-${exercise.id}`}
+              >
                 <Text style={s.number}>{done ? "✓" : index + 1}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={s.exerciseTitle}>{exercise.title || t("section.upNextFallback")}</Text>
                   {!!(sub.text || sub.key) && <Body tone="muted">{sub.text || t(sub.key!)}</Body>}
                 </View>
                 {done && <Text style={s.done}>{t("host.done")}</Text>}
-              </View>
+              </Pressable>
             );
           })}
-          <Button label={t("section.startExercise")} onPress={() => {}} disabled testID="start-exercise" />
-          <Body tone="muted">{t("host.exerciseSoon")}</Body>
+          <Button label={quiz.busy ? t("section.starting") : t("section.startExercise")} onPress={startChosen} disabled={!canStart} testID="start-exercise" />
+          {!!quiz.error && (
+            <Body tone="wrong" live>
+              {quiz.error}
+            </Body>
+          )}
+          {!!chosen && !isLiveQuiz(chosen) && <Body tone="muted">{t("host.exerciseSoon")}</Body>}
         </Card>
       )}
     </Screen>
@@ -119,7 +155,9 @@ function makeStyles(t: Tokens) {
   return StyleSheet.create({
     topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: t.space.md },
     kicker: { fontSize: Math.max(14, t.font.body * 0.8), fontWeight: "800", color: t.color.muted, textTransform: "uppercase" },
-    exercise: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.sm, borderTopWidth: 1, borderTopColor: t.color.line },
+    exercise: { flexDirection: "row", alignItems: "center", gap: t.space.md, padding: t.space.sm, borderRadius: t.radius.md, borderWidth: 2, borderColor: "transparent", minHeight: t.minTouch },
+    exercisePicked: { borderColor: t.color.primary, backgroundColor: t.color.page },
+    exerciseFocus: { borderColor: t.color.selection },
     number: { width: 40, height: 40, borderRadius: 20, textAlign: "center", lineHeight: 40, fontSize: t.font.body, fontWeight: "800", color: t.color.onPrimary, backgroundColor: t.color.primary, overflow: "hidden" },
     exerciseTitle: { fontSize: t.font.body, fontWeight: "800", color: t.color.ink },
     done: { fontSize: t.font.body, fontWeight: "800", color: t.color.correct },

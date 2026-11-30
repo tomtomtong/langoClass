@@ -12,3 +12,4 @@ export * from "./room/spell.ts";
 export * from "./host/api.ts";
 export * from "./host/course.ts";
 export * from "./host/lobby.ts";
+export * from "./host/quiz.ts";

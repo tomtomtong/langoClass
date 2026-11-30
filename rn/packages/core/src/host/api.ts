@@ -180,6 +180,16 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
         return emptyHostProgress();
       }
     },
+    // host.js persistHostProgress: the server merges the lists (completed
+    // exercises, visited sections) and returns the whole progress.
+    async saveProgress(
+      classId: number | string,
+      courseId: number,
+      patch: Partial<HostProgress>
+    ): Promise<HostProgress> {
+      const data = await call("/api/host/progress", { method: "PUT", body: { classId, courseId, ...patch } });
+      return { ...emptyHostProgress(), ...(data?.progress || {}) };
+    },
     // The address students join at on a local Worker: phones on the same wifi
     // need the computer's LAN address, not localhost (host.js resolveBestStudentJoinUrl).
     async networkUrls(): Promise<{ port?: number; addresses?: string[]; publicBaseUrl?: string }> {

@@ -147,8 +147,16 @@ worker/              唔郁
 - 本機 Worker 實測（1180×820）：登入、班表、開房、學生入房即時出名（名單學生同訪客）、長者模式傳到學生頁、
   重新載入返同一間房、揀課程、章節鎖住、結束課堂（學生見到「課堂已結束」）。iOS bundle 砌到。
 
+已做（第 2 步：MC / Fast MC）：
+- `packages/core/src/host/quiz.ts`：由練習整題目（同 `mcQuizPayloadFromExercise` 一樣）、host 題目狀態（讀題 → 作答 → 結果兩步 → 排行），4 個 test。
+- `apps/host`：章節入面揀練習 → 開始；大畫面顯示題目、倒數、答咗幾多人、答案分布、答對嘅同學、今輪同全班排行；
+  Fast MC 自動跳題，最後出正確率榜。做完會記進度（`/api/host/progress`）。中途「停止」要確認，分數保留。
+- 讀題：收到 `question_tts` 就播（web 用 Audio、app 用 expo-file-system + expo-audio），播完先發 `question_tts_done`。
+- 其他練習（Buzz In、開放題、影片…）暫時鎖住，寫明要用網頁版 host。
+- 本機 Worker 實測：MC 兩題（答啱 / 答錯）、Fast MC 兩題、停止、進度記低。本機冇 TTS，所以讀題聲未試。
+
 未做：
-- 第 2 步：開練習（MC / Fast MC）、讀題、倒數、答題數、結果、排行榜。
+- 第 3 步：Buzz In、開放題、影片、投票、串字、問 Tommy。
 - App 嘅登入同房間記錄要 `expo-secure-store`（要重新 build）。
 - 等候室嘅倒數鐘、背景音樂、學生入房動畫；TV focus 同 QR 配對登入。
 
