@@ -17,10 +17,10 @@ export function buzzFeedbackPrompt({ topic, correctAnswer = "", studentName, res
     ? isCantonese
       ? `預期正確答案（老師參考）：${expectedAnswer}
 
-根據預期答案判斷正確性。接受意思相同嘅改寫。只有學生答案符合預期意思先標為 Correct。Partially correct 用於相關但唔完整嘅答案。Incorrect 用於答錯或離題。`
+根據預期答案判斷正確性，要寬鬆啲，學生好多時係細路或者長者，用口講。以下都算答啱（Correct）：意思相同嘅改寫；數字用唔同寫法（「十萬」、「10萬」、「100000」、「大約十萬」）；講得簡短，只講到重點（例如答案係「海馬」，學生淨係講「海馬」）；多咗啲唔相關嘅字；語音轉文字寫錯同音字，但聽得出係講緊答案。只要學生嘅答案包含預期答案嘅重點，就標 Correct。Partially correct 只用於答咗一部分、明顯欠咗重點嘅答案。Incorrect 只用於答案同預期意思衝突，或者完全離題。有懷疑嗰陣，偏向俾學生 Correct。`
       : `Expected correct answer (teacher key): ${expectedAnswer}
 
-Judge Correctness against that expected answer. Accept clear paraphrases and equivalent meaning. Mark Verdict as Correct only when the student's answer matches the expected meaning. Use Partially correct for incomplete but related answers. Use Incorrect when the answer conflicts with or misses the expected answer.`
+Judge Correctness against that expected answer, and be generous: the student speaks aloud and may be a young child or an older adult. Mark Verdict as Correct when the answer has the key idea of the expected answer, even if it is a paraphrase, is short, uses another way of writing a number ("ten thousand", "10,000", "10000"), has extra words, or has speech-recognition slips that still clearly point to the expected answer. Use Partially correct only when part of the expected answer is clearly missing. Use Incorrect only when the answer conflicts with the expected answer or is off topic. When in doubt, give the student the benefit of the doubt and mark Correct.`
     : isCantonese
       ? "冇提供老師參考答案。根據學生答案是否切合討論題目同合理嚟判斷正確性。"
       : `No teacher answer key was provided. Judge Correctness by whether the transcript is a relevant, sensible answer to the discussion topic.`;

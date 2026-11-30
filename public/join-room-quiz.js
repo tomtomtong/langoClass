@@ -1112,7 +1112,8 @@ function setupRoomPlayerQuiz(socket) {
     } else {
       $("#player-options").innerHTML = "";
     }
-    $("#answer-feedback").textContent = uiT("buzzin.uncleReading");
+    // Answers on show are greyed and say they cannot be tapped yet, so nobody takes them for live buttons.
+    $("#answer-feedback").textContent = viewOnly ? uiT("mcq.viewOnlyHint") : uiT("buzzin.uncleReading");
     $("#timer-text").textContent = "…";
     $("#timer-ring")?.classList.remove("urgent");
   });
