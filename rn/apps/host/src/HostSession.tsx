@@ -10,7 +10,7 @@ import zhTW from "@lango/core/i18n/zh-TW";
 import zhCN from "@lango/core/i18n/zh-CN";
 import elderlyMessages from "@lango/core/i18n/hk-elderly";
 import { I18nProvider, ThemeProvider, defaultOrigin } from "@lango/ui";
-import { loadJson, removeKey, saveJson } from "./storage.ts";
+import { loadJson, removeKey, saveJson } from "./storage";
 import { useHostRoom, type HostRoom } from "./useHostRoom.ts";
 import { useHostQuiz, type HostQuiz } from "./useHostQuiz.ts";
 import { useHostBuzz, type HostBuzz } from "./useHostBuzz.ts";

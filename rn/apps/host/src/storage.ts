@@ -1,6 +1,6 @@
 // Small settings the host keeps between visits: the signed-in teacher, the
 // language and the elderly look. The web keeps them in localStorage (like
-// public/host.js savePrefs); the app keeps them only while it runs for now.
+// public/host.js savePrefs); the app uses storage.native.ts.
 const memory = new Map<string, string>();
 
 function storage(): Storage | null {

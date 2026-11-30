@@ -168,6 +168,9 @@ worker/              唔郁
 - 本機 Worker 實測（用 socket 扮學生交文字答案）：Buzz In 兩題、全班作答兩題（評分、+300 分）、影片（+200 分）、
   排行榜、Fruit 5/5 完成之後 Numbers 開咗。
 
+- App 記住登入（`src/storage.native.ts`）：老師登入（有 token）放 Keychain / Keystore（`expo-secure-store`），
+  語言、長者模式同開緊嘅房放 app 自己嘅檔案。iOS build 5 已送 TestFlight，Android preview APK 已 build。
+
 未做：
 - 第 4 步：autoclass（連投票、串字、問 Tommy）、TV focus、QR 配對登入。
 - Slides 同 lecture 影片。
