@@ -172,6 +172,40 @@ body {
   font-size: 96px;
   font-weight: 900;
 }
+/* A staged fact card: a little stage on the left, the big word and the name on the right. */
+.fact-stage {
+  position: absolute;
+  left: 120px;
+  top: 250px;
+  width: 1100px;
+  height: 520px;
+  border-radius: 56px;
+  overflow: hidden;
+  background: var(--cream);
+  box-shadow: 0 24px 60px rgba(80, 40, 120, 0.2);
+}
+.fact-stage-art .scene-svg { width: 100%; height: 100%; display: block; }
+.stage-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.actor {
+  position: absolute;
+  height: auto;
+  display: block;
+}
+.fact-staged .fact-big { left: 1270px; top: 255px; width: 560px; }
+.fact-staged .fact-big-xl { font-size: 260px; }
+.fact-staged .fact-big-lg, .fact-staged .fact-big-md { font-size: 130px; }
+.fact-staged .fact-home { left: 1270px; top: 575px; font-size: 84px; }
+.fact-staged .sp1 { left: 1180px; top: 235px; }
+.fact-staged .sp2 { left: 80px; top: 720px; }
+.fact-staged .sp3 { left: 1230px; top: 520px; font-size: 52px; }
+.fact-sentence.on-stage { left: 120px; top: 800px; }
+.fact-say.on-stage { left: 120px; top: 935px; }
 .spark {
   position: absolute;
   color: var(--gold);
@@ -514,3 +548,26 @@ body {
   height: 648px;
 }
 
+
+/* Story ("fact") scenes: the art fills the frame, with a hook, a speech bubble, a why bar, a do-it bar and a card. */
+.fs-art { position: absolute; inset: 0; overflow: hidden; background: #cfe3f0; }
+.fs-art .scene-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.fs-blur { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(34px) brightness(0.9); }
+.fs-pic { position: absolute; left: 50%; top: 50%; width: 1000px; height: 1000px; margin: -500px 0 0 -500px; object-fit: cover; border-radius: 60px; box-shadow: 0 24px 70px rgba(30, 20, 60, 0.35); }
+.fs-veil { position: absolute; inset: 0; background: rgba(38, 28, 72, 0.62); }
+.fs-q { position: absolute; left: 130px; top: 250px; font-size: 520px; font-weight: 900; line-height: 1; color: #f5b83d; text-shadow: 0 12px 0 rgba(0, 0, 0, 0.18); }
+.fs-hook { position: absolute; left: 620px; top: 350px; width: 1180px; margin: 0; font-size: 100px; font-weight: 900; line-height: 1.12; color: #fff; text-shadow: 0 6px 24px rgba(20, 10, 50, 0.5); }
+.fs-badge { position: absolute; left: 60px; top: 50px; padding: 12px 34px; border-radius: 999px; background: var(--gold); color: #3b2a00; font-size: 38px; font-weight: 900; letter-spacing: 0.04em; box-shadow: 0 8px 24px rgba(40, 30, 80, 0.25); }
+.fs-kid { position: absolute; bottom: 20px; height: 330px; width: auto; }
+.fs-kid1 { left: 40px; }
+.fs-kid2 { left: 230px; height: 300px; }
+.fs-bubble { position: absolute; left: 1010px; top: 120px; max-width: 700px; padding: 28px 52px; border-radius: 56px; background: #fff; color: #26457a; font-size: 74px; font-weight: 900; line-height: 1.15; box-shadow: 0 16px 44px rgba(30, 20, 60, 0.3); }
+.fs-bubble::after { content: ""; position: absolute; left: 70px; bottom: -42px; border-left: 20px solid transparent; border-right: 54px solid transparent; border-top: 52px solid #fff; transform: rotate(8deg); }
+.fs-bar { position: absolute; left: 360px; bottom: 60px; width: 1200px; min-height: 120px; padding: 22px 44px; border-radius: 40px; font-size: 50px; font-weight: 800; line-height: 1.25; display: flex; align-items: center; gap: 28px; box-shadow: 0 14px 40px rgba(30, 20, 60, 0.28); }
+.fs-why { background: #fff; color: #2a1b45; }
+.fs-do { background: var(--gold); color: #3b2a00; }
+.fs-label { flex: 0 0 auto; padding: 8px 24px; border-radius: 999px; font-size: 40px; font-weight: 900; background: var(--purple); color: #fff; }
+.fs-do .fs-label { background: #3b2a00; color: var(--gold); }
+.fs-card { position: absolute; left: 1060px; top: 150px; padding: 26px 48px 30px; border-radius: 34px; background: var(--gold); color: #3b2a00; font-size: 66px; font-weight: 900; text-align: center; line-height: 1.2; box-shadow: 0 18px 46px rgba(30, 20, 60, 0.35); border: 6px solid #fff; transform: rotate(-5deg); }
+.fs-card-top { display: block; margin-bottom: 8px; font-size: 32px; letter-spacing: 0.1em; opacity: 0.75; }
