@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Lango Class",
+    "slug": "lango-class",
+    "scheme": "langoclass",
+    "version": "0.1.0",
+    "orientation": "default",
+    "ios": {
+      "bundleIdentifier": "ai.lango.class",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "ai.lango.classhost"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "experiments": {
+      "baseUrl": "/host-next",
+      "typedRoutes": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "@react-native-tvos/config-tv",
+        {
+          "isTV": false
+        }
+      ]
+    ],
+    "owner": "lango.hk",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "f96c28fe-de04-47c6-9987-9b6be1517067"
+      }
+    }
+  }
+}

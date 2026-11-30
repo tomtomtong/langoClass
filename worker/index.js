@@ -31,6 +31,13 @@ const PAGE_REDIRECTS = new Map([
 ]);
 const ELDERLY_HOST_PATHS = new Set(["/hk", "/hk/", "/hk/host.html"]);
 
+// Preview paths of the React Native web builds (rn/, docs/react-native-app-web-plan.md),
+// copied into public/ by `npm run build:web` in rn/.
+function rnPreviewPage(pathname) {
+  const match = pathname.match(/^\/(host-next|join-next)(\/|$)/);
+  return match ? `/${match[1]}/index.html` : "";
+}
+
 const app = {
   async fetch(request, env, ctx) {
     const incoming = new URL(request.url);
@@ -42,6 +49,10 @@ const app = {
         if (ELDERLY_HOST_PATHS.has(asked)) incoming.searchParams.set("theme", "elderly");
         return Response.redirect(incoming.toString(), 302);
       }
+      // Files of the React Native web builds are served as assets before the
+      // Worker runs; any other path under their preview prefix is the app page.
+      const rnPage = rnPreviewPage(asked);
+      if (rnPage) return env.ASSETS.fetch(new Request(new URL(rnPage, incoming), request));
     }
 
     const autoclass = await serveAutoclassPage(request, env, incoming.pathname);

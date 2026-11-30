@@ -1,0 +1,141 @@
+# React Native（App + Web）plan
+
+狀態：草案，未開工。日期：2026-11-30
+取代：[react-web-migration-plan.md](react-web-migration-plan.md)（Join 唔再用 Vite DOM）、
+擴展：[host-app-plan.md](host-app-plan.md)（Host 部分照用）
+
+## 1. 決定（2026-11-30 已確認）
+
+- 一套 code：**Expo（React Native）+ react-native-web**。
+- **Host 獨立一個 app**（`apps/host`）：Apple TV、Android TV、iPad、Android tablet，加 Web（`/host.html`）。
+- **Join 唔另出 app**：
+  - 有帳戶嘅學生：Join 做成一個 module，放入 **Lango 3.0**（學生 app）。
+  - Guest：掃 QR 開 Web（`/join.html`），唔使裝 app、唔使登入。
+  - 兩邊共用 `packages/join`（RN component + `usePlayerRoom`），Web 用 react-native-web 渲染。
+- 點解唔合埋一個 app：用家唔同（老師 / 大屏 vs 學生手機）、Host 要 TV build 同 D-pad、
+  Lango 3.0 已經係學生入口，加 Join 落去學生唔使多裝一個 app；分開 release 唔互相拖。
+- CMS、admin、log、session 小頁：**留 Web**，用 Vite React（DOM）或者暫時留舊頁。
+- 已有 Apple、Google developer 帳戶同 EAS 方案。
+- 後端唔郁：`/api/*`、`/api/room/:code/ws`、room event、D1、R2。
+- Web build 用 `expo export -p web`，放 Worker assets，URL 唔變（QR、分享連結照用）。
+
+## 2. Repo 結構（npm workspaces）
+
+```
+packages/core/       TS，冇 UI：API client、roomSocket（由 room-ws.js 轉）、
+                     useHostRoom / usePlayerRoom reducer、room event types、
+                     i18n 字典、exercise-utils、auth / token
+packages/ui/         RN 共用 component：計時器、排行榜、按鈕、variant 主題
+packages/ui-tokens/  顏色、字級、spacing、default / hk-elderly
+packages/join/       Join module（畫面 + usePlayerRoom），俾 Lango 3.0 同 guest web 用
+apps/host/           Expo（tvOS、Android TV、iPad、Android tablet、web）
+apps/join-web/       細 Expo web shell，只係包住 packages/join（guest 用）
+web/                 Vite React（CMS 等，之後先做）
+worker/              唔郁
+```
+
+## 3. 要做嘅嘢
+
+### Phase 0 — 地基（約 1–1.5 週）
+1. 開 monorepo、TS、ESLint、Vitest / Jest。
+2. `packages/core`：搬 `common.js`、`room-ws.js`（帶埋 `tests/room-ws.test.js`）、`i18n*.js`、`exercise-utils.js` 做 ES module。
+3. `apps/host` 開 Expo + expo-router + `react-native-tvos`；`apps/join-web` 開 Expo web。
+4. `packages/join` 用 Lango 3.0 一樣嘅版本（見第 5 節），喺 Lango 3.0 試裝一次。
+5. 所有 target 跑到空白頁，連 room WS 收到 ping/pong。
+6. **效能關卡**：react-native-web 喺學校舊 iPad Safari、長者平價 Android Chrome 量 bundle size 同 FPS。
+   Join web 目標 < 200KB gz。唔過就 Join web 退返 Vite DOM，只共用 `packages/core`。
+7. Worker：Web build 部署到 preview 路徑（`/host-next/`、`/join-next/`），`wrangler.jsonc` assets 配合。
+
+### Phase 0 進度（2026-11-30）
+
+已做（全部喺 `rn/`，自己一個 npm workspace，唔影響 root 同 Worker 嘅 deploy）：
+- `rn/packages/core`：`roomSocket.ts`（由 `room-ws.js` 轉，加咗 `pong` event、app 用嘅 wake source）、
+  房號、join link、server clock、i18n。13 個 test 過（包括 `tests/room-ws.test.js` 全部 case）。
+- i18n：`npm run sync:i18n` 由 `public/i18n*.js` 生成 `src/i18n/messages/<locale>.ts`，舊頁同新 app 共用同一份字串。
+- `rn/packages/ui`：design token（default、hk-elderly 7:1）、`ThemeProvider`、`useRoomConnection`、連線測試畫面。
+- `rn/packages/join`：`<JoinRoom />` 入口（暫時只係連線測試）。
+- `rn/apps/host`：Expo SDK 57 + expo-router + `@react-native-tvos/config-tv`，名 Lango Class。
+- `rn/apps/join-web`：guest web shell。
+- 成個 workspace 用 `react-native-tvos@0.86.3-0`（即係 RN 0.86.3 加 TV），用 npm `overrides` 統一一份 React Native。
+  `packages/join` 只係 peer-depend `react-native 0.86.x`，Lango 3.0 照用正常 react-native。
+- Worker：`/host-next/*`、`/join-next/*` 返 app 頁（`worker/index.js` `rnPreviewPage`）；
+  `npm run build:web`（喺 `rn/`）build 完 copy 去 `public/host-next`、`public/join-next`（gitignore 咗）。
+- 本機 `wrangler dev` 驗證：host web 同 guest join web 都連到 room WS，收到 pong；舊 `/host.html`、`/join.html` 照常。
+- Bundle（gzip）：guest join web 112 KB（目標 < 200 KB），host web 297 KB。
+
+未做：
+- iPad native：EAS project `@lango.hk/lango-class` 開咗；iOS simulator build（profile `simulator`）**build 成功**，
+  但未喺 simulator 行過（呢部 Mac 冇 Xcode）。`.easignore` 令 EAS 只上傳 `rn/`（138 KB）。
+- Android tablet / tvOS / Android TV native build 未做。
+- 喺 Lango 3.0 試裝 `packages/join`。
+- 舊 iPad Safari、平價 Android 實機效能測試。
+- 部署 preview 路徑上 production（要你講 yes）。
+
+### Phase 1 — Join module（約 2–3 週）
+- 寫喺 `packages/join`，對外只出一個 `<JoinRoom code? token? guest? />` 入口同 callback（入房、完結、出錯）。
+- Guest：只要 PIN 同名；登入學生：Lango 3.0 傳 token，名同頭像自動帶入，分數可以入學生紀錄。
+- `usePlayerRoom` reducer：phase、題目、timer、分數、重連。
+- 畫面：入房（PIN / 名）、候場、MC / Fast MC / Buzz In / 開放題 / 投票 / 反應 / tutor / spell、
+  答完 / 對 / 錯、排行榜、完結（`join.js`、`join-room-quiz.js`、`join-*.js`）。
+- `/react-components/Player*.jsx` 做設計參考，DOM 唔用得，要改寫做 RN。
+- hk-elderly 用 variant 主題，**先讀 `docs/autoclass-lesson-rules.md`**；7:1 對比、觸控 ≥ 64px、reduced motion。
+- Lango 3.0 專有：深層連結（QR → 有 Lango 3.0 就開 app 入房，冇就開 guest web）、
+  螢幕常亮（`expo-keep-awake`，取代 `join-awake.js`）、推送通知（之後）。
+- Guest web：唔使登入；完結畫面可以加「下載 Lango 3.0」入口。
+
+### Phase 2 — Host（約 3–4 週，跟 host-app-plan）
+- Layout shell：sidebar、課程 grid、課程詳情、設定；TV D-pad focus。
+- 課堂：等候室（QR、PIN）、章節旅程、MC / Fast MC / Buzz In / Video、結果、排行榜、開放題、投票。
+  由 `host.js`（4.8k）+ `host-room-quiz.js`（2.6k）+ `host-open-answer.js` + `host-session.js` 拆。
+- 播放：`lecture-player.js`、`slides-player.js` 轉 component；影片用 `expo-video`，TTS 用 `expo-av` / `expo-audio`。
+- Autoclass 頁（`autoclass.js` 2.3k）入 host app，跟 lesson rules。
+- 驗收：`stress:20x20` 通過；新舊 host 同一間房結果一樣。
+
+### Phase 3 — 動畫同媒體（同 Phase 1–2 並行）
+- GSAP（`lango-gsap.js` 1.9k）native 用唔到 → Reanimated；Lottie → `lottie-react-native`。
+- Uncle Tommy sprite / webm loop：native 用 `expo-video` 或 sprite sheet，web 照用 webm。
+- 音效（掌聲等）→ `expo-audio`。
+- 先做等候室同排行榜試，對時序。
+
+### Phase 4 — 上線
+- Web：`/join.html`（guest）、`/host.html` 用 Worker flag / % rollout，舊頁留 `legacy/` 做 fallback。
+- Host app（Lango Class）：EAS Build；先出 iPad TestFlight → App Store；之後 Android tablet、tvOS、Android TV。
+- Lango 3.0：Join module 跟 Lango 3.0 自己嘅 release 出。
+- QR 深層連結：iOS Universal Links（`apple-app-site-association`）、Android App Links（`assetlinks.json`），由 Worker serve。
+- OTA 更新用 EAS Update（JS 改動唔使重新審核）。
+- 上架資料：私隱政策、截圖、年齡分級；tvOS 登入用 QR 配對。
+- B2C 收費（如有）：IAP / Play Billing，建議 RevenueCat。
+
+### Phase 5 — CMS 同小頁（之後）
+- `cms.js` 12.7k 行，按功能切去 `web/`（Vite React），可以長期同舊頁並存。
+- 預覽功能重用 `packages/ui`（react-native-web 喺 DOM app 入面渲染）。
+
+### Phase 6 — 收尾
+刪 `legacy/`、全域腳本、CDN 引用；更新 CLAUDE.md、docs。
+
+## 4. 風險
+
+| 風險 | 對策 |
+|---|---|
+| RN web 喺舊 iPad / 平價 Android 慢 | Phase 0 效能關卡；唔過 Join web 改 Vite DOM |
+| 長者無障礙回歸 | 舊畫面 baseline 截圖；ui-tokens variant；每個 target 檢查 |
+| 動畫時序唔同 | Reanimated 先試兩個畫面，對 spec |
+| App 審核（tvOS 遙控器、登入） | QR 配對登入；Back 掣統一確認 |
+| 新舊並行維護 | 新版上線後舊頁只修 bug |
+| 學校 wifi / WS 重連 | `roomSocket` 保留心跳 + 重連 test；app 背景 / 前景切換要重連 |
+
+## 5. 已決定（2026-11-30）
+
+- Host app 名：**Lango Class**，B2B 同 B2C 同一個 app，用登入身份分。
+- Host 第一個上架 target：**iPad**；之後 Android tablet，再到 Apple TV、Android TV。
+- TV 登入：**QR 配對**（TV 出 QR，用手機登入完成配對）。
+- Lango 3.0（`~/Lango3.0`，main）stack：
+  - Expo SDK **57**（`expo ~57.0.30`）、React Native **0.86.3**、React **19.2.3**、TypeScript ~6.0
+  - react-native-web 0.21、Reanimated 4.5、expo-audio / expo-video 57、expo-updates（runtimeVersion 用 fingerprint）
+  - 冇用 expo-router 或者 React Navigation，自己喺 `App.tsx` 做導航
+- 所以：
+  - `packages/join`、`packages/ui`、`apps/host` 全部用 **Expo SDK 57 / RN 0.86 / React 19.2**，版本要同 Lango 3.0 一致。
+  - `packages/join` 唔可以依賴 router，用一個 component 加 props / callback 做入口，Lango 3.0 自己決定點開。
+  - `packages/join` 唔好引入新 native module（用 Lango 3.0 已有嘅），咁加 Join 落 Lango 3.0 可以 OTA 出，唔使重新打包。
+  - 引入方式：Lango 3.0 係另一個 repo，建議 `packages/join` 出 private npm package（或者 git dependency）。
+  - Phase 0 要確認 `react-native-tvos` 有冇對應 RN 0.86 嘅版本；冇嘅話 TV build 遲啲做，iPad 唔受影響。

@@ -31,3 +31,7 @@ langoClass/
 .impeccable/live/*.png
 # impeccable-ignore-end
 
+
+# React Native web builds, copied in by `npm run build:web` in rn/.
+public/host-next/
+public/join-next/

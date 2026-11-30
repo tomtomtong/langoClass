@@ -1,0 +1,10 @@
+{
+  "name": "@lango/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared React Native components and design tokens (default and hk-elderly).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": { "typecheck": "tsc -p ." },
+  "peerDependencies": { "react": "*", "react-native": "*" }
+}

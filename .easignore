@@ -1,0 +1,9 @@
+# EAS Build uploads only the React Native workspace (rn/). This file replaces
+# .gitignore for EAS uploads, so build output and node_modules are listed here too.
+/*
+!/rn
+/rn/**/node_modules
+/rn/**/dist
+/rn/**/.expo
+/rn/**/ios
+/rn/**/android

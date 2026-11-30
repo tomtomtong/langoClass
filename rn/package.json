@@ -1,0 +1,22 @@
+{
+  "name": "lango-rn",
+  "private": true,
+  "description": "React Native (Expo SDK 57) apps for Lango Class: host app, join module, guest join web. See docs/react-native-app-web-plan.md.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "sync:i18n": "npm run sync:i18n -w @lango/core",
+    "build:web": "node scripts/build-web.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "react-native": "npm:react-native-tvos@0.86.3-0"
+  }
+}
