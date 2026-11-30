@@ -47,6 +47,7 @@
     answered: 0,
     usedBreaks: new Set(),
     asking: false, // whether the phones currently show the hand button
+    finishing: false, // the video has ended: no new questions, and the ones still waiting are answered first
     groupError: "", // why the room could not be linked, shown beside the group chip
     group: null, // { code, members, title }: linked to other places running this lesson (see "Group")
     watchSlot: null, // another place's answer, picked and ready for a quiet moment: { item, receivedAt }
@@ -1353,7 +1354,7 @@
   async function syncAsking() {
     const tutor = tutorConfig();
     if (!tutor || !state.socket) return;
-    const want = state.answered + state.hands.size < tutor.maxAnswers;
+    const want = !state.finishing && state.answered + state.hands.size < tutor.maxAnswers;
     if (want === state.asking) return;
     state.asking = want;
     await emit("set_tutor", {
@@ -1672,7 +1673,7 @@
         state.hands.delete(item.id);
         renderHands();
         el("btn-skip").hidden = true;
-        if (!state.ended) video.play().catch(() => {});
+        if (!state.ended && !video.ended) video.play().catch(() => {}); // play() on a finished video would start it over
       }
     }
   }
@@ -1697,7 +1698,7 @@
     state.hands.delete(item.id);
     renderHands();
     el("btn-skip").hidden = true;
-    if (!state.ended) video.play().catch(() => {});
+    if (!state.ended && !video.ended) video.play().catch(() => {}); // play() on a finished video would start it over
     void syncAsking();
     await wait(run, 350);
   }
@@ -2226,7 +2227,30 @@
     live.dataset.level = share >= 1 ? "full" : share >= 0.5 ? "mid" : "low";
   }
 
+  // The video is over, but a student's question may still be waiting for its answer (asked in the last
+  // scene, so the answer was not ready before the video ran out). Every question Tommy heard gets its
+  // answer before the final board: no new questions are taken, the answers still being made are waited
+  // for (FINISH_WAIT_S at most, so one lost job cannot hold the class), and each is played in turn.
+  const FINISH_WAIT_S = 45;
+  async function answerLastQuestions() {
+    if (!tutorConfig() || state.finishing) return;
+    state.finishing = true;
+    void syncAsking();
+    const until = Date.now() + FINISH_WAIT_S * 1000;
+    while (!state.ended) {
+      if (answerReady() && !tutorBusy) {
+        await runTutor();
+      } else if (tutorBusy || (state.hands.size && Date.now() < until)) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      } else {
+        break;
+      }
+    }
+  }
+
   async function onVideoEnded() {
+    if (state.ended) return;
+    await answerLastQuestions();
     if (state.ended) return;
     try {
       await emit("end_room_exercise", { exerciseId: WATCH_EXERCISE().id, exerciseType: "video" });
