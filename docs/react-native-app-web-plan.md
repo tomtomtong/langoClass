@@ -155,8 +155,22 @@ worker/              唔郁
 - 其他練習（Buzz In、開放題、影片…）暫時鎖住，寫明要用網頁版 host。
 - 本機 Worker 實測：MC 兩題（答啱 / 答錯）、Fast MC 兩題、停止、進度記低。本機冇 TTS，所以讀題聲未試。
 
+已做（第 3 步：Buzz In、全班作答、影片）：
+- 舊網頁 host 本身只有 MC、Fast MC、Buzz In、全班作答、影片（同 slides）；投票、串字、問 Tommy 只喺 autoclass 用，
+  所以跟 autoclass 擺去第 4 步。
+- `packages/core/src/host/activity.ts`：邊類練習 app 開到（`hostModeOf`）、Buzz In 大屏階段、全班作答嘅評分標籤，3 個 test。
+- `apps/host/src/useExerciseRun.ts`：所有練習共用嘅開始（`start_next_exercise`）、完結（`end_room_exercise` 攞排行榜）同記進度。
+- Buzz In（`app/buzz.tsx`）：Tommy 讀題 → 「準備好」→ 20 秒搶答 → Tommy 點名（播完先發 `buzzin_announcement_done`）
+  → 學生錄音 → 播學生錄音同 Tommy 回饋 → 再試 / 跳過 → 顯示答案 → 下一題；冇人搶就 Lucky Draw。
+- 全班作答（`app/open.tsx`）：讀題 → 開放作答（倒數）→ 結束作答 → 逐個評分同分數出現，可以播學生錄音 → 顯示答案 → 下一題。
+- 影片（`app/video.tsx`）：`expo-video`（要重新 build），播放 / 暫停 / 完成；lecture.json 同 slides 仲係用網頁版 host。
+- 完成後出今輪同全班排行榜（全班作答伺服器冇今輪榜，就只出全班榜）。
+- 本機 Worker 實測（用 socket 扮學生交文字答案）：Buzz In 兩題、全班作答兩題（評分、+300 分）、影片（+200 分）、
+  排行榜、Fruit 5/5 完成之後 Numbers 開咗。
+
 未做：
-- 第 3 步：Buzz In、開放題、影片、投票、串字、問 Tommy。
+- 第 4 步：autoclass（連投票、串字、問 Tommy）、TV focus、QR 配對登入。
+- Slides 同 lecture 影片。
 - App 嘅登入同房間記錄要 `expo-secure-store`（要重新 build）。
 - 等候室嘅倒數鐘、背景音樂、學生入房動畫；TV focus 同 QR 配對登入。
 

@@ -13,3 +13,4 @@ export * from "./host/api.ts";
 export * from "./host/course.ts";
 export * from "./host/lobby.ts";
 export * from "./host/quiz.ts";
+export * from "./host/activity.ts";

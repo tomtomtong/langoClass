@@ -1,5 +1,4 @@
-// Runs an MC / Fast MC exercise from the big screen (public/host.js
-// launchHostExercise + public/host-room-quiz.js):
+// Runs an MC / Fast MC exercise from the big screen (public/host-room-quiz.js):
 //   start_next_exercise -> create_room_game -> start_room_game,
 //   Tommy reads each question (question_tts) and the host says when he is done,
 //   Next shows who got it right, then the next question, and at the end the
@@ -11,61 +10,35 @@ import {
   hostQuizReducer,
   initialHostQuizState,
   quizFromExercise,
-  type AckResult,
-  type ClassItem,
   type CmsExercise,
-  type CourseSummary,
-  type HostApi,
   type HostQuizState,
-  type RoomSocket,
 } from "@lango/core";
 import { playSpeech, stopSpeech } from "./audio/playSpeech";
-
-// Students see the section card for about this long before the quiz begins (host.js transitionWaitMs).
-const START_GAP_MS = 1200;
-
-export type RunningExercise = { exercise: CmsExercise; sectionId: number | null };
+import type { ExerciseRun } from "./useExerciseRun.ts";
 
 export type HostQuiz = {
   state: HostQuizState;
-  running: RunningExercise | null;
   busy: boolean;
-  error: string;
   clock: ReturnType<typeof createServerClock>;
-  start(exercise: CmsExercise, sectionId: number | null): Promise<boolean>;
+  // Resolves to "" when it started, or what went wrong.
+  start(exercise: CmsExercise, sectionId: number | null): Promise<string>;
   next(): void;
-  // End the exercise for everyone (also when it finished) and go back to the sections.
-  close(): Promise<void>;
 };
 
-export function useHostQuiz({
-  socket,
-  roomId,
-  api,
-  classItem,
-  course,
-  onProgress,
-}: {
-  socket: RoomSocket;
-  roomId: string;
-  api: HostApi;
-  classItem: ClassItem | null;
-  course: CourseSummary | null;
-  onProgress?: () => void;
-}): HostQuiz {
+export function useHostQuiz(run: ExerciseRun): HostQuiz {
+  const { socket, roomId } = run;
   const [state, dispatch] = useReducer(hostQuizReducer, undefined, initialHostQuizState);
-  const [running, setRunning] = useState<RunningExercise | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const clock = useMemo(() => createServerClock(), []);
   const ttsToken = useRef(0);
-  const ctx = useRef({ running, classItem, course });
-  ctx.current = { running, classItem, course };
 
-  const emit = useCallback(
-    (event: string, data: Record<string, unknown> = {}) =>
-      new Promise<AckResult>((resolve) => socket.emit(event, { roomId, ...data }, (res: AckResult) => resolve(res))),
-    [socket, roomId]
+  useEffect(
+    () =>
+      run.onReset(() => {
+        ttsToken.current += 1;
+        dispatch({ type: "reset" });
+      }),
+    [run.onReset]
   );
 
   // Room events -> reducer; Tommy's voice -> speakers -> question_tts_done.
@@ -98,55 +71,34 @@ export function useHostQuiz({
     return () => off.forEach((fn) => fn());
   }, [socket, roomId, clock]);
 
-  // A finished exercise counts in the host's progress (host.js markHostExerciseCompleted).
-  const savedFor = useRef<string>("");
+  // A finished quiz counts in the host's progress.
   useEffect(() => {
-    const { running: now, classItem: cls, course: crs } = ctx.current;
-    if (state.phase !== "finished" || !now || !cls || !crs) return;
-    const key = `${roomId}:${now.exercise.id}`;
-    if (savedFor.current === key) return;
-    savedFor.current = key;
-    api
-      .saveProgress(cls.id, crs.id, {
-        completedExerciseIds: [Number(now.exercise.id)],
-        lastExerciseId: Number(now.exercise.id),
-        ...(now.sectionId != null ? { lastSectionId: now.sectionId, visitedSectionIds: [now.sectionId] } : {}),
-      })
-      .then(() => onProgress?.(), () => {});
-  }, [state.phase, roomId, api, onProgress]);
+    if (state.phase === "finished") run.markDone();
+  }, [state.phase, run.markDone]);
 
   const start = useCallback(
     async (exercise: CmsExercise, sectionId: number | null) => {
       const quiz = quizFromExercise(exercise);
       if (!quiz?.questions.length) {
-        setError("No quiz questions in this exercise.");
-        return false;
+        return "No quiz questions in this exercise.";
       }
       setBusy(true);
-      setError("");
       try {
-        if (ctx.current.running) await emit("end_room_exercise", { exerciseId: ctx.current.running.exercise.id, exerciseType: ctx.current.running.exercise.type });
-        const next = await emit("start_next_exercise", { exercise, course: ctx.current.course });
-        if (!next?.ok) throw new Error(String(next?.error || "Could not start the exercise."));
-        savedFor.current = "";
-        setRunning({ exercise, sectionId });
+        await run.begin(exercise, sectionId);
         dispatch({ type: "started", fastMode: quiz.fastMode, total: quiz.questions.length });
-        await new Promise((r) => setTimeout(r, START_GAP_MS));
-        const created = await emit("create_room_game", { quiz });
+        const created = await run.emit("create_room_game", { quiz });
         if (!created?.ok) throw new Error(String(created?.error || "Could not start the quiz."));
-        const started = await emit("start_room_game");
+        const started = await run.emit("start_room_game");
         if (!started?.ok) throw new Error(String(started?.error || "Could not start the quiz."));
-        return true;
+        return "";
       } catch (err: any) {
-        setError(String(err?.message || err));
-        setRunning(null);
-        dispatch({ type: "reset" });
-        return false;
+        await run.end().catch(() => null);
+        return String(err?.message || err);
       } finally {
         setBusy(false);
       }
     },
-    [emit]
+    [run.begin, run.emit, run.end]
   );
 
   const next = useCallback(() => {
@@ -158,21 +110,5 @@ export function useHostQuiz({
     socket.emit("next_question", { roomId }, () => {});
   }, [state.phase, state.resultsStep, socket, roomId]);
 
-  const close = useCallback(async () => {
-    ttsToken.current += 1;
-    stopSpeech();
-    const now = ctx.current.running;
-    if (now) await emit("end_room_exercise", { exerciseId: now.exercise.id, exerciseType: now.exercise.type });
-    setRunning(null);
-    dispatch({ type: "reset" });
-  }, [emit]);
-
-  // A new room (another class) starts clean.
-  useEffect(() => {
-    stopSpeech();
-    setRunning(null);
-    dispatch({ type: "reset" });
-  }, [roomId]);
-
-  return { state, running, busy, error, clock, start, next, close };
+  return { state, busy, clock, start, next };
 }

@@ -3,7 +3,7 @@
 // The room socket lives here so it survives moving between screens.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
-import { createHostApi, createI18n, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
+import { createHostApi, createI18n, hostModeOf, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
 import en from "@lango/core/i18n/en";
 import yue from "@lango/core/i18n/yue";
 import zhTW from "@lango/core/i18n/zh-TW";
@@ -13,6 +13,9 @@ import { I18nProvider, ThemeProvider, defaultOrigin } from "@lango/ui";
 import { loadJson, removeKey, saveJson } from "./storage.ts";
 import { useHostRoom, type HostRoom } from "./useHostRoom.ts";
 import { useHostQuiz, type HostQuiz } from "./useHostQuiz.ts";
+import { useHostBuzz, type HostBuzz } from "./useHostBuzz.ts";
+import { useHostOpen, type HostOpen } from "./useHostOpen.ts";
+import { useExerciseRun, type ExerciseRun } from "./useExerciseRun.ts";
 
 export const HOST_LOCALES = [
   { code: "yue", label: "廣東話" },
@@ -58,7 +61,14 @@ type HostSessionValue = {
   openRoom(classItem: ClassItem): Promise<void>;
   endRoom(): Promise<void>;
   room: HostRoom;
+  run: ExerciseRun;
   quiz: HostQuiz;
+  buzz: HostBuzz;
+  open: HostOpen;
+  // Starts an exercise; resolves to the screen it runs on, or "" when it could not start.
+  startExercise(exercise: CmsExercise, sectionId: number | null): Promise<string>;
+  startBusy: boolean;
+  startError: string;
   // Bumped when the host's progress changed (an exercise finished), so the sections reload it.
   progressVersion: number;
 };
@@ -107,7 +117,37 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
 
   const [progressVersion, setProgressVersion] = useState(0);
   const bumpProgress = useCallback(() => setProgressVersion((n) => n + 1), []);
-  const quiz = useHostQuiz({ socket: room.socket, roomId, api, classItem, course, onProgress: bumpProgress });
+  const run = useExerciseRun({ socket: room.socket, roomId, api, classItem, course, onProgress: bumpProgress });
+  const quiz = useHostQuiz(run);
+  const buzz = useHostBuzz(run);
+  const open = useHostOpen(run);
+  const [startBusy, setStartBusy] = useState(false);
+  const [startError, setStartError] = useState("");
+
+  const startExercise = useCallback(
+    async (exercise: CmsExercise, sectionId: number | null) => {
+      const mode = hostModeOf(exercise);
+      if (!mode) return "";
+      setStartBusy(true);
+      setStartError("");
+      try {
+        const starter = mode === "quiz" ? quiz.start : mode === "buzzin" ? buzz.start : mode === "openAnswer" ? open.start : null;
+        if (starter) {
+          const failed = await starter(exercise, sectionId);
+          if (failed) throw new Error(failed);
+        } else {
+          await run.begin(exercise, sectionId);
+        }
+        return { quiz: "/quiz", buzzin: "/buzz", openAnswer: "/open", video: "/video" }[mode];
+      } catch (err: any) {
+        setStartError(String(err?.message || err));
+        return "";
+      } finally {
+        setStartBusy(false);
+      }
+    },
+    [quiz.start, buzz.start, open.start, run.begin]
+  );
 
   // The room ended without us (the server closed it): back to picking a class.
   useEffect(() => {
@@ -116,7 +156,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
 
   const endRoom = useCallback(async () => {
     if (!roomId) return;
-    await quiz.close().catch(() => {});
+    await run.end().catch(() => null);
     const closing = roomId;
     setRoomId("");
     try {
@@ -124,7 +164,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     } catch {
       /* the room may already be gone */
     }
-  }, [api, roomId, classItem, quiz]);
+  }, [api, roomId, classItem, run.end]);
 
   const openRoom = useCallback(
     async (next: ClassItem) => {
@@ -161,7 +201,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     return createI18n({ locale, messages: MESSAGES, overlays: prefs.elderly ? [elderlyMessages[locale]] : [] });
   }, [prefs.locale, prefs.elderly]);
 
-  const value: HostSessionValue = { origin, api, user, prefs, setPrefs, signIn, signOut, classItem, course, setCourse, openRoom, endRoom, room, quiz, progressVersion };
+  const value: HostSessionValue = { origin, api, user, prefs, setPrefs, signIn, signOut, classItem, course, setCourse, openRoom, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
   return (
     <HostSessionContext.Provider value={value}>
       <ThemeProvider variant={prefs.elderly ? "hk-elderly" : "default"}>

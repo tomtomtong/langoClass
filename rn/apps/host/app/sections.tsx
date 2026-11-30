@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Redirect, router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { emptyHostProgress, exerciseDone, exerciseSubtitleKey, isLiveQuiz, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress } from "@lango/core";
+import { emptyHostProgress, exerciseDone, exerciseSubtitleKey, hostModeOf, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Chip, Grid, Heading, Screen, useStyles } from "../src/kit.tsx";
@@ -13,7 +13,7 @@ export default function Sections() {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
-  const { api, user, room, classItem, course, quiz, progressVersion } = useHostSession();
+  const { api, user, room, classItem, course, startExercise, startBusy, startError, progressVersion } = useHostSession();
   const [exerciseId, setExerciseId] = useState<number | null>(null);
   const [sections, setSections] = useState<CmsSection[] | null>(null);
   const [progress, setProgress] = useState<HostProgress>(emptyHostProgress());
@@ -55,11 +55,11 @@ export default function Sections() {
   // The first one not done yet, unless the host picked another.
   const chosen: CmsExercise | null =
     exercises.find((exercise) => Number(exercise.id) === exerciseId) || exercises.find((exercise) => !exerciseDone(progress, exercise.id)) || exercises[0] || null;
-  const canStart = !!chosen && isLiveQuiz(chosen) && !quiz.busy;
+  const canStart = !!chosen && !!hostModeOf(chosen) && !startBusy;
   const startChosen = async () => {
     if (!chosen || !selected) return;
-    const ok = await quiz.start(chosen, Number(selected.section.id));
-    if (ok) router.replace("/quiz");
+    const screen = await startExercise(chosen, Number(selected.section.id));
+    if (screen) router.replace(screen as any);
   };
   const doneSections = cards.filter((card) => card.complete).length;
 
@@ -138,13 +138,13 @@ export default function Sections() {
               </Pressable>
             );
           })}
-          <Button label={quiz.busy ? t("section.starting") : t("section.startExercise")} onPress={startChosen} disabled={!canStart} testID="start-exercise" />
-          {!!quiz.error && (
+          <Button label={startBusy ? t("section.starting") : t("section.startExercise")} onPress={startChosen} disabled={!canStart} testID="start-exercise" />
+          {!!startError && (
             <Body tone="wrong" live>
-              {quiz.error}
+              {startError}
             </Body>
           )}
-          {!!chosen && !isLiveQuiz(chosen) && <Body tone="muted">{t("host.exerciseSoon")}</Body>}
+          {!!chosen && !hostModeOf(chosen) && <Body tone="muted">{t("host.exerciseSoon")}</Body>}
         </Card>
       )}
     </Screen>

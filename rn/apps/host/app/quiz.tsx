@@ -2,37 +2,23 @@
 // Tommy reads -> answers open with a countdown and the count coming in ->
 // results in two steps (answer and spread, then who got it right) -> the
 // round's leaderboard. Fast MC shows only "next question coming" between.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Redirect, router } from "expo-router";
 import { Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { answerSpread, secondsLeft, type HostQuestion, type LeaderboardRow } from "@lango/core";
-import { useI18n, type Tokens } from "@lango/ui";
+import { answerSpread, type HostQuestion } from "@lango/core";
+import { useI18n } from "@lango/ui";
+import { Board, exerciseStyles, mediaUrl, scoreRows, useSecondsLeft } from "../src/exerciseKit.tsx";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Body, Button, Card, Chip, Confirm, Heading, useStyles } from "../src/kit.tsx";
-
-function useSecondsLeft(deadline: number | null): number | null {
-  const [left, setLeft] = useState<number | null>(deadline == null ? null : secondsLeft(deadline));
-  useEffect(() => {
-    if (deadline == null) {
-      setLeft(null);
-      return;
-    }
-    const tick = () => setLeft(secondsLeft(deadline));
-    tick();
-    const timer = setInterval(tick, 250);
-    return () => clearInterval(timer);
-  }, [deadline]);
-  return left;
-}
 
 export default function Quiz() {
   useKeepAwake();
   const { t } = useI18n();
   const { tokens } = useStyles();
-  const s = makeStyles(tokens);
+  const s = exerciseStyles(tokens);
   const { width } = useWindowDimensions();
-  const { user, room, quiz, origin } = useHostSession();
+  const { user, room, quiz, run, origin } = useHostSession();
   const [confirmStop, setConfirmStop] = useState(false);
   const { state } = quiz;
   const q = state.question;
@@ -45,11 +31,11 @@ export default function Quiz() {
   const left = useSecondsLeft(deadline);
   if (!user) return <Redirect href="/" />;
   if (!room.roomId) return <Redirect href="/classes" />;
-  if (!quiz.running && state.phase === "idle") return <Redirect href="/sections" />;
+  if (!run.running && state.phase === "idle") return <Redirect href="/sections" />;
 
   const leave = async () => {
     setConfirmStop(false);
-    await quiz.close();
+    await run.end();
     router.replace("/sections");
   };
   const wide = width >= 900;
@@ -202,7 +188,7 @@ export default function Quiz() {
       <View style={s.header}>
         {state.phase === "finished" ? <View /> : <Chip label={`‹ ${t("host.stopConfirm")}`} onPress={() => setConfirmStop(true)} testID="stop" />}
         <Text style={s.meta}>
-          {q ? `${t("mcq.questionOf", { n: q.index + 1, total: q.total })} · ${t("mcq.pts", { n: q.points })}` : quiz.running?.exercise.title || ""}
+          {q ? `${t("mcq.questionOf", { n: q.index + 1, total: q.total })} · ${t("mcq.pts", { n: q.points })}` : run.running?.exercise.title || ""}
         </Text>
       </View>
       <View style={s.body}>
@@ -226,14 +212,10 @@ export default function Quiz() {
   );
 }
 
-function scoreRows(rows: LeaderboardRow[], t: (key: string, vars?: Record<string, string | number>) => string) {
-  return rows.map((row) => ({ id: row.id, name: row.name, value: t("leaderboard.pts", { n: row.score }) }));
-}
-
 function QuestionText({ q, origin }: { q: HostQuestion; origin: string }) {
   const { tokens } = useStyles();
-  const s = makeStyles(tokens);
-  const image = q.image ? (/^https?:/i.test(q.image) ? q.image : `${origin.replace(/\/$/, "")}/${q.image.replace(/^\//, "")}`) : "";
+  const s = exerciseStyles(tokens);
+  const image = mediaUrl(origin, q.image);
   return (
     <View style={{ gap: tokens.space.md }}>
       {!!image && <Image source={{ uri: image }} style={s.image} resizeMode="contain" accessibilityIgnoresInvertColors />}
@@ -242,69 +224,4 @@ function QuestionText({ q, origin }: { q: HostQuestion; origin: string }) {
       </Text>
     </View>
   );
-}
-
-function Board({ title, rows }: { title: string; rows: { id: string; name: string; value: string }[] }) {
-  const { tokens } = useStyles();
-  const s = makeStyles(tokens);
-  const { t } = useI18n();
-  return (
-    <View style={{ flex: 1 }}>
-      <Card>
-        <Heading>{title}</Heading>
-        {rows.length ? (
-          rows.slice(0, 10).map((row, index) => (
-            <View key={row.id || index} style={s.boardRow}>
-              <Text style={s.rank}>{index + 1}</Text>
-              <Text style={s.boardName} numberOfLines={1}>
-                {row.name}
-              </Text>
-              <Text style={s.boardValue}>{row.value}</Text>
-            </View>
-          ))
-        ) : (
-          <Body tone="muted">{t("leaderboard.noScores")}</Body>
-        )}
-      </Card>
-    </View>
-  );
-}
-
-function makeStyles(t: Tokens) {
-  return StyleSheet.create({
-    page: { flex: 1, backgroundColor: t.color.page },
-    header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, paddingHorizontal: t.space.lg, paddingTop: t.space.md },
-    meta: { fontSize: t.font.body, fontWeight: "800", color: t.color.muted },
-    body: { flex: 1, padding: t.space.lg, justifyContent: "center" },
-    column: { width: "100%", maxWidth: 1300, alignSelf: "center" },
-    footer: { padding: t.space.lg, borderTopWidth: 1, borderTopColor: t.color.line, backgroundColor: t.color.surface },
-    footerInner: { width: "100%", maxWidth: 520, alignSelf: "flex-end" },
-    big: { fontSize: t.font.display, fontWeight: "900", color: t.color.ink, textAlign: "center" },
-    question: { fontSize: t.font.display, fontWeight: "900", color: t.color.ink, lineHeight: Math.round(t.font.display * 1.2) },
-    image: { width: "100%", height: 260, borderRadius: t.radius.lg, backgroundColor: t.color.surface },
-    questionTop: { flexDirection: "row", alignItems: "flex-start", gap: t.space.lg },
-    timer: { width: 120, height: 120, borderRadius: 60, backgroundColor: t.color.primary, alignItems: "center", justifyContent: "center" },
-    timerUrgent: { backgroundColor: t.color.wrong },
-    timerText: { fontSize: 56, fontWeight: "900", color: t.color.onPrimary },
-    options: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: t.space.md },
-    option: { minHeight: 96, borderRadius: t.radius.lg, padding: t.space.lg, justifyContent: "center" },
-    optionDim: { opacity: 0.55 },
-    optionText: { fontSize: t.font.title * 1.2, fontWeight: "900" },
-    correct: { fontSize: t.font.title * 1.2, fontWeight: "900", color: t.color.correct },
-    barRow: { flexDirection: "row", alignItems: "center", gap: t.space.md },
-    barLabel: { width: "30%", fontSize: t.font.body, fontWeight: "700", color: t.color.ink },
-    barLabelCorrect: { color: t.color.correct, fontWeight: "900" },
-    barTrack: { flex: 1, height: 28, borderRadius: 14, backgroundColor: t.color.page, overflow: "hidden" },
-    barFill: { height: 28, borderRadius: 14 },
-    barCount: { width: 48, textAlign: "right", fontSize: t.font.body, fontWeight: "900", color: t.color.ink },
-    split: { gap: t.space.md },
-    splitWide: { flexDirection: "row", alignItems: "flex-start" },
-    names: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-    name: { borderRadius: 999, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, backgroundColor: t.color.correct },
-    nameText: { fontSize: t.font.body, fontWeight: "800", color: "#FFFFFF" },
-    boardRow: { flexDirection: "row", alignItems: "center", gap: t.space.md, paddingVertical: t.space.xs, borderTopWidth: 1, borderTopColor: t.color.line },
-    rank: { width: 36, fontSize: t.font.body, fontWeight: "900", color: t.color.primary },
-    boardName: { flex: 1, fontSize: t.font.body, fontWeight: "700", color: t.color.ink },
-    boardValue: { fontSize: t.font.body, fontWeight: "800", color: t.color.muted },
-  });
 }

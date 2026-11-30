@@ -52,7 +52,23 @@ await api(`/api/cms/courses/${course.id}/sections`, {
             title: "Quick fruit",
             items: [item("Lemons taste…", ["Sour", "Sweet"], 0, 10), item("Apples grow on…", ["Trees", "Rocks"], 0, 10)],
           },
-          { type: "buzz_in", title: "Name a fruit", items: [{ topic: "Name a fruit that is yellow." }] },
+          {
+            type: "buzz_in",
+            title: "Name a fruit",
+            items: [
+              { topic: "Name a fruit that is yellow.", correctAnswer: "Banana or lemon" },
+              { topic: "Name a red fruit.", correctAnswer: "Apple, cherry or strawberry" },
+            ],
+          },
+          {
+            type: "open_answer",
+            title: "Fruit you like",
+            items: [
+              { question: "Which fruit do you like best?", correctAnswer: "Any fruit, said in a full sentence" },
+              { question: "When do you eat fruit?", timeLimit: 20 },
+            ],
+          },
+          { type: "video", title: "Fruit video", items: [{ videoUrl: "/demo-media/video-2026-10-14.mp4" }] },
         ],
       },
       { title: "Numbers", exercises: [mc("Adding", "1 + 1 = ?", ["1", "2", "3"], 1)] },
