@@ -32,6 +32,7 @@ export function mediaFiles(script) {
     ...scenes.filter((s) => s?.kind === "quiz").flatMap((s) => [s.image, s.clip?.src, s.revealVideo?.src]),
     ...scenes.filter((s) => s?.kind === "teach").flatMap((s) => (s.pairs || []).flatMap((pair) => [pair?.image, pair?.stage?.background, ...(pair?.stage?.actors || []).map((a) => a?.image)])),
     ...scenes.filter((s) => s?.kind === "fact").flatMap((s) => [s.art?.image, ...(s.detectives === false ? [] : DETECTIVES)]),
+    ...(script?.intro?.emojis || []),
     ...(script?.outro?.rows || []).map((row) => row?.[4]),
   ].filter(Boolean);
   return [...new Set(urls.filter((u) => typeof u === "string" && u.startsWith(`${MEDIA_FOLDER}/`)).map((u) => u.slice(MEDIA_FOLDER.length + 1)))];

@@ -197,7 +197,7 @@ export async function buildLesson(dir, lesson, { voice, mediaUrl, media = noMedi
     const body = `    <div id="intro-eyebrow" class="eyebrow">${esc(lesson.eyebrow)}</div>
     <h1 id="intro-title">${title}</h1>
     <p id="intro-sub">${esc(intro.sub)}</p>
-    <div id="intro-today">${intro.emojis.map((e) => `<span class="em">${esc(e)}</span>`).join("")}</div>`;
+    <div id="intro-today">${(await Promise.all(intro.emojis.map(async (e) => (e.startsWith("/uploads/autoclass/_media/") ? `<span class="em em-img"><img src="${esc(await media(e))}" alt="" /></span>` : `<span class="em">${esc(e)}</span>`)))).join("")}</div>`;
     const script = `      tl.fromTo("#intro-title .word", { opacity: 0, filter: "blur(6px)" },
         { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power4.out", stagger: 0.09 }, 0.5);
       tl.fromTo("#intro-sub", { opacity: 0, filter: "blur(8px)" },
@@ -237,7 +237,8 @@ export async function buildLesson(dir, lesson, { voice, mediaUrl, media = noMedi
     }
     #intro-today .em {
       display: inline-block;
-    }`;
+    }
+    #intro-today .em-img img { width: 130px; height: 130px; border-radius: 30px; object-fit: cover; display: block; box-shadow: 0 8px 20px rgba(80, 40, 120, 0.18); }`;
     return { id, duration: r3(end), html: sceneFile(id, body, script, css), tommy: "big-right" };
   }
 
@@ -849,8 +850,12 @@ ${cards}
   async function outroScene(start) {
     const id = "outro";
     const v = await voice(lesson.outro.say);
-    placeVoice(v, start + 0.5);
-    const end = 0.5 + v.seconds + 2.2;
+    // The written recap comes first: every row lands, then Tommy reads it out.
+    const rowStart = 0.7;
+    const rowStep = 0.4;
+    const voiceAt = rowStart + rowStep * (lesson.outro.rows.length - 1) + 0.5 + 1.2;
+    placeVoice(v, start + voiceAt);
+    const end = voiceAt + v.seconds + 2.2;
     const withPictures = lesson.outro.rows.some((row) => row[4]);
     const rowHtml = [];
     for (const [e, word, link, hl, image] of lesson.outro.rows) {
@@ -860,8 +865,6 @@ ${cards}
     const rows = rowHtml.join("\n");
     const badge = lesson.outro.badge ? `\n    <div id="outro-badge">${esc(lesson.outro.badge)}</div>` : "";
     // Each recap row lands as Tommy says it: spread across the middle of his line.
-    const rowStart = 0.5 + v.seconds * 0.22;
-    const rowStep = (v.seconds * 0.6) / lesson.outro.rows.length;
     const body = `    <h2 id="outro-title"><span class="word">${L.outroTitle[0]}</span><span class="word hl">${L.outroTitle[1]}</span></h2>
     <div id="outro-recap">
 ${rows}
@@ -872,10 +875,10 @@ ${rows}
       tl.fromTo("#outro-recap .recap-row", { opacity: 0, x: 40, filter: "blur(8px)" },
         { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out", stagger: ${r3(rowStep)} }, ${r3(rowStart)});
       tl.fromTo("#outro-bye", { opacity: 0, filter: "blur(8px)" },
-        { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, ${r3(0.5 + v.seconds * 0.85)});${withPictures ? `
+        { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, ${r3(voiceAt + v.seconds * 0.85)});${withPictures ? `
       tl.fromTo("#outro-recap .em-img", { scale: 0.5 }, { scale: 1, duration: 0.5, ease: "back.out(1.7)", stagger: ${r3(rowStep)} }, ${r3(rowStart)});` : ""}${lesson.outro.badge ? `
       // The card is stamped on at the end, like a sticker.
-      tl.fromTo("#outro-badge", { opacity: 0, scale: 3, rotation: -32 }, { opacity: 1, scale: 1, rotation: -7, duration: 0.45, ease: "back.out(1.8)" }, ${r3(Math.min(end - 1.2, 0.5 + v.seconds * 0.8))});` : ""}`;
+      tl.fromTo("#outro-badge", { opacity: 0, scale: 3, rotation: -32 }, { opacity: 1, scale: 1, rotation: -7, duration: 0.45, ease: "back.out(1.8)" }, ${r3(Math.min(end - 1.2, voiceAt + v.seconds * 0.8))});` : ""}`;
     const css = `${withPictures ? `
     #outro-title { top: 150px; }
     #outro-recap { top: 330px; gap: 20px; }` : ""}
