@@ -185,7 +185,8 @@ function formatCmsErrorMessage(message) {
     return escapeHtml(cmsT("cms.upload.imageTooLarge"));
   }
   const friendly = matchFriendlyCourseError(msg);
-  const adminLink = (href) => ` <a href="${href}">${escapeHtml(cmsT("wiz.err.adminSettings"))}</a>`;
+  // Teachers cannot open admin.html, so the note tells them who to ask instead of linking there.
+  const adminLink = () => (friendly ? "" : ` <span>${escapeHtml(cmsT("wiz.err.adminSettings"))}</span>`);
   if (/openrouter/i.test(msg) && /not configured|api key|missing/i.test(msg)) {
     return `${escapeHtml(friendly || msg)}${adminLink("/admin.html#openrouter")}`;
   }

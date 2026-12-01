@@ -51,9 +51,9 @@
       <nav class="sidebar-nav">
         <p class="kicker sidebar-kicker" data-i18n="cms.ui.main">Main</p>
         <button class="nav-link cms-link-nav active" type="button" id="nav-cms-home" data-nav="home" data-screen="home" data-i18n="cms.nav.home">Home</button>
-        <button class="nav-link cms-link-nav" type="button" id="nav-cms-courses" data-nav="courses" data-screen="list" data-i18n="cms.nav.courses">Courses in progress</button>
-        <button class="nav-link cms-link-nav" type="button" id="nav-cms-community" data-nav="community" data-screen="community" data-i18n="cms.nav.community">Templates</button>
-        <button class="nav-link cms-link-nav" type="button" data-nav="progress" data-screen="dashboard" data-i18n="cms.dash.kicker">Live class insights</button>
+        <button class="nav-link cms-link-nav" type="button" id="nav-cms-courses" data-nav="courses" data-screen="list" data-i18n="cms.nav.courses">My courses</button>
+        <button class="nav-link cms-link-nav" type="button" id="nav-cms-community" data-nav="community" data-screen="community" data-i18n="cms.nav.community">Community</button>
+        <button class="nav-link cms-link-nav" type="button" data-nav="progress" data-screen="dashboard" data-i18n="cms.dash.kicker">Class progress</button>
       </nav>
       <div class="sidebar-foot">
         <span class="teacher-chip" id="cms-teacher-label" hidden>Teacher</span>
@@ -89,6 +89,27 @@
       <main class="app-main cms-app">
     <section id="screen-cms-home" class="screen">
       <p class="kicker" data-i18n="cms.nav.home">Home</p>
+      <!-- Home is "what to do today" (docs/cms-admin-roles-plan.md phase 2): a card per class with
+           its next lesson and a Host button. Course status lives in My courses, templates in Community. -->
+      <div class="home-hero">
+        <div>
+          <h1 id="home-hello">Hi</h1>
+          <p class="hint" id="home-school"></p>
+        </div>
+        <div class="row home-quick">
+          <button class="btn primary" type="button" data-home="create" data-i18n="cms.home.newCourse">Create a new course</button>
+        </div>
+      </div>
+      <div class="home-block">
+        <div class="screen-head">
+          <div>
+            <h2 id="home-today-title">Today's classes</h2>
+            <p class="hint" id="home-today-hint">Each class with where it stopped. Press Host to carry on.</p>
+          </div>
+        </div>
+        <div class="home-class-grid" id="home-classes"></div>
+      </div>
+      <div class="dash-grid" id="home-stats"></div>
       <div class="home-block home-upload-block paper" id="home-upload-block">
         <h2 data-i18n="cms.ui.dropTitle">Drop materials to start a section</h2>
         <p class="hint" data-i18n="cms.ui.dropHint">PDF, Word, Excel, or video files — up to 100 MB total. Add multiple files.</p>
@@ -118,75 +139,13 @@
           <p class="status-msg" id="home-upload-status" hidden></p>
         </div>
       </div>
-      <div class="home-hero">
-        <div>
-          <h1 id="home-hello">Hi</h1>
-          <p class="hint" id="home-school"></p>
-        </div>
-        <div class="row home-quick">
-          <button class="btn primary" type="button" data-home="create" data-i18n="cms.home.newCourse">Create a new course</button>
-          <button class="btn ghost" type="button" data-home="edit" data-i18n="cms.home.editCourses">Edit courses in progress</button>
-          <button class="btn ghost" type="button" data-home="community" data-i18n="cms.home.community">Browse templates</button>
-          <button class="btn ghost" type="button" data-home="progress" data-i18n="cms.home.progress">Live class insights</button>
-        </div>
-      </div>
-      <div class="home-block">
-        <h2 data-i18n="cms.ui.todayWeek">Today &amp; this week</h2>
-        <div class="today-strip" id="home-today"></div>
-      </div>
-      <div class="dash-grid" id="home-stats"></div>
-      <div class="home-block">
-        <div class="screen-head">
-          <div>
-            <h2 data-i18n="cms.ui.courseStatus">Course status</h2>
-            <p class="hint" data-i18n="cms.ui.courseStatusHint">How far each of your courses has been taught.</p>
-          </div>
-        </div>
-        <div class="status-split">
-          <div>
-            <p class="kicker" data-i18n="cms.dash.inProgress">In progress</p>
-            <div class="progress-list" id="home-in-progress"></div>
-          </div>
-          <div>
-            <p class="kicker" data-i18n="cms.dash.completed">Completed</p>
-            <div class="progress-list" id="home-completed"></div>
-          </div>
-        </div>
-      </div>
-      <div class="home-block">
-        <h2 data-i18n="cms.ui.yourClasses">Your classes</h2>
-        <div class="progress-list" id="home-classes"></div>
-      </div>
-      <div class="home-block">
-        <div class="screen-head">
-          <div>
-            <h2 data-i18n="cms.ui.forSale">Courses for sale</h2>
-            <p class="hint" data-i18n="cms.ui.forSaleHint">Ready-made lessons you can buy for your school.</p>
-          </div>
-        </div>
-        <div class="course-grid" id="home-store"></div>
-      </div>
-      <div class="home-block">
-        <div class="screen-head">
-          <div>
-            <h2 data-i18n="cms.nav.community">Templates</h2>
-            <p class="hint" data-i18n="cms.ui.templatesHint">Newest and most added public course templates.</p>
-          </div>
-          <button class="btn ghost" type="button" data-home="community" data-i18n="cms.home.community">Browse templates</button>
-        </div>
-        <p class="kicker" data-i18n="cms.community.popular">Most added</p>
-        <div class="course-grid" id="home-popular"></div>
-        <p class="kicker" style="margin-top:1.1rem" data-i18n="cms.community.newest">Newest</p>
-        <div class="course-grid" id="home-newest"></div>
-      </div>
-      <div class="cms-home-grid" id="cms-home-grid" hidden role="list"></div>
     </section>
 
     <section id="screen-cms-dashboard" class="screen">
       <header class="cms-header cms-dashboard-header">
         <div>
-          <p class="kicker" data-i18n="cms.dash.kicker">Live class insights</p>
-          <h1 data-i18n="cms.dash.title">Live class insights</h1>
+          <p class="kicker" data-i18n="cms.dash.kicker">Class progress</p>
+          <h1 data-i18n="cms.dash.title">Class progress</h1>
           <p class="hint" data-i18n="cms.dash.hint">Recent Host sessions for the selected class.</p>
         </div>
         <div class="cms-header-actions cms-dashboard-toolbar">
@@ -213,8 +172,8 @@
     <section id="screen-cms-list" class="screen">
       <div class="screen-head">
         <div>
-          <p class="kicker" data-i18n="cms.nav.courses">Courses in progress</p>
-          <h1 data-i18n="cms.list.title">Courses in progress</h1>
+          <p class="kicker" data-i18n="cms.nav.courses">My courses</p>
+          <h1 data-i18n="cms.list.title">My courses</h1>
         </div>
         <div class="row">
           <input type="file" id="import-one-file" class="cms-file-input-offscreen" accept=".zip,application/zip" />
@@ -247,12 +206,12 @@
     <section id="screen-cms-community" class="screen">
       <div class="screen-head">
         <div>
-          <p class="kicker" data-i18n="cms.nav.community">Templates</p>
+          <p class="kicker" data-i18n="cms.nav.community">Community</p>
           <h1 data-i18n="cms.community.title">Community</h1>
         </div>
       </div>
       <div class="templates-tabs" id="templates-tabs" role="tablist">
-        <button class="templates-tab" type="button" role="tab" data-templates-tab="mine" aria-selected="false"><span data-i18n="cms.templates.mine">My templates</span></button>
+        <button class="templates-tab" type="button" role="tab" data-templates-tab="mine" aria-selected="false"><span data-i18n="cms.templates.mine">Shared by me</span></button>
         <button class="templates-tab active" type="button" role="tab" data-templates-tab="community" aria-selected="true"><span data-i18n="cms.nav.community">Community</span></button>
       </div>
       <div id="templates-mine-panel" class="templates-panel" role="tabpanel" hidden>

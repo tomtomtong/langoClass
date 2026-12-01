@@ -19,7 +19,8 @@ export function useBackButton(onBack: (() => void) | undefined | null) {
   latest.current = onBack;
   const active = !!onBack;
   useEffect(() => {
-    if (!active) return;
+    // The web has no hardware back button (react-native-web's BackHandler only warns).
+    if (!active || Platform.OS === "web") return;
     const tv = (RN as any).TVEventControl;
     tv?.enableTVMenuKey?.();
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {

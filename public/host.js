@@ -2873,6 +2873,20 @@ async function handleLogin() {
   }
 }
 
+// From the CMS home page: /host.html?class=5&course=12 opens that class (and its waiting room),
+// then picks that course once the teacher starts; the section step already resumes where the
+// class stopped. Read once and taken off the address bar, so a reload or Back starts fresh.
+const hostDeepLink = (() => {
+  const params = new URLSearchParams(window.location.search);
+  const link = { classId: params.get("class") || null, courseId: Number(params.get("course")) || null };
+  if (params.has("class") || params.has("course") || params.has("section")) {
+    const url = new URL(window.location.href);
+    ["class", "course", "section"].forEach((key) => url.searchParams.delete(key));
+    history.replaceState(history.state, "", url);
+  }
+  return link;
+})();
+
 async function enterClassStep() {
   const teacherName = teacherDisplayName();
   $("#teacher-label").textContent = teacherName;
@@ -2917,6 +2931,9 @@ async function enterClassStep() {
       selectedId: state.classItem?.id,
       onSelect: handleClassSelect,
     });
+    const linkedClass = hostDeepLink.classId && classes.find((c) => String(c.id) === String(hostDeepLink.classId));
+    hostDeepLink.classId = null;
+    if (linkedClass) await handleClassSelect(linkedClass.id);
   } catch (err) {
     $("#class-status").textContent = "";
     $("#class-error").textContent = err.message;
@@ -3001,6 +3018,15 @@ async function enterCourseStep({ resume = false, keepCourse = false } = {}) {
       exerciseCount: course.exerciseCount || 0,
       classIds: course.classIds || [],
     }));
+
+    const linkedCourse = findCourseInList(hostDeepLink.courseId);
+    hostDeepLink.courseId = null;
+    if (linkedCourse) {
+      state.course = linkedCourse;
+      savePrefs();
+      await enterSectionStep();
+      return;
+    }
 
     if (resume && state.course?.id) {
       const savedCourse = findCourseInList(state.course.id);

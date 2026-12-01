@@ -2297,3 +2297,14 @@ p { margin: 0 0 0.75rem; }
 .cms-lecture-preview {
   max-width: 480px;
 }
+
+/* CMS home: one card per class with its next lesson and a Host button (cms-ui-bridge.js homeClassCard). */
+.home-class-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0.9rem;
+}
+.home-class-card { display: flex; flex-direction: column; gap: 0.35rem; }
+.home-class-card h3 { margin: 0; font-size: 1.15rem; }
+.home-class-next { margin: 0.2rem 0 0; font-weight: 700; }
+.home-class-actions { margin-top: 0.6rem; gap: 0.5rem; flex-wrap: wrap; }
