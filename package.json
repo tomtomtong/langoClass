@@ -8,8 +8,8 @@
     "dev": "node server.js",
     "cf:dev": "wrangler dev",
     "cf:routes": "node scripts/check-api-routes.mjs",
-    "cf:check": "wrangler deploy --dry-run",
-    "cf:deploy": "wrangler deploy",
+    "cf:check": "node scripts/deploy.mjs --dry-run",
+    "cf:deploy": "node scripts/deploy.mjs",
     "stress:rooms": "node scripts/stress-rooms.mjs",
     "stress:20x20": "node scripts/stress-20x20.js --url https://classroom.lango.ai --classes 20 --students 20 --video-viewers students"
   },
