@@ -139,8 +139,16 @@
     close.textContent = "×";
     close.addEventListener("click", removeCard);
     card.append(close);
+    backdrop.addEventListener("click", removeCard);
     document.body.append(backdrop, card);
   }
+
+  // The card is for the quiet moment before class. A question that opens takes the screen: the card goes,
+  // so it can never sit over the first question.
+  const QUESTION_SCREENS = ["screen-player-question", "screen-room-openanswer", "screen-room-buzzin"];
+  new MutationObserver(() => {
+    if (QUESTION_SCREENS.some((id) => document.getElementById(id)?.classList.contains("active"))) removeCard();
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
 
   // Offer it once the student is in the room (the "You: name" badge appears), never before.
   let offered = false;
