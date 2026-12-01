@@ -12,7 +12,7 @@
 import { readDoc, writeDoc } from "./d1-store.js";
 import { VOICE_CACHE_PREFIX } from "./autoclass-lessons.js";
 import { spokenLines } from "../lib/autoclass-script.mjs";
-import { voiceKey } from "../video-container/voice.mjs";
+import { MANDARIN_VOICE, isMandarin, voiceKey } from "../video-container/voice.mjs";
 import { hasVoiceTags, splitVoiceSegments } from "../video-container/autoclass/voice-segments.mjs";
 
 const SETTINGS_DOC = "autoclass-token-settings";
@@ -244,7 +244,7 @@ export async function estimateRender(env, script) {
   for (let i = 0; i < list.length; i += 50) {
     await Promise.all(
       list.slice(i, i + 50).map(async (part) => {
-        const hit = env.UPLOADS ? await env.UPLOADS.head(`${VOICE_CACHE_PREFIX}/${voiceKey(part.text, part.language, rate)}.mp3`) : null;
+        const hit = env.UPLOADS ? await env.UPLOADS.head(`${VOICE_CACHE_PREFIX}/${voiceKey(part.text, part.language, rate, isMandarin(part.language) ? MANDARIN_VOICE : undefined)}.mp3`) : null;
         const chars = [...part.text].length;
         if (hit) cachedLines += 1;
         else if (part.language === "yue-HK") cantoneseChars += chars;
