@@ -171,10 +171,20 @@ worker/              唔郁
 - App 記住登入（`src/storage.native.ts`）：老師登入（有 token）放 Keychain / Keystore（`expo-secure-store`），
   語言、長者模式同開緊嘅房放 app 自己嘅檔案。iOS build 5 已送 TestFlight，Android preview APK 已 build。
 
+- 第 4 步第 1 部分，autoclass 影片同 MC 題（`app/autoclass.tsx`、`src/useAutoclass.ts`，核心喺
+  `packages/core/src/autoclass/`，3 個 test）：等候室撳「自動課堂」→ 輸入課堂 id → 由出片嘅伺服器攞 cues
+  （`EXPO_PUBLIC_LANGO_LESSON_ORIGIN`，預設 app 自己個 origin）→ 播片；`previewAt` 起手機睇到題目，
+  `at` 停片開放作答（每個答案「啪」一聲，全部答晒有 fanfare）→ 手機返「睇大屏」，片播到 `result.at`
+  → 結果頁（第 1 頁每個選項嘅棒形圖，第 2 頁答啱嘅名同 Tommy 嘅句子、`result_cheer` 讀名、掌聲）→ 繼續；
+  完咗出全班分數。投票、串字、跟讀、問 Tommy 暫時照播片跳過。
+- 本機實測：kids-trivia-1-animals（class.lango.ai 出嘅片，經本機 CORS proxy），May 答啱 → 結果頁有 May
+  同 Tommy 句子 → 片繼續 → 跳過其餘題 → 「課堂完成！」排行榜 May 300 分；手機見到題目、睇大屏同完結榜。
+  網頁版讀 class.lango.ai 嘅 cues 要 CORS（而家冇），iPad / Android app 冇呢個問題。
+
 未做：
-- 第 4 步：autoclass（連投票、串字、問 Tommy）、TV focus、QR 配對登入。
+- 第 4 步其餘部分：問 Tommy / 熱身 / 分享（全班作答）、投票、串字、跟讀、分組、背景音樂、背景、
+  Tommy 表情片、圓餅圖（要 react-native-svg）；TV focus、QR 配對登入。
 - Slides 同 lecture 影片。
-- App 嘅登入同房間記錄要 `expo-secure-store`（要重新 build）。
 - 等候室嘅倒數鐘、背景音樂、學生入房動畫；TV focus 同 QR 配對登入。
 
 ### Phase 3 — 動畫同媒體（同 Phase 1–2 並行）

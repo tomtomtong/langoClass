@@ -12,10 +12,20 @@ export function stopSpeech() {
 }
 
 export function playSpeech(base64: string, format = "mp3"): Promise<void> {
+  if (!base64) {
+    stopSpeech();
+    return Promise.resolve();
+  }
+  return playUrl(`data:audio/${format === "mp3" ? "mpeg" : format};base64,${base64}`);
+}
+
+// One of Tommy's recorded lines (a URL); resolves when it ends, fails or is stopped.
+export function playUrl(url: string, volume = 1): Promise<void> {
   stopSpeech();
-  if (!base64 || typeof Audio === "undefined") return Promise.resolve();
+  if (!url || typeof Audio === "undefined") return Promise.resolve();
   return new Promise((resolve) => {
-    const audio = new Audio(`data:audio/${format === "mp3" ? "mpeg" : format};base64,${base64}`);
+    const audio = new Audio(url);
+    audio.volume = volume;
     current = audio;
     const done = () => {
       if (finish !== done) return;
@@ -28,4 +38,12 @@ export function playSpeech(base64: string, format = "mp3"): Promise<void> {
     audio.onerror = done;
     audio.play().catch(done);
   });
+}
+
+// A sound effect (applause, a ding) over whatever plays; nothing waits for it.
+export function playEffect(url: string, volume = 1) {
+  if (!url || typeof Audio === "undefined") return;
+  const audio = new Audio(url);
+  audio.volume = volume;
+  audio.play().catch(() => {});
 }

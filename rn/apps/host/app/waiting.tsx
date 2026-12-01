@@ -45,6 +45,9 @@ export default function Waiting() {
           <Body tone={room.connected ? "muted" : "wrong"} live>
             {room.error || (room.connected ? t("waiting.studentsSubtitle") : t("join.reconnecting"))}
           </Body>
+          <View style={{ minWidth: 200 }}>
+            <Button label={t("host.autoclass")} onPress={() => router.push("/autoclass")} quiet testID="autoclass" />
+          </View>
           <View style={{ minWidth: 220 }}>
             <Button label={`${t("common.start")} ›`} onPress={() => router.replace(course ? "/sections" : "/courses")} testID="start" />
           </View>

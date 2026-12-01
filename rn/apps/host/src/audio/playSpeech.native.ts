@@ -4,7 +4,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 
-let current: { player: AudioPlayer; file: File } | null = null;
+let current: { player: AudioPlayer; file: File | null } | null = null;
 let finish: (() => void) | null = null;
 let count = 0;
 
@@ -18,7 +18,7 @@ function release() {
     /* already gone */
   }
   try {
-    file.delete();
+    file?.delete();
   } catch {
     /* already gone */
   }
@@ -42,7 +42,37 @@ export async function playSpeech(base64: string, format = "mp3"): Promise<void> 
   } catch {
     return;
   }
-  const player = createAudioPlayer({ uri: file.uri });
+  await playUri(file.uri, file);
+}
+
+// One of Tommy's recorded lines (a URL); resolves when it ends, fails or is stopped.
+export async function playUrl(url: string, volume = 1): Promise<void> {
+  stopSpeech();
+  if (!url) return;
+  await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
+  await playUri(url, null, volume);
+}
+
+// A sound effect (applause, a ding) over whatever plays; nothing waits for it.
+export function playEffect(url: string, volume = 1) {
+  if (!url) return;
+  try {
+    const player = createAudioPlayer({ uri: url });
+    player.volume = volume;
+    const sub = player.addListener("playbackStatusUpdate", (status) => {
+      if (!status.didJustFinish) return;
+      sub.remove();
+      player.remove();
+    });
+    player.play();
+  } catch {
+    /* no sound, the page still shows */
+  }
+}
+
+async function playUri(uri: string, file: File | null, volume = 1): Promise<void> {
+  const player = createAudioPlayer({ uri });
+  player.volume = volume;
   current = { player, file };
   await new Promise<void>((resolve) => {
     const done = () => {

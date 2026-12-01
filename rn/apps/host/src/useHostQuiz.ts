@@ -31,11 +31,14 @@ export function useHostQuiz(run: ExerciseRun): HostQuiz {
   const [busy, setBusy] = useState(false);
   const clock = useMemo(() => createServerClock(), []);
   const ttsToken = useRef(0);
+  // Only a quiz started here listens: an autoclass lesson runs its own questions in the same room.
+  const active = useRef(false);
 
   useEffect(
     () =>
       run.onReset(() => {
         ttsToken.current += 1;
+        active.current = false;
         dispatch({ type: "reset" });
       }),
     [run.onReset]
@@ -46,6 +49,7 @@ export function useHostQuiz(run: ExerciseRun): HostQuiz {
     const off: (() => void)[] = [];
     for (const event of HOST_QUIZ_EVENTS) {
       const fn = (data: any) => {
+        if (!active.current) return;
         if (data?.serverNow) clock.note(data.serverNow);
         if (event === "question_speaking" || event === "question_start") {
           ttsToken.current += 1;
@@ -57,6 +61,7 @@ export function useHostQuiz(run: ExerciseRun): HostQuiz {
       off.push(() => socket.off(event, fn));
     }
     const onTts = async (data: any) => {
+      if (!active.current) return;
       const token = ++ttsToken.current;
       try {
         await playSpeech(String(data?.audioContent || ""), String(data?.format || "mp3"));
@@ -85,6 +90,7 @@ export function useHostQuiz(run: ExerciseRun): HostQuiz {
       setBusy(true);
       try {
         await run.begin(exercise, sectionId);
+        active.current = true;
         dispatch({ type: "started", fastMode: quiz.fastMode, total: quiz.questions.length });
         const created = await run.emit("create_room_game", { quiz });
         if (!created?.ok) throw new Error(String(created?.error || "Could not start the quiz."));
