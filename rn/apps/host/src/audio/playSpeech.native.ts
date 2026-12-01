@@ -45,12 +45,26 @@ export async function playSpeech(base64: string, format = "mp3"): Promise<void> 
   await playUri(file.uri, file);
 }
 
-// One of Tommy's recorded lines (a URL); resolves when it ends, fails or is stopped.
-export async function playUrl(url: string, volume = 1): Promise<void> {
+// One of Tommy's recorded lines (a URL, or data: audio); resolves when it ends, fails or is
+// stopped. `onTime(progress)` follows it, 0 to 1.
+export async function playUrl(url: string, volume = 1, onTime?: (progress: number) => void): Promise<void> {
   stopSpeech();
   if (!url) return;
   await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
-  await playUri(url, null, volume);
+  // The players cannot read data: URLs: such a clip goes through a cache file, like playSpeech.
+  const data = /^data:audio\/([a-z0-9]+);base64,(.*)$/i.exec(url);
+  if (data) {
+    count += 1;
+    const file = new File(Paths.cache, `tommy-${Date.now()}-${count}.${data[1] === "mpeg" ? "mp3" : data[1]}`);
+    try {
+      file.create({ overwrite: true });
+      file.write(data[2], { encoding: "base64" });
+    } catch {
+      return;
+    }
+    return playUri(file.uri, file, volume, onTime);
+  }
+  await playUri(url, null, volume, onTime);
 }
 
 // A sound effect (applause, a ding) over whatever plays; nothing waits for it.
@@ -70,7 +84,7 @@ export function playEffect(url: string, volume = 1) {
   }
 }
 
-async function playUri(uri: string, file: File | null, volume = 1): Promise<void> {
+async function playUri(uri: string, file: File | null, volume = 1, onTime?: (progress: number) => void): Promise<void> {
   const player = createAudioPlayer({ uri });
   player.volume = volume;
   current = { player, file };
@@ -85,6 +99,7 @@ async function playUri(uri: string, file: File | null, volume = 1): Promise<void
     };
     finish = done;
     const sub = player.addListener("playbackStatusUpdate", (status) => {
+      if (onTime && status.duration) onTime(status.currentTime / status.duration);
       if (status.didJustFinish) done();
     });
     // A clip that never reports its end must not hold the class: the room

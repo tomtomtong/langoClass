@@ -1,5 +1,6 @@
 // An autoclass lesson on the big screen (public/autoclass.html): the lesson video, its
-// multiple-choice and open questions, the results pages and the class's points at the end.
+// questions, polls and spelling races, Tommy answering the students' own questions, the results
+// pages and the class's points at the end.
 import { useState } from "react";
 import { Redirect, router } from "expo-router";
 import { Text, View } from "react-native";
@@ -11,7 +12,7 @@ import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Body, Button, Card, Field, Heading, Screen, useStyles } from "../src/kit.tsx";
 import { Board, ExerciseFrame, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
-import { useAutoclass, type Live, type PollView, type ResultView } from "../src/useAutoclass.ts";
+import { useAutoclass, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
 
 // Rendered lessons live on the server that rendered them; a dev build can point elsewhere.
 const LESSON_ORIGIN = process.env.EXPO_PUBLIC_LANGO_LESSON_ORIGIN || "";
@@ -98,7 +99,7 @@ function Stage({
           <Button label={isPlaying ? `❚❚ ${t("video.pause")}` : `▶ ${t("video.play")}`} onPress={ac.togglePause} disabled={ac.status !== "playing"} quiet testID="lesson-pause" />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label={`${t("host.autoclassSkip")} ›`} onPress={ac.skip} disabled={ac.status !== "question" && ac.status !== "result"} quiet testID="lesson-skip" />
+          <Button label={`${t("host.autoclassSkip")} ›`} onPress={ac.skip} disabled={ac.status !== "question" && ac.status !== "result" && ac.status !== "tutor"} quiet testID="lesson-skip" />
         </View>
       </View>
     );
@@ -124,7 +125,13 @@ function Stage({
             <VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="contain" nativeControls={false} />
             {ac.poll && <PollBoard poll={ac.poll} />}
             {ac.result && <ResultPage view={ac.result} />}
+            {ac.tutor && <TutorCard view={ac.tutor} />}
           </View>
+          {ac.hands && !ac.tutor && (
+            <Text style={[s.status, { color: tokens.color.primary }]} accessibilityLiveRegion="polite" testID="lesson-hands">
+              ✋ {ac.hands.count === 1 ? t("host.autoclassHand", { name: ac.hands.first || "?" }) : t("host.autoclassHands", { n: ac.hands.count })}
+            </Text>
+          )}
           {ac.live && <LiveStrip live={ac.live} left={left} />}
         </View>
       )}
@@ -190,6 +197,39 @@ function LiveStrip({ live, left }: { live: Live; left: number | null }) {
             </View>
           ))}
         </View>
+      )}
+    </View>
+  );
+}
+
+// Tommy answering a student's question, over the paused video: who asked, the question, and the
+// answer lighting up as he says it.
+function TutorCard({ view }: { view: TutorView }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  let n = 0;
+  return (
+    <View
+      style={{ position: "absolute", right: tokens.space.md, top: tokens.space.md, bottom: tokens.space.md, width: "62%", overflow: "hidden", backgroundColor: tokens.color.surface, borderRadius: tokens.radius.lg, padding: tokens.space.lg, gap: tokens.space.sm, borderWidth: 2, borderColor: tokens.color.primary }}
+      testID="tutor-card"
+    >
+      <Text style={[s.status, { color: tokens.color.primary, textAlign: "left" }]}>🐻 {view.name ? t("host.autoclassAsks", { name: view.name }) : t("host.autoclassAQuestion")}</Text>
+      {view.showText && (
+        <>
+          {!!view.question && <Text style={[s.said, { fontStyle: "italic" }]}>“{view.question}”</Text>}
+          <Text style={{ fontSize: tokens.font.body, fontWeight: "800", lineHeight: Math.round(tokens.font.body * 1.35) }} accessibilityLabel={view.pieces.join("")} testID="tutor-answer">
+            {view.pieces.map((piece, index) => {
+              if (!/\S/.test(piece)) return piece;
+              n += 1;
+              return (
+                <Text key={index} style={{ color: n <= view.lit ? tokens.color.ink : tokens.color.line }}>
+                  {piece}
+                </Text>
+              );
+            })}
+          </Text>
+        </>
       )}
     </View>
   );

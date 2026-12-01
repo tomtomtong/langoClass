@@ -199,9 +199,16 @@ worker/              唔郁
 - 本機實測 animal-homes（扮學生 Pat）：投票、串字（Pat 串啱 2 個，最難係 burrow）都行到；跟讀嘅結果頁
   （冇人講）行到，但跟讀一定要真錄音，文字答案伺服器唔收，所以「有人講」嗰種未試到。
 
+- 第 4 步第 4 部分，問 Tommy（核心喺 `packages/core/src/autoclass/tutor.ts`，1 個 test）：開堂 `set_tutor`
+  開手機嘅舉手掣（最多 `maxAnswers` 條，數埋等緊嘅），大屏顯示「✋ 某某有問題想問」；`tutor_answer` 到咗就排隊，
+  等靜嘅位先播：`tutor.breaks`、題目停片之前、結果頁完咗之後。播嘅時候片停，卡出「某某問」→ 開場白 →
+  Tommy 讀問題 → 答案逐字亮（跟住聲）→ 收尾白 → 片繼續；可以跳過，最長 75 秒。分組（其他地方嘅答案）未做。
+- 原生 `playUrl` 而家播到 `data:` 聲音（先寫入 cache 檔）：之前 iPad 上 Tommy 讀名多謝同讀學生答案會冇聲。
+- 本機實測 animal-homes（扮學生交文字問題）：Lee 嘅答案喺熱身結果頁之後播，Joy 嘅喺 57.4 秒嘅靜位播，
+  Kim 嘅喺跟讀題停片之前播、按跳過即收，之後跟讀照開。
+
 未做：
-- 第 4 步其餘部分：問 Tommy（學生舉手問）、分組、背景音樂、背景、Tommy 表情片、圓餅圖（要 react-native-svg）；
-  TV focus、QR 配對登入。
+- 第 4 步其餘部分：分組、背景音樂、背景、Tommy 表情片、圓餅圖（要 react-native-svg）；TV focus、QR 配對登入。
 - Slides 同 lecture 影片。
 - 等候室嘅倒數鐘、背景音樂、學生入房動畫；TV focus 同 QR 配對登入。
 

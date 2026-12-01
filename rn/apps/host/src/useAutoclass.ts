@@ -11,7 +11,10 @@
 //   "Say it with me" is the same round in practice mode. A poll is drawn over the paused video and
 // its bars grow as the phones vote; a spelling race counts words as the phones spell them, then the
 // results page shows who spelled them all and the hardest word.
-// Ask Tommy (a student's own question) comes in a later part.
+//   Ask Tommy: a student raises a hand on the phone and asks a question; the room makes the answer,
+// and it plays at the next quiet moment (a break in a teaching scene, the pause before a question,
+// or the end of a results page): lead-in, the question read out, the answer lighting up, lead-out.
+// Linking places into a group (sharing answers) comes in a later part.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { VideoPlayer } from "expo-video";
 import { Autoclass, createServerClock, quizFromExercise, type LeaderboardRow, type Participant, type RoomSocket } from "@lango/core";
@@ -58,7 +61,11 @@ export type ResultView = {
   caption: string;
   mood: "neutral" | "happy" | "excited";
 };
-export type AutoclassStatus = "loading" | "error" | "ready" | "playing" | "question" | "result" | "ended";
+export type AutoclassStatus = "loading" | "error" | "ready" | "playing" | "question" | "result" | "tutor" | "ended";
+// Ask Tommy's card: who asked, the question, and the answer in pieces that light up as he says it.
+export type TutorView = { name: string; question: string; pieces: string[]; lit: number; showText: boolean };
+// Students waiting for Tommy's answer.
+export type HandsView = { count: number; first: string };
 
 type Run = { aborted: boolean; wake: (() => void) | null };
 type McRun = { kind: "mc"; cue: Autoclass.Cue; done: boolean; answered: number; everyone: boolean };
@@ -113,6 +120,8 @@ export function useAutoclass({
   const [totals, setTotals] = useState<LeaderboardRow[]>([]);
   const [paused, setPaused] = useState(false);
   const [poll, setPoll] = useState<PollView | null>(null);
+  const [tutorCard, setTutorCard] = useState<TutorView | null>(null);
+  const [hands, setHands] = useState<HandsView | null>(null);
   const clock = useRef(createServerClock()).current;
 
   // The class as the page's `state` object: refs, since the video loop reads them every tick.
@@ -128,6 +137,13 @@ export function useAutoclass({
     picker: Autoclass.makePicker(),
     cheer: null as null | { ready: Promise<void>; resolve: () => void; data: any },
     highlights: null as null | { cue: Autoclass.Cue; picks: Pick[] | null; ready: Promise<void>; resolve: () => void },
+    // Ask Tommy: hands up, answers ready to play, answers played, and the breaks already used.
+    hands: new Map<string, { name: string }>(),
+    answers: [] as Autoclass.TutorAnswer[],
+    answered: 0,
+    asking: false,
+    usedBreaks: new Set<number>(),
+    tutor: null as null | Run,
   }).current;
 
   const emit = useCallback(
@@ -678,6 +694,123 @@ export function useAutoclass({
     [emit, lesson]
   );
 
+  // ---- Ask Tommy ----
+  const showHands = () => {
+    const [first] = s.hands.values();
+    setHands(s.hands.size ? { count: s.hands.size, first: first?.name || "" } : null);
+  };
+
+  // The phones show the hand button only while Tommy can still take questions.
+  const syncAsking = useCallback(
+    async (off = false) => {
+      const tutor = Autoclass.tutorOf(lesson);
+      if (!tutor || !lesson) return;
+      const want = !off && Autoclass.wantAsking(tutor, s.answered, s.hands.size);
+      if (want === s.asking) return;
+      s.asking = want;
+      await emit("set_tutor", {
+        enabled: want,
+        lesson: { title: lesson.title, outline: tutor.outline, audience: tutor.audience || "", language: tutor.language, sttLanguage: tutor.sttLanguage },
+      }).catch(() => {
+        s.asking = !want;
+      });
+    },
+    [emit, lesson]
+  );
+
+  // An answer is ready and nothing is holding the class.
+  const answerWaiting = () => Boolean(Autoclass.tutorOf(lesson) && s.answers.length && !s.tutor && !s.ended);
+
+  const runTutor = useCallback(async () => {
+    const tutor = Autoclass.tutorOf(lesson);
+    const item = s.answers.shift();
+    if (!tutor || !item) return;
+    const run: Run = { aborted: false, wake: null };
+    s.tutor = run; // like a question, this holds the video
+    setStatus("tutor");
+    const limit = setTimeout(() => {
+      run.aborted = true;
+      run.wake?.();
+    }, Autoclass.TUTOR_MAX_MS);
+    const pieces = Autoclass.answerPieces(item.answer);
+    const words = pieces.filter((p) => /\S/.test(p)).length;
+    const light = (progress: number) => setTutorCard((prev) => (prev ? { ...prev, lit: Autoclass.litCount(progress, words) } : prev));
+    const pick = (list?: string[]) => (list?.length ? list[Math.floor(Math.random() * list.length)] : "");
+    const clip = async (url: string, onTime?: (progress: number) => void) => {
+      if (!url) return;
+      run.wake = () => stopSpeech();
+      await playUrl(url, 1, onTime);
+      if (run.aborted) throw ABORT;
+    };
+    try {
+      player.pause();
+      setTutorCard({ name: item.name || "", question: item.question || "", pieces, lit: 0, showText: false });
+      const leadIn = clip(media(pick(tutor.leadIns)));
+      await wait(run, 450).catch(() => {});
+      setTutorCard((prev) => (prev ? { ...prev, showText: true } : prev));
+      await leadIn;
+      // Tommy says the question again, so the whole room hears what was asked.
+      await clip(Autoclass.audioSource(item.questionAudioUrl, item.questionAudioContent));
+      await wait(run, 700); // time to read the question
+      const answer = Autoclass.audioSource(item.audioUrl, item.audioContent);
+      if (answer) await clip(answer, light);
+      else {
+        // The voice failed: the words still light up, at reading speed.
+        for (let i = 1; i <= words; i += 1) {
+          light(i / words);
+          await wait(run, 380);
+        }
+        await wait(run, 1500);
+      }
+      light(1);
+      await wait(run, 500);
+      await clip(media(pick(tutor.leadOuts)));
+    } catch (err) {
+      if (err !== ABORT) console.warn("autoclass: answer", err);
+    }
+    clearTimeout(limit);
+    stopSpeech();
+    setTutorCard(null);
+    s.tutor = null;
+    s.answered += 1;
+    s.hands.delete(item.id);
+    showHands();
+    void syncAsking();
+    if (!s.ended) {
+      setStatus("playing");
+      player.play();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson, player, media, syncAsking]);
+
+  useEffect(() => {
+    const onAsk = ({ id, name }: any = {}) => {
+      if (!id) return;
+      s.hands.set(id, { name: name || "" });
+      showHands();
+      void syncAsking();
+    };
+    const onAnswer = (data: any = {}) => {
+      const entry = s.hands.get(data.id);
+      if (!entry || !data.answer) return;
+      s.answers.push({ ...data, name: data.name || entry.name });
+    };
+    const onDeclined = ({ id }: any = {}) => {
+      s.hands.delete(id);
+      showHands();
+      void syncAsking();
+    };
+    socket.on("ask_received", onAsk);
+    socket.on("tutor_answer", onAnswer);
+    socket.on("tutor_declined", onDeclined);
+    return () => {
+      socket.off("ask_received", onAsk);
+      socket.off("tutor_answer", onAnswer);
+      socket.off("tutor_declined", onDeclined);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [socket, syncAsking]);
+
   const runResult = useCallback(async () => {
     const pending = s.pendingResult;
     if (!pending || !lesson) return;
@@ -780,10 +913,15 @@ export function useAutoclass({
     s.result = null;
     setResult(null);
     if (!s.ended) {
-      setStatus("playing");
-      player.play();
+      // A scene change: a waiting answer plays now, then the lesson goes on.
+      if (answerWaiting()) void runTutor();
+      else {
+        setStatus("playing");
+        player.play();
+      }
     }
-  }, [lesson, player, askCheer, sayLine, sayHighlights, media, watch]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson, player, askCheer, sayLine, sayHighlights, media, watch, runTutor]);
 
   // ---- The video loop (watchForCue) ----
   useEffect(() => {
@@ -795,7 +933,7 @@ export function useAutoclass({
         time: player.currentTime,
         playing: player.playing,
         cue,
-        busy: !!s.quiz || !!s.result,
+        busy: !!s.quiz || !!s.result || !!s.tutor,
         previewing: !!s.preview,
         resultAt: s.pendingResult ? (s.pendingResult.cue.result as Autoclass.CueResult).at : null,
       });
@@ -805,7 +943,17 @@ export function useAutoclass({
       else if (step.kind === "pause") {
         player.pause();
         player.currentTime = step.cue.at;
-        void runCue(step.cue);
+        // Tommy has just asked: a student's question can be answered first, then the question
+        // opens (the loop finds this cue again). Not when the phones already see the question.
+        if (answerWaiting() && !s.preview) void runTutor();
+        else void runCue(step.cue);
+      } else if (step.kind === "none" && player.playing && !s.quiz && !s.result && !s.tutor && answerWaiting()) {
+        // A quiet moment in a teaching scene: Tommy has just finished a line.
+        const index = Autoclass.takeBreak(Autoclass.tutorOf(lesson)?.breaks, s.usedBreaks, player.currentTime);
+        if (index !== null) {
+          s.usedBreaks.add(index);
+          void runTutor();
+        }
       }
     }, TICK_MS);
     const sub = player.addListener("playToEnd", () => {
@@ -813,13 +961,15 @@ export function useAutoclass({
       s.ended = true;
       setStatus("ended");
       setLive(null);
+      void syncAsking(true);
       emit("end_room_exercise", { exerciseId: Autoclass.watchExercise(lesson).id, exerciseType: "video" }).catch(() => {});
     });
     return () => {
       clearInterval(timer);
       sub.remove();
     };
-  }, [lesson, player, startPreview, runResult, runCue, emit]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson, player, startPreview, runResult, runCue, runTutor, syncAsking, emit]);
 
   const start = useCallback(async () => {
     if (!lesson || s.started) return;
@@ -834,10 +984,17 @@ export function useAutoclass({
     player.currentTime = 0;
     player.play();
     setStatus("playing");
-  }, [lesson, emit, player]);
+    void syncAsking();
+  }, [lesson, emit, player, syncAsking]);
 
-  // "Skip": a results page ends now; a question closes with what is in.
+  // "Skip": an answer or a results page ends now; a question closes with what is in.
   const skip = useCallback(() => {
+    if (s.tutor) {
+      s.tutor.aborted = true;
+      s.tutor.wake?.();
+      stopSpeech();
+      return;
+    }
     if (s.result) {
       s.result.aborted = true;
       s.result.wake?.();
@@ -854,7 +1011,7 @@ export function useAutoclass({
   }, [emit, finishCue, finishAsk, finishPoll, finishSpell]);
 
   const togglePause = useCallback(() => {
-    if (s.quiz || s.result || !s.started || s.ended) return;
+    if (s.quiz || s.result || s.tutor || !s.started || s.ended) return;
     if (player.playing) player.pause();
     else player.play();
     setPaused(!player.playing);
@@ -863,6 +1020,11 @@ export function useAutoclass({
   // Leaving the screen: the video and Tommy stop, the phones go back to waiting.
   const stop = useCallback(async () => {
     s.ended = true;
+    if (s.tutor) {
+      s.tutor.aborted = true;
+      s.tutor.wake?.();
+    }
+    void syncAsking(true);
     if (s.result) {
       s.result.aborted = true;
       s.result.wake?.();
@@ -885,7 +1047,7 @@ export function useAutoclass({
     player.pause();
     stopSpeech();
     if (s.started) await emit("end_room_exercise", { exerciseId: Autoclass.watchExercise(lesson).id, exerciseType: "video" }).catch(() => {});
-  }, [player, emit, lesson]);
+  }, [player, emit, lesson, syncAsking]);
 
-  return { lesson, error, status, live, result, totals, paused, poll, start, skip, togglePause, stop };
+  return { lesson, error, status, live, result, totals, paused, poll, tutor: tutorCard, hands, start, skip, togglePause, stop };
 }

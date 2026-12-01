@@ -20,7 +20,8 @@ export function playSpeech(base64: string, format = "mp3"): Promise<void> {
 }
 
 // One of Tommy's recorded lines (a URL); resolves when it ends, fails or is stopped.
-export function playUrl(url: string, volume = 1): Promise<void> {
+// `onTime(progress)` follows it, 0 to 1.
+export function playUrl(url: string, volume = 1, onTime?: (progress: number) => void): Promise<void> {
   stopSpeech();
   if (!url || typeof Audio === "undefined") return Promise.resolve();
   return new Promise((resolve) => {
@@ -36,6 +37,7 @@ export function playUrl(url: string, volume = 1): Promise<void> {
     finish = done;
     audio.onended = done;
     audio.onerror = done;
+    if (onTime) audio.ontimeupdate = () => audio.duration && onTime(audio.currentTime / audio.duration);
     audio.play().catch(done);
   });
 }
