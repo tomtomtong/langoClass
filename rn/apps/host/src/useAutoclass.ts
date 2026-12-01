@@ -101,6 +101,7 @@ export function useAutoclass({
   lessonId,
   player,
   participants,
+  seeThrough = false,
 }: {
   socket: RoomSocket;
   roomId: string;
@@ -108,6 +109,9 @@ export function useAutoclass({
   lessonId: string;
   player: VideoPlayer;
   participants: Participant[];
+  // Play the lesson's see-through video (cues.videoAlpha) where the platform can, so a background
+  // of the teacher's choice shows behind it.
+  seeThrough?: boolean;
 }) {
   const people = useRef(participants);
   people.current = participants;
@@ -164,7 +168,7 @@ export function useAutoclass({
         if (!res.ok) throw new Error(data?.message || `No lesson "${lessonId}".`);
         if (!alive) return;
         setLesson(data);
-        player.replace({ uri: Autoclass.lessonMediaUrl(lessonOrigin, data.video) });
+        player.replace({ uri: Autoclass.lessonMediaUrl(lessonOrigin, seeThrough && data.videoAlpha ? data.videoAlpha : data.video) });
         setStatus("ready");
       })
       .catch((err) => {
@@ -175,7 +179,7 @@ export function useAutoclass({
     return () => {
       alive = false;
     };
-  }, [lessonOrigin, lessonId, player]);
+  }, [lessonOrigin, lessonId, player, seeThrough]);
 
   const watch = useCallback(() => emit("start_next_exercise", { exercise: Autoclass.watchExercise(lesson) }).catch(() => {}), [emit, lesson]);
   const media = useCallback((path?: string) => Autoclass.lessonMediaUrl(lessonOrigin, path), [lessonOrigin]);

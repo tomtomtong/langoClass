@@ -23,6 +23,8 @@ export type Lesson = {
   lessonId: string;
   theme?: string;
   video: string;
+  // The same video with a see-through background (WebM), when the lesson was rendered with one.
+  videoAlpha?: string;
   duration?: number;
   cues: Cue[];
   analysis?: Record<string, Line[]>;

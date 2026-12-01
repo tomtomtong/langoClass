@@ -206,9 +206,15 @@ worker/              唔郁
 - 原生 `playUrl` 而家播到 `data:` 聲音（先寫入 cache 檔）：之前 iPad 上 Tommy 讀名多謝同讀學生答案會冇聲。
 - 本機實測 animal-homes（扮學生交文字問題）：Lee 嘅答案喺熱身結果頁之後播，Joy 嘅喺 57.4 秒嘅靜位播，
   Kim 嘅喺跟讀題停片之前播、按跳過即收，之後跟讀照開。
+- 第 4 步外觀同聲音（核心喺 `packages/core/src/autoclass/look.ts`，1 個 test；app 喺 `src/useLessonLook.ts`、
+  `src/audio/loop*.ts`）：背景音樂（隨機 BGM_1/BGM_2，Tommy 講嘢時降到 4 成，播片時靜，🎵/🔇 掣）；
+  可揀背景色或相（課室、草地，可模糊）；設定記喺本機。透明底片（`videoAlpha`）只係 web（非 Safari）先播到，
+  iPad 同 Android 播唔到 WebM，所以 native 照播普通片、背景只喺片外見到。Tommy 表情（neutral/happy/excited）
+  轉咗做有透明嘅動態 WebP（`assets/tommy/`，每個約 1 MB），用 expo-image 顯示；結果頁圓餅圖用 react-native-svg。
+  expo-image 同 react-native-svg 係 native module，要出新 build 先用到。
 
 未做：
-- 第 4 步其餘部分：分組、背景音樂、背景、Tommy 表情片、圓餅圖（要 react-native-svg）；TV focus、QR 配對登入。
+- 第 4 步其餘部分：分組；TV focus、QR 配對登入。
 - Slides 同 lecture 影片。
 - 等候室嘅倒數鐘、背景音樂、學生入房動畫；TV focus 同 QR 配對登入。
 

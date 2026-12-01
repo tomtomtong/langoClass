@@ -131,3 +131,20 @@ test("Ask Tommy: hands while there is room, answers only at a quiet moment, word
   assert.equal(audioSource("", "QUJD"), "data:audio/mpeg;base64,QUJD");
   assert.equal(audioSource("/a.mp3", "QUJD"), "/a.mp3");
 });
+
+test("the results donut, the music level and its fade", () => {
+  const { donutSlices, bgmTarget, bgmStep, SILENT_COLOR } = Autoclass;
+  assert.deepEqual(donutSlices([{ count: 1, color: "a" }, { count: 0, color: "b" }, { count: 3, color: "c" }]), [
+    { color: "a", start: 0, end: 0.25 },
+    { color: "c", start: 0.25, end: 1 },
+  ]);
+  assert.deepEqual(donutSlices([{ count: 0, color: "a" }]), [{ color: SILENT_COLOR, start: 0, end: 1 }]);
+  const base = { muted: false, ended: false, videoPlaying: false, talking: false };
+  assert.equal(bgmTarget(base), 0.5);
+  assert.equal(bgmTarget({ ...base, videoPlaying: true }), 0);
+  assert.equal(bgmTarget({ ...base, muted: true }), 0);
+  assert.equal(bgmTarget({ ...base, talking: true, trim: 0.5 }), 0.1);
+  assert.equal(bgmStep(0, 0.5), 0.04);
+  assert.equal(bgmStep(0.49, 0.5), 0.5);
+  assert.equal(bgmStep(0.02, 0), 0);
+});
