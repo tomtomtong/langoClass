@@ -1,0 +1,119 @@
+/* The bar at the bottom of the students' phone (join-bar.js): one place to speak on every screen where
+   anything can be said. The question is in the top three quarters; the bar is the bottom fifth or so. */
+:root {
+  --join-bar-h: 0px;
+}
+body.has-join-bar {
+  --join-bar-h: calc(max(150px, 22dvh) + env(safe-area-inset-bottom, 0px));
+}
+#join-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--join-bar-h);
+  box-sizing: border-box;
+  z-index: 62;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: #fffdf8;
+  border-top: 2px solid rgba(116, 60, 155, 0.18);
+  box-shadow: 0 -6px 20px rgba(40, 20, 60, 0.12);
+  font-family: "Nunito", "Noto Sans TC", "PingFang HK", system-ui, sans-serif;
+}
+#join-bar[hidden] {
+  display: none;
+}
+.join-bar-btn {
+  width: 100%;
+  min-height: 72px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #a1268e, #743c9b);
+  box-shadow: 0 6px 16px rgba(40, 20, 60, 0.22);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.join-bar-btn.is-quiet {
+  background: #ece8f1;
+  color: #6b6478;
+  box-shadow: none;
+  cursor: default;
+}
+.join-bar-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: #6b6478;
+}
+.join-bar-hint:empty {
+  display: none;
+}
+
+/* The page above the bar: nothing may sit under it. */
+body.has-join-bar:not(.theme-elderly) #app .screen.active {
+  box-sizing: border-box;
+  padding-bottom: var(--join-bar-h);
+}
+body.theme-elderly.has-join-bar:has(.join-name-badge:not([hidden])) #app .screen {
+  max-height: calc(100vh - 68px - var(--join-bar-h) - env(safe-area-inset-top, 0px));
+  max-height: calc(100dvh - 68px - var(--join-bar-h) - env(safe-area-inset-top, 0px));
+}
+/* "Ask Uncle Tommy" and the reactions button give way to the bar. */
+body.has-join-bar .tutor-ask-btn {
+  display: none;
+}
+body.has-join-bar .reaction-toggle {
+  bottom: calc(var(--join-bar-h) + 14px);
+}
+body.has-join-bar .reaction-bar {
+  bottom: calc(var(--join-bar-h) + 14px + 64px + 14px);
+}
+
+/* The record controls of an open question live in the bar, a little smaller than in the card. */
+body #app #join-bar .openanswer-record {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+}
+body #app #join-bar .openanswer-record[hidden] {
+  display: none;
+}
+body #app #join-bar .openanswer-record-btn {
+  min-height: 68px !important;
+  font-size: 24px !important;
+  width: 100%;
+}
+body #app #join-bar .openanswer-recording-panel {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 12px !important;
+  font-size: 18px !important;
+}
+body #app #join-bar .openanswer-recording-panel[hidden] {
+  display: none;
+}
+body #app #join-bar .openanswer-recording-time {
+  font-size: 20px !important;
+}
+body #app #join-bar .openanswer-record-status {
+  font-size: 16px !important;
+  text-align: center;
+}
