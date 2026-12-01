@@ -8,8 +8,10 @@
 //   An open question records every phone at once (Everyone Answers); the room marks the answers,
 //   and the results page reads a few of them out by name. A warm-up or sharing question is not
 //   marked: names pop up as students speak, and only the answers Tommy reads out are shown.
-// Polls, spelling races, "say it with me" and Ask Tommy come in later parts: for now the video
-// simply plays on through them.
+//   "Say it with me" is the same round in practice mode. A poll is drawn over the paused video and
+// its bars grow as the phones vote; a spelling race counts words as the phones spell them, then the
+// results page shows who spelled them all and the hardest word.
+// Ask Tommy (a student's own question) comes in a later part.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { VideoPlayer } from "expo-video";
 import { Autoclass, createServerClock, quizFromExercise, type LeaderboardRow, type Participant, type RoomSocket } from "@lango/core";
@@ -25,12 +27,26 @@ const HIGHLIGHTS_WAIT_MS = 12_000;
 const TICK_MS = 100;
 const POP_SOUND = "/assets/soundeffect/user_click.mp3";
 
-// `phase`: a quiz question, an open question being answered, or its answers being marked.
-export type Live = { answered: number; total: number; endsAt: number | null; everyone: boolean; phase: "mc" | "ask" | "marking"; names: string[] };
+// `phase`: a quiz question; an open question being answered, its answers being marked; "say it
+// with me" and its thank-you; a poll and its thank-you; a spelling race and its end.
+export type Live = {
+  answered: number;
+  total: number;
+  endsAt: number | null;
+  everyone: boolean;
+  phase: "mc" | "ask" | "marking" | "speak" | "spoken" | "poll" | "voted" | "spell" | "timeUp";
+  names: string[];
+  // A spelling race: words spelled so far, and how many spelled them all.
+  spelled?: number;
+  finished?: number;
+};
+// A poll on screen: the bars are each option's share of the class.
+export type PollView = { question: string; options: string[]; counts: number[]; shares: number[]; voters: number };
 export type ResultView = {
   // mc: a quiz; ask: a marked open question (options are its verdicts); warm: a warm-up or sharing
-  // question (no marks: only the answers Tommy reads out).
-  kind: "mc" | "ask" | "warm";
+  // question (no marks: only the answers Tommy reads out); speak: "say it with me" (great, almost,
+  // good try); spell: a spelling race (all, some, none yet; `answer` is the hardest word).
+  kind: "mc" | "ask" | "warm" | "speak" | "spell";
   tag: string;
   answer: string;
   page: 1 | 2;
@@ -48,6 +64,7 @@ type Run = { aborted: boolean; wake: (() => void) | null };
 type McRun = { kind: "mc"; cue: Autoclass.Cue; done: boolean; answered: number; everyone: boolean };
 type AskRun = {
   kind: "ask";
+  speak: boolean;
   cue: Autoclass.Cue;
   responses: Autoclass.AskResponse[];
   seen: Set<string>;
@@ -57,6 +74,15 @@ type AskRun = {
   timer: ReturnType<typeof setInterval> | null;
   finishTimer: ReturnType<typeof setTimeout> | null;
   capTimer: ReturnType<typeof setTimeout> | null;
+};
+type PollRun = { kind: "poll"; cue: Autoclass.Cue; endsAt: number; closing: boolean; voters: number; timer: ReturnType<typeof setInterval> | null; allIn: boolean };
+type SpellRun = {
+  kind: "spell";
+  cue: Autoclass.Cue;
+  endsAt: number;
+  closing: boolean;
+  timer: ReturnType<typeof setInterval> | null;
+  allInTimer: ReturnType<typeof setTimeout> | null;
 };
 type Pick = { name?: string; quote: string; say: string; audioContent?: string };
 const ABORT = new Error("aborted");
@@ -86,12 +112,13 @@ export function useAutoclass({
   const [result, setResult] = useState<ResultView | null>(null);
   const [totals, setTotals] = useState<LeaderboardRow[]>([]);
   const [paused, setPaused] = useState(false);
+  const [poll, setPoll] = useState<PollView | null>(null);
   const clock = useRef(createServerClock()).current;
 
   // The class as the page's `state` object: refs, since the video loop reads them every tick.
   const s = useRef({
     cueIndex: 0,
-    quiz: null as null | McRun | AskRun,
+    quiz: null as null | McRun | AskRun | PollRun | SpellRun,
     preview: null as null | { cue: Autoclass.Cue; speaking: any; failed: boolean; starting: Promise<void> },
     pendingResult: null as null | { cue: Autoclass.Cue; payload: any; watchLater?: boolean },
     result: null as null | Run,
@@ -226,13 +253,13 @@ export function useAutoclass({
       if (run.capTimer) clearTimeout(run.capTimer);
       s.quiz = null;
       s.cueIndex += 1;
-      const results = Autoclass.askResults(run.responses, people.current);
+      const results = Autoclass.askResults(run.responses, people.current, run.speak);
       const spoke = results.filter((r) => r.answerIndex !== null).length;
       const warm = Autoclass.unmarked(cue);
       // A warm-up shows only the answers Tommy reads out, so nobody spoke means no page.
       s.pendingResult = heard && results.length && cue.result && (!warm || spoke) ? { cue, payload: { results, correctIndex: 0 }, watchLater: true } : null;
       if (!run.closing) emit("close_openanswer_window").catch(() => {}); // skipped: stop the phones recording
-      if (s.pendingResult && spoke) askHighlights(cue);
+      if (s.pendingResult && spoke && !run.speak) askHighlights(cue);
       // The phones keep their "thank you" until the results page opens.
       if (!s.pendingResult) void watch();
       setLive((prev) => (prev ? { ...prev, endsAt: null, names: [], answered: spoke, total: results.length } : prev));
@@ -248,7 +275,7 @@ export function useAutoclass({
 
   // After the close: wait for any answer still being marked, then for latecomers a little while.
   const settleAsk = (run: AskRun, closeReason: string) => {
-    if (!Autoclass.allMarked(run.responses)) return;
+    if (!Autoclass.allMarked(run.responses, run.speak)) return;
     if (closeReason === "all" || run.responses.length >= online()) scheduleAskFinish(run, Autoclass.ASK_ALL_IN_MS);
     else if (!run.settled) scheduleAskFinish(run, Autoclass.ASK_LATE_MS);
     run.settled = true;
@@ -256,10 +283,11 @@ export function useAutoclass({
 
   const runAsk = useCallback(
     async (cue: Autoclass.Cue) => {
-      const run: AskRun = { kind: "ask", cue, responses: [], seen: new Set(), closing: false, settled: false, endsAt: 0, timer: null, finishTimer: null, capTimer: null };
+      const speak = !!Autoclass.speakOf(cue);
+      const run: AskRun = { kind: "ask", speak, cue, responses: [], seen: new Set(), closing: false, settled: false, endsAt: 0, timer: null, finishTimer: null, capTimer: null };
       s.quiz = run;
       setStatus("question");
-      setLive({ answered: 0, total: online(), endsAt: null, everyone: false, phase: "ask", names: [] });
+      setLive({ answered: 0, total: online(), endsAt: null, everyone: false, phase: speak ? "speak" : "ask", names: [] });
       try {
         await emit("start_next_exercise", { exercise: Autoclass.askExercise(cue) });
         await emit("start_openanswer_round");
@@ -274,17 +302,142 @@ export function useAutoclass({
       setLive((prev) => (prev ? { ...prev, endsAt: run.endsAt } : prev));
       // Never wait on the room's close: if it is lost, the class still goes on.
       run.timer = setInterval(() => {
-        if (Date.now() >= run.endsAt && !run.finishTimer) scheduleAskFinish(run, Autoclass.ASK_MARK_MAX_MS + 1500);
+        if (Date.now() >= run.endsAt && !run.finishTimer) scheduleAskFinish(run, (speak ? Autoclass.ASK_LATE_MS : Autoclass.ASK_MARK_MAX_MS) + 1500);
       }, 250);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [emit, clock, finishAsk]
   );
 
+  // ---- Polls ----
+  const finishPoll = useCallback(
+    (cue: Autoclass.Cue) => {
+      const run = s.quiz;
+      if (!run || run.kind !== "poll" || run.cue !== cue) return;
+      if (run.timer) clearInterval(run.timer);
+      if (!run.closing) emit("end_poll").catch(() => {}); // skipped
+      s.quiz = null;
+      s.cueIndex += 1;
+      setPoll(null);
+      setLive(null);
+      if (s.ended) return;
+      setStatus("playing");
+      player.currentTime = cue.resumeAt ?? cue.at;
+      player.play();
+    },
+    [emit, player]
+  );
+
+  // Time is up, or everyone has voted: stop taking votes and hold the bars for a moment.
+  const closePoll = useCallback(
+    (cue: Autoclass.Cue) => {
+      const run = s.quiz;
+      if (!run || run.kind !== "poll" || run.cue !== cue || run.closing) return;
+      run.closing = true;
+      if (run.timer) clearInterval(run.timer);
+      emit("end_poll").catch(() => {});
+      setLive((prev) => (prev ? { ...prev, endsAt: null, phase: "voted", everyone: false } : prev));
+      // Tommy's lines for a poll are separate files: the video has no poll scene.
+      const done = Autoclass.pollOf(cue)?.doneAudio;
+      if (done) playEffect(media(done), 1);
+      setTimeout(() => finishPoll(cue), Autoclass.POLL_HOLD_MS);
+    },
+    [emit, media, finishPoll]
+  );
+
+  const runPoll = useCallback(
+    (cue: Autoclass.Cue) => {
+      const p = Autoclass.pollOf(cue)!;
+      const run: PollRun = { kind: "poll", cue, endsAt: Date.now() + (p.seconds || Autoclass.POLL_SECONDS) * 1000, closing: false, voters: 0, timer: null, allIn: false };
+      s.quiz = run; // a poll holds the video the same way a question does
+      setStatus("question");
+      setPoll({ question: p.question, options: p.options, counts: [], shares: p.options.map(() => 0), voters: 0 });
+      setLive({ answered: 0, total: online(), endsAt: run.endsAt, everyone: false, phase: "poll", names: [] });
+      if (p.askAudio) playEffect(media(p.askAudio), 1);
+      emit("start_poll", { id: p.id, question: p.question, options: p.options }).catch(() => setTimeout(() => finishPoll(cue), 2500));
+      run.timer = setInterval(() => {
+        if (Date.now() >= run.endsAt) closePoll(cue);
+      }, 250);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [emit, media, finishPoll, closePoll]
+  );
+
+  // ---- Spelling races ----
+  // `ended` is the room's results ({ players, words }), or null for a skipped or failed race.
+  const finishSpell = useCallback(
+    (cue: Autoclass.Cue, ended: any) => {
+      const run = s.quiz;
+      if (!run || run.kind !== "spell" || run.cue !== cue) return;
+      if (run.timer) clearInterval(run.timer);
+      if (run.allInTimer) clearTimeout(run.allInTimer);
+      if (!run.closing) emit("end_spellrace").catch(() => {}); // skipped: stop the phones
+      s.quiz = null;
+      s.cueIndex += 1;
+      const players: Autoclass.SpellPlayer[] = ended?.players || [];
+      for (const p of players) {
+        if (!p.score) continue;
+        const entry = s.totals.get(p.id) || { name: p.name, score: 0 };
+        entry.name = p.name || entry.name;
+        entry.score += p.score;
+        s.totals.set(p.id, entry);
+      }
+      setTotals([...s.totals.entries()].map(([id, e]) => ({ id, name: e.name, score: e.score })).sort((a, b) => b.score - a.score));
+      const here = new Set(people.current.filter((p) => p.online !== false).map((p) => p.userId));
+      const results = Autoclass.spellResults(players, Autoclass.spellOf(cue)!.words.length, here);
+      s.pendingResult = ended && results.length && cue.result ? { cue, payload: { results, correctIndex: 0, words: ended.words || [] } } : null;
+      setLive((prev) => (prev ? { ...prev, endsAt: null, phase: "timeUp", answered: results.filter((r) => r.correct).length, total: results.length } : prev));
+      resume(cue);
+    },
+    [emit, resume]
+  );
+
+  // Time is up, or everyone has spelled every word: end the race and keep its results.
+  const closeSpell = useCallback(
+    async (cue: Autoclass.Cue) => {
+      const run = s.quiz;
+      if (!run || run.kind !== "spell" || run.cue !== cue || run.closing) return;
+      run.closing = true;
+      if (run.timer) clearInterval(run.timer);
+      if (run.allInTimer) clearTimeout(run.allInTimer);
+      setLive((prev) => (prev ? { ...prev, endsAt: null, phase: "timeUp" } : prev));
+      const results = await emit("end_spellrace").catch(() => null);
+      finishSpell(cue, results);
+    },
+    [emit, finishSpell]
+  );
+
+  const runSpell = useCallback(
+    async (cue: Autoclass.Cue) => {
+      const sp = Autoclass.spellOf(cue)!;
+      const run: SpellRun = { kind: "spell", cue, endsAt: Date.now() + (sp.seconds || 60) * 1000, closing: false, timer: null, allInTimer: null };
+      s.quiz = run;
+      setStatus("question");
+      setLive({ answered: 0, total: online(), endsAt: null, everyone: false, phase: "spell", names: [], spelled: 0, finished: 0 });
+      try {
+        const started = await emit("start_spellrace", { id: sp.id, title: cue.exercise?.title || "Spelling race", seconds: sp.seconds, words: sp.words });
+        if (s.quiz !== run) return; // skipped meanwhile
+        // The time left, not the room's clock: this device's clock may be off.
+        run.endsAt = Date.now() + (Number(started?.msLeft) || (sp.seconds || 60) * 1000);
+      } catch {
+        setTimeout(() => finishSpell(cue, null), 2500);
+        return;
+      }
+      setLive((prev) => (prev ? { ...prev, endsAt: run.endsAt } : prev));
+      run.timer = setInterval(() => {
+        if (Date.now() >= run.endsAt && !run.closing && !run.allInTimer) run.allInTimer = setTimeout(() => closeSpell(cue), Autoclass.SPELL_LATE_MS);
+      }, 250);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [emit, finishSpell, closeSpell]
+  );
+
   const runCue = useCallback(
     async (cue: Autoclass.Cue) => {
       const kind = Autoclass.cueKind(cue);
-      if (kind === "ask") return runAsk(cue);
+      if (kind === "ask" || kind === "speak") return runAsk(cue);
+      if (kind === "poll") return runPoll(cue);
+      if (kind === "spell") return runSpell(cue);
       if (kind !== "mc") {
         // Not in the app yet: the lesson plays on.
         s.cueIndex += 1;
@@ -307,7 +460,7 @@ export function useAutoclass({
         setTimeout(() => finishCue(null), 2500);
       }
     },
-    [player, socket, roomId, startGame, finishCue, runAsk]
+    [player, socket, roomId, startGame, finishCue, runAsk, runPoll, runSpell]
   );
 
   useEffect(() => {
@@ -357,7 +510,7 @@ export function useAutoclass({
       });
     };
     // Open questions: the answers as they come in, then the close.
-    const askRun = (data: any) => (s.quiz?.kind === "ask" && Autoclass.isAskFrame(data) ? s.quiz : null);
+    const askRun = (data: any) => (s.quiz?.kind === "ask" && Autoclass.isAskFrame(data, s.quiz.speak) ? s.quiz : null);
     const takeResponses = (run: AskRun, data: any) => {
       if (!Array.isArray(data?.responses)) return;
       run.responses = data.responses;
@@ -389,9 +542,34 @@ export function useAutoclass({
       if (!run || run.closing) return;
       takeResponses(run, data);
       run.closing = true;
-      setLive((prev) => (prev ? { ...prev, endsAt: null, phase: Autoclass.unmarked(run.cue) ? "ask" : "marking" } : prev));
-      run.capTimer = setTimeout(() => finishAsk(run.cue, true), Autoclass.ASK_MARK_MAX_MS);
+      setLive((prev) => (prev ? { ...prev, endsAt: null, phase: run.speak ? "spoken" : Autoclass.unmarked(run.cue) ? "ask" : "marking" } : prev));
+      if (!run.speak) run.capTimer = setTimeout(() => finishAsk(run.cue, true), Autoclass.ASK_MARK_MAX_MS);
       settleAsk(run, data.closeReason || "");
+    };
+    const onPollVotes = (data: any = {}) => {
+      const run = s.quiz;
+      if (run?.kind !== "poll" || run.closing) return;
+      const p = Autoclass.pollOf(run.cue)!;
+      if (data.id !== p.id) return;
+      const voters = Number(data.voters) || 0;
+      if (voters > run.voters) playEffect(media(POP_SOUND), 0.4);
+      run.voters = voters;
+      const counts: number[] = Array.isArray(data.counts) ? data.counts : [];
+      setPoll({ question: p.question, options: p.options, counts, voters, shares: Autoclass.pollShares(counts, voters, online(), p.options.length) });
+      setLive((prev) => (prev ? { ...prev, answered: voters, total: Math.max(online(), voters) } : prev));
+      if (online() && voters >= online() && !run.allIn) {
+        run.allIn = true;
+        setTimeout(() => closePoll(run.cue), Autoclass.POLL_ALL_IN_MS);
+      }
+    };
+    const onSpellProgress = (data: any = {}) => {
+      const run = s.quiz;
+      if (run?.kind !== "spell" || data.id !== Autoclass.spellOf(run.cue)!.id) return;
+      setLive((prev) => {
+        if (prev && (Number(data.spelled) || 0) > (prev.spelled || 0)) playEffect(media(POP_SOUND), 0.4);
+        return prev ? { ...prev, spelled: Number(data.spelled) || 0, finished: Number(data.finished) || 0 } : prev;
+      });
+      if (online() && data.finished >= online() && !run.allInTimer && !run.closing) run.allInTimer = setTimeout(() => closeSpell(run.cue), Autoclass.SPELL_ALL_IN_MS);
     };
     const onHighlights = (data: any) => {
       const h = s.highlights;
@@ -413,7 +591,11 @@ export function useAutoclass({
     socket.on("openanswer_update", onOpenUpdate);
     socket.on("openanswer_closed", onOpenClosed);
     socket.on("openanswer_highlights", onHighlights);
+    socket.on("poll_votes", onPollVotes);
+    socket.on("spell_progress", onSpellProgress);
     return () => {
+      socket.off("poll_votes", onPollVotes);
+      socket.off("spell_progress", onSpellProgress);
       socket.off("openanswer_update", onOpenUpdate);
       socket.off("openanswer_closed", onOpenClosed);
       socket.off("openanswer_highlights", onHighlights);
@@ -424,7 +606,7 @@ export function useAutoclass({
       socket.off("result_cheer", onCheer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [socket, roomId, emit, clock, finishCue, finishAsk, media]);
+  }, [socket, roomId, emit, clock, finishCue, finishAsk, closePoll, closeSpell, media]);
 
   // ---- Results ----
   const wait = (run: Run, ms: number) =>
@@ -503,6 +685,8 @@ export function useAutoclass({
     const { cue, payload, watchLater } = pending;
     if (watchLater) void watch();
     const ask = Autoclass.askOf(cue);
+    const speak = Autoclass.speakOf(cue);
+    const spell = Autoclass.spellOf(cue);
     const warm = Autoclass.unmarked(cue);
     const run: Run = { aborted: false, wake: null };
     s.result = run;
@@ -526,21 +710,30 @@ export function useAutoclass({
         }
       }
       const item = cue.exercise?.items?.[0] || {};
-      // An open question's options are its verdicts: got it, partly, not yet.
-      const options: string[] = ask ? ["correct", "partial", "incorrect"] : (item.options || []).map((o: any) => String(o?.text || ""));
+      // An open question, a speaking round and a race have three options of their own (the screen
+      // names them): how each student did.
+      const options: string[] = ask || speak || spell ? ["0", "1", "2"] : (item.options || []).map((o: any) => String(o?.text || ""));
       const correctIndex = Number(payload.correctIndex) || 0;
       const summary = Autoclass.summarize(payload.results, options.length, correctIndex);
-      const lines = warm ? [] : Autoclass.plan(summary, lesson.analysis || {}, (cue.result as Autoclass.CueResult).wrong || {}, s.picker, { questionKey: (cue.result as Autoclass.CueResult).key }).lines;
-      // Only the ones who got it right are named: nobody is named for a mistake or a silence.
-      const names: string[] = warm ? [] : (payload.results || []).filter((r: any) => r?.correct && r.name).map((r: any) => String(r.name));
+      // Speaking has its own lines: nothing there may sound like a mistake.
+      const banks = (speak ? lesson.speakAnalysis : lesson.analysis) || {};
+      const lines = warm ? [] : Autoclass.plan(summary, banks, (cue.result as Autoclass.CueResult).wrong || {}, s.picker, { questionKey: (cue.result as Autoclass.CueResult).key }).lines;
+      // Only the ones who got it right are named: nobody is named for a mistake or a silence. A race
+      // names its top spellers, most words first, with how many each spelled.
+      const names: string[] = warm
+        ? []
+        : spell
+          ? Autoclass.topSpellers(payload.results || []).map((r) => `${r.name} · ${r.solved}`)
+          : (payload.results || []).filter((r: any) => r?.correct && r.name).map((r: any) => String(r.name));
+      const hardest = spell ? Autoclass.hardestWord(payload.results || [], payload.words || []) : null;
       const board = names.length > 0;
       if (board) askCheer(payload);
       setResult({
-        kind: warm ? "warm" : ask ? "ask" : "mc",
+        kind: warm ? "warm" : ask ? "ask" : speak ? "speak" : spell ? "spell" : "mc",
         tag: warm ? `${ask?.open ? "💬" : "👋"} ${ask?.tag || ""}`.trim() : "",
-        answer: ask && !warm ? String(ask.answer || "") : "",
+        answer: ask && !warm ? String(ask.answer || "") : hardest ? `${hardest.emoji || ""} ${hardest.word}`.trim() : "",
         page: 1,
-        question: ask ? ask.question : String(item.title || ""),
+        question: ask ? ask.question : speak ? `“${speak.sentence}”` : spell ? spell.words.map((w) => `${w.emoji || ""} ${w.word}`.trim()).join("  ·  ") : String(item.title || ""),
         options,
         correctIndex,
         summary,
@@ -652,11 +845,13 @@ export function useAutoclass({
     }
     const run = s.quiz;
     if (run?.kind === "ask") finishAsk(run.cue, false);
+    else if (run?.kind === "poll") finishPoll(run.cue);
+    else if (run?.kind === "spell") finishSpell(run.cue, null);
     else if (run) {
       emit("end_room_exercise", { exerciseId: run.cue.exercise?.id, exerciseType: "mcquiz" }).catch(() => {});
       finishCue(null);
     }
-  }, [emit, finishCue, finishAsk]);
+  }, [emit, finishCue, finishAsk, finishPoll, finishSpell]);
 
   const togglePause = useCallback(() => {
     if (s.quiz || s.result || !s.started || s.ended) return;
@@ -678,6 +873,13 @@ export function useAutoclass({
       if (run.finishTimer) clearTimeout(run.finishTimer);
       if (run.capTimer) clearTimeout(run.capTimer);
       if (!run.closing) emit("close_openanswer_window").catch(() => {});
+    } else if (run?.kind === "poll") {
+      if (run.timer) clearInterval(run.timer);
+      if (!run.closing) emit("end_poll").catch(() => {});
+    } else if (run?.kind === "spell") {
+      if (run.timer) clearInterval(run.timer);
+      if (run.allInTimer) clearTimeout(run.allInTimer);
+      if (!run.closing) emit("end_spellrace").catch(() => {});
     }
     s.quiz = null;
     player.pause();
@@ -685,5 +887,5 @@ export function useAutoclass({
     if (s.started) await emit("end_room_exercise", { exerciseId: Autoclass.watchExercise(lesson).id, exerciseType: "video" }).catch(() => {});
   }, [player, emit, lesson]);
 
-  return { lesson, error, status, live, result, totals, paused, start, skip, togglePause, stop };
+  return { lesson, error, status, live, result, totals, paused, poll, start, skip, togglePause, stop };
 }

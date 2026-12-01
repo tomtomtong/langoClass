@@ -11,7 +11,7 @@ import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Body, Button, Card, Field, Heading, Screen, useStyles } from "../src/kit.tsx";
 import { Board, ExerciseFrame, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
-import { useAutoclass, type Live, type ResultView } from "../src/useAutoclass.ts";
+import { useAutoclass, type Live, type PollView, type ResultView } from "../src/useAutoclass.ts";
 
 // Rendered lessons live on the server that rendered them; a dev build can point elsewhere.
 const LESSON_ORIGIN = process.env.EXPO_PUBLIC_LANGO_LESSON_ORIGIN || "";
@@ -122,6 +122,7 @@ function Stage({
           )}
           <View style={s.video}>
             <VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="contain" nativeControls={false} />
+            {ac.poll && <PollBoard poll={ac.poll} />}
             {ac.result && <ResultPage view={ac.result} />}
           </View>
           {ac.live && <LiveStrip live={ac.live} left={left} />}
@@ -137,14 +138,38 @@ function LiveStrip({ live, left }: { live: Live; left: number | null }) {
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
   const count = live.total ? t("host.answeredOf", { answered: live.answered, total: live.total }) : "";
-  const text =
-    live.phase === "marking"
-      ? t("host.autoclassMarking")
-      : live.everyone
-        ? t("host.autoclassEveryone")
-        : live.phase === "ask"
-          ? [t("host.autoclassAnswerPhone"), count].filter(Boolean).join(" · ")
-          : count;
+  const join = (...parts: string[]) => parts.filter(Boolean).join(" · ");
+  let text = count;
+  switch (live.phase) {
+    case "marking":
+      text = t("host.autoclassMarking");
+      break;
+    case "spoken":
+      text = t("host.autoclassSpoken");
+      break;
+    case "voted":
+      text = live.answered ? t("host.autoclassVoteThanks") : t("host.autoclassNoVotes");
+      break;
+    case "timeUp":
+      text = t("host.autoclassTimeUp");
+      break;
+    case "poll":
+      text = join(t("host.autoclassVotePhone"), live.total ? t("host.autoclassVoted", { n: live.answered, total: live.total }) : "");
+      break;
+    case "spell":
+      text = join(
+        t("host.autoclassSpellPhone"),
+        t("host.autoclassSpelled", { n: live.spelled || 0 }),
+        live.finished ? t("host.autoclassSpelledAll", { n: live.finished }) : ""
+      );
+      break;
+    case "ask":
+    case "speak":
+      text = live.everyone ? t("host.autoclassEveryone") : join(t(live.phase === "ask" ? "host.autoclassAnswerPhone" : "host.autoclassSayPhone"), count);
+      break;
+    default:
+      text = live.everyone ? t("host.autoclassEveryone") : count;
+  }
   return (
     <View style={{ gap: tokens.space.sm }} testID="lesson-live">
       <View style={s.footerRow}>
@@ -170,6 +195,30 @@ function LiveStrip({ live, left }: { live: Live; left: number | null }) {
   );
 }
 
+// A poll over the paused video: each bar is that option's share of the class, so it only grows.
+function PollBoard({ poll }: { poll: PollView }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  return (
+    <View style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: tokens.space.lg, gap: tokens.space.md, justifyContent: "center" }} testID="poll">
+      <Text style={[s.status, { color: tokens.color.primary }]}>{t("host.autoclassPollTag")}</Text>
+      <Heading>{poll.question}</Heading>
+      {poll.options.map((text, index) => (
+        <View key={index} style={s.barRow}>
+          <Text style={s.barLabel} numberOfLines={2}>
+            {text}
+          </Text>
+          <View style={s.barTrack}>
+            <View style={[s.barFill, { width: `${(poll.shares[index] || 0) * 100}%`, backgroundColor: tokens.color.primary }]} />
+          </View>
+          <Text style={s.barCount}>{poll.counts[index] || 0}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 // The results page over the paused video: (1) how the class answered, (2) who got it right.
 // Bars stand in for the web page's donut for now.
 function ResultPage({ view }: { view: ResultView }) {
@@ -177,13 +226,27 @@ function ResultPage({ view }: { view: ResultView }) {
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
   const most = Math.max(1, ...view.summary.counts);
-  const verdicts = [`✅ ${t("host.autoclassGot")}`, `👍 ${t("host.autoclassPartly")}`, `💪 ${t("host.autoclassNotYet")}`];
-  const options = view.kind === "ask" ? verdicts : view.options;
+  const own: Partial<Record<ResultView["kind"], string[]>> = {
+    ask: [`✅ ${t("host.autoclassGot")}`, `👍 ${t("host.autoclassPartly")}`, `💪 ${t("host.autoclassNotYet")}`],
+    speak: [`🌟 ${t("host.autoclassGreat")}`, `👍 ${t("host.autoclassAlmost")}`, `💪 ${t("host.autoclassGoodTry")}`],
+    spell: [`🏆 ${t("host.autoclassAllWords")}`, `✏️ ${t("host.autoclassSomeWords")}`, `💪 ${t("host.autoclassNoneYet")}`],
+  };
+  const options = own[view.kind] || view.options;
+  const tag = view.kind === "speak" ? t("host.autoclassSpeakTag") : view.kind === "spell" ? t("host.autoclassSpellTag") : view.tag;
+  // Speaking has no right answer to show; a race shows the word the class found hardest.
+  const answer = !view.answer ? "" : view.kind === "spell" ? t("host.autoclassHardest", { word: view.answer }) : t("openAnswer.answerKey", { answer: view.answer });
+  const total = view.summary.total;
+  const headline =
+    view.kind === "speak"
+      ? `${t("host.autoclassGreatSpeaking")} · ${t("host.autoclassHadGo", { n: view.summary.answered, total })}`
+      : view.kind === "spell"
+        ? `${t("host.autoclassTopSpellers")} · ${view.summary.right} / ${total}`
+        : t("host.autoclassRight", { n: view.summary.right, total });
   return (
     <View style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: tokens.space.lg, gap: tokens.space.md, justifyContent: "center" }} testID={`result-page-${view.page}`}>
+      {!!tag && <Text style={[s.status, { color: tokens.color.primary }]}>{tag}</Text>}
       {view.kind === "warm" ? (
         <>
-          {!!view.tag && <Text style={[s.status, { color: tokens.color.primary }]}>{view.tag}</Text>}
           <Text style={s.topic} accessibilityRole="header">
             {view.question}
           </Text>
@@ -191,9 +254,9 @@ function ResultPage({ view }: { view: ResultView }) {
       ) : view.page === 1 ? (
         <>
           <Heading>{view.question || t("host.autoclassClass")}</Heading>
-          {!!view.answer && <Text style={s.key}>{t("openAnswer.answerKey", { answer: view.answer })}</Text>}
+          {!!answer && <Text style={s.key}>{answer}</Text>}
           {options.map((text, index) => {
-            const right = index === view.correctIndex;
+            const right = view.kind !== "speak" && index === view.correctIndex;
             const n = view.summary.counts[index] || 0;
             return (
               <View key={index} style={s.barRow}>
@@ -212,7 +275,7 @@ function ResultPage({ view }: { view: ResultView }) {
       ) : (
         <>
           <Text style={s.correct} accessibilityRole="header">
-            {view.names.length ? t("host.autoclassRight", { n: view.summary.right, total: view.summary.total }) : t("host.autoclassNobody")}
+            {view.names.length ? headline : t("host.autoclassNobody")}
           </Text>
           <View style={[s.names, { justifyContent: "center" }]}>
             {view.names.map((name, index) => (

@@ -189,9 +189,19 @@ worker/              唔郁
 - 本機實測（用 socket 扮學生交文字答案）：熱身、章魚心臟題（Pat 答啱 → 第 2 頁有 Pat、讀名、讀答案）、
   分享題，三種都行到；手機之後返「睇大屏」。
 
+- 第 4 步第 3 部分（核心喺 `packages/core/src/autoclass/race.ts` 同 `ask.ts`，2 個 test）：
+  - 跟讀（`cue.speak`）：同開放題同一個流程，練習模式（「好叻 / 差少少 / 有試過」），用 `speakAnalysis` 嘅句子，
+    第 2 頁「🌟 講得好好」。
+  - 投票（`cue.poll`）：停片，片上面畫投票（`start_poll` → `poll_votes` → `end_poll`），棒係佔全班嘅比例，
+    Tommy 嘅問題同多謝係另外嘅 mp3；全部人投完或者夠鐘就收，留 4 秒，冇結果頁。
+  - 串字比賽（`cue.spell`）：`start_spellrace` → `spell_progress`（數串啱幾多個字）→ `end_spellrace`，
+    分數加入全班總分；結果頁第 1 頁有最難嘅字，第 2 頁「🏆 串字高手」同每人串啱幾多個。
+- 本機實測 animal-homes（扮學生 Pat）：投票、串字（Pat 串啱 2 個，最難係 burrow）都行到；跟讀嘅結果頁
+  （冇人講）行到，但跟讀一定要真錄音，文字答案伺服器唔收，所以「有人講」嗰種未試到。
+
 未做：
-- 第 4 步其餘部分：投票、串字、跟讀、問 Tommy（學生舉手問）、分組、背景音樂、背景、Tommy 表情片、
-  圓餅圖（要 react-native-svg）；TV focus、QR 配對登入。
+- 第 4 步其餘部分：問 Tommy（學生舉手問）、分組、背景音樂、背景、Tommy 表情片、圓餅圖（要 react-native-svg）；
+  TV focus、QR 配對登入。
 - Slides 同 lecture 影片。
 - 等候室嘅倒數鐘、背景音樂、學生入房動畫；TV focus 同 QR 配對登入。
 

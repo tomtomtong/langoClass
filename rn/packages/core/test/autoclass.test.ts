@@ -71,3 +71,40 @@ test("an open question: verdicts are the options, silence and unmarked answers a
   assert.equal(isAskFrame({ practice: true }), false);
   assert.equal(isAskFrame({}), true);
 });
+
+test("say it with me: practice verdicts are the options, and nothing waits for marking", () => {
+  const { askResults, allMarked, isAskFrame, askSeconds } = Autoclass;
+  const responses = [
+    { playerId: "a", displayName: "May", practiceVerdict: "great", analysisStatus: "pending" },
+    { playerId: "b", displayName: "Sam", practiceVerdict: "almost" },
+  ];
+  assert.deepEqual(askResults(responses, [{ userId: "c", displayName: "Ann" }], true).map((r) => [r.name, r.answerIndex, r.correct]), [["Ann", null, false], ["May", 0, true], ["Sam", 1, false]]);
+  assert.equal(allMarked(responses, true), true);
+  assert.equal(isAskFrame({ practice: true }, true), true);
+  assert.equal(isAskFrame({}, true), false);
+  assert.equal(askSeconds({ at: 1, speak: { sentence: "Hi" } }), 15);
+  assert.equal(cueKind({ at: 1, speak: { sentence: "Hi" } }), "speak");
+});
+
+test("polls grow as a share of the class; a race counts who spelled them all and the hardest word", () => {
+  const { pollShares, spellResults, hardestWord, topSpellers } = Autoclass;
+  assert.deepEqual(pollShares([1, 0], 1, 4, 3), [0.25, 0, 0]);
+  assert.deepEqual(pollShares([3], 3, 2, 1), [1]);
+  const players = [
+    { id: "a", name: "May", solved: 4, tried: true },
+    { id: "b", name: "Sam", solved: 1, tried: true },
+    { id: "c", name: "Ann", solved: 0, tried: true },
+    { id: "d", name: "Bo", solved: 0 },
+    { id: "e", name: "Kit", solved: 0 },
+  ];
+  const results = spellResults(players, 4, new Set(["d"]));
+  assert.deepEqual(results.map((r) => [r.name, r.answerIndex, r.correct]), [["May", 0, true], ["Sam", 1, false], ["Ann", 2, false], ["Bo", null, false]]);
+  const words = [
+    { word: "nest", right: 3, misses: 0 },
+    { word: "burrow", right: 1, misses: 2 },
+    { word: "cave", right: 1, misses: 0 },
+  ];
+  assert.equal(hardestWord(results, words)?.word, "burrow");
+  assert.equal(hardestWord([{ answerIndex: 0 }], [{ word: "nest", right: 1, misses: 0 }]), null);
+  assert.deepEqual(topSpellers(results), [{ name: "May", solved: 4 }, { name: "Sam", solved: 1 }]);
+});
