@@ -2320,3 +2320,15 @@ p { margin: 0 0 0.75rem; }
 .class-students-table th:nth-child(n+2) { text-align: right; }
 .class-students-table tbody tr:last-child td { border-bottom: 0; }
 .class-recent-item { display: flex; flex-direction: column; gap: 0.2rem; }
+
+/* Admin: schools and teachers on one screen, system logs, danger zone (public/admin.js). */
+.admin-subhead { margin: 1.6rem 0 0.6rem; scroll-margin-top: 1rem; }
+.logs-table td { vertical-align: top; }
+.logs-table td:first-child { white-space: nowrap; }
+.logs-table pre { white-space: pre-wrap; word-break: break-word; font-size: 0.8rem; margin: 0.3rem 0 0; }
+.logs-table tr.log-warn td:nth-child(3) { color: #a15c00; font-weight: 700; }
+.logs-table tr.log-error td:nth-child(3) { color: #b42318; font-weight: 700; }
+.logs-more { justify-content: center; margin-top: 0.8rem; }
+.danger-confirm { max-width: 22rem; margin-top: 0.8rem; }
+#screen-danger .config-panel { border: 2px solid #f4c7c3; }
+.logs-table td:last-child { overflow-wrap: anywhere; }

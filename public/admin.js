@@ -1,4 +1,4 @@
-// School admin portal. The Worker decides who is an admin (newcms role); this page
+// Lango admin (newcms role "admin", sees every school). The Worker decides who is an admin; this page
 // only keeps the token and asks /api/lango/admin/me whether it is still valid.
 (() => {
   const TOKEN_KEY = "lango_admin_token";
@@ -40,11 +40,9 @@
     const name = [u.firstName || u.first_name, u.lastName || u.last_name].filter(Boolean).join(" ") || u.username || "Admin";
     $("#admin-label").textContent = name;
     $("#admin-name").textContent = `Hi, ${name}`;
-    if (location.hash === "#settings" || /^#(openrouter|inworld|video)$/.test(location.hash)) {
-      go("settings");
-      openSettings();
-    }
-    $("#admin-school").textContent = u.schoolName || u.school_name || (u.school_id ? `School ${u.school_id}` : "");
+    if (location.hash === "#settings" || /^#(openrouter|inworld|video)$/.test(location.hash)) openScreen("settings");
+    else if (/^#(logs|danger|people|assignments)$/.test(location.hash)) openScreen(location.hash.slice(1));
+    $("#admin-school").textContent = "Lango admin · every school";
   }
 
   function go(screen) {
@@ -108,7 +106,7 @@
   function openSchool(id) {
     $("#teachers-school").value = id;
     renderDirectory();
-    go("teachers");
+    $("#teachers-head").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   $("#teachers-body").addEventListener("click", async (e) => {
@@ -125,7 +123,7 @@
     } catch (err) {
       btn.disabled = false;
       $("#directory-error").textContent = err.message;
-      go("schools");
+      go("people");
     }
   });
   $("#schools-search").addEventListener("input", renderDirectory);
@@ -414,11 +412,8 @@
       return;
     }
 
-    const message =
-      `Delete all ${stats.studentCount} student profile${stats.studentCount === 1 ? "" : "s"} ` +
-      `and ${stats.recordCount} score record${stats.recordCount === 1 ? "" : "s"}? ` +
-      "This cannot be undone.";
-    if (!confirm(message)) return;
+    // The typed word is the confirmation (the button stays locked until it matches).
+    if ($("#config-student-db-confirm").value.trim() !== "DELETE") return;
 
     $("#config-student-db-error").textContent = "";
     $("#config-student-db-status").textContent = "";
@@ -428,6 +423,7 @@
     try {
       const data = await cfgApi("/api/config/clear-student-database", { method: "POST" });
       renderStudentDatabaseStats(data.studentDatabase);
+      $("#config-student-db-confirm").value = "";
       const cleared = data.cleared || {};
       $("#config-student-db-status").textContent =
         `Cleared ${cleared.students ?? 0} student profile${cleared.students === 1 ? "" : "s"} ` +
@@ -435,10 +431,78 @@
     } catch (err) {
       $("#config-student-db-error").textContent = err.message;
     } finally {
-      btn.disabled = false;
+      btn.disabled = $("#config-student-db-confirm").value.trim() !== "DELETE";
+    }
+  }
+  $("#config-student-db-confirm").addEventListener("input", (e) => {
+    $("#btn-config-clear-student-db").disabled = e.target.value.trim() !== "DELETE";
+  });
+
+  // ── System logs: the same /api/logs the old log.html read, signed in with this admin token ──
+  const logs = { offset: 0, entries: [], categoriesLoaded: false, timer: null };
+  const LOG_PAGE = 100;
+
+  async function loadLogs({ more = false } = {}) {
+    $("#logs-error").textContent = "";
+    if (!logs.categoriesLoaded) {
+      try {
+        const { categories } = await api("/api/logs/categories");
+        $("#logs-category").innerHTML = '<option value="">All categories</option>' + categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+        logs.categoriesLoaded = true;
+      } catch (err) {
+        if (err.status === 401 || err.status === 403) return signOut();
+      }
+    }
+    if (!more) {
+      logs.offset = 0;
+      logs.entries = [];
+    }
+    const params = new URLSearchParams({ limit: String(LOG_PAGE), offset: String(logs.offset) });
+    for (const [key, el] of [["category", "#logs-category"], ["level", "#logs-level"], ["q", "#logs-search"]]) {
+      const value = $(el).value.trim();
+      if (value) params.set(key, value);
+    }
+    try {
+      const data = await api(`/api/logs?${params}`);
+      logs.entries.push(...(data.entries || []));
+      logs.offset = logs.entries.length;
+      renderLogs(data.total || 0);
+    } catch (err) {
+      if (err.status === 401 || err.status === 403) return signOut();
+      $("#logs-error").textContent = err.message;
     }
   }
 
+  function renderLogs(total) {
+    $("#logs-summary").textContent = `Showing ${logs.entries.length} of ${total}.`;
+    $("#logs-more").hidden = logs.entries.length >= total;
+    $("#logs-body").innerHTML = logs.entries.length
+      ? logs.entries
+          .map((e) => {
+            const when = e.ts ? new Date(e.ts).toLocaleString("en-HK", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+            const level = String(e.level || "info");
+            const meta = e.meta && Object.keys(e.meta).length ? `<details><summary class="hint">Details</summary><pre>${esc(JSON.stringify(e.meta, null, 2))}</pre></details>` : "";
+            return `<tr class="log-${esc(level)}"><td class="hint">${esc(when)}</td><td>${esc(e.category)}</td><td>${esc(level)}</td><td><strong>${esc(e.action)}</strong><br>${esc(e.message)}${meta}</td></tr>`;
+          })
+          .join("")
+      : '<tr><td colspan="4" class="empty">No log entries match.</td></tr>';
+  }
+
+  $("#logs-refresh").addEventListener("click", () => loadLogs());
+  $("#logs-more").addEventListener("click", () => loadLogs({ more: true }));
+  $("#logs-category").addEventListener("change", () => loadLogs());
+  $("#logs-level").addEventListener("change", () => loadLogs());
+  $("#logs-search").addEventListener("input", () => {
+    clearTimeout(logs.timer);
+    logs.timer = setTimeout(() => loadLogs(), 300);
+  });
+
+  function openScreen(screen) {
+    go(screen);
+    if (screen === "assignments") loadAssignCourses();
+    if (screen === "settings" || screen === "danger") openSettings();
+    if (screen === "logs") loadLogs();
+  }
 
   let settingsLoaded = false;
   async function openSettings() {
@@ -467,6 +531,7 @@
 
   function signOut() {
     settingsLoaded = false;
+    logs.categoriesLoaded = false;
     assign.courses = null;
     assign.picked.clear();
     directory = null;
@@ -526,9 +591,7 @@
     const nav = e.target.closest("[data-nav]");
     if (!nav) return;
     e.preventDefault();
-    go(nav.dataset.nav);
-    if (nav.dataset.nav === "assignments") loadAssignCourses();
-    if (nav.dataset.nav === "settings") openSettings();
+    openScreen(nav.dataset.nav);
   });
   restore();
 })();

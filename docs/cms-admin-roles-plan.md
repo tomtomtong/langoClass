@@ -97,8 +97,34 @@ Nav 改做：
 - 「睇進度」帶埋個班去「班別進度」頁，即係首頁同進度頁連埋。
 - 「班別進度」頁加咗「最近嘅堂」（每個 Host 房一行：時間、課程、學生數、練習數、平均分，最多 5 行）同學生分數表（全班名單連冇分數嘅學生，由高到低，有上次玩嘅日期）。數據用返 `/api/scores?classId=`，冇新 API。
 
-## 要你決定
+## 你嘅答案（2026-12-01）同之後點做
 
-1. `admin.html` 而家係俾 **Lango 內部** 用，定係俾 **學校** 用？newcms 有冇「學校管理員」呢個 role？
-2. 「Courses for sale」有冇計劃做？冇嘅話，第 1 階段就拎走。
-3. 老師日後會唔會自己整 autoclass 課堂？會嘅話，佢要入 CMS，唔係淨係擺喺平台。
+1. **admin 係 Lango 內部用**：newcms 只有一個 `admin` role，係上帝視角，乜都做得。冇「學校管理員」。
+   → 上面「學校管理員」嗰部份暫時唔做；如果日後 newcms 加呢個 role，先再分。`admin.html` 就係平台後台。
+2. **有計劃賣課程，係 B2C**：即係賣俾學生或者家長，唔係賣俾老師。
+   → 「Courses for sale」唔應該擺喺老師嘅 CMS 首頁（而家已經收埋）。上架同定價喺 admin 做，賣嘅地方係 Lango 3.0 同 guest web。
+3. **老師可以自己整 autoclass 課堂**。
+   → 整課堂要搬入 CMS，喺課程入面整，用 `lessonWarnings()` 檢查（規則見 `docs/autoclass-lesson-rules.md`）。render 排隊同成本喺 admin 睇。
+
+### 新嘅分階段（取代上面嘅 3、4）
+
+3. **Admin 整理**（上帝視角，唔使分角色）：
+   - nav 分四組：**總覽 · 學校同老師 · 課程 · 系統**。
+   - 學校同老師：Schools 同 Teachers 合埋一頁，學校 → 老師 → 以老師身份檢視。
+   - 課程：派課程（而家嘅 3 步）；日後 B2C 上架都喺度。
+   - 系統：設定分開幾頁（語音、AI 模型、影片）；刪學生資料獨立做「危險區」，要打字確認；系統 log 併入，用返 admin 登入，`log.html` 轉去 admin，唔再要獨立帳號密碼。
+   - 登入頁同總覽唔再寫「你嘅學校」。
+4. **Autoclass 入 CMS**：老師喺課程入面「整自動課堂」，生成、檢查、render、放入課程。要另外出詳細設計，因為牽涉成本同長者學員規則。
+5. **B2C 商店**：admin 上架定價，Lango 3.0 同 guest web 賣，要揀支付方案。屬於另一個項目。
+6. **上堂入口收窄**：RN app 穩定之後，web Host 只做後備。
+
+## 第 3 階段做咗咩（2026-12-01）
+
+- admin nav 分四組：總覽 · People（學校同老師）· Courses（派課程）· System（設定、系統 log、危險區）。
+- 學校同老師合埋一頁：㩒學校，下面嘅老師表會篩選嗰間學校，仲會捲落去。
+- 刪學生資料搬去「Danger zone」，要打 `DELETE` 先解鎖個掣，唔再用瀏覽器嘅 confirm。
+- 系統 log 併入 admin（System logs）：可以按類別、級別、關鍵字篩選，睇 details，載入更舊嘅 log。`log.html` 會轉去 `/admin.html#logs`；`log.js`、`log.css` 已經刪除。
+- Worker `/api/logs*` 接受 admin 嘅 newcms token（要 role `admin`）。**拎走咗預設帳號密碼**：正式網站冇設 `LOG_ADMIN_*` secret，之前任何人用 repo 入面嘅預設密碼都睇到同清到 log。而家冇 secret 就冇獨立登入。
+- 總覽唔再寫「School X」，改做「Lango admin · every school」。
+- 未做：設定頁未拆開幾頁（語音、AI、影片仍然喺同一頁，三個 panel）。
+

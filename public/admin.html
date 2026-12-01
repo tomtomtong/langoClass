@@ -44,12 +44,15 @@
         <span class="brand-sub">Admin</span>
       </a>
       <nav class="sidebar-nav">
-        <p class="kicker sidebar-kicker">Main</p>
         <button class="nav-link cms-link-nav active" type="button" data-nav="overview">Overview</button>
-        <button class="nav-link cms-link-nav" type="button" data-nav="schools">Schools</button>
-        <button class="nav-link cms-link-nav" type="button" data-nav="teachers">Teachers</button>
+        <p class="kicker sidebar-kicker">People</p>
+        <button class="nav-link cms-link-nav" type="button" data-nav="people">Schools &amp; teachers</button>
+        <p class="kicker sidebar-kicker">Courses</p>
         <button class="nav-link cms-link-nav" type="button" data-nav="assignments">Course assignment</button>
+        <p class="kicker sidebar-kicker">System</p>
         <button class="nav-link cms-link-nav" type="button" data-nav="settings">Settings</button>
+        <button class="nav-link cms-link-nav" type="button" data-nav="logs">System logs</button>
+        <button class="nav-link cms-link-nav" type="button" data-nav="danger">Danger zone</button>
       </nav>
       <div class="sidebar-foot">
         <span class="teacher-chip" id="admin-label">Admin</span>
@@ -81,15 +84,12 @@
           </div>
         </section>
 
-        <section id="screen-schools" class="screen">
-          <div class="screen-head"><div><h2>Schools</h2><p class="hint">Every school. Tap a school to see its teachers.</p></div></div>
-          <div class="paper admin-filters"><input id="schools-search" type="search" placeholder="Search school name or code" /></div>
+        <section id="screen-people" class="screen">
+          <div class="screen-head"><div><h2>Schools &amp; teachers</h2><p class="hint">Every school and its teachers. Tap a school to list its teachers; View opens a teacher's CMS, view only.</p></div></div>
           <p class="error" id="directory-error"></p>
+          <div class="paper admin-filters"><input id="schools-search" type="search" placeholder="Search school name or code" /></div>
           <div class="paper"><table class="admin-table"><thead><tr><th>School</th><th>Teachers</th><th>Classes</th><th>Students</th></tr></thead><tbody id="schools-body"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
-        </section>
-
-        <section id="screen-teachers" class="screen">
-          <div class="screen-head"><div><h2>Teachers</h2><p class="hint">Teacher accounts and their classes. View only.</p></div></div>
+          <h3 class="admin-subhead" id="teachers-head">Teachers</h3>
           <div class="paper admin-filters">
             <input id="teachers-search" type="search" placeholder="Search name, username or email" />
             <select id="teachers-school" aria-label="School"><option value="">All schools</option></select>
@@ -121,7 +121,7 @@
           </div>
         </section>
         <section id="screen-settings" class="screen">
-          <div class="screen-head"><div><h2>Settings</h2><p class="hint">Speech, AI models, video and student data. API keys live on the Lango CMS router, not here.</p></div></div>
+          <div class="screen-head"><div><h2>Settings</h2><p class="hint">Speech, AI models and video for every school. API keys live on the Lango CMS router, not here.</p></div></div>
           <div class="config-sections">
         <div class="paper config-panel">
           <h2>Live question speech</h2>
@@ -237,6 +237,26 @@
           <p class="error" id="config-video-generator-error"></p>
         </div>
 
+        <p class="error" id="config-error"></p>
+          </div>
+        </section>
+        <section id="screen-logs" class="screen">
+          <div class="screen-head"><div><h2>System logs</h2><p class="hint">Sign-ins, AI calls, classes and server events, newest first.</p></div></div>
+          <div class="paper admin-filters">
+            <select id="logs-category" aria-label="Category"><option value="">All categories</option></select>
+            <select id="logs-level" aria-label="Level"><option value="">All levels</option><option value="info">Info</option><option value="warn">Warning</option><option value="error">Error</option></select>
+            <input id="logs-search" type="search" placeholder="Search action, message or details" />
+            <button type="button" class="btn small" id="logs-refresh">Refresh</button>
+          </div>
+          <p class="hint" id="logs-summary"></p>
+          <p class="error" id="logs-error"></p>
+          <div class="paper"><table class="admin-table logs-table"><thead><tr><th>Time</th><th>Category</th><th>Level</th><th>What happened</th></tr></thead><tbody id="logs-body"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
+          <div class="row logs-more"><button type="button" class="btn small" id="logs-more" hidden>Show older</button></div>
+        </section>
+
+        <section id="screen-danger" class="screen">
+          <div class="screen-head"><div><h2>Danger zone</h2><p class="hint">Actions here cannot be undone and affect every school.</p></div></div>
+          <div class="config-sections">
         <div class="paper config-panel">
           <h2>Student database</h2>
           <p class="hint config-panel-intro">
@@ -246,8 +266,12 @@
             <p><strong>Student profiles:</strong> <span id="config-student-db-count">—</span></p>
             <p><strong>Score records:</strong> <span id="config-student-db-records">—</span></p>
           </div>
+          <label class="field danger-confirm">
+            <span>Type <strong>DELETE</strong> to unlock the button</span>
+            <input id="config-student-db-confirm" type="text" autocomplete="off" spellcheck="false" />
+          </label>
           <div class="config-actions">
-            <button type="button" class="btn small cms-danger" id="btn-config-clear-student-db">
+            <button type="button" class="btn small cms-danger" id="btn-config-clear-student-db" disabled>
               Clear all student database
             </button>
           </div>
@@ -255,7 +279,6 @@
           <p class="error" id="config-student-db-error"></p>
         </div>
 
-        <p class="error" id="config-error"></p>
           </div>
         </section>
       </main>
