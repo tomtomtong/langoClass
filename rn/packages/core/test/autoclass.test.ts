@@ -40,3 +40,34 @@ test("the class clock previews, pauses on a question and shows the results when 
   assert.equal(resultSounds("allRight").length, 2);
   assert.equal(resultSounds("noneRight").length, 0);
 });
+
+test("an open question: verdicts are the options, silence and unmarked answers are never right", () => {
+  const { askResults, unmarked, askExercise, newSpeakers, allMarked, isAskFrame } = Autoclass;
+  const people = [
+    { userId: "a", displayName: "May" },
+    { userId: "b", displayName: "Sam" },
+    { userId: "c", displayName: "Ann" },
+    { userId: "d", displayName: "Bo", online: false },
+  ];
+  const responses = [
+    { playerId: "a", displayName: "May", analysisStatus: "done", answerVerdict: "correct" },
+    { playerId: "b", displayName: "Sam", analysisStatus: "failed" },
+    { playerId: "e", displayName: "Kit", analysisStatus: "done", answerVerdict: "partial" },
+  ];
+  assert.deepEqual(
+    askResults(responses, people).map((r) => [r.name, r.answerIndex, r.correct]),
+    [["May", 0, true], ["Sam", 2, false], ["Ann", null, false], ["Kit", 1, false]]
+  );
+  assert.equal(allMarked(responses), true);
+  assert.equal(allMarked([{ playerId: "a", analysisStatus: "pending" }]), false);
+  const warm = { at: 30, ask: { question: "Hi!", warmup: true }, exercise: { id: 9, type: "openanswer", items: [] } };
+  assert.equal(unmarked(warm), true);
+  assert.equal((askExercise(warm) as any).warmup, true);
+  assert.equal(unmarked({ at: 1, ask: { question: "How many hearts?" } }), false);
+  assert.equal(cueKind(warm), "ask");
+  const seen = new Set<string>();
+  assert.deepEqual(newSpeakers(responses, seen), ["May", "Sam", "Kit"]);
+  assert.deepEqual(newSpeakers(responses, seen), []);
+  assert.equal(isAskFrame({ practice: true }), false);
+  assert.equal(isAskFrame({}), true);
+});

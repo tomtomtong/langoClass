@@ -181,9 +181,17 @@ worker/              唔郁
   同 Tommy 句子 → 片繼續 → 跳過其餘題 → 「課堂完成！」排行榜 May 300 分；手機見到題目、睇大屏同完結榜。
   網頁版讀 class.lango.ai 嘅 cues 要 CORS（而家冇），iPad / Android app 冇呢個問題。
 
+- 第 4 步第 2 部分，開放題（`cue.ask`，核心喺 `packages/core/src/autoclass/ask.ts`，1 個 test）：停片 →
+  全班作答（`start_openanswer_round`、`open_openanswer_window`）→ 每個答案「啪」一聲 → 收答案、等評分
+  （「Tommy 睇緊大家嘅答案…」，最多 20 秒）→ 片繼續 → 結果頁：第 1 頁答案同「答到 / 答到少少 / 下次再嚟」
+  棒形圖，第 2 頁答啱嘅名、Tommy 句子、讀名，再讀幾個學生嘅答案（`openanswer_highlights`）。
+  熱身同分享（`warmup` / `open`）唔評分：學生講嘢時名彈出嚟，結果頁只有 Tommy 讀幾個答案；冇人講就唔出頁。
+- 本機實測（用 socket 扮學生交文字答案）：熱身、章魚心臟題（Pat 答啱 → 第 2 頁有 Pat、讀名、讀答案）、
+  分享題，三種都行到；手機之後返「睇大屏」。
+
 未做：
-- 第 4 步其餘部分：問 Tommy / 熱身 / 分享（全班作答）、投票、串字、跟讀、分組、背景音樂、背景、
-  Tommy 表情片、圓餅圖（要 react-native-svg）；TV focus、QR 配對登入。
+- 第 4 步其餘部分：投票、串字、跟讀、問 Tommy（學生舉手問）、分組、背景音樂、背景、Tommy 表情片、
+  圓餅圖（要 react-native-svg）；TV focus、QR 配對登入。
 - Slides 同 lecture 影片。
 - 等候室嘅倒數鐘、背景音樂、學生入房動畫；TV focus 同 QR 配對登入。
 

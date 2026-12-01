@@ -136,6 +136,7 @@ const RESULT_SOUNDS: Record<string, string[]> = {
   mostWrong: ["applauseSoft"],
   noneRight: [],
   singleWrong: [],
+  warmup: ["applauseMid"],
   everyoneIn: ["fanfare", "ding", "applauseSoft"],
 };
 export function resultSounds(situation: string): { src: string; volume: number }[] {
