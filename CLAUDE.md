@@ -6,3 +6,6 @@
   script can break.
 - Deploys, lesson re-renders and merges are done only on the user's explicit yes. Wait at least
   4 minutes after `npx wrangler deploy` before starting a render (the container restarts).
+- Deploy with `npm run cf:deploy` (scripts/deploy.mjs), not a bare `wrangler deploy`: it builds the
+  React Native web apps first (public/host-next, public/join-next are not in git) and stops on
+  uncommitted tracked changes. `npm run cf:check` is the dry run.
