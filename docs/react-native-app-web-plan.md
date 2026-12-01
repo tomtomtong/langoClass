@@ -226,8 +226,17 @@ worker/              唔郁
   學生入房嗰陣個名彈出嚟，上面出「某某加入咗」4 秒；系統開咗減少動態就唔彈。音樂抽咗做 `src/useBgm.ts`，
   等候室同自動課堂共用，開定熄記喺本機同一個設定。
 
+- Slides 同 lecture（核心喺 `packages/core/src/host/activity.ts`，1 個 test）：
+  - Slides（`app/slides.tsx`）用原生重寫，同 `public/slides-player.js` 一樣：撳「下一頁」或者撳張 slide 出下一點，
+    出晒先轉頁；有旁白嗰頁一入就出晒啲點，讀完等 1.5 秒自動轉頁；圓點跳頁、「第 n / total 頁」；到尾「完成」變主掣。
+    張 slide 嘅大細跟畫面高度，iPad 橫向放得落。
+  - Lecture（`app/lecture.tsx`）：lecture.json 係 HTML 加 GSAP，原生行唔到，所以照用網站嘅
+    `lecture.html?src=…`：web 用 iframe，iPad 用 `react-native-webview`（native module，要出新 build）。
+  - 本機實測：喺 dev 課程 -5 加咗一節「Slides test」（只係本機資料）。slides 逐點出、旁白頁自動去到尾、完成後出總分；
+    lecture 喺框入面播到。本機用正式網站嘅 lecture.json 會「Failed to fetch」，因為 uploads 冇 CORS；
+    正式網站上 lecture 同 lecture.html 喺同一個網站，所以冇呢個問題（本機用 8792 proxy 試過播到）。
+
 未做：
-- Slides 同 lecture 影片。
 - TV focus 同 QR 配對登入。
 
 ### Phase 3 — 動畫同媒體（同 Phase 1–2 並行）

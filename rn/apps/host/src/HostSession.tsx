@@ -138,7 +138,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
         } else {
           await run.begin(exercise, sectionId);
         }
-        return { quiz: "/quiz", buzzin: "/buzz", openAnswer: "/open", video: "/video" }[mode];
+        return { quiz: "/quiz", buzzin: "/buzz", openAnswer: "/open", video: "/video", slides: "/slides", lecture: "/lecture" }[mode];
       } catch (err: any) {
         setStartError(String(err?.message || err));
         return "";
