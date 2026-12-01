@@ -12,6 +12,7 @@ import { handleModelRequest } from "./models.js";
 import { handleVideoRequest } from "./video.js";
 import { handleAutoclassApi } from "./autoclass-api.js";
 import { cleanAllRenders } from "./autoclass-cleanup.js";
+import { refreshLibrary } from "./autoclass-media.js";
 import { handleTurnstileConfig, turnstileGate } from "./turnstile.js";
 import { logRuntime, noteHost, observeApi } from "./lango-log.js";
 
@@ -219,12 +220,19 @@ export default {
     return response;
   },
 
-  // Cron triggers (wrangler.jsonc "triggers"). Hourly: remove autoclass renders nobody plays.
+  // Cron triggers (wrangler.jsonc "triggers"). Hourly: remove autoclass renders nobody plays, and
+  // keep the autoclass picture library up to date.
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(
       cleanAllRenders(env)
         .then((summary) => console.log(JSON.stringify({ message: "autoclass_clean_run", ...summary })))
         .catch((error) => logRuntime(env, ctx, "autoclass_clean_failed", error))
+    );
+    // And the autoclass picture library: index new pictures, describe a few (autoclass-media.js).
+    ctx.waitUntil(
+      refreshLibrary(env)
+        .then((summary) => console.log(JSON.stringify({ message: "autoclass_media_run", ...summary })))
+        .catch((error) => logRuntime(env, ctx, "autoclass_media_failed", error))
     );
   },
 };

@@ -1,0 +1,68 @@
+/* The autoclass studio (autoclass-studio.html): teachers' own self-running lessons. */
+.studio-page { background: var(--bg, #f6f4ff); min-height: 100vh; }
+.studio-top { display: flex; align-items: center; gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--line, #e5e1f0); background: var(--paper, #fff); position: sticky; top: 0; z-index: 5; }
+.studio-top h1 { margin: 0; font-size: 1.25rem; flex: 1; }
+.studio-tokens { font-weight: 700; padding: 0.3rem 0.8rem; border-radius: 999px; background: var(--accent-soft, #efe9ff); }
+.studio-main { max-width: 1240px; margin: 0 auto; padding: 1.2rem 1.4rem 4rem; }
+.studio-card { padding: 1rem 1.2rem; margin-bottom: 1rem; }
+.studio-card h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+.studio-row { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.studio-row > .hint { flex: 1; min-width: 16rem; margin: 0; }
+.studio-list { display: grid; gap: 0.7rem; margin-top: 1rem; }
+.studio-lesson { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; align-items: center; padding: 0.9rem 1.1rem; }
+.studio-lesson h3 { margin: 0; font-size: 1.05rem; }
+.studio-lesson .hint { margin: 0; }
+.studio-status { display: inline-block; font-size: 0.85rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: 999px; background: #eee; }
+.studio-status.live { background: #dff5e6; color: #1d6b3a; }
+.studio-status.busy { background: #fff3d6; color: #7a5300; }
+.studio-status.down { background: #fde2e2; color: #9b1c1c; }
+
+.studio-edit { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.2rem; align-items: start; }
+.studio-side { position: sticky; top: 4.6rem; max-height: calc(100vh - 5.5rem); overflow: auto; }
+@media (max-width: 980px) {
+  .studio-edit { grid-template-columns: 1fr; }
+  .studio-side { position: static; max-height: none; }
+}
+.studio-section { padding: 1rem 1.2rem; margin-bottom: 1rem; }
+.studio-section > header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+.studio-section > header h2 { margin: 0; font-size: 1.05rem; flex: 1; }
+.studio-kind { font-size: 0.8rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 6px; background: var(--accent-soft, #efe9ff); }
+.studio-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.2rem 0.9rem; }
+.studio-fields .field.wide { grid-column: 1 / -1; }
+.studio-fields .field textarea { min-height: 3.2rem; }
+.studio-field-spoken > span::after { content: " 🔊"; }
+.studio-group { grid-column: 1 / -1; border: 1px dashed var(--line, #ddd); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.4rem 0; }
+.studio-group > header { display: flex; align-items: center; justify-content: space-between; font-weight: 700; margin-bottom: 0.3rem; }
+.studio-bool { display: flex; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
+.field.has-error input, .field.has-error textarea, .field.has-error select { border-color: #d33; }
+.studio-field-error { color: #b42318; font-size: 0.85rem; margin: 0.15rem 0 0; }
+.studio-pic { display: flex; gap: 0.5rem; align-items: center; }
+.studio-pic img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: #f2f2f2; }
+.studio-pic input { flex: 1; }
+.studio-json textarea { width: 100%; min-height: 12rem; font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; }
+.studio-add { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.4rem 0 1rem; }
+
+.studio-check { display: grid; gap: 0.5rem; }
+.studio-check-item { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.92rem; }
+.studio-check-item.error { color: #b42318; }
+.studio-check-item button { padding: 0; border: 0; background: none; color: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.studio-cost { font-size: 1.1rem; font-weight: 700; margin: 0.3rem 0; }
+.studio-progress { height: 8px; border-radius: 99px; background: #eee; overflow: hidden; margin: 0.5rem 0; }
+.studio-progress > span { display: block; height: 100%; background: var(--accent, #7c5cff); }
+
+.studio-picker { width: min(860px, 94vw); border: 0; border-radius: 16px; padding: 0; }
+.studio-picker::backdrop { background: rgba(20, 10, 40, 0.45); }
+.studio-picker-inner { padding: 1rem 1.2rem; }
+.studio-picker-inner h2 { margin: 0; }
+.studio-picker-inner input[type="search"] { flex: 1; min-width: 12rem; }
+.studio-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.7rem; max-height: 60vh; overflow: auto; margin-top: 0.6rem; }
+.studio-picker-grid button { display: grid; gap: 0.3rem; padding: 0.4rem; border: 2px solid transparent; border-radius: 10px; background: #faf9ff; cursor: pointer; text-align: left; font-size: 0.8rem; }
+.studio-picker-grid button:hover, .studio-picker-grid button:focus-visible { border-color: var(--accent, #7c5cff); }
+.studio-picker-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.studio-upload { cursor: pointer; }
+.studio-page input, .studio-page textarea, .studio-page select { color: var(--ink, #2d1f38); }
+.studio-page input::placeholder, .studio-page textarea::placeholder { color: var(--ink-soft, #8a7f96); }
+.studio-picker { margin: auto; }
+.studio-fields .studio-bool { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; text-align: left; }
+.studio-fields .studio-bool input { width: 1.3rem; height: 1.3rem; flex: none; margin: 0; }
+.studio-check-item input { width: 1.2rem; height: 1.2rem; flex: none; margin-top: 0.15rem; }

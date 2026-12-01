@@ -2342,3 +2342,4 @@ p { margin: 0 0 0.75rem; }
 .home-tokens-history summary { cursor: pointer; font-weight: 600; }
 .home-tokens-history ul { list-style: none; margin: 0.5rem 0 0; padding: 0; }
 .home-tokens-history li { display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; padding: 0.35rem 0; border-top: 1px solid var(--line); }
+a.nav-link { display: block; text-decoration: none; color: inherit; }
