@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { handleStoreApi } from "./d1-api.js";
 import { developerToken, memoryD1, memoryR2 } from "./test-env.js";
 import { handleAutoclassApi } from "./autoclass-api.js";
+import { saveTokenSettings } from "./autoclass-tokens.js";
 import { publishRender, readLesson, scriptHash } from "./autoclass-lessons.js";
 
 globalThis.FixedLengthStream ??= class extends TransformStream {
@@ -30,6 +31,7 @@ async function setup() {
   const AUTOCLASS_VIDEO = { getByName: () => ({ fetch: async () => Response.json({ status: "queued" }, { status: 202 }) }) };
   const env = { DB: memoryD1(), UPLOADS: memoryR2(), CMS_API_BASE: "https://cms.test", AUTOCLASS_VIDEO, AUTOCLASS: "1" };
   const token = await developerToken(handleStoreApi, env);
+  await saveTokenSettings(env, { defaultMonthly: 10000 }); // renders cost tokens (autoclass-tokens.test.js)
   const call = async (path, { method = "GET", json, bearer = token } = {}) => {
     const url = new URL(path, "https://class.lango.ai");
     const headers = new Headers(bearer === null ? {} : { authorization: `Bearer ${bearer}` });

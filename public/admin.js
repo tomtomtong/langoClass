@@ -41,7 +41,7 @@
     $("#admin-label").textContent = name;
     $("#admin-name").textContent = `Hi, ${name}`;
     if (location.hash === "#settings" || /^#(openrouter|inworld|video)$/.test(location.hash)) openScreen("settings");
-    else if (/^#(logs|danger|people|assignments|lessons)$/.test(location.hash)) openScreen(location.hash.slice(1));
+    else if (/^#(logs|danger|people|assignments|lessons|tokens)$/.test(location.hash)) openScreen(location.hash.slice(1));
     $("#admin-school").textContent = "Lango admin · every school";
   }
 
@@ -558,12 +558,123 @@
     }
   });
 
+  // ── Autoclass tokens: allowances, grants and history (worker/autoclass-tokens.js) ──
+  const tokens = { accounts: null, settings: { defaultMonthly: 0 }, open: null, ledger: [] };
+  const KIND_LABELS = { refill: "Monthly refill", render: "Render", refund: "Refund", grant: "Given by admin", allowance: "Allowance changed" };
+
+  async function loadTokens() {
+    $("#tokens-error").textContent = "";
+    try {
+      if (!directory) await loadDirectory();
+      const data = await api("/api/autoclass/tokens");
+      tokens.accounts = data.accounts || [];
+      tokens.settings = data.settings || { defaultMonthly: 0 };
+    } catch (err) {
+      if (err.status === 401) return signOut();
+      tokens.accounts = [];
+      $("#tokens-error").textContent = err.status === 404 ? "Autoclass is switched off on this server." : err.message;
+    }
+    $("#tokens-default").value = tokens.settings.defaultMonthly;
+    $("#tokens-default-note").textContent = "A new default counts from each teacher's next refill.";
+    renderTokens();
+  }
+
+  // Every teacher in the directory, with their account if they have one, then accounts of anyone else.
+  function tokenRows() {
+    const byId = new Map((tokens.accounts || []).map((a) => [String(a.teacherId), a]));
+    const rows = [];
+    for (const s of directory || []) {
+      for (const t of s.teachers) {
+        const id = String(t.id);
+        rows.push({ id, label: `${teacherName(t)} · ${s.name}`, account: byId.get(id) || null });
+        byId.delete(id);
+      }
+    }
+    for (const [id, account] of byId) rows.push({ id, label: `#${id}`, account });
+    return rows;
+  }
+
+  function renderTokens() {
+    if (!tokens.accounts) return;
+    const q = $("#tokens-search").value.trim().toLowerCase();
+    const def = tokens.settings.defaultMonthly;
+    const rows = tokenRows().filter((r) => !q || `${r.label} ${r.id}`.toLowerCase().includes(q));
+    $("#tokens-body").innerHTML = rows.length
+      ? rows
+          .map(({ id, label, account }) => {
+            const a = account || { monthly: null, allowanceLeft: def, extra: 0, balance: def };
+            const history =
+              tokens.open === id
+                ? `<tr class="tokens-history"><td colspan="6">${
+                    tokens.ledger.length
+                      ? `<table class="admin-table"><thead><tr><th>When</th><th>What</th><th>Tokens</th><th>Balance</th><th>Note</th></tr></thead><tbody>${tokens.ledger
+                          .map((row) => `<tr><td>${esc(new Date(row.at).toLocaleString())}</td><td>${esc(KIND_LABELS[row.kind] || row.kind)}</td><td>${row.amount > 0 ? "+" : ""}${esc(row.amount)}</td><td>${esc(row.balance)}</td><td>${esc(row.note || "")}</td></tr>`)
+                          .join("")}</tbody></table>`
+                      : '<p class="hint">No history yet.</p>'
+                  }</td></tr>`
+                : "";
+            return `<tr data-token-teacher="${esc(id)}"><td><strong>${esc(label)}</strong>${account ? "" : '<br><span class="hint">No account yet</span>'}</td>
+              <td><input type="number" min="0" step="1" class="tokens-monthly" value="${a.monthly == null ? "" : esc(a.monthly)}" placeholder="Default (${esc(def)})" style="max-width:8rem" /></td>
+              <td>${esc(a.allowanceLeft)}</td><td>${esc(a.extra)}</td><td><strong>${esc(a.balance)}</strong></td>
+              <td class="row" style="gap:0.4rem;flex-wrap:nowrap"><button type="button" class="btn small" data-token-act="save">Save</button><button type="button" class="btn small" data-token-act="grant">Give tokens</button><button type="button" class="btn small ghost" data-token-act="history">${tokens.open === id ? "Hide history" : "History"}</button></td></tr>${history}`;
+          })
+          .join("")
+      : '<tr><td colspan="6" class="empty">No teachers found.</td></tr>';
+  }
+
+  $("#tokens-search").addEventListener("input", renderTokens);
+  $("#tokens-default-save").addEventListener("click", async () => {
+    $("#tokens-error").textContent = "";
+    try {
+      await api("/api/autoclass/tokens/settings", { method: "PUT", body: JSON.stringify({ defaultMonthly: Number($("#tokens-default").value) }) });
+      await loadTokens();
+      $("#tokens-default-note").textContent = "Saved. It counts from each teacher's next refill.";
+    } catch (err) {
+      $("#tokens-error").textContent = err.message;
+    }
+  });
+  $("#tokens-body").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-token-act]");
+    const row = btn?.closest("[data-token-teacher]");
+    if (!row) return;
+    const id = row.dataset.tokenTeacher;
+    const path = `/api/autoclass/tokens/${encodeURIComponent(id)}`;
+    $("#tokens-error").textContent = "";
+    btn.disabled = true;
+    try {
+      if (btn.dataset.tokenAct === "history") {
+        tokens.open = tokens.open === id ? null : id;
+        tokens.ledger = tokens.open ? (await api(`${path}/ledger`)).ledger || [] : [];
+      } else if (btn.dataset.tokenAct === "save") {
+        const value = row.querySelector(".tokens-monthly").value.trim();
+        await api(path, { method: "PUT", body: JSON.stringify({ monthly: value === "" ? null : Number(value) }) });
+        await loadTokens();
+        return;
+      } else {
+        const amount = window.prompt("How many tokens to give? (A negative number takes some back.)", "100");
+        if (amount === null) return;
+        const reason = window.prompt("Why? The teacher sees this in their history.", "");
+        if (reason === null) return;
+        await api(`${path}/grant`, { method: "POST", body: JSON.stringify({ amount: Number(amount), reason }) });
+        if (tokens.open === id) tokens.ledger = (await api(`${path}/ledger`)).ledger || [];
+        await loadTokens();
+        return;
+      }
+      renderTokens();
+    } catch (err) {
+      $("#tokens-error").textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   function openScreen(screen) {
     go(screen);
     if (screen === "assignments") loadAssignCourses();
     if (screen === "settings" || screen === "danger") openSettings();
     if (screen === "logs") loadLogs();
     if (screen === "lessons") loadLessons();
+    if (screen === "tokens") loadTokens();
   }
 
   let settingsLoaded = false;
@@ -595,6 +706,7 @@
     settingsLoaded = false;
     logs.categoriesLoaded = false;
     lessonList = null;
+    tokens.accounts = null;
     assign.courses = null;
     assign.picked.clear();
     directory = null;

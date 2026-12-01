@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { handleStoreApi } from "./d1-api.js";
 import { developerToken, memoryD1, memoryR2 } from "./test-env.js";
 import { handleAutoclassApi } from "./autoclass-api.js";
+import { saveTokenSettings } from "./autoclass-tokens.js";
 import { lessonDocName, publishRender, readLesson, scriptHash, writeLesson } from "./autoclass-lessons.js";
 import { devRenderer } from "./autoclass-job.js";
 
@@ -52,6 +53,7 @@ async function setup({ enabled = true } = {}) {
   const env = { DB: memoryD1(), UPLOADS: memoryR2(), CMS_API_BASE: "https://cms.test", AUTOCLASS_VIDEO };
   const token = await developerToken(handleStoreApi, env);
   if (enabled) env.AUTOCLASS = "1";
+  await saveTokenSettings(env, { defaultMonthly: 10000 }); // renders cost tokens (autoclass-tokens.test.js)
   const call = async (path, { method = "GET", json, auth = true } = {}) => {
     const url = new URL(path, "https://class.lango.ai");
     const headers = new Headers();

@@ -50,6 +50,7 @@
         <p class="kicker sidebar-kicker">Courses</p>
         <button class="nav-link cms-link-nav" type="button" data-nav="assignments">Course assignment</button>
         <button class="nav-link cms-link-nav" type="button" data-nav="lessons">Autoclass lessons</button>
+        <button class="nav-link cms-link-nav" type="button" data-nav="tokens">Autoclass tokens</button>
         <p class="kicker sidebar-kicker">System</p>
         <button class="nav-link cms-link-nav" type="button" data-nav="settings">Settings</button>
         <button class="nav-link cms-link-nav" type="button" data-nav="logs">System logs</button>
@@ -126,6 +127,18 @@
           <div class="paper admin-filters"><input id="lessons-search" type="search" placeholder="Search title, id or teacher" /></div>
           <p class="error" id="lessons-error"></p>
           <div class="paper"><table class="admin-table"><thead><tr><th>Lesson</th><th>Teacher</th><th>Language</th><th>Scenes</th><th>Status</th><th></th></tr></thead><tbody id="lessons-body"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+        </section>
+
+        <section id="screen-tokens" class="screen">
+          <div class="screen-head"><div><h2>Autoclass tokens</h2><p class="hint">Teachers spend tokens to render autoclass lessons (about US$0.01 each). Each month a teacher's allowance fills back up to their monthly number; extra tokens you give do not expire. A failed render is refunded.</p></div></div>
+          <div class="paper row" style="gap:0.6rem;align-items:flex-end;flex-wrap:wrap">
+            <label class="field" style="margin:0"><span>Default monthly allowance (new teachers and anyone left on the default)</span><input id="tokens-default" type="number" min="0" step="1" inputmode="numeric" style="max-width:10rem" /></label>
+            <button type="button" class="btn small" id="tokens-default-save">Save default</button>
+            <span class="hint" id="tokens-default-note"></span>
+          </div>
+          <div class="paper admin-filters"><input id="tokens-search" type="search" placeholder="Search teacher or school" /></div>
+          <p class="error" id="tokens-error"></p>
+          <div class="paper"><table class="admin-table"><thead><tr><th>Teacher</th><th>Monthly allowance</th><th>Left this month</th><th>Extra</th><th>Balance</th><th></th></tr></thead><tbody id="tokens-body"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
         </section>
 
         <section id="screen-settings" class="screen">

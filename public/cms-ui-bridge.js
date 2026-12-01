@@ -48,6 +48,19 @@
       "cms.classDash.never": "Not yet",
       "cms.classDash.studentsEmpty": "No students in this class yet.",
       "cms.classDash.loading": "Loading…",
+      "cms.tokens.title": "Autoclass tokens",
+      "cms.tokens.balance": "{count} tokens",
+      "cms.tokens.month": "This month: {left} of {monthly} left",
+      "cms.tokens.extra": "Extra: {extra}",
+      "cms.tokens.refill": "Fills back up on {date}",
+      "cms.tokens.help": "Rendering an autoclass lesson uses tokens. Run out? Ask a Lango admin for more, or wait for the refill.",
+      "cms.tokens.history": "History",
+      "cms.tokens.noHistory": "Nothing yet.",
+      "cms.tokens.kind.refill": "Monthly refill",
+      "cms.tokens.kind.render": "Render",
+      "cms.tokens.kind.refund": "Refund",
+      "cms.tokens.kind.grant": "From an admin",
+      "cms.tokens.kind.allowance": "Allowance changed",
       "cms.type.autoclass": "Autoclass lesson",
       "cms.typeDesc.autoclass": "Uncle Tommy teaches a ready-made lesson.",
       "cms.autoclass.pick": "Lesson",
@@ -98,6 +111,19 @@
       "cms.classDash.never": "未參與",
       "cms.classDash.studentsEmpty": "這個班還沒有學生。",
       "cms.classDash.loading": "載入中…",
+      "cms.tokens.title": "自動課堂 token",
+      "cms.tokens.balance": "{count} 個 token",
+      "cms.tokens.month": "本月：{monthly} 個剩 {left} 個",
+      "cms.tokens.extra": "額外：{extra}",
+      "cms.tokens.refill": "{date} 補回額度",
+      "cms.tokens.help": "製作自動課堂要用 token。用完了可以找 Lango 管理員加，或者等下次補額。",
+      "cms.tokens.history": "記錄",
+      "cms.tokens.noHistory": "還沒有記錄。",
+      "cms.tokens.kind.refill": "每月補額",
+      "cms.tokens.kind.render": "製作課堂",
+      "cms.tokens.kind.refund": "退回",
+      "cms.tokens.kind.grant": "管理員派",
+      "cms.tokens.kind.allowance": "額度更改",
       "cms.type.autoclass": "自動課堂",
       "cms.typeDesc.autoclass": "由 Tommy 叔叔教一堂現成的課。",
       "cms.autoclass.pick": "課堂",
@@ -148,6 +174,19 @@
       "cms.classDash.never": "未玩過",
       "cms.classDash.studentsEmpty": "呢個班未有學生。",
       "cms.classDash.loading": "載入緊…",
+      "cms.tokens.title": "自動課堂 token",
+      "cms.tokens.balance": "{count} 個 token",
+      "cms.tokens.month": "今個月：{monthly} 個剩 {left} 個",
+      "cms.tokens.extra": "額外：{extra}",
+      "cms.tokens.refill": "{date} 補返額度",
+      "cms.tokens.help": "整自動課堂要用 token。用完可以搵 Lango 管理員加，或者等下次補額。",
+      "cms.tokens.history": "記錄",
+      "cms.tokens.noHistory": "未有記錄。",
+      "cms.tokens.kind.refill": "每月補額",
+      "cms.tokens.kind.render": "整課堂",
+      "cms.tokens.kind.refund": "退返",
+      "cms.tokens.kind.grant": "管理員派",
+      "cms.tokens.kind.allowance": "額度改咗",
       "cms.type.autoclass": "自動課堂",
       "cms.typeDesc.autoclass": "由 Tommy 叔叔教一堂現成嘅課。",
       "cms.autoclass.pick": "課堂",
@@ -198,6 +237,19 @@
       "cms.classDash.never": "未参与",
       "cms.classDash.studentsEmpty": "这个班还没有学生。",
       "cms.classDash.loading": "加载中…",
+      "cms.tokens.title": "自动课堂 token",
+      "cms.tokens.balance": "{count} 个 token",
+      "cms.tokens.month": "本月：{monthly} 个剩 {left} 个",
+      "cms.tokens.extra": "额外：{extra}",
+      "cms.tokens.refill": "{date} 补回额度",
+      "cms.tokens.help": "制作自动课堂要用 token。用完了可以找 Lango 管理员加，或者等下次补额。",
+      "cms.tokens.history": "记录",
+      "cms.tokens.noHistory": "还没有记录。",
+      "cms.tokens.kind.refill": "每月补额",
+      "cms.tokens.kind.render": "制作课堂",
+      "cms.tokens.kind.refund": "退回",
+      "cms.tokens.kind.grant": "管理员派",
+      "cms.tokens.kind.allowance": "额度更改",
       "cms.type.autoclass": "自动课堂",
       "cms.typeDesc.autoclass": "由 Tommy 叔叔教一堂现成的课。",
       "cms.autoclass.pick": "课堂",
@@ -359,6 +411,8 @@
       { label: homeT("cms.homeDash.completed"), value: completed.length },
     ]);
 
+    renderHomeTokens().catch(() => {});
+
     const classBox = document.getElementById("home-classes");
     if (!classBox) return;
     classBox.innerHTML = "";
@@ -368,6 +422,34 @@
     }
     classes.forEach((cl) => classBox.appendChild(homeClassCard(cl, summaries.get(String(cl.id)))));
   };
+
+  // The teacher's autoclass tokens (worker/autoclass-tokens.js), read once per page. Hidden when
+  // autoclass is off, or for a teacher who has never had any.
+  let homeTokens = null;
+  async function renderHomeTokens() {
+    const box = document.getElementById("home-tokens");
+    if (!box || typeof api !== "function") return;
+    if (!homeTokens) homeTokens = api("/api/autoclass/tokens/me").catch(() => null);
+    const data = await homeTokens;
+    const a = data?.account;
+    const ledger = data?.ledger || [];
+    if (!a || (!a.balance && !a.effectiveMonthly && !ledger.length)) {
+      box.hidden = true;
+      return;
+    }
+    const date = (iso) => new Date(iso).toLocaleDateString(homeLocale(), { year: "numeric", month: "short", day: "numeric" });
+    const rows = ledger
+      .slice(0, 10)
+      .map((row) => `<li><span>${escapeHtml(date(row.at))}</span><span>${escapeHtml(homeT(`cms.tokens.kind.${row.kind}`))}${row.note ? ` · ${escapeHtml(row.note)}` : ""}</span><strong>${row.amount > 0 ? "+" : ""}${row.amount}</strong></li>`)
+      .join("");
+    box.innerHTML = `<div class="home-tokens-head">
+        <div><h2>${escapeHtml(homeT("cms.tokens.title"))}</h2><p class="home-tokens-balance">${escapeHtml(homeT("cms.tokens.balance", { count: a.balance }))}</p></div>
+        <p class="hint">${escapeHtml(homeT("cms.tokens.month", { left: a.allowanceLeft, monthly: a.effectiveMonthly }))}${a.extra ? ` · ${escapeHtml(homeT("cms.tokens.extra", { extra: a.extra }))}` : ""}<br>${escapeHtml(homeT("cms.tokens.refill", { date: date(`${a.nextRefill}T00:00:00+08:00`) }))}</p>
+      </div>
+      <p class="hint">${escapeHtml(homeT("cms.tokens.help"))}</p>
+      <details class="home-tokens-history"><summary>${escapeHtml(homeT("cms.tokens.history"))}</summary>${rows ? `<ul>${rows}</ul>` : `<p class="hint">${escapeHtml(homeT("cms.tokens.noHistory"))}</p>`}</details>`;
+    box.hidden = false;
+  }
 
   // One class on the home page: where it stopped, Host to carry on, and its progress page.
   function homeClassCard(cl, summary) {
