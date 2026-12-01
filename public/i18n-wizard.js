@@ -225,7 +225,7 @@
     "cms.ai.fileStillPreparing": "Your file is still being prepared. Please wait a moment, then press the button again.",
     "cms.ai.needMaterialSource": "Add a file, paste some text, or paste a video link first.",
     "cms.ai.reviewIntroCourse": "Look through the questions for each section. You can change any question, or remove the ones you do not want.",
-    "cms.ai.reviewIntro": "Look through the questions. You can change any question, or remove the ones you do not want.",
+    "cms.ai.reviewIntro": "Check these questions. Change anything you want, then save them into this section.",
     "cms.ai.publishIntroCourse": "Save the sections you kept into this course.",
     "cms.ai.publishIntroSection": "Save the questions you kept into this section.",
 
@@ -503,7 +503,7 @@
     "cms.ai.fileStillPreparing": "檔案還在準備中，請稍等一會，再按一次按鈕。",
     "cms.ai.needMaterialSource": "請先加入檔案、貼上文字，或貼上影片連結。",
     "cms.ai.reviewIntroCourse": "逐個單元看看題目。可以修改任何題目，或移除不要的題目。",
-    "cms.ai.reviewIntro": "看看這些題目。可以修改任何題目，或移除不要的題目。",
+    "cms.ai.reviewIntro": "看看這些題目。想改就改，然後儲存到這個單元。",
     "cms.ai.publishIntroCourse": "把你保留的單元儲存到這個課程。",
     "cms.ai.publishIntroSection": "把你保留的題目儲存到這個單元。",
 
@@ -575,6 +575,7 @@
   // lines teachers see most, written the way they would say them.
   const YUE_OVERRIDES = {
     "cms.ai.draftsNotSaved": "撳咗最尾嘅「儲存」之前，乜都唔會儲存或者改動。",
+    "cms.ai.reviewIntro": "睇吓呢啲題目。想改就改，然後儲存落呢個單元。",
     "wiz.step.checkSave": "檢查同儲存",
     "wiz.stop": "停止",
     "wiz.stopped": "已經停止。乜都冇唔見，隨時都可以再開始。",

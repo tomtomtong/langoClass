@@ -1372,20 +1372,18 @@ function setHomeUploadStatus(message, isError = false) {
 function renderHomeUploadCourseSelect() {
   const select = $("#home-upload-course");
   if (!select) return;
+  const previous = select.value || "__new__";
   const courses = state.courses || [];
-  if (!courses.length) {
-    select.innerHTML = `<option value="">No courses yet — create one first</option>`;
-    select.disabled = true;
-    return;
-  }
   select.disabled = false;
   select.innerHTML = [
-    `<option value="">Select a course…</option>`,
+    `<option value="__new__">${escapeHtml(cmsT("cms.ui.newCourseHere"))}</option>`,
     ...courses.map(
       (course) =>
         `<option value="${escapeHtml(String(course.id))}">${escapeHtml(course.name || `Course ${course.id}`)}</option>`
     ),
   ].join("");
+  const stillThere = previous === "__new__" || courses.some((course) => String(course.id) === previous);
+  select.value = stillThere ? previous : "__new__";
 }
 
 function renderHomeUploadUi() {
@@ -1445,18 +1443,28 @@ async function startHomeUploadGenerate() {
     setHomeUploadStatus("Add files or a video link first.", true);
     return;
   }
-  const courseId = Number($("#home-upload-course")?.value);
-  if (!courseId) {
-    setHomeUploadStatus("Choose a course for this new section.", true);
-    return;
-  }
+  const choice = $("#home-upload-course")?.value || "__new__";
+  const creating = choice === "__new__" || !Number(choice);
+  let courseId = creating ? 0 : Number(choice);
 
   const seedFiles = [...getHomeUploadFiles()];
   const seedVideoUrl = getHomeUploadVideoUrl();
-  setHomeUploadStatus("Opening course…");
+  setHomeUploadStatus(cmsT("cms.ui.openingCourse"));
 
   try {
-    await openCourseEditor(courseId);
+    if (!courseId) {
+      const data = await api("/api/cms/courses", {
+        method: "POST",
+        body: { name: "New course", description: "", banner: "" },
+      });
+      courseId = data.course?.id;
+      if (!courseId) throw new Error("Could not open the course.");
+      state.courses = [data.course, ...(state.courses || [])];
+    }
+    await openCourseEditor(courseId, { mode: creating ? "create" : "edit" });
+    if (Number(state.editingCourse?.id) !== Number(courseId)) {
+      throw new Error("Could not open the course.");
+    }
     switchTab("sections");
     const index = ensureBlankSectionIndex();
     renderSectionEditors();
@@ -1501,13 +1509,13 @@ function wireHomeUploadWorkflow() {
     event.preventDefault();
     dropzone.classList.remove("dragover");
     const added = addHomeUploadFiles(event.dataTransfer?.files);
-    if (added) setHomeUploadStatus(`${added} file(s) added. Choose a course to continue.`);
+    if (added) setHomeUploadStatus(cmsT("cms.ui.filesAddedContinue", { n: added }));
   });
 
   fileInput?.addEventListener("change", (event) => {
     const added = addHomeUploadFiles(event.target.files);
     event.target.value = "";
-    if (added) setHomeUploadStatus(`${added} file(s) added. Choose a course to continue.`);
+    if (added) setHomeUploadStatus(cmsT("cms.ui.filesAddedContinue", { n: added }));
   });
 
   urlAdd?.addEventListener("click", () => {
@@ -1525,7 +1533,7 @@ function wireHomeUploadWorkflow() {
     }
     state.homeUploadVideoUrl = url;
     renderHomeUploadUi();
-    setHomeUploadStatus("Link added. Choose a course to continue.");
+    setHomeUploadStatus(cmsT("cms.ui.linkAddedContinue"));
   });
 
   urlInput?.addEventListener("keydown", (event) => {
@@ -1602,9 +1610,10 @@ function showAiGenSummary(text) {
 }
 
 function buildAiGenSummaryFromExercises(exercises, extra = "") {
-  const count = (exercises || []).length;
-  const included = (exercises || []).filter((exercise) => exercise.included !== false).length;
-  return `${included} exercise(s) ready${extra ? ` · ${extra}` : ""}${count !== included ? ` (${count} total)` : ""}`;
+  const included = (exercises || []).filter((exercise) => exercise.included !== false);
+  const questions = included.reduce((total, exercise) => total + (exercise.items?.length || 0), 0);
+  const line = cmsT("cms.ai.readySummary", { n: questions });
+  return extra ? `${line} ${extra}` : line;
 }
 
 function buildAiGenSummaryFromCourseResults(results, stats = {}) {
@@ -1672,20 +1681,20 @@ function renderAiPreviewGrouped(groups) {
         });
       });
       questionOffset += questionCount;
-      const count = group.items?.length || 0;
+      const solo = groups.length === 1;
       const groupExercises = (group.items || []).map(({ exercise }) => exercise).filter(Boolean);
       const groupMinutes = cmsT("wiz.duration", {
         n: Math.max(1, Math.round(estimateSectionDurationSeconds(groupExercises) / 60)),
       });
       return `
-        <section class="cms-ai-course-preview-group" id="cms-ai-preview-group-${groupIndex}" data-course-group="${groupIndex}" data-course-key="${escapeHtml(group.key || String(groupIndex))}">
-          <button type="button" class="cms-ai-preview-group-toggle" aria-expanded="${groupIndex === 0 ? "true" : "false"}" data-group-index="${groupIndex}">
+        <section class="cms-ai-course-preview-group${solo ? " is-solo" : ""}" id="cms-ai-preview-group-${groupIndex}" data-course-group="${groupIndex}" data-course-key="${escapeHtml(group.key || String(groupIndex))}">
+          ${solo ? "" : `<button type="button" class="cms-ai-preview-group-toggle" aria-expanded="${groupIndex === 0 ? "true" : "false"}" data-group-index="${groupIndex}">
             <span class="cms-ai-preview-group-title">${escapeHtml(group.title || cmsT("wiz.outline.sectionN", { n: groupIndex + 1 }))}</span>
             <span class="cms-ai-preview-group-meta">
               <span class="cms-ai-preview-group-count">${escapeHtml(cmsT("wiz.review.meta", { questions: cmsCount("wiz.n.questions", questionCount), time: groupMinutes }))}</span>
             </span>
-          </button>
-          <div class="cms-ai-preview-group-body" data-group-index="${groupIndex}"${groupIndex === 0 ? "" : " hidden"}>
+          </button>`}
+          <div class="cms-ai-preview-group-body" data-group-index="${groupIndex}"${solo || groupIndex === 0 ? "" : " hidden"}>
             ${html}
           </div>
         </section>`;
@@ -2631,9 +2640,9 @@ function scrollAiPreviewToStart({ smooth = false, reason = "" } = {}) {
   const preview = $("#cms-ai-preview");
   if (!preview) return;
   const anchor =
-    preview.querySelector(".cms-ai-item-block") ||
-    preview.querySelector(".cms-ai-course-preview-group") ||
-    $(".cms-ai-review-main");
+    document.querySelector("#cms-ai-wizard .cms-ai-steps") ||
+    $("#cms-ai-review-intro") ||
+    preview.querySelector(".cms-ai-item-block");
   if (!anchor) return;
   const topbar = document.querySelector(".cms-topbar");
   const stickyOffset = (topbar?.offsetHeight || 0) + 16;
@@ -5072,6 +5081,7 @@ function syncCustomTypeCountInputs(prefix = "cms-ai") {
     if (row) row.classList.toggle("is-disabled", !checked);
   }
   syncAiTemplateCards();
+  if (prefix === "cms-ai") syncAiTypeMoveButtons();
 }
 
 function aiTypeOrderRows() {
@@ -5103,6 +5113,26 @@ function sortExercisesByAiTypeOrder(exercises) {
     .map(({ exercise }) => exercise);
 }
 
+function aiMixItemPhrase(type, count) {
+  const name = cmsT(`cms.type.${type}`);
+  const key = type === "slides" ? "cms.ai.mixSlides" : "cms.ai.mixItem";
+  return cmsT(key, { n: count, name });
+}
+
+function syncAiTypeSummary() {
+  const el = $("#cms-ai-type-summary");
+  if (!el) return;
+  const parts = [];
+  for (const row of aiTypeOrderRows()) {
+    if (!row.querySelector('input[type="checkbox"]')?.checked) continue;
+    const count = Math.max(1, Math.min(10, Number(row.querySelector(".cms-ai-type-count")?.value) || 1));
+    parts.push(aiMixItemPhrase(row.dataset.type, count));
+  }
+  el.textContent = parts.length
+    ? cmsT("cms.ai.mixSummary", { list: parts.join(" → ") })
+    : cmsT("cms.ai.mixEmpty");
+}
+
 function syncAiTypeMoveButtons() {
   const rows = aiTypeOrderRows();
   rows.forEach((row, index) => {
@@ -5110,7 +5140,21 @@ function syncAiTypeMoveButtons() {
     const later = row.querySelector('[data-move="1"]');
     if (earlier) earlier.disabled = index === 0;
     if (later) later.disabled = index === rows.length - 1;
+    const pos = row.querySelector(".cms-ai-type-pos");
+    if (pos) pos.textContent = String(index + 1);
+    const checked = !!row.querySelector('input[type="checkbox"]')?.checked;
+    const input = row.querySelector(".cms-ai-type-count");
+    const fewer = row.querySelector('[data-step="-1"]');
+    const more = row.querySelector('[data-step="1"]');
+    if (input && fewer && more) {
+      const value = Number(input.value) || 1;
+      const min = Number(input.min) || 1;
+      const max = Number(input.max) || 10;
+      fewer.disabled = !checked || value <= min;
+      more.disabled = !checked || value >= max;
+    }
   });
+  syncAiTypeSummary();
 }
 
 function moveAiTypeRow(row, delta) {
@@ -5255,7 +5299,7 @@ function syncAiWizardCopy() {
   syncAiCourseModeUi();
 }
 
-function resetAiGeneratePanel({ openChooser = true } = {}) {
+function resetAiGeneratePanel({ openChooser = true, keepCourseDetails = false } = {}) {
   state.aiMaterialText = "";
   state.aiMaterialAssets = [];
   state.aiDraftExercises = [];
@@ -5283,6 +5327,7 @@ function resetAiGeneratePanel({ openChooser = true } = {}) {
   $("#cms-ai-extract-status") && ($("#cms-ai-extract-status").textContent = "");
   $("#cms-ai-generate-status") && ($("#cms-ai-generate-status").textContent = "");
   resetAiGenProgress();
+  if (!keepCourseDetails) cancelCourseDetails();
   $("#cms-ai-error") && ($("#cms-ai-error").textContent = "");
   $("#cms-ai-preview") && ($("#cms-ai-preview").innerHTML = "");
   $("#cms-ai-plan-list") && ($("#cms-ai-plan-list").innerHTML = "");
@@ -6005,6 +6050,12 @@ function aiCourseSavesFromCheckStep(step = state.aiWizardStep) {
   return state.aiCourseMode && step === 3 && !aiCourseHasTitleConflicts();
 }
 
+// A single section has nothing left to decide after review, so the button on
+// that step saves. The old fourth step only swapped in the playlist editor.
+function sectionReviewCanSave(step = state.aiWizardStep) {
+  return !state.aiCourseMode && step === 3 && hasAiPreviewReady();
+}
+
 function setAiWizardStep(step) {
   if (state.aiWizardBusy && step !== state.aiWizardStep) return;
   const next = Math.max(1, Math.min(4, Number(step) || 1));
@@ -6030,9 +6081,9 @@ function setAiWizardStep(step) {
   document.querySelectorAll(".cms-ai-step").forEach((btn) => {
     if (Number(btn.dataset.step) !== 4) return;
     const wrap = btn.closest(".cms-ai-step-wrap") || btn;
-    wrap.hidden = state.aiCourseMode && next !== 4;
+    wrap.hidden = !(state.aiCourseMode && next === 4);
   });
-  document.querySelector("#cms-ai-wizard .cms-ai-steps")?.classList.toggle("is-three-steps", state.aiCourseMode && next !== 4);
+  document.querySelector("#cms-ai-wizard .cms-ai-steps")?.classList.toggle("is-three-steps", !(state.aiCourseMode && next === 4));
   const kinds = aiActivePanelKinds(next);
   document.querySelectorAll("[data-step-kind]").forEach((panel) => {
     const active = kinds.includes(panel.dataset.stepKind);
@@ -6046,9 +6097,10 @@ function setAiWizardStep(step) {
   if (back) back.hidden = next === 1;
   if (back) back.disabled = state.aiWizardBusy;
   const saveFromCheck = aiCourseSavesFromCheckStep(next);
-  if (publish) publish.hidden = !(next === 4 || saveFromCheck);
+  const saveFromReview = sectionReviewCanSave(next);
+  if (publish) publish.hidden = !(next === 4 || saveFromCheck || saveFromReview);
   if (nextBtn) {
-    nextBtn.hidden = next === 4 || saveFromCheck;
+    nextBtn.hidden = next === 4 || saveFromCheck || saveFromReview;
     nextBtn.classList.remove("small");
     if (state.aiCourseMode) {
       if (next === 1) nextBtn.textContent = cmsT("cms.ai.nextBuildOutline");
@@ -6069,7 +6121,7 @@ function setAiWizardStep(step) {
   }
   const summary = $("#cms-ai-wizard-summary");
   if (summary) summary.hidden = !state.aiCourseMode && (next === 1 || next === 2);
-  if (next === 1 || next === 2) syncAiWizardCopy();
+  if (next === 1 || next === 2 || next === 3) syncAiWizardCopy();
   if (!state.aiCourseMode && next === 1) syncAiMaterialState();
   if (state.aiCourseMode && next === 1) syncAiMaterialState();
   if (
@@ -6108,6 +6160,12 @@ function setAiWizardStep(step) {
   syncGlobalAgentUi();
   syncAiReviewAgentLayout();
   if (next === 3 && prev !== 3) {
+    resetAiGenProgress();
+    const statusEl = $("#cms-ai-generate-status");
+    if (statusEl) {
+      statusEl.textContent = "";
+      statusEl.hidden = true;
+    }
     scheduleAiPreviewScrollToStart("enter-review-step");
   }
 }
@@ -6481,8 +6539,10 @@ async function generateCourseFromPlan(options = {}) {
   if (options.manageBusy !== false) setAiWizardBusy(true, cmsT("wiz.status.generating"));
   startAiAbortable();
 
+  let detailsTask = null;
   try {
     state.aiCoursePlan = plan;
+    detailsTask = beginCourseDetails(sectionsFromCoursePlan(plan));
     const results = [];
     const failed = [];
     let stopped = false;
@@ -6523,10 +6583,12 @@ async function generateCourseFromPlan(options = {}) {
     state.aiCourseFailed = failed;
     if (stopped && !results.length) {
       statusEl.textContent = "";
+      if (detailsTask && courseDetailsTask === detailsTask) cancelCourseDetails();
       setCmsError(errorEl, cmsT("wiz.stopped"));
       return false;
     }
     if (failed.length === results.length) {
+      if (detailsTask && courseDetailsTask === detailsTask) cancelCourseDetails();
       setCmsError(errorEl, friendlyCourseError({ message: failed[0]?.message }));
       return false;
     }
@@ -6544,6 +6606,11 @@ async function generateCourseFromPlan(options = {}) {
         silent: true,
       });
     }
+    if (detailsTask || emptyCourseDetailFields().estimatedMinutes) {
+      setAiGenProgress(96, cmsT("cms.ai.fillingDetails"));
+      if (statusEl) statusEl.textContent = cmsT("cms.ai.fillingDetails");
+      await maybeAutoFillCourseDetails({ task: detailsTask, includeDrafts: true });
+    }
     statusEl.textContent = cmsT("wiz.status.done", {
       ok: results.length - failed.length,
       sections: cmsCount("wiz.n.sections", results.length),
@@ -6552,6 +6619,7 @@ async function generateCourseFromPlan(options = {}) {
     return true;
   } catch (err) {
     statusEl.textContent = "";
+    if (detailsTask && courseDetailsTask === detailsTask) cancelCourseDetails();
     setCmsError(errorEl, friendlyCourseError(err));
     return false;
   } finally {
@@ -6835,11 +6903,14 @@ async function publishAiCourse() {
     btn,
     successMessage: cmsT("wiz.publish.saved", { sections: cmsCount("wiz.n.sections", created + appended) }),
   });
-  if (!errorEl.textContent) {
+    if (!errorEl.textContent) {
+    if (Object.values(emptyCourseDetailFields()).some(Boolean) && statusEl) {
+      statusEl.textContent = cmsT("cms.ai.fillingDetails");
+    }
+    await maybeAutoFillCourseDetails();
     clearAiDraft();
     showCmsToast(cmsT("wiz.publish.saved", { sections: cmsCount("wiz.n.sections", created + appended) }));
     $("#cms-exercises-status").textContent = cmsT("wiz.publish.saved", { sections: cmsCount("wiz.n.sections", created + appended) });
-    void maybeAutoFillCourseDetails();
     state.editingSectionIndex = null;
     state.aiCourseWorkspace = false;
     $("#cms-sections-view").hidden = false;
@@ -8001,7 +8072,7 @@ function runAiGenerationInBackground() {
   stopAiGenProgressTicker();
   stopAiGenEtaTicker();
   setAiWizardBusy(false);
-  resetAiGeneratePanel({ openChooser: true });
+  resetAiGeneratePanel({ openChooser: true, keepCourseDetails: true });
   renderAiJobTray();
   showCmsToast("Generating in the background. Follow it at the bottom right.", { variant: "info" });
 }
@@ -8269,6 +8340,7 @@ async function generateAiExercises(options = {}) {
   const settings = getAiGenerationSettings();
   const manageBusy = options.manageBusy !== false;
   let job = null;
+  let detailsTask = null;
 
   errorEl.textContent = "";
   if (manageBusy) setAiWizardBusy(true);
@@ -8312,6 +8384,13 @@ async function generateAiExercises(options = {}) {
       setCmsError(errorEl, "Select at least one exercise type.");
       return false;
     }
+
+    detailsTask = beginCourseDetails([
+      {
+        title: state.sections?.[state.editingSectionIndex]?.title?.trim() || "",
+        content: String(material).slice(0, 1200),
+      },
+    ]);
 
     const generatingLabel =
       wantsVideo && !Object.keys(llmTypes).length
@@ -8410,6 +8489,11 @@ async function generateAiExercises(options = {}) {
         status: "done",
         result: { exercises, summary: buildAiGenSummaryFromExercises(exercises) },
       });
+      await maybeAutoFillCourseDetails({
+        task: detailsTask,
+        includeDrafts: true,
+        draftExercises: exercises,
+      });
       showCmsToast(
         exercises.length
           ? `Generation finished for ${job.sectionTitle || "your section"}. Open Review at the bottom right.`
@@ -8438,6 +8522,10 @@ async function generateAiExercises(options = {}) {
         silent: true,
       });
     }
+    if (detailsTask || emptyCourseDetailFields().estimatedMinutes) {
+      setAiGenProgress(96, cmsT("cms.ai.fillingDetails"));
+      await maybeAutoFillCourseDetails({ task: detailsTask, includeDrafts: true });
+    }
     setAiGenProgress(100, "Done", { detail: "Exercises are ready to review.", eta: "" });
     if (!options.silentStatus) {
       const withImages = exercises.reduce(
@@ -8464,6 +8552,7 @@ async function generateAiExercises(options = {}) {
     stopAiGenProgressTicker();
     stopAiGenEtaTicker();
     resetAiGenProgress();
+    if (detailsTask && courseDetailsTask === detailsTask) cancelCourseDetails();
     statusEl.textContent = "";
     statusEl.hidden = true;
     setCmsError(errorEl, err.message);
@@ -8534,19 +8623,21 @@ async function publishAiExercises() {
   }
   if (!added) return;
 
+  const savedText = cmsT("cms.ai.savedSection", { exercises: cmsCount("wiz.n.exercises", added) });
   await saveCourseStructure({
     errorEl,
     statusEl,
     btn,
-    successMessage: `Published ${added} exercise(s). Ready to host.`,
+    successMessage: savedText,
   });
   if (!errorEl.innerHTML.trim()) {
-    showCmsToast(
-      `Published successfully — ${added} exercise${added === 1 ? "" : "s"} added to this section.`
-    );
-    $("#cms-exercises-status").textContent = `Published ${added} exercise(s). Ready to host.`;
+    if (Object.values(emptyCourseDetailFields()).some(Boolean) && statusEl) {
+      statusEl.textContent = cmsT("cms.ai.fillingDetails");
+    }
+    await maybeAutoFillCourseDetails();
+    showCmsToast(savedText);
+    $("#cms-exercises-status").textContent = savedText;
     cleanupSectionsAfterAiPublish(state.editingSectionIndex);
-    void maybeAutoFillCourseDetails();
     state.expandedExerciseIndex = null;
     state.exercisesSaveUnlocked = true;
     syncExercisesSaveButton();
@@ -8639,18 +8730,14 @@ async function handleAiWizardNext() {
   }
 
   if (step === 3) {
-    if (state.aiCourseMode) {
-      const groups = selectedAiCourseGroups();
-      if (!groups.length) {
-        setCmsError(errorEl, "Keep at least one exercise, or go back and generate again.");
-        return;
-      }
-    } else {
-      const picks = selectedAiExercises();
-      if (!picks.length) {
-        setCmsError(errorEl, "Keep at least one exercise, or go back and generate again.");
-        return;
-      }
+    if (!state.aiCourseMode) {
+      await publishAiExercises();
+      return;
+    }
+    const groups = selectedAiCourseGroups();
+    if (!groups.length) {
+      setCmsError(errorEl, "Keep at least one exercise, or go back and generate again.");
+      return;
     }
     setAiWizardStep(4);
   }
@@ -9780,10 +9867,12 @@ async function maybeAutoGenerateSectionPathTile(sectionIndex, options = {}) {
   }
 }
 
-// After a section is generated, fills the course details the teacher left
-// empty (description, level, objectives, cover picture, host time) from the
-// course's sections. Fields the teacher has typed are never replaced.
-let courseDetailsAutoFillRunning = false;
+// Course details (name, description, level, objectives, cover, host time) are
+// requested while the lesson is still generating, then written once that
+// request finishes. Fields the teacher has typed are never replaced.
+let courseDetailsTask = null;
+let courseDetailsTicket = 0;
+let courseDetailsChain = Promise.resolve();
 
 function emptyCourseDetailFields() {
   const course = state.editingCourse || {};
@@ -9802,80 +9891,194 @@ function emptyCourseDetailFields() {
   };
 }
 
-function estimateCourseHostMinutes() {
+function sectionsFromCoursePlan(plan) {
+  return (plan?.sections || [])
+    .filter((section) => section.included !== false)
+    .map((section) => ({
+      title: String(section.title || "").trim(),
+      content: String(section.materialExcerpt || section.material || section.summary || "").trim().slice(0, 1200),
+    }))
+    .filter((section) => section.title || section.content)
+    .slice(0, 12);
+}
+
+function sectionsForCourseDetails() {
+  const fromResults = (state.aiCourseResults || [])
+    .filter((result) => (result.exercises || []).length)
+    .map((result) => ({
+      title: String(result.sectionTitle || "").trim(),
+      content: summarizeSectionContent({ exercises: result.exercises }),
+    }))
+    .filter((section) => section.title || section.content);
+  const fromSections = (state.sections || [])
+    .filter((section) => (section?.exercises || []).length)
+    .map((section) => ({
+      title: String(section.title || "").trim(),
+      content: summarizeSectionContent(section),
+    }));
+  if (state.aiCourseMode && fromResults.length) {
+    if (!fromSections.length) return fromResults.slice(0, 12);
+    const savedTitles = new Set(fromSections.map((section) => section.title));
+    return [...fromSections, ...fromResults.filter((section) => section.title && !savedTitles.has(section.title))].slice(0, 12);
+  }
+  const drafts = state.aiDraftExercises || [];
+  if (drafts.length) {
+    const title =
+      state.sections?.[state.editingSectionIndex]?.title?.trim() ||
+      drafts.find((exercise) => exercise._sectionTitle)?._sectionTitle ||
+      "";
+    const draft = { title, content: summarizeSectionContent({ exercises: drafts }) };
+    const currentCount = state.sections?.[state.editingSectionIndex]?.exercises?.length || 0;
+    if (currentCount < drafts.length && (draft.title || draft.content)) {
+      if (!fromSections.length) return [draft];
+      const withoutCurrent =
+        state.editingSectionIndex == null ? fromSections : fromSections.filter((section) => section.title !== title);
+      return [...withoutCurrent, draft].slice(0, 12);
+    }
+  }
+  return fromSections.slice(0, 12);
+}
+
+function exercisesForHostMinutes(options = {}) {
+  const saved = [];
+  (state.sections || []).forEach((section) => saved.push(...(section.exercises || [])));
+  if (!options.includeDrafts) return saved;
+  const drafts = Array.isArray(options.draftExercises)
+    ? options.draftExercises
+    : (state.aiCourseResults || []).some((result) => (result.exercises || []).length)
+      ? (state.aiCourseResults || []).flatMap((result) => result.exercises || [])
+      : [...(state.aiDraftExercises || [])];
+  if (!drafts.length) return saved;
+  if (!saved.length) return drafts;
+  if (state.aiCourseMode) return [...saved, ...drafts];
+  if (state.editingSectionIndex == null) return [...saved, ...drafts];
+  const merged = [];
+  (state.sections || []).forEach((section, index) => {
+    if (index === state.editingSectionIndex) merged.push(...drafts);
+    else merged.push(...(section.exercises || []));
+  });
+  return merged.length ? merged : drafts;
+}
+
+function hostMinutesForDetails(options = {}) {
   if (typeof estimateSectionDurationSeconds !== "function") return null;
-  const seconds = (state.sections || []).reduce(
-    (sum, section) => sum + (Number(estimateSectionDurationSeconds(section?.exercises || [])) || 0),
-    0
-  );
+  const seconds = Number(estimateSectionDurationSeconds(exercisesForHostMinutes(options))) || 0;
   return seconds > 0 ? Math.min(180, Math.max(1, Math.round(seconds / 60))) : null;
 }
 
-async function maybeAutoFillCourseDetails() {
+function cancelCourseDetails() {
+  courseDetailsTicket += 1;
+  courseDetailsTask = null;
+}
+
+function beginCourseDetails(sections) {
   const courseId = state.editingCourse?.id;
-  if (courseId == null || courseDetailsAutoFillRunning) return;
+  const list = (sections || [])
+    .map((section) => ({
+      title: String(section?.title || "").trim().slice(0, 160),
+      content: String(section?.content || "").trim().slice(0, 1200),
+    }))
+    .filter((section) => section.title || section.content)
+    .slice(0, 12);
   const need = emptyCourseDetailFields();
-  const sections = (state.sections || [])
-    .filter((section) => (section?.exercises || []).length)
-    .map((section) => ({ title: section.title || "", content: summarizeSectionContent(section) }));
-  if (!sections.length || !Object.values(need).some(Boolean)) return;
-
-  courseDetailsAutoFillRunning = true;
-  try {
-    const patch = {};
-    if (need.estimatedMinutes) {
-      const minutes = estimateCourseHostMinutes();
-      if (minutes) patch.estimatedMinutes = minutes;
-    }
-    if (need.name || need.description || need.level || need.objectives || need.banner) {
-      const data = await api("/api/cms/course-details/suggest", {
-        method: "POST",
-        body: {
-          courseName: need.name ? "" : state.editingCourse?.name || $("#course-name")?.value || "",
-          langCode: state.editingCourse?.langCode || "en",
-          sections,
-          need: { name: need.name, description: need.description, level: need.level, objectives: need.objectives, banner: need.banner },
+  const wantsApi = need.name || need.description || need.level || need.objectives || need.banner;
+  if (courseId == null || !list.length || !wantsApi) return null;
+  const ticket = ++courseDetailsTicket;
+  const courseName = need.name ? "" : state.editingCourse?.name || $("#course-name")?.value || "";
+  const langCode = state.editingCourse?.langCode || "en";
+  const task = (async () => {
+    const data = await api("/api/cms/course-details/suggest", {
+      method: "POST",
+      body: {
+        courseName,
+        langCode,
+        sections: list,
+        need: {
+          name: need.name,
+          description: need.description,
+          level: need.level,
+          objectives: need.objectives,
+          banner: need.banner,
         },
-      });
-      Object.assign(patch, data?.details || {});
-    }
-    // The teacher may have typed while this ran: keep only fields still empty
-    // in the same course.
-    if (state.editingCourse?.id !== courseId) return;
-    const stillEmpty = emptyCourseDetailFields();
-    for (const key of Object.keys(patch)) {
-      if (!stillEmpty[key]) delete patch[key];
-    }
-    if (!Object.keys(patch).length) return;
+      },
+    });
+    return { ticket, courseId, details: data?.details || {} };
+  })().catch((err) => {
+    console.warn("Course details suggest failed:", err?.message || err);
+    return { ticket, courseId, details: {} };
+  });
+  courseDetailsTask = task;
+  return task;
+}
 
-    const saved = await api(`/api/cms/courses/${courseId}`, { method: "PUT", body: patch });
-    if (state.editingCourse?.id !== courseId) return;
-    state.editingCourse = { ...state.editingCourse, ...saved.course };
-    const course = state.editingCourse;
-    if (patch.name != null && $("#course-name")) $("#course-name").value = course.name || "";
-    if (patch.description != null && $("#course-description")) $("#course-description").value = course.description || "";
-    if (patch.level != null && $("#course-level")) $("#course-level").value = course.level || "";
-    if (patch.objectives != null && $("#course-objectives")) $("#course-objectives").value = (course.objectives || []).join("\n");
-    if (patch.estimatedMinutes != null && $("#course-minutes")) $("#course-minutes").value = course.estimatedMinutes || "";
-    if (patch.banner != null) {
-      $("#course-banner").value = course.banner || "";
-      updateBannerPreview(course.banner || "");
-    }
-    syncCourseEditorChrome();
-    const labels = {
-      name: "name",
-      description: "description",
-      level: "level",
-      objectives: "objectives",
-      banner: "cover",
-      estimatedMinutes: "host time",
-    };
-    showCmsToast(`Course details filled in: ${Object.keys(patch).map((key) => labels[key] || key).join(", ")}.`);
-  } catch (err) {
-    console.warn("Course details auto-fill failed:", err.message);
-  } finally {
-    courseDetailsAutoFillRunning = false;
+async function applyCourseDetailsNow(options = {}) {
+  const courseId = state.editingCourse?.id;
+  if (courseId == null) return;
+  const need = emptyCourseDetailFields();
+  if (!Object.values(need).some(Boolean)) return;
+
+  let task = options.task || null;
+  const wantsApi = need.name || need.description || need.level || need.objectives || need.banner;
+  if (!task && wantsApi) {
+    const sections = sectionsForCourseDetails();
+    if (sections.length) task = courseDetailsTask || beginCourseDetails(sections);
   }
+
+  const patch = {};
+  if (need.estimatedMinutes) {
+    const minutes = hostMinutesForDetails(options);
+    if (minutes) patch.estimatedMinutes = minutes;
+  }
+  if (task) {
+    const result = await task;
+    if (!result || result.ticket !== courseDetailsTicket || result.courseId !== courseId) return;
+    const details = result.details || {};
+    if (!Object.keys(details).length && wantsApi) {
+      const sections = sectionsForCourseDetails();
+      const retry = sections.length ? beginCourseDetails(sections) : null;
+      if (retry && retry !== task) {
+        const again = await retry;
+        if (again && again.ticket === courseDetailsTicket && again.courseId === courseId) {
+          Object.assign(patch, again.details || {});
+        }
+      }
+    } else {
+      Object.assign(patch, details);
+    }
+  }
+  if (state.editingCourse?.id !== courseId) return;
+  const stillEmpty = emptyCourseDetailFields();
+  for (const key of Object.keys(patch)) {
+    if (!stillEmpty[key]) delete patch[key];
+  }
+  if (!Object.keys(patch).length) return;
+
+  const saved = await api(`/api/cms/courses/${courseId}`, { method: "PUT", body: patch });
+  if (state.editingCourse?.id !== courseId) return;
+  state.editingCourse = { ...state.editingCourse, ...saved.course };
+  const course = state.editingCourse;
+  if (patch.name != null && $("#course-name")) $("#course-name").value = course.name || "";
+  if (patch.description != null && $("#course-description")) $("#course-description").value = course.description || "";
+  if (patch.level != null && $("#course-level")) $("#course-level").value = course.level || "";
+  if (patch.objectives != null && $("#course-objectives")) {
+    $("#course-objectives").value = (course.objectives || []).join("\n");
+  }
+  if (patch.estimatedMinutes != null && $("#course-minutes")) $("#course-minutes").value = course.estimatedMinutes || "";
+  if (patch.banner != null) {
+    $("#course-banner").value = course.banner || "";
+    updateBannerPreview(course.banner || "");
+  }
+  syncCourseEditorChrome();
+  showCmsToast(cmsT("cms.ai.detailsReady"));
+}
+
+function maybeAutoFillCourseDetails(options = {}) {
+  const run = courseDetailsChain.then(() => applyCourseDetailsNow(options));
+  courseDetailsChain = run.then(
+    () => {},
+    () => {}
+  );
+  return run;
 }
 
 async function autoGenerateMissingPathTilesForSections(sectionIndexes = [], options = {}) {
@@ -12417,8 +12620,8 @@ $("#cms-ai-wizard")?.addEventListener("change", (event) => {
     syncAiLangSummary();
     return;
   }
-  if (event.target.matches("#cms-ai-type-mcquiz, #cms-ai-type-fastmcquiz, #cms-ai-type-buzzin, #cms-ai-type-openanswer, #cms-ai-type-video, #cms-ai-count-mcquiz, #cms-ai-count-fastmcquiz, #cms-ai-count-buzzin, #cms-ai-count-openanswer, #cms-ai-count-video, #cms-ai-difficulty")) {
-    if (event.target.matches("#cms-ai-type-mcquiz, #cms-ai-type-fastmcquiz, #cms-ai-type-buzzin, #cms-ai-type-openanswer, #cms-ai-type-video") && state.aiTemplate !== "custom") {
+  if (event.target.matches("#cms-ai-custom-settings input[type='checkbox'], #cms-ai-custom-settings .cms-ai-type-count, #cms-ai-difficulty")) {
+    if (event.target.matches("#cms-ai-custom-settings input[type='checkbox']") && state.aiTemplate !== "custom") {
       state.aiTemplate = "custom";
       document.querySelectorAll(".cms-ai-template").forEach((btn) => {
         btn.classList.toggle("is-selected", btn.dataset.template === "custom");
@@ -12439,6 +12642,19 @@ $("#cms-ai-wizard")?.addEventListener("change", (event) => {
   }
 });
 $("#cms-ai-custom-settings")?.addEventListener("click", (event) => {
+  const stepBtn = event.target.closest(".cms-ai-type-step");
+  if (stepBtn) {
+    event.preventDefault();
+    const input = stepBtn.closest(".cms-ai-type-row")?.querySelector(".cms-ai-type-count");
+    if (!input || input.disabled || stepBtn.disabled) return;
+    const min = Number(input.min) || 1;
+    const max = Number(input.max) || 10;
+    const next = Math.min(max, Math.max(min, (Number(input.value) || min) + (Number(stepBtn.dataset.step) || 0)));
+    if (String(next) === String(input.value)) return;
+    input.value = String(next);
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
   const moveBtn = event.target.closest(".cms-ai-type-move-btn");
   if (!moveBtn) return;
   event.preventDefault();
@@ -12450,7 +12666,7 @@ $("#cms-ai-custom-settings")?.addEventListener("click", (event) => {
   syncAiPlanGenerateUi();
   syncAiTemplateCards();
 });
-syncAiTypeMoveButtons();
+syncCustomTypeCountInputs();
 $("#cms-ai-wizard")?.addEventListener("click", (event) => {
   const thumb = event.target.closest(".cms-ai-asset-thumb");
   if (thumb) {
@@ -12707,6 +12923,7 @@ function applyCmsUiLanguage() {
   const i18n = window.LangoI18n;
   i18n?.applyDom?.();
   document.querySelectorAll("template").forEach((tpl) => i18n?.applyDom?.(tpl.content));
+  syncAiTypeMoveButtons();
   populateCmsLanguageSelect();
   updateAuthUi();
   updateCmsAutosaveStatus();
@@ -12714,6 +12931,7 @@ function applyCmsUiLanguage() {
   syncCourseEditorChrome();
   syncCommunityShareUi();
   if ($("#screen-cms-home")?.classList.contains("active")) {
+    renderHomeUploadCourseSelect();
     const hello = $("#home-hello");
     const school = $("#home-school");
     const name = teacherDisplayName();
