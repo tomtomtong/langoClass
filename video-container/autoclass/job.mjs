@@ -20,9 +20,21 @@ const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
 const MEDIA_FOLDER = "/uploads/autoclass/_media";
 const MEDIA_NAME = /^[a-z0-9][a-z0-9_-]{0,59}\.(?:jpg|jpeg|png|webp|mp3|m4a|mp4)$/;
 
-// Every quiz picture, sound clip and reveal video a (checked) script uses, as names in MEDIA_FOLDER.
+// The two child detectives on the story ("fact") scenes, cut-out pictures in the shared media folder
+// (the same as DETECTIVES in lesson.mjs).
+const DETECTIVES = [`${MEDIA_FOLDER}/kp-kid1.png`, `${MEDIA_FOLDER}/kp-kid2.png`];
+
+// Every quiz picture, sound clip and reveal video, fact-card picture and closing-row picture a (checked)
+// script uses, as names in MEDIA_FOLDER.
 export function mediaFiles(script) {
-  const urls = (script?.scenes || []).filter((s) => s?.kind === "quiz").flatMap((s) => [s.image, s.clip?.src, s.revealVideo?.src]).filter(Boolean);
+  const scenes = script?.scenes || [];
+  const urls = [
+    ...scenes.filter((s) => s?.kind === "quiz").flatMap((s) => [s.image, s.clip?.src, s.revealVideo?.src]),
+    ...scenes.filter((s) => s?.kind === "teach").flatMap((s) => (s.pairs || []).flatMap((pair) => [pair?.image, pair?.stage?.background, ...(pair?.stage?.actors || []).map((a) => a?.image)])),
+    ...scenes.filter((s) => s?.kind === "fact").flatMap((s) => [s.art?.image, ...(s.detectives === false ? [] : DETECTIVES)]),
+    ...(script?.intro?.emojis || []),
+    ...(script?.outro?.rows || []).map((row) => row?.[4]),
+  ].filter(Boolean);
   return [...new Set(urls.filter((u) => typeof u === "string" && u.startsWith(`${MEDIA_FOLDER}/`)).map((u) => u.slice(MEDIA_FOLDER.length + 1)))];
 }
 const TYPES = { mp4: "video/mp4", webm: "video/webm", mp3: "audio/mpeg", json: "application/json" };

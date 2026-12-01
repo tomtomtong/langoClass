@@ -45,20 +45,67 @@
 
   function removeCard() {
     document.getElementById("join-mic-card")?.remove();
+    document.getElementById("join-mic-backdrop")?.remove();
+  }
+
+  // The card is a pop-up over the page with a picture of the box the phone is about to show ("Allow"),
+  // so nobody meets that box for the first time with the clock running. Few words: the picture does the teaching.
+  function mockDialog() {
+    const box = document.createElement("div");
+    box.className = "join-mic-mock";
+    box.setAttribute("aria-hidden", "true");
+    const ask = document.createElement("div");
+    ask.className = "join-mic-mock-ask";
+    ask.textContent = t("join.micMockAsk");
+    const row = document.createElement("div");
+    row.className = "join-mic-mock-row";
+    const deny = document.createElement("span");
+    deny.className = "join-mic-mock-no";
+    deny.textContent = t("join.micDeny");
+    const allow = document.createElement("span");
+    allow.className = "join-mic-mock-yes";
+    allow.textContent = t("join.micAllow");
+    const finger = document.createElement("span");
+    finger.className = "join-mic-finger";
+    finger.textContent = "👆";
+    allow.append(finger);
+    row.append(deny, allow);
+    box.append(ask, row);
+    return box;
   }
 
   function showCard(blocked) {
     if (document.getElementById("join-mic-card")) return;
+    const backdrop = document.createElement("div");
+    backdrop.id = "join-mic-backdrop";
+    backdrop.className = "join-mic-backdrop";
     const card = document.createElement("div");
     card.id = "join-mic-card";
     card.className = "join-mic-card";
     card.setAttribute("role", "dialog");
+    card.setAttribute("aria-modal", "true");
     const title = document.createElement("h3");
     title.textContent = t("join.micTitle");
     const body = document.createElement("p");
     body.textContent = t(blocked ? "join.micBlocked" : "join.micBody");
     card.append(title, body);
-    if (!blocked) {
+    if (blocked) {
+      // Blocked: how to switch it back on, for the two kinds of phone, then try again.
+      const how = document.createElement("ul");
+      how.className = "join-mic-how";
+      for (const key of ["join.micBlockedIos", "join.micBlockedAndroid"]) {
+        const li = document.createElement("li");
+        li.textContent = t(key);
+        how.append(li);
+      }
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "join-mic-btn";
+      retry.textContent = t("join.micReload");
+      retry.addEventListener("click", () => location.reload());
+      card.append(how, retry);
+    } else {
+      card.append(mockDialog());
       const button = document.createElement("button");
       button.type = "button";
       button.className = "join-mic-btn";
@@ -75,10 +122,11 @@
           }
           title.textContent = `✅ ${t("join.micDone")}`;
           body.remove();
+          card.querySelector(".join-mic-mock")?.remove();
           button.remove();
           setTimeout(removeCard, 1800);
         } catch {
-          card.remove();
+          removeCard();
           showCard(true);
         }
       });
@@ -91,8 +139,16 @@
     close.textContent = "×";
     close.addEventListener("click", removeCard);
     card.append(close);
-    document.body.append(card);
+    backdrop.addEventListener("click", removeCard);
+    document.body.append(backdrop, card);
   }
+
+  // The card is for the quiet moment before class. A question that opens takes the screen: the card goes,
+  // so it can never sit over the first question.
+  const QUESTION_SCREENS = ["screen-player-question", "screen-room-openanswer", "screen-room-buzzin"];
+  new MutationObserver(() => {
+    if (QUESTION_SCREENS.some((id) => document.getElementById(id)?.classList.contains("active"))) removeCard();
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
 
   // Offer it once the student is in the room (the "You: name" badge appears), never before.
   let offered = false;

@@ -10,7 +10,7 @@
       "live?"
     ],
     "hl": 1,
-    "sub": "Watch, then answer each question on your phone.",
+    "sub": "Can you guess where a bee lives?",
     "emojis": [
       "🐦",
       "🐝",
@@ -21,7 +21,7 @@
     ],
     "say": [
       "Hello everyone, I'm Uncle Tommy! Today, let's find out where animals live.",
-      "Watch with me, and when a question pops up, answer on your phone. But first, let's warm up!"
+      "Answer on your phone when a question pops up. But first, let's warm up!"
     ]
   },
   "scenes": [
@@ -35,51 +35,8 @@
       "seconds": 15
     },
     {
-      "kind": "teach",
-      "title": [
-        "Every",
-        "animal",
-        "needs",
-        "a",
-        "home."
-      ],
-      "hl": 1,
-      "say": "Every animal needs a home.",
-      "pairs": [
-        {
-          "emoji": "🐦",
-          "home": "nest",
-          "sentence": "A bird lives in a nest.",
-          "say": "This is a bird. A bird lives in a nest.",
-          "repeat": "Say it with me: nest!"
-        },
-        {
-          "emoji": "🐝",
-          "home": "hive",
-          "sentence": "A bee lives in a hive.",
-          "say": "Look, a bee! A bee lives in a hive.",
-          "repeat": "Say it with me: hive!"
-        },
-        {
-          "emoji": "🐟",
-          "home": "river",
-          "sentence": "A fish lives in a river.",
-          "say": "And here is a fish. A fish lives in a river.",
-          "repeat": "Say it with me: river!"
-        }
-      ]
-    },
-    {
-      "kind": "speak",
-      "emoji": "🐦",
-      "sentence": "A bird lives in a nest.",
-      "ask": "Now it's your turn to speak! Tap the microphone on your phone, and say: A bird lives in a nest.",
-      "again": "Let's say it together one more time. A bird lives in a nest. Well done for speaking!",
-      "seconds": 15
-    },
-    {
       "kind": "quiz",
-      "q": "Where does a bee live?",
+      "q": "Guess! Where does this animal live?",
       "options": [
         "nest",
         "hive",
@@ -88,8 +45,8 @@
       ],
       "correct": 1,
       "line": "A bee lives in a hive.",
-      "ask": "Question one! Where does a bee live? A nest, a hive, a cave, or a pond? Answer on your phone now!",
-      "reveal": "The answer is B, hive! A bee lives in a hive. Well done!",
+      "ask": "Let's guess first! This little animal goes buzz, buzz, buzz, and it makes honey. Where does it live? A, a nest. B, a hive. C, a cave. D, a pond. Answer on your phone now!",
+      "reveal": "The answer is B, hive! Did you guess it? Now let's meet the animals!",
       "timeLimit": 20,
       "wrongLines": {
         "nest": [
@@ -105,6 +62,61 @@
           "Ponds are for frogs. Remember, a bee lives in a hive."
         ]
       }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Every",
+        "animal",
+        "needs",
+        "a",
+        "home."
+      ],
+      "hl": 1,
+      "say": "Every animal needs a home.",
+      "pairs": [
+        {
+          "emoji": "🐦",
+          "home": "bird",
+          "sentence": "A bird lives in a nest.",
+          "say": "This is a bird. A bird lives in a nest.",
+          "big": "nest",
+          "chant": "Say it with me: nest!",
+          "stage": {
+            "scene": "home-nest"
+          }
+        },
+        {
+          "emoji": "🐝",
+          "home": "bee",
+          "sentence": "A bee lives in a hive.",
+          "say": "Look, a bee! A bee lives in a hive.",
+          "big": "hive",
+          "chant": "Say it with me: hive!",
+          "stage": {
+            "scene": "home-hive"
+          }
+        },
+        {
+          "emoji": "🐟",
+          "home": "fish",
+          "sentence": "A fish lives in a river.",
+          "say": "And here is a fish. A fish lives in a river.",
+          "big": "river",
+          "chant": "Say it with me: river!",
+          "stage": {
+            "scene": "home-river"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "emoji": "🐦",
+      "sentence": "A bird lives in a nest.",
+      "ask": "Now it's your turn to speak! Tap the microphone on your phone, and say: A bird lives in a nest.",
+      "again": "Let's say it together one more time. A bird lives in a nest. Well done for speaking!",
+      "seconds": 15
     },
     {
       "kind": "poll",
@@ -133,24 +145,36 @@
       "pairs": [
         {
           "emoji": "🐇",
-          "home": "burrow",
+          "home": "rabbit",
           "sentence": "A rabbit lives in a burrow.",
           "say": "This is a rabbit. A rabbit lives in a burrow, under the ground.",
-          "repeat": "Say it with me: burrow!"
+          "big": "burrow",
+          "chant": "Say it with me: burrow!",
+          "stage": {
+            "scene": "home-burrow"
+          }
         },
         {
           "emoji": "🐻",
-          "home": "cave",
+          "home": "bear",
           "sentence": "A bear lives in a cave.",
           "say": "Here is a big bear. A bear lives in a cave.",
-          "repeat": "Say it with me: cave!"
+          "big": "cave",
+          "chant": "Say it with me: cave!",
+          "stage": {
+            "scene": "home-cave"
+          }
         },
         {
           "emoji": "🐸",
-          "home": "pond",
+          "home": "frog",
           "sentence": "A frog lives in a pond.",
           "say": "And a little frog. A frog lives in a pond.",
-          "repeat": "Say it with me: pond!"
+          "big": "pond",
+          "chant": "Say it with me: pond!",
+          "stage": {
+            "scene": "home-pond"
+          }
         }
       ]
     },
@@ -218,29 +242,34 @@
         "🐦",
         "bird",
         "lives in a",
-        "nest"
+        "nest",
+        "scene:nest"
       ],
       [
         "🐝",
         "bee",
         "lives in a",
-        "hive"
+        "hive",
+        "scene:hive"
       ],
       [
         "🐇",
         "rabbit",
         "lives in a",
-        "burrow"
+        "burrow",
+        "scene:burrow"
       ],
       [
         "🐻",
         "bear",
         "lives in a",
-        "cave"
+        "cave",
+        "scene:cave"
       ]
     ],
-    "say": "Great job today, everyone! A bird lives in a nest. A bee lives in a hive. A rabbit lives in a burrow. And a bear lives in a cave. See you next time. Bye-bye!",
-    "bye": "See you next time!"
+    "say": "Great job today, everyone! A bird lives in a nest. A bee lives in a hive. A rabbit lives in a burrow. And a bear lives in a cave. You earned your first Animal Homes card! Tell someone at home where a bee lives. See you next time. Bye-bye!",
+    "bye": "See you next time!",
+    "badge": "Animal Homes Card 1"
   },
   "tutor": {
     "maxAnswers": 3,
