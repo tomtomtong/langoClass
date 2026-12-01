@@ -243,8 +243,9 @@ async function publishedCues(env, id) {
   if (!renderId) return json({ message: `Lesson "${id}" has not been rendered yet.` }, 404);
   const object = await env.UPLOADS?.get(`${renderFolder(id, renderId).key}/cues.json`);
   if (!object) return json({ message: `Lesson "${id}" has no cues.` }, 404);
+  // Published cues are public; the host app's web build on another address reads them too.
   return new Response(object.body, {
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" },
   });
 }
 

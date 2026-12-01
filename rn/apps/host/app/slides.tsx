@@ -92,7 +92,7 @@ export default function Slides() {
         {deck.ended ? (
           <Button label={t("openAnswer.finish")} onPress={finish} testID="finish" />
         ) : (
-          <Button label={`${t("slides.next")} ›`} onPress={forward} testID="slides-next" />
+          <Button label={`${t("slides.next")} ›`} onPress={forward} preferred testID="slides-next" />
         )}
       </View>
       {!deck.ended && (

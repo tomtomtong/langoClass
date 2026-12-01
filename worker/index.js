@@ -4,6 +4,7 @@ import { handleLogsApi } from "./app-logs.js";
 import { handleConfigApi, withSettings } from "./app-settings.js";
 import { handleRoomApi } from "./room-api.js";
 import { handleJoinLinks } from "./join-links.js";
+import { handlePairing } from "./pairing.js";
 import { serveUpload, uploadKey } from "./uploads.js";
 import { serveAutoclassPage } from "./autoclass-page.js";
 import { handleMaterialApi } from "./material.js";
@@ -135,6 +136,13 @@ const app = {
 
     const joinLinks = handleJoinLinks(request, env, incoming);
     if (joinLinks) return joinLinks;
+    try {
+      const paired = await handlePairing(request, env, incoming);
+      if (paired) return paired;
+    } catch (error) {
+      console.error(JSON.stringify({ message: "pairing_request_failed", path: incoming.pathname, error: error instanceof Error ? error.message : String(error) }));
+      return Response.json({ message: "Pairing unavailable." }, { status: 502 });
+    }
     try {
       const admin = (await handleConfigApi(request, env, incoming)) || (await handleLogsApi(request, env, incoming));
       if (admin) return admin;

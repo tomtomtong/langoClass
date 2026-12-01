@@ -1,10 +1,37 @@
 // Building blocks for the host screens, sized from the theme tokens (the
 // elderly look gets bigger type and 64pt targets). Big-screen first: an iPad
 // in landscape, a TV, a classroom browser.
-import type { ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import * as RN from "react-native";
+import { BackHandler, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
 import { useI18n, useTokens, type Tokens } from "@lango/ui";
 import { HOST_LOCALES, useHostSession } from "./HostSession.tsx";
+
+// A TV keeps its picture inside a safe border (overscan): about 5% on each side.
+export const TV_SAFE = Platform.isTV ? { paddingHorizontal: "5%" as const, paddingVertical: "3%" as const } : null;
+
+// The remote's Back (Android TV) or Menu (Apple TV) button, and Android's own Back, on a screen
+// that has somewhere to go back to: `onBack` runs instead of leaving the app. On the Apple TV
+// the Menu button is only taken while such a screen is open, so on the first screen it still
+// goes home, as Apple requires.
+export function useBackButton(onBack: (() => void) | undefined | null) {
+  const latest = useRef(onBack);
+  latest.current = onBack;
+  const active = !!onBack;
+  useEffect(() => {
+    if (!active) return;
+    const tv = (RN as any).TVEventControl;
+    tv?.enableTVMenuKey?.();
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      latest.current?.();
+      return true;
+    });
+    return () => {
+      sub.remove();
+      tv?.disableTVMenuKey?.();
+    };
+  }, [active]);
+}
 
 export function useStyles() {
   const tokens = useTokens();
@@ -20,8 +47,9 @@ export function useColumns(min = 280): number {
 export function Screen({ title, kicker, onBack, children, footer, wide }: { title: string; kicker?: string; onBack?: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const { s } = useStyles();
   const { t } = useI18n();
+  useBackButton(onBack);
   return (
-    <View style={s.page}>
+    <View style={[s.page, TV_SAFE]}>
       <View style={s.header}>
         {onBack ? <Chip label={`‹ ${t("common.back")}`} onPress={onBack} testID="back" /> : <View />}
         <HeaderTools />
@@ -113,10 +141,13 @@ export function Body({ children, tone = "ink", live }: { children: ReactNode; to
   return <Text style={[s.body, { color: tokens.color[tone] }]} accessibilityLiveRegion={live ? "polite" : undefined}>{children}</Text>;
 }
 
-export function Button({ label, onPress, disabled, quiet, testID }: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean; testID?: string }) {
+// `preferred`: the button a TV remote starts on when the screen opens.
+export function Button({ label, onPress, disabled, quiet, testID, preferred }: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean; testID?: string; preferred?: boolean }) {
   const { s } = useStyles();
+  const tv = preferred ? ({ hasTVPreferredFocus: true } as object) : {};
   return (
     <Pressable
+      {...tv}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
@@ -189,7 +220,10 @@ function makeStyles(t: Tokens) {
     buttonQuietText: { color: t.color.primary },
     disabled: { opacity: 0.45 },
     // Pressed, or focused by a TV remote or keyboard: a clear ring and a little lift.
-    focus: { borderColor: t.color.selection, transform: [{ scale: 1.02 }] },
+    // On a TV, seen from across the room: a thicker ring, a bigger lift and a shadow.
+    focus: Platform.isTV
+      ? { borderColor: t.color.selection, borderWidth: 4, transform: [{ scale: 1.08 }], shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 }
+      : { borderColor: t.color.selection, transform: [{ scale: 1.02 }] },
     row: { flexDirection: "row", gap: t.space.md },
     backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center", padding: t.space.lg },
     dialog: { width: "100%", maxWidth: 520, backgroundColor: t.color.surface, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.md },

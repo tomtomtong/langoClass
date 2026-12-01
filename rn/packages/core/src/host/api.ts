@@ -172,6 +172,34 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
       const data = await call(`/api/cms/courses/${courseId}`);
       return { course: data?.course || {}, sections: data?.sections || [] };
     },
+    // Signing a TV in with a phone (worker/pairing.js): the TV asks for a code and waits; a phone
+    // that is signed in confirms it, and the TV collects the sign-in.
+    async pairStart(): Promise<{ code: string; pairId: string; expiresIn: number }> {
+      const data = await call("/api/pair/start", { method: "POST", body: {} });
+      return { code: String(data?.code || ""), pairId: String(data?.pairId || ""), expiresIn: Number(data?.expiresIn) || 600 };
+    },
+    async pairClaim(pairId: string): Promise<{ status: "waiting" | "done" | "expired"; user?: Teacher }> {
+      try {
+        const data = await call("/api/pair/claim", { method: "POST", body: { pairId } });
+        if (data?.status === "done" && data.user?.token) return { status: "done", user: data.user as Teacher };
+        return { status: "waiting" };
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return { status: "expired" };
+        throw err;
+      }
+    },
+    async pairCheck(code: string): Promise<"waiting" | "done" | "expired"> {
+      try {
+        const data = await call(`/api/pair/${encodeURIComponent(code)}`);
+        return data?.status === "done" ? "done" : "waiting";
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return "expired";
+        throw err;
+      }
+    },
+    async pairConfirm(code: string): Promise<void> {
+      await call(`/api/pair/${encodeURIComponent(code)}/confirm`, { method: "POST", body: { user: auth() } });
+    },
     async hostProgress(classId: number | string, courseId: number): Promise<HostProgress> {
       try {
         const data = await call(`/api/host/progress?classId=${encodeURIComponent(String(classId))}&courseId=${courseId}`);
@@ -203,3 +231,14 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
 }
 
 export type HostApi = ReturnType<typeof createHostApi>;
+
+// The page a phone opens from the TV's QR code: the host web app's pairing page on the same site.
+export function pairPageUrl(origin: string, code: string): string {
+  return `${origin.replace(/\/+$/, "")}/host-next/pair?code=${encodeURIComponent(code)}`;
+}
+
+// "ABCD EFGH": easier to read off a TV across the room.
+export function formatPairCode(code: string): string {
+  const c = String(code || "").toUpperCase();
+  return c.length === 8 ? `${c.slice(0, 4)} ${c.slice(4)}` : c;
+}

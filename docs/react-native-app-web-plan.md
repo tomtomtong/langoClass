@@ -236,8 +236,23 @@ worker/              唔郁
     lecture 喺框入面播到。本機用正式網站嘅 lecture.json 會「Failed to fetch」，因為 uploads 冇 CORS；
     正式網站上 lecture 同 lecture.html 喺同一個網站，所以冇呢個問題（本機用 8792 proxy 試過播到）。
 
+- TV focus（`src/kit.tsx`、`src/exerciseKit.tsx`）：所有掣、卡、chip 都 focus 得；TV 上 focus 時有 4px 框、
+  放大 8% 同陰影；TV 四邊留安全邊（左右 5%、上下 3%）；每頁主掣用 `hasTVPreferredFocus`（等候室「開始」、
+  章節「開始練習」、自動課堂「開始上堂」、slides「下一頁」）；遙控器 Back（Android TV）同 Menu（Apple TV）
+  經 `useBackButton` 去返頁面自己嘅返回：練習入面彈「停止？」確認，等候室彈「結束呢堂？」。Apple TV 嘅 Menu
+  只喺有返回嘅頁先截，第一頁照返主畫面（Apple 規定）。web 用鍵盤 Tab 都見到 focus 框。
+- QR 配對登入（Worker `worker/pairing.js` + `migrations/0004_device_pairings.sql`，2 個 test；app
+  `src/PairPanel.tsx`、`app/pair.tsx`、`src/LoginForm.tsx`，core 1 個 test）：TV 登入頁直接出 QR 同 8 位配對碼
+  （冇 0/O、1/I），唔使用遙控打字；其他機喺登入頁撳「用手機登入」都得。手機掃 QR 開 `/host-next/pair?code=…`，
+  未登入就喺度登入，撳「確認」；TV 每 2 秒問一次，收到就自己登入。配對碼 10 分鐘過期；
+  TV 靠自己先知嘅 pairId 收登入資料，只收得一次；伺服器用驗過嘅帳戶同 token，唔信手機傳嚟嘅。
+  本機實測兩個方向都得（假 TV + 瀏覽器手機；瀏覽器 TV + 假手機，TV 自動去咗揀班頁）。
+  **正式網站要用，要喺 D1 跑 migration 0004 再 deploy Worker**，要你話得先做。
+
 未做：
-- TV focus 同 QR 配對登入。
+- Android tablet、tvOS、Android TV native build。
+- 正式網站 lesson cues 嘅 CORS header：代碼改咗（`worker/autoclass-api.js` publishedCues 加 `access-control-allow-origin: *`，
+  cues 本身係公開嘅），未 deploy。
 
 ### Phase 3 — 動畫同媒體（同 Phase 1–2 並行）
 - GSAP（`lango-gsap.js` 1.9k）native 用唔到 → Reanimated；Lottie → `lottie-react-native`。

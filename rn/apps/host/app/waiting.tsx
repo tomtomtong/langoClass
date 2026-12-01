@@ -58,7 +58,7 @@ export default function Waiting() {
             <Button label={t("host.autoclass")} onPress={() => router.push("/autoclass")} quiet testID="autoclass" />
           </View>
           <View style={{ minWidth: 220 }}>
-            <Button label={`${t("common.start")} ›`} onPress={() => router.replace(course ? "/sections" : "/courses")} testID="start" />
+            <Button label={`${t("common.start")} ›`} onPress={() => router.replace(course ? "/sections" : "/courses")} preferred testID="start" />
           </View>
         </View>
       }

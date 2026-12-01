@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createHostApi,
+  formatPairCode,
+  pairPageUrl,
   emptyHostProgress,
   extractClassList,
   lobbyRows,
@@ -106,4 +108,22 @@ test("the waiting room's clock and who has just joined", () => {
   assert.deepEqual(next.keys, ["b", "p:c"]);
   assert.deepEqual(newlyJoined([row("b")], next.seen).keys, []);
   assert.deepEqual(newlyJoined([row("a")], new Set(["b"])).keys, ["a"], "back after leaving pops again");
+});
+
+test("pairing a TV: the phone's page, the code as shown, and collecting the sign-in", async () => {
+  assert.equal(pairPageUrl("https://class.lango.ai/", "ABCDEFGH"), "https://class.lango.ai/host-next/pair?code=ABCDEFGH");
+  assert.equal(formatPairCode("abcdefgh"), "ABCD EFGH");
+  const replies: Record<string, [number, unknown]> = {
+    waiting: [200, { ok: true, status: "waiting" }],
+    done: [200, { ok: true, status: "done", user: { id: 835, token: "t" } }],
+    gone: [404, { ok: false, status: "expired", message: "This code has expired." }],
+  };
+  const fetcher = (async (_url: string, init: any) => {
+    const [status, body] = replies[JSON.parse(init.body).pairId];
+    return new Response(JSON.stringify(body), { status });
+  }) as typeof fetch;
+  const api = createHostApi({ origin: "https://x.test", auth: () => null, fetcher });
+  assert.deepEqual(await api.pairClaim("waiting"), { status: "waiting" });
+  assert.deepEqual(await api.pairClaim("done"), { status: "done", user: { id: 835, token: "t" } });
+  assert.deepEqual(await api.pairClaim("gone"), { status: "expired" });
 });

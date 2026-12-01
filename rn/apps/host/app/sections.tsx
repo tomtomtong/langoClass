@@ -138,7 +138,7 @@ export default function Sections() {
               </Pressable>
             );
           })}
-          <Button label={startBusy ? t("section.starting") : t("section.startExercise")} onPress={startChosen} disabled={!canStart} testID="start-exercise" />
+          <Button label={startBusy ? t("section.starting") : t("section.startExercise")} onPress={startChosen} disabled={!canStart} preferred testID="start-exercise" />
           {!!startError && (
             <Body tone="wrong" live>
               {startError}

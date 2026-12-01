@@ -164,6 +164,7 @@ test("the page gets the published cues, not a render still in progress", async (
   const cues = await call("/api/autoclass/lessons/animal-homes/cues", { auth: false });
   assert.equal(cues.status, 200);
   assert.equal(cues.res.headers.get("cache-control"), "no-store");
+  assert.equal(cues.res.headers.get("access-control-allow-origin"), "*", "the host app's web build reads them from another address");
   assert.equal(cues.body.title, "Animal Homes");
 
   // An older render finishing late does not replace it.

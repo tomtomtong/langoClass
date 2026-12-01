@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { secondsLeft, type LeaderboardRow } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
-import { Body, Card, Chip, Confirm, Heading, useStyles } from "./kit.tsx";
+import { Body, Card, Chip, Confirm, Heading, TV_SAFE, useBackButton, useStyles } from "./kit.tsx";
 import type { WrapUp } from "./useExerciseRun.ts";
 
 export function useSecondsLeft(deadline: number | null): number | null {
@@ -93,8 +93,10 @@ export function ExerciseFrame({
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
   const [confirm, setConfirm] = useState(false);
+  // The remote's Back or Menu button asks first, like the Stop button: it never ends the class at once.
+  useBackButton(canStop ? () => setConfirm(true) : null);
   return (
-    <View style={s.page}>
+    <View style={[s.page, TV_SAFE]}>
       <View style={s.header}>
         {canStop ? <Chip label={`‹ ${t("host.stopConfirm")}`} onPress={() => setConfirm(true)} testID="stop" /> : <View />}
         <Text style={s.meta}>{meta}</Text>
