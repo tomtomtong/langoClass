@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Autoclass lessons · Lango</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/cms.css" />
+  <link rel="stylesheet" href="/cms-compat.css" />
+  <link rel="stylesheet" href="/autoclass-studio.css" />
+</head>
+<body class="cms-page studio-page">
+  <!-- Teachers make their own autoclass lessons here (docs/autoclass-cms-design.md, step 4). Signed in
+       with the CMS login; the Worker checks every request (worker/autoclass-api.js). -->
+  <header class="studio-top">
+    <a class="btn ghost small" href="/cms.html" id="studio-back" data-i18n="studio.back">‹ Back to CMS</a>
+    <h1 data-i18n="studio.title">Autoclass lessons</h1>
+    <span class="studio-tokens" id="studio-tokens" hidden></span>
+  </header>
+
+  <main class="studio-main">
+    <p class="error" id="studio-error" role="alert"></p>
+
+    <section id="view-signin" class="paper studio-card" hidden>
+      <h2 data-i18n="studio.signinTitle">Sign in first</h2>
+      <p data-i18n="studio.signinBody">Open the CMS and sign in, then come back here.</p>
+      <a class="btn primary" href="/cms.html" data-i18n="studio.openCms">Open the CMS</a>
+    </section>
+
+    <section id="view-list" hidden>
+      <div class="studio-row">
+        <p class="hint" data-i18n="studio.listHint">Uncle Tommy teaches these on his own. Make one, check it, then have it made (about 20 minutes). Add a finished lesson to a course section from the course editor.</p>
+        <button type="button" class="btn primary" id="btn-new" data-i18n="studio.new">New lesson</button>
+      </div>
+      <div class="paper studio-card" id="new-panel" hidden>
+        <h2 data-i18n="studio.newTitle">A new lesson</h2>
+        <label class="field"><span data-i18n="studio.f.title">Title</span><input id="new-title" maxlength="120" /></label>
+        <label class="field"><span data-i18n="studio.f.language">Tommy speaks</span><select id="new-language"></select></label>
+        <p class="hint" id="new-language-cost"></p>
+        <label class="field"><span data-i18n="studio.f.theme">Students' phones</span><select id="new-theme"></select></label>
+        <label class="field"><span data-i18n="studio.f.start">Start from</span><select id="new-start"></select></label>
+        <div class="studio-row">
+          <button type="button" class="btn primary" id="btn-create" data-i18n="studio.create">Create</button>
+          <button type="button" class="btn ghost" id="btn-cancel-new" data-i18n="studio.cancel">Cancel</button>
+        </div>
+      </div>
+      <div class="studio-list" id="lesson-list"></div>
+    </section>
+
+    <section id="view-edit" hidden>
+      <div class="studio-edit">
+        <div class="studio-form" id="edit-form"></div>
+        <aside class="studio-side">
+          <div class="paper studio-card">
+            <h2 data-i18n="studio.saveTitle">Save</h2>
+            <p class="hint" id="save-state"></p>
+            <button type="button" class="btn primary" id="btn-save" data-i18n="studio.save">Save</button>
+          </div>
+          <div class="paper studio-card">
+            <h2 data-i18n="studio.checkTitle">Check</h2>
+            <div id="check-list"></div>
+          </div>
+          <div class="paper studio-card">
+            <h2 data-i18n="studio.makeTitle">Make the lesson</h2>
+            <div id="render-box"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="picker" class="studio-picker">
+    <form method="dialog" class="studio-picker-inner">
+      <div class="studio-row">
+        <h2 data-i18n="studio.pickTitle">Choose a picture</h2>
+        <button class="btn ghost small" value="cancel" data-i18n="studio.close">Close</button>
+      </div>
+      <p class="hint" data-i18n="studio.pickHint">Search the pictures Lango already has (free), or upload your own.</p>
+      <div class="studio-row">
+        <input type="search" id="picker-q" data-i18n="studio.pickSearch" data-i18n-attr="placeholder" placeholder="Search: bee, 蜜蜂, house…" />
+        <label class="btn ghost small studio-upload"><span data-i18n="studio.upload">Upload</span><input type="file" id="picker-file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden /></label>
+      </div>
+      <p class="hint" id="picker-status"></p>
+      <div class="studio-picker-grid" id="picker-grid"></div>
+    </form>
+  </dialog>
+
+  <script src="/common.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/autoclass-studio.js"></script>
+</body>
+</html>

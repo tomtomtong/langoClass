@@ -13,6 +13,10 @@
 //   PUT  /api/autoclass/media/:name          teacher  upload a quiz picture or sound clip (the raw
 //                                                     bytes) to /uploads/autoclass/_media/<name>; up to 20 MB
 //   GET  /api/autoclass/library              teacher  published lessons a section can play, own first
+//   GET  /api/autoclass/mine                 teacher  the teacher's own lessons, with what is rendering or live
+//   GET  /api/autoclass/lessons/:id/template teacher  the script of a published lesson (or the teacher's own), to start from
+//   GET  /api/autoclass/media?q=             teacher  search the picture library (autoclass-media.js)
+//   POST /api/autoclass/media/index          admin    { describe } index new pictures and describe some now
 //   GET  /api/autoclass/lessons              admin    every lesson, with what is published or taken down
 //   POST /api/autoclass/lessons/:id/takedown admin    { down: true|false, reason } stop serving its cues, or undo
 //   GET  /api/autoclass/lessons/:id/estimate teacher  what a render would cost now, and the teacher's tokens
@@ -33,6 +37,7 @@ import { cleanLessonRenders } from "./autoclass-cleanup.js";
 import { storeUpload } from "./course-files.js";
 import { SAFE_NAME } from "./autoclass-job.js";
 import { putStream } from "./video-job.js";
+import { describeAndSave, describePending, indexPicture, isLibraryPicture, scanLibrary, searchPictures } from "./autoclass-media.js";
 import {
   estimateRender,
   grantTokens,
@@ -53,6 +58,9 @@ export function autoclassRoute(method, pathname) {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   if (path === "/api/autoclass/lessons") return method === "GET" ? { kind: "list" } : { kind: "method" };
   if (path === "/api/autoclass/library") return method === "GET" ? { kind: "library" } : { kind: "method" };
+  if (path === "/api/autoclass/mine") return method === "GET" ? { kind: "mine" } : { kind: "method" };
+  if (path === "/api/autoclass/media") return method === "GET" ? { kind: "media-search" } : { kind: "method" };
+  if (path === "/api/autoclass/media/index") return method === "POST" ? { kind: "media-index" } : { kind: "method" };
   if (path === "/api/autoclass/tokens") return method === "GET" ? { kind: "tokens-list" } : { kind: "method" };
   if (path === "/api/autoclass/tokens/me") return method === "GET" ? { kind: "tokens-me" } : { kind: "method" };
   if (path === "/api/autoclass/tokens/settings") return method === "PUT" ? { kind: "tokens-settings" } : { kind: "method" };
@@ -63,10 +71,11 @@ export function autoclassRoute(method, pathname) {
     if (sub === "grant") return method === "POST" ? { kind: "tokens-grant", teacherId: decodeSafe(teacherId) } : { kind: "method" };
     return method === "GET" ? { kind: "tokens-ledger", teacherId: decodeSafe(teacherId) } : { kind: "method" };
   }
-  m = path.match(/^\/api\/autoclass\/lessons\/([^/]+)(?:\/(render|cues|cleanup|takedown|estimate))?$/);
+  m = path.match(/^\/api\/autoclass\/lessons\/([^/]+)(?:\/(render|cues|cleanup|takedown|estimate|template))?$/);
   if (m) {
     const [, id, sub] = m;
     if (sub === "estimate") return method === "GET" ? { kind: "estimate", id } : { kind: "method" };
+    if (sub === "template") return method === "GET" ? { kind: "template", id } : { kind: "method" };
     if (sub === "takedown") return method === "POST" ? { kind: "takedown", id } : { kind: "method" };
     if (!sub && (method === "PUT" || method === "GET")) return { kind: method === "PUT" ? "save" : "read", id };
     if (sub === "render" && method === "POST") return { kind: "render", id };
@@ -106,6 +115,14 @@ export async function handleAutoclassApi(request, env, url) {
     if (admin instanceof Response) return admin;
     return route.kind === "list" ? listLessonsApi(env) : takeDownLesson(request, env, admin, route.id);
   }
+  if (route.kind === "media-index") {
+    const admin = await requireAdmin(request, env);
+    if (admin instanceof Response) return admin;
+    const body = (await readJson(request)) || {};
+    const scanned = await scanLibrary(env, { cursor: body.cursor || undefined });
+    const described = await describePending(env, Number(body.describe) || 10);
+    return json({ ok: true, added: scanned.added, cursor: scanned.cursor, ...described });
+  }
   if (route.kind.startsWith("tokens-") && route.kind !== "tokens-me") {
     const admin = await requireAdmin(request, env);
     if (admin instanceof Response) return admin;
@@ -115,6 +132,14 @@ export async function handleAutoclassApi(request, env, url) {
   const auth = await requireTeacher(request, env);
   if (auth instanceof Response) return auth;
   if (route.kind === "library") return libraryApi(env, auth);
+  if (route.kind === "mine") return mineApi(env, auth);
+  if (route.kind === "media-search") return json({ ok: true, pictures: await searchPictures(env, url.searchParams.get("q"), url.searchParams.get("limit")) });
+  if (route.kind === "template") {
+    const lesson = await readLesson(env, route.id);
+    const usable = lesson && (sameId(lesson.teacherId, auth.teacherId) || (lesson.published && !lesson.takenDown));
+    if (!usable) return json({ message: "Lesson not found." }, 404);
+    return json({ ok: true, script: lesson.script });
+  }
   if (route.kind === "tokens-me") {
     return json({ ok: true, account: await tokenAccount(env, auth.teacherId), ledger: await tokenLedger(env, auth.teacherId, 30) });
   }
@@ -229,7 +254,14 @@ async function saveMedia(request, env, name) {
   if (bytes.byteLength > MAX_MEDIA_BYTES) return json({ message: "At most 20 MB." }, 413);
   const url = `${MEDIA_FOLDER}/${name}`;
   await storeUpload(env, url, bytes);
-  return json({ ok: true, url, size: bytes.byteLength }, 201);
+  // A picture joins the library now, and is described while the teacher waits (a few seconds).
+  const key = url.slice(1);
+  let described = false;
+  if (isLibraryPicture(key)) {
+    await indexPicture(env, key, { size: bytes.byteLength });
+    described = await describeAndSave(env, key);
+  }
+  return json({ ok: true, url, size: bytes.byteLength, described }, 201);
 }
 
 async function readLessonApi(env, auth, id) {
@@ -360,6 +392,22 @@ async function listLessonsApi(env) {
       teacherId: lesson.teacherId,
       published: lesson.published ? { at: lesson.published.at, current: lesson.published.scriptHash === hash } : null,
       takenDown: lesson.takenDown || null,
+    });
+  }
+  return json({ ok: true, lessons: out });
+}
+
+// The teacher's own lessons for the studio's list: newest first, with their state.
+async function mineApi(env, auth) {
+  const lessons = (await listLessons(env)).filter((lesson) => sameId(lesson.teacherId, auth.teacherId));
+  const out = [];
+  for (const lesson of lessons) {
+    const hash = await scriptHash(lesson.script);
+    out.push({
+      ...lessonSummary(lesson),
+      published: lesson.published ? { at: lesson.published.at, current: lesson.published.scriptHash === hash } : null,
+      rendering: lesson.render && (!lesson.published || lesson.render.startedAt > (lesson.published.startedAt || "")) ? { jobId: lesson.render.jobId, startedAt: lesson.render.startedAt } : null,
+      takenDown: lesson.takenDown ? { at: lesson.takenDown.at, reason: lesson.takenDown.reason } : null,
     });
   }
   return json({ ok: true, lessons: out });
