@@ -1,0 +1,23 @@
+{
+  "name": "@lango/join-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Guest join page (web only): a thin shell around @lango/join.",
+  "main": "index.ts",
+  "scripts": {
+    "web": "expo start --web",
+    "build:web": "expo export -p web --output-dir dist",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~57.0.19",
+    "@lango/core": "*",
+    "@lango/join": "*",
+    "expo": "~57.0.34",
+    "expo-status-bar": "~57.0.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "npm:react-native-tvos@0.86.3-0",
+    "react-native-web": "^0.21.2"
+  }
+}

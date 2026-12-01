@@ -28,6 +28,12 @@ function isSlidesExercise(exercise) {
   return normalizeExerciseType(exercise?.type) === "slides";
 }
 
+// The lesson an autoclass section item plays (lib/cms-store.js keeps only a valid id), or "".
+function autoclassLessonIdOf(exercise) {
+  if (normalizeExerciseType(exercise?.type) !== "autoclass") return "";
+  return String(exercise?.items?.[0]?.lessonId || "").trim();
+}
+
 // Slides are shown on the host screen like a video: no questions, no score.
 function isWatchOnlyExercise(exercise) {
   return isVideoExercise(exercise) || isSlidesExercise(exercise);

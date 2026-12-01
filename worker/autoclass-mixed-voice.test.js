@@ -9,7 +9,7 @@ import path from "node:path";
 import { hasVoiceTags, splitVoiceSegments, stripVoiceTags, voiceTagProblem } from "../video-container/autoclass/voice-segments.mjs";
 import { joinAudio, makeVoice } from "../video-container/autoclass/job.mjs";
 import { lessonWarnings, spokenLines, validateLessonScript } from "../lib/autoclass-script.mjs";
-import { voiceKey } from "../video-container/voice.mjs";
+import { MANDARIN_VOICE, voiceKey } from "../video-container/voice.mjs";
 
 const YUE = "yue-HK";
 
@@ -112,20 +112,21 @@ function voiceHarness(language = YUE) {
   const dir = mkdtempSync(path.join(tmpdir(), "mixed-voice-"));
   mkdirSync(path.join(dir, "assets", "voice"), { recursive: true });
   const spoken = [];
+  const voices = [];
   const joined = [];
   const voice = makeVoice({
     dir,
     language,
     rate: 1,
     cacheUrl: "",
-    speakLine: async (text, lang) => (spoken.push([lang, text]), Buffer.from(`${lang}:${text}`)),
+    speakLine: async (text, lang, _rate, voiceId) => (spoken.push([lang, text]), voices.push([lang, voiceId]), Buffer.from(`${lang}:${text}`)),
     seconds: () => 2,
     join: (inputs, output) => {
       joined.push(inputs.map((f) => readFileSync(f, "utf8")));
       writeFileSync(output, "joined");
     },
   });
-  return { dir, voice, spoken, joined };
+  return { dir, voice, spoken, joined, voices };
 }
 
 test("each piece of a mixed line is voiced by its own call, in its own language", async () => {
@@ -138,6 +139,20 @@ test("each piece of a mixed line is voiced by its own call, in its own language"
     assert.match(line.file, /^assets[\\/]voice[\\/][a-f0-9]{24}\.mp3$/);
     // Every call carried one language only: no call mixes Cantonese words with a <zh> phrase.
     for (const [, text] of spoken) assert.doesNotMatch(text, /<|>/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Mandarin pieces get the Inworld design voice; Cantonese and cache keys for other lines are untouched", async () => {
+  const { dir, voice, voices } = voiceHarness();
+  try {
+    await voice("大家跟我讀：<zh>你好</zh>！");
+    assert.deepEqual(voices, [[YUE, undefined], ["zh-CN", MANDARIN_VOICE]]);
+    assert.equal(MANDARIN_VOICE, "default-zylgts2tamenvybeti3z0w__design-voice-b16f9c28");
+    assert.notEqual(voiceKey("你好！", "zh-CN", 1, MANDARIN_VOICE), voiceKey("你好！", "zh-CN", 1));
+    // Without a voice the key is the one every other render has always used.
+    assert.equal(voiceKey("Hello!", "en-US", 1), voiceKey("Hello!", "en-US", 1, undefined));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

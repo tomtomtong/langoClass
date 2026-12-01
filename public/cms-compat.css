@@ -2056,108 +2056,240 @@ body.cms-light #app-shell #cms-ai-wizard .cms-ai-wizard-nav .cms-wizard-nav-btn.
   cursor: pointer;
 }
 
+#app-shell #cms-ai-wizard #cms-ai-custom-settings .cms-ai-label {
+  margin: 0 0 0.25rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-order-hint {
+  margin: 0 0 0.65rem;
+  font-size: 1.02rem;
+  line-height: 1.45;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-summary {
+  margin: 0 0 0.85rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 14px;
+  background: #f1e9f8;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
 #app-shell #cms-ai-wizard .cms-ai-type-rows {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 0.85rem;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 0.95rem;
 }
 
 #app-shell #cms-ai-wizard .cms-ai-type-row {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "pos pick move"
+    "pos qty move";
+  column-gap: 0.75rem;
+  row-gap: 0.45rem;
   align-items: center;
-  gap: 0.45rem;
   margin: 0;
-  padding: 0.42rem 0.7rem 0.42rem 0.55rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  padding: 0.85rem 0.95rem;
+  border: 2px solid var(--line);
+  border-radius: 16px;
   background: var(--paper);
-  cursor: pointer;
-  transition:
-    border-color 0.16s ease,
-    background 0.16s ease,
-    box-shadow 0.16s ease,
-    opacity 0.16s ease;
+  cursor: default;
 }
 
 #app-shell #cms-ai-wizard .cms-ai-type-row:has(input[type="checkbox"]:checked) {
-  border-color: rgba(103, 57, 135, 0.45);
-  background: #faf8fc;
-  box-shadow: 0 0 0 1px rgba(103, 57, 135, 0.08);
+  border-color: var(--purple);
+  background: #f7f2fb;
 }
 
-#app-shell #cms-ai-wizard .cms-ai-type-row.is-disabled {
-  opacity: 0.52;
-  cursor: not-allowed;
+#app-shell #cms-ai-wizard .cms-ai-type-row.is-disabled .cms-ai-type-qty {
+  display: none;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-pos {
+  grid-area: pos;
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background: #f3eef8;
+  color: var(--purple);
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-row:has(input[type="checkbox"]:checked) .cms-ai-type-pos {
+  background: var(--purple);
+  color: #fff;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-pick {
+  grid-area: pick;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
 }
 
 #app-shell #cms-ai-wizard .cms-ai-type-name {
   font-weight: 800;
-  font-size: 0.82rem;
-  white-space: nowrap;
-  color: var(--ink);
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--purple);
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-desc {
+  font-size: 0.98rem;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #4a3b57;
 }
 
 #app-shell #cms-ai-wizard .cms-ai-type-row input[type="checkbox"] {
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: 0.15rem 0 0;
   padding: 0;
   border: 0;
   background: transparent;
   accent-color: var(--purple);
   cursor: pointer;
+  flex: none;
 }
 
-#app-shell #cms-ai-wizard .cms-ai-type-count {
-  width: 2.75rem;
-  min-width: 2.75rem;
-  padding: 0.28rem 0.35rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  text-align: center;
+#app-shell #cms-ai-wizard .cms-ai-type-qty {
+  grid-area: qty;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-left: 2.05rem;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-qty-label {
+  font-size: 0.98rem;
   font-weight: 800;
-  font-size: 0.82rem;
-  background: var(--paper);
   color: var(--ink);
 }
 
-#app-shell #cms-ai-wizard .cms-ai-type-count:disabled {
-  opacity: 0.45;
-  background: #f8f5fb;
-}
-
-#app-shell #cms-ai-wizard .cms-ai-type-move {
+#app-shell #cms-ai-wizard .cms-ai-type-stepper {
   display: inline-flex;
+  align-items: center;
   gap: 0.15rem;
+  padding: 0.15rem;
+  border-radius: 14px;
+  background: #f6f1fa;
 }
 
+#app-shell #cms-ai-wizard .cms-ai-type-step,
 #app-shell #cms-ai-wizard .cms-ai-type-move-btn {
-  width: 1.4rem;
-  height: 1.4rem;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--paper);
   color: var(--purple);
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: 1rem;
   line-height: 1;
   cursor: pointer;
 }
 
+#app-shell #cms-ai-wizard .cms-ai-type-step {
+  width: 44px;
+  padding: 0;
+  font-size: 1.35rem;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-count {
+  width: 2.2rem;
+  min-width: 2.2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--ink);
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-count::-webkit-outer-spin-button,
+#app-shell #cms-ai-wizard .cms-ai-type-count::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-unit {
+  margin-right: 0.35rem;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-move {
+  grid-area: move;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-move-btn[data-move="-1"]::before { content: "↑ "; }
+#app-shell #cms-ai-wizard .cms-ai-type-move-btn[data-move="1"]::before { content: "↓ "; }
+
+#app-shell #cms-ai-wizard .cms-ai-type-step:hover:not(:disabled),
 #app-shell #cms-ai-wizard .cms-ai-type-move-btn:hover:not(:disabled) {
   border-color: rgba(103, 57, 135, 0.45);
   background: #f3eef8;
 }
 
+#app-shell #cms-ai-wizard .cms-ai-type-step:focus-visible,
+#app-shell #cms-ai-wizard .cms-ai-type-move-btn:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+
+#app-shell #cms-ai-wizard .cms-ai-type-step:disabled,
 #app-shell #cms-ai-wizard .cms-ai-type-move-btn:disabled {
-  opacity: 0.3;
+  opacity: 0.35;
   cursor: default;
 }
 
-#app-shell #cms-ai-wizard .cms-ai-type-order-hint {
-  margin: -0.4rem 0 0.85rem;
+@media (max-width: 720px) {
+  #app-shell #cms-ai-wizard .cms-ai-type-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "pos pick"
+      "qty qty"
+      "move move";
+  }
+
+  #app-shell #cms-ai-wizard .cms-ai-type-qty { margin-left: 0; }
+  #app-shell #cms-ai-wizard .cms-ai-type-move { justify-content: flex-start; }
 }
 
 /* Section exercises playlist — reference screen-playlist (full-screen takeover) */
@@ -3160,12 +3292,10 @@ html[data-cms-text-size] body { font-size: 1rem; }
 #app-shell input[type="email"],
 #app-shell input[type="password"] { min-height: 44px; }
 
-/* The little "‹ ›" arrows that reorder question types were 22px wide. */
-#app-shell #cms-ai-wizard .cms-ai-type-move { gap: 0.35rem; }
+/* Order buttons say "Move up" / "Move down", so they stay wide enough to read. */
 #app-shell #cms-ai-wizard .cms-ai-type-move-btn {
-  width: 2.75rem;
-  height: 2.75rem;
-  font-size: 1.2rem;
+  width: auto;
+  height: auto;
 }
 
 /* A / A+ / A++ switch */

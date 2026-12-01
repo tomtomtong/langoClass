@@ -1,0 +1,235 @@
+// Panels over the page: poll and spelling race (they cover the screen while
+// open), the reactions round button, the Ask Tommy panel and the
+// "switch on your microphone" card.
+import type { ReactNode } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { spellAllSolved } from "@lango/core";
+import { useI18n, type Tokens } from "@lango/ui";
+import type { PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
+import type { MicCardRoom } from "../activities/useMicCard.ts";
+import { RecordButton } from "./RecordButton.tsx";
+import { Body, Button, Title, useStyles } from "./kit.tsx";
+
+function Sheet({ children, label }: { children: ReactNode; label: string }) {
+  const { tokens } = useStyles();
+  const s = makeStyles(tokens);
+  return (
+    <View style={s.backdrop} accessibilityViewIsModal accessibilityLabel={label}>
+      <ScrollView contentContainerStyle={s.sheetScroll}>
+        <View style={s.sheet}>{children}</View>
+      </ScrollView>
+    </View>
+  );
+}
+
+export function PollPanel({ room }: { room: PollRoom }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = makeStyles(tokens);
+  const { poll, myVote } = room;
+  if (!poll) return null;
+  const voted = myVote !== null;
+  return (
+    <Sheet label={poll.question}>
+      <Title>{poll.question}</Title>
+      <Body live>{t(voted ? "join.pollThanks" : "join.pollHint")}</Body>
+      {poll.options.map((text, index) => {
+        const mine = myVote === index;
+        return (
+          <Pressable
+            key={index}
+            onPress={() => room.vote(index)}
+            disabled={voted}
+            accessibilityRole="button"
+            accessibilityState={{ selected: mine, disabled: voted }}
+            testID={`poll-${index}`}
+            style={[s.option, mine && s.optionMine, voted && !mine && s.dim]}
+          >
+            <Text style={[s.optionText, mine && { color: tokens.color.onPrimary }]}>
+              {mine ? "✓ " : ""}
+              {text}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </Sheet>
+  );
+}
+
+export function SpellPanel({ room }: { room: SpellRoom }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = makeStyles(tokens);
+  const { spell, msLeft } = room;
+  const race = spell.race;
+  if (!race) return null;
+  const total = race.puzzles.length;
+  const allSolved = spellAllSolved(spell);
+  const playing = !spell.answers && msLeft > 0 && !allSolved;
+  const puzzle = race.puzzles[spell.current];
+  const fraction = race.seconds ? msLeft / (race.seconds * 1000) : 0;
+  return (
+    <Sheet label={t("join.spellTitle")}>
+      <View style={s.spellTop}>
+        <Text style={s.small}>{t("join.spellCount", { n: spell.solved.length, total })}</Text>
+        <Text style={s.small}>{t("join.spellPoints", { n: spell.points })}</Text>
+      </View>
+      {!spell.answers && (
+        <View style={s.track}>
+          <View style={[s.fill, { width: `${Math.round(fraction * 100)}%` }, msLeft < 10000 && { backgroundColor: tokens.color.wrong }]} />
+        </View>
+      )}
+      {playing && puzzle && (
+        <>
+          <Text style={s.emoji}>{puzzle.emoji || "❓"}</Text>
+          <Body>{puzzle.hint || t("join.spellHint")}</Body>
+          <View style={[s.row, room.flash === "right" && s.right, room.flash === "wrong" && s.wrong]}>
+            {puzzle.letters.map((_, slot) => {
+              const tile = spell.filled[slot];
+              const letter = tile === undefined ? "" : puzzle.letters[tile];
+              return (
+                <Pressable
+                  key={slot}
+                  onPress={() => room.slot(slot)}
+                  disabled={tile === undefined || spell.busy}
+                  accessibilityLabel={letter || t("join.spellEmptyBox")}
+                  style={s.slot}
+                >
+                  <Text style={s.letter}>{letter}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={s.row}>
+            {puzzle.letters.map((letter, tile) => {
+              const used = spell.filled.includes(tile);
+              return (
+                <Pressable
+                  key={tile}
+                  onPress={() => room.tile(tile)}
+                  disabled={used || spell.busy}
+                  accessibilityRole="button"
+                  testID={`spell-tile-${tile}`}
+                  style={[s.tile, used && s.dim]}
+                >
+                  <Text style={[s.letter, { color: tokens.color.onPrimary }]}>{letter}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {total - spell.solved.length >= 2 && <Button label={t("join.spellSkip")} onPress={room.skip} disabled={spell.busy} />}
+        </>
+      )}
+      {!playing && !spell.answers && <Body live>{t(allSolved ? "join.spellAllDone" : "join.spellTimeUp")}</Body>}
+      {spell.answers && (
+        <>
+          <Body live>{t("join.spellAnswers")}</Body>
+          {spell.answers.map((entry, index) => (
+            <Text key={index} style={[s.answer, spell.solved.includes(index) && { color: tokens.color.correct }]}>
+              {spell.solved.includes(index) ? "✓ " : ""}
+              {`${entry.emoji || ""} ${entry.word}`.trim()}
+            </Text>
+          ))}
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+// One round button, away from the screen edge; the emoji tray opens above it.
+export function ReactionsButton({ room }: { room: ReactionsRoom }) {
+  const { tokens } = useStyles();
+  const s = makeStyles(tokens);
+  if (!room.shown) return null;
+  return (
+    <View style={s.reactions} pointerEvents="box-none">
+      {room.open && (
+        <View style={s.tray} accessibilityRole="toolbar">
+          {room.emojis.map((emoji) => (
+            <Pressable key={emoji} onPress={() => room.send(emoji)} accessibilityRole="button" accessibilityLabel={emoji} style={s.emojiButton}>
+              <Text style={s.emojiText}>{emoji}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      <Pressable onPress={room.toggle} accessibilityRole="button" accessibilityState={{ expanded: room.open }} accessibilityLabel="Reactions" testID="reactions" style={s.round}>
+        <Text style={s.emojiText}>{room.open ? "✕" : "😊"}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export function TutorAsk({ room }: { room: TutorRoom }) {
+  const { t } = useI18n();
+  if (!room.shown) return null;
+  return <Button label={`✋ ${t("join.askButton")}`} onPress={room.openPanel} disabled={room.locked} testID="ask-tommy" />;
+}
+
+export function TutorPanel({ room }: { room: TutorRoom }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = makeStyles(tokens);
+  if (!room.shown || !room.panelOpen) return null;
+  const done = room.status === "join.askWait" || room.status === "join.askAnswering" || room.status === "join.askQueued";
+  return (
+    <Sheet label={t("join.askTitle")}>
+      <Title>{t("join.askTitle")}</Title>
+      <Body live>{t(room.status)}</Body>
+      {!!room.heard && <Text style={s.answer}>“{room.heard}”</Text>}
+      {!done && <RecordButton {...room.record} idleKey="join.askButton" onPress={room.toggleMic} testID="ask-mic" />}
+      <Button label={t("join.askClose")} onPress={room.close} testID="ask-close" />
+    </Sheet>
+  );
+}
+
+export function MicCard({ room }: { room: MicCardRoom }) {
+  const { t } = useI18n();
+  if (!room.shown) return null;
+  if (room.view === "done") {
+    return (
+      <Sheet label={t("join.micTitle")}>
+        <Title>{`✅ ${t("join.micDone")}`}</Title>
+      </Sheet>
+    );
+  }
+  const blocked = room.view === "blocked";
+  return (
+    <Sheet label={t("join.micTitle")}>
+      <Title>{`🎤 ${t("join.micTitle")}`}</Title>
+      <Body live>{t(blocked ? (room.canOpenSettings ? "join.micBlockedApp" : "join.micBlocked") : "join.micBody")}</Body>
+      {!blocked && <Button label={`🎤 ${t("join.micButton")}`} onPress={room.allow} disabled={room.busy} testID="mic-allow" />}
+      {blocked && room.canOpenSettings && <Button label={t("join.micOpenSettings")} onPress={room.openSettings} testID="mic-settings" />}
+      <Button label={t("join.micLater")} onPress={room.close} testID="mic-later" quiet />
+    </Sheet>
+  );
+}
+
+function makeStyles(t: Tokens) {
+  const tile = Math.max(52, t.minTouch);
+  return StyleSheet.create({
+    backdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.55)", zIndex: 10 },
+    sheetScroll: { flexGrow: 1, justifyContent: "center", padding: t.space.md },
+    sheet: { width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: t.color.surface, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.md },
+    option: { minHeight: t.minTouch, borderRadius: t.radius.md, borderWidth: 2, borderColor: t.color.primary, backgroundColor: t.color.surface, justifyContent: "center", padding: t.space.md },
+    optionMine: { backgroundColor: t.color.primary },
+    optionText: { fontSize: t.font.body, fontWeight: "800", color: t.color.ink, textAlign: "center" },
+    dim: { opacity: 0.45 },
+    spellTop: { flexDirection: "row", justifyContent: "space-between" },
+    small: { fontSize: t.font.body, color: t.color.ink, fontWeight: "700" },
+    track: { height: 12, borderRadius: 6, backgroundColor: t.color.line, overflow: "hidden" },
+    fill: { height: 12, backgroundColor: t.color.correct },
+    emoji: { fontSize: t.font.display * 1.4, textAlign: "center" },
+    row: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: t.space.sm, padding: t.space.xs, borderRadius: t.radius.md },
+    right: { backgroundColor: "#D8F3EF" },
+    wrong: { backgroundColor: "#F6E2E7" },
+    slot: { width: tile, height: tile, borderRadius: t.radius.md, borderWidth: 2, borderColor: t.color.ink, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
+    tile: { width: tile, height: tile, borderRadius: t.radius.md, backgroundColor: t.color.primary, alignItems: "center", justifyContent: "center" },
+    letter: { fontSize: t.font.title, fontWeight: "800", color: t.color.ink },
+    answer: { fontSize: t.font.body, color: t.color.ink, textAlign: "center", fontWeight: "700" },
+    reactions: { position: "absolute", left: t.space.lg, right: t.space.lg, bottom: t.space.xl, alignItems: "flex-end", gap: t.space.sm, zIndex: 5 },
+    tray: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", maxWidth: "100%", gap: t.space.xs, backgroundColor: t.color.surface, borderRadius: t.radius.lg, padding: t.space.xs, borderWidth: 1, borderColor: t.color.line },
+    emojiButton: { width: t.minTouch, height: t.minTouch, alignItems: "center", justifyContent: "center" },
+    emojiText: { fontSize: Math.round(t.minTouch * 0.5) },
+    round: { width: t.minTouch + 8, height: t.minTouch + 8, borderRadius: (t.minTouch + 8) / 2, backgroundColor: t.color.surface, borderWidth: 2, borderColor: t.color.line, alignItems: "center", justifyContent: "center" },
+  });
+}

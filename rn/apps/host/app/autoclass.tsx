@@ -1,0 +1,545 @@
+// An autoclass lesson on the big screen (public/autoclass.html): the lesson video, its
+// questions, polls and spelling races, Tommy answering the students' own questions, the results
+// pages and the class's points at the end. Background music plays while the video is paused, and
+// a lesson with a see-through video can have a background of the teacher's choice.
+import { useEffect, useState } from "react";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { Image as RNImage, Text, View } from "react-native";
+import { Image } from "expo-image";
+import Svg, { Circle } from "react-native-svg";
+import { useEvent } from "expo";
+import { VideoView, useVideoPlayer } from "expo-video";
+import { Autoclass, type Participant, type RoomSocket } from "@lango/core";
+import { useI18n } from "@lango/ui";
+import { useHostSession } from "../src/HostSession.tsx";
+import { useKeepAwake } from "../src/useKeepAwake.ts";
+import { Body, Button, Card, Chip, Field, Heading, Screen, useStyles } from "../src/kit.tsx";
+import { Board, ExerciseFrame, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
+import { useAutoclass, type GroupView, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
+import { playsSeeThrough, useLessonLook } from "../src/useLessonLook.ts";
+import { loadJson, saveJson } from "../src/storage";
+
+const TOMMY = {
+  neutral: require("../assets/tommy/tommy-neutral.webp"),
+  happy: require("../assets/tommy/tommy-happy.webp"),
+  excited: require("../assets/tommy/tommy-excited.webp"),
+};
+const SEE_THROUGH = playsSeeThrough();
+const PHONES_KEY = "lango_host_autoclass_phones";
+
+// Rendered lessons live on the server that rendered them; a dev build can point elsewhere.
+const LESSON_ORIGIN = process.env.EXPO_PUBLIC_LANGO_LESSON_ORIGIN || "";
+const LESSON_ID = process.env.EXPO_PUBLIC_LANGO_LESSON_ID || "";
+
+export default function AutoclassScreen() {
+  const { t } = useI18n();
+  const { user, room, origin, run, prefs } = useHostSession();
+  // A course section's autoclass item brings its lesson (sections.tsx); a dev build may set one.
+  const { lesson } = useLocalSearchParams<{ lesson?: string }>();
+  const [lessonId, setLessonId] = useState(String(lesson || LESSON_ID));
+  const [chosen, setChosen] = useState("");
+  const [groupCode, setGroupCode] = useState("");
+  if (!user) return <Redirect href="/" />;
+  if (!room.roomId) return <Redirect href="/classes" />;
+
+  if (chosen) return <Stage lessonId={chosen} groupCode={groupCode.trim()} hostLook={{ uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" }} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => setChosen("")} />;
+
+  const go = () => {
+    const id = lessonId.trim();
+    if (id && Autoclass.groupInputOk(groupCode)) setChosen(id);
+  };
+  const groupOk = Autoclass.groupInputOk(groupCode);
+  return (
+    <Screen
+      title={t("host.autoclass")}
+      onBack={() => router.replace("/waiting")}
+      footer={<Button label={`${t("common.start")} ›`} onPress={go} disabled={!lessonId.trim() || !groupOk} testID="lesson-go" />}
+    >
+      <Card>
+        <Field label={t("host.autoclassLesson")} value={lessonId} onChangeText={setLessonId} autoCapitalize="none" autoCorrect={false} onSubmitEditing={go} testID="lesson-id" />
+        <Field
+          label={t("host.autoclassGroupCode")}
+          value={groupCode}
+          onChangeText={setGroupCode}
+          placeholder="1234"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={4}
+          onSubmitEditing={go}
+          testID="lesson-group"
+        />
+        <Body tone={groupOk ? "muted" : "wrong"}>{t("host.autoclassGroupHint")}</Body>
+      </Card>
+    </Screen>
+  );
+}
+
+function Stage({
+  lessonId,
+  groupCode,
+  hostLook,
+  lessonOrigin,
+  socket,
+  roomId,
+  participants,
+  onLeave,
+}: {
+  lessonId: string;
+  groupCode: string;
+  // The room's look outside the lesson, put back when the lesson closes.
+  hostLook: { uiLocale: string; theme: string };
+  lessonOrigin: string;
+  socket: RoomSocket;
+  roomId: string;
+  participants: Participant[];
+  onLeave(): void;
+}) {
+  useKeepAwake();
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  const player = useVideoPlayer(null, (p) => {
+    p.loop = false;
+  });
+  const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
+  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, seeThrough: SEE_THROUGH, groupCode });
+  const left = useSecondsLeft(ac.live?.endsAt ?? null);
+  const look = useLessonLook({
+    origin: lessonOrigin,
+    active: ac.status !== "loading" && ac.status !== "error",
+    ended: ac.status === "ended",
+    videoPlaying: isPlaying,
+    talking: ac.status === "result" || ac.status === "tutor",
+  });
+
+  // ---- The students' phones: the teacher's choice, else the lesson's own look; they follow at once ----
+  const [phones, setPhones] = useState<string>(() => loadJson<string>(PHONES_KEY, ""));
+  const lessonTheme = ac.lesson?.theme;
+  useEffect(() => {
+    if (!ac.lesson) return;
+    const say = () => socket.emit("host_session", { roomId, uiLocale: hostLook.uiLocale, theme: Autoclass.phonesTheme(phones, lessonTheme) }, () => {});
+    say();
+    // After a reconnect the room hears the teacher's usual look first; the lesson's look goes after it.
+    let again: ReturnType<typeof setTimeout> | null = null;
+    const onConnect = () => {
+      if (again) clearTimeout(again);
+      again = setTimeout(say, 800);
+    };
+    socket.on("connect", onConnect);
+    return () => {
+      socket.off("connect", onConnect);
+      if (again) clearTimeout(again);
+    };
+  }, [ac.lesson, phones, lessonTheme, socket, roomId, hostLook.uiLocale]);
+  useEffect(
+    () => () => {
+      socket.emit("host_session", { roomId, uiLocale: hostLook.uiLocale, theme: hostLook.theme }, () => {});
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [socket, roomId]
+  );
+  const choosePhones = (value: string) => {
+    saveJson(PHONES_KEY, value);
+    setPhones(value);
+  };
+
+  const leave = async () => {
+    await ac.stop();
+    onLeave();
+  };
+
+  if (ac.status === "loading" || ac.status === "error") {
+    return (
+      <Screen title={t("host.autoclass")} onBack={onLeave}>
+        <Body tone={ac.status === "error" ? "wrong" : "muted"} live>
+          {ac.status === "error" ? ac.error : t("host.autoclassLoading")}
+        </Body>
+      </Screen>
+    );
+  }
+
+  const lesson = ac.lesson!;
+  const counts = Autoclass.lessonCounts(lesson);
+  const ended = ac.status === "ended";
+  const backgrounds = SEE_THROUGH && !!lesson.videoAlpha;
+  const music = <Button label={look.muted ? t("host.autoclassMusicOff") : t("host.autoclassMusic")} onPress={look.toggleMusic} quiet testID="lesson-music" />;
+  let footer = null;
+  if (ac.status === "ready")
+    footer = (
+      <View style={s.footerRow}>
+        <View style={{ flex: 1 }}>{music}</View>
+        <View style={{ flex: 2 }}>
+          <Button label={`▶ ${t("host.autoclassStart")}`} onPress={ac.start} preferred testID="lesson-start" />
+        </View>
+      </View>
+    );
+  else if (ended) footer = <Button label={t("host.backToSections")} onPress={() => leave().then(() => router.replace("/waiting"))} testID="lesson-back" />;
+  else
+    footer = (
+      <View style={s.footerRow}>
+        <View style={{ flex: 1 }}>
+          <Button label={isPlaying ? `❚❚ ${t("video.pause")}` : `▶ ${t("video.play")}`} onPress={ac.togglePause} disabled={ac.status !== "playing"} quiet testID="lesson-pause" />
+        </View>
+        <View style={{ flex: 1 }}>{music}</View>
+        <View style={{ flex: 1 }}>
+          <Button label={`${t("host.autoclassSkip")} ›`} onPress={ac.skip} disabled={ac.status !== "question" && ac.status !== "result" && ac.status !== "tutor"} quiet testID="lesson-skip" />
+        </View>
+      </View>
+    );
+
+  const meta = ended ? "" : ac.status === "ready" ? t("host.autoclassCounts", { questions: counts.questions }) : lesson.title;
+  return (
+    <ExerciseFrame meta={meta} canStop={!ended} onStop={leave} footer={footer}>
+      {ended ? (
+        <View style={{ gap: tokens.space.lg }}>
+          <Text style={s.big} accessibilityRole="header">
+            {t("host.autoclassEnded")}
+          </Text>
+          <Board title={lesson.title} rows={ac.totals.map((row) => ({ id: row.id, name: row.name, value: t("mcq.pts", { n: row.score }) }))} />
+        </View>
+      ) : (
+        <View style={{ gap: tokens.space.md }}>
+          {ac.status === "ready" && (
+            <Text style={s.topic} accessibilityRole="header">
+              {lesson.title}
+            </Text>
+          )}
+          <View style={[s.video, backgrounds && { backgroundColor: look.background.color || "#eaf1ff" }]}>
+            {backgrounds && !!look.background.photo && (
+              <>
+                <RNImage source={{ uri: Autoclass.lessonMediaUrl(lessonOrigin, look.background.photo) }} style={{ position: "absolute", inset: 0 }} resizeMode="cover" blurRadius={look.blur} />
+                <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(255,255,255,0.3)" }} />
+              </>
+            )}
+            {/* Positioned like the background layers, so it paints above them. */}
+            <VideoView player={player} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} contentFit="contain" nativeControls={false} />
+            {ac.poll && <PollBoard poll={ac.poll} />}
+            {ac.result && <ResultPage view={ac.result} />}
+            {ac.tutor && <TutorCard view={ac.tutor} />}
+          </View>
+          {ac.hands && !ac.tutor && (
+            <Text style={[s.status, { color: tokens.color.primary }]} accessibilityLiveRegion="polite" testID="lesson-hands">
+              ✋ {ac.hands.count === 1 ? t("host.autoclassHand", { name: ac.hands.first || "?" }) : t("host.autoclassHands", { n: ac.hands.count })}
+            </Text>
+          )}
+          {ac.group && (ac.status === "ready" || ac.status === "playing") && <GroupChip group={ac.group} onRetry={ac.retryGroup} />}
+          {ac.live && <LiveStrip live={ac.live} left={left} />}
+          {(ac.status === "ready" || ac.status === "playing") && <PhonesPicker value={phones} onChange={choosePhones} />}
+          {backgrounds && (ac.status === "ready" || ac.status === "playing") && <BackgroundPicker look={look} />}
+        </View>
+      )}
+    </ExerciseFrame>
+  );
+}
+
+// "Linked: 3 places · group 1234", so a teacher can check every place is in the same group.
+function GroupChip({ group, onRetry }: { group: GroupView; onRetry(): void }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  if ("error" in group)
+    return (
+      <View style={[s.footerRow, { alignItems: "center" }]} testID="lesson-group-chip">
+        <Text style={[s.status, { flex: 2, color: tokens.color.muted }]}>{t("host.autoclassGroupFailed", { error: group.error })}</Text>
+        <View style={{ flex: 1 }}>
+          <Button label={t("host.autoclassGroupRetry")} onPress={onRetry} quiet testID="lesson-group-retry" />
+        </View>
+      </View>
+    );
+  return (
+    <Text style={[s.status, { color: tokens.color.muted }]} testID="lesson-group-chip">
+      🔗 {t("host.autoclassGroup", { n: group.members, code: group.code })}
+    </Text>
+  );
+}
+
+// How the students' phones look: the lesson's default, standard (with its photo), light blue, or
+// big type for older learners.
+function PhonesPicker({ value, onChange }: { value: string; onChange(value: string): void }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  const label: Record<Autoclass.PhoneLook, string> = {
+    "": t("host.autoclassPhonesLesson"),
+    standard: t("host.autoclassPhonesStandard"),
+    mist: t("host.autoclassPhonesMist"),
+    elderly: t("host.autoclassPhonesElderly"),
+  };
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: tokens.space.sm }} testID="lesson-phones">
+      <Text style={[s.status, { color: tokens.color.muted }]}>{t("host.autoclassPhones")}</Text>
+      {Autoclass.PHONE_LOOKS.map((id) => (
+        <Chip key={id || "lesson"} label={label[id]} active={value === id} onPress={() => onChange(id)} testID={`phones-${id || "lesson"}`} />
+      ))}
+    </View>
+  );
+}
+
+// Background choices for a lesson with a see-through video: colours, photos and how blurred.
+function BackgroundPicker({ look }: { look: ReturnType<typeof useLessonLook> }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const names: Record<string, string> = {
+    "": "host.autoclassBg",
+    cream: "host.autoclassBgCream",
+    mint: "host.autoclassBgMint",
+    rose: "host.autoclassBgRose",
+    lavender: "host.autoclassBgLavender",
+    sunny: "host.autoclassBgSunny",
+    classroom: "host.autoclassBgClassroom",
+    meadow: "host.autoclassBgMeadow",
+  };
+  const blurNames = ["host.autoclassBlurNone", "host.autoclassBlurLight", "host.autoclassBlurStrong"];
+  return (
+    <View style={{ gap: tokens.space.sm }} testID="lesson-backgrounds">
+      <Body tone="muted">{t("host.autoclassBackground")}</Body>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: tokens.space.sm }}>
+        {Autoclass.BACKGROUNDS.map((b) => (
+          <Chip key={b.id || "default"} label={t(names[b.id])} active={look.background.id === b.id} onPress={() => look.setBackground(b.id)} testID={`bg-${b.id || "default"}`} />
+        ))}
+      </View>
+      {!!look.background.photo && (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: tokens.space.sm, alignItems: "center" }}>
+          <Body tone="muted">{t("host.autoclassBlur")}</Body>
+          {Autoclass.BLUR_LEVELS.map((level, index) => (
+            <Chip key={level} label={t(blurNames[index])} active={look.blur === level} onPress={() => look.setBlur(level)} testID={`blur-${level}`} />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+// How the class answered: a ring with a slice per option, the count of answers in the middle.
+function Donut({ rows, total, label, size = 200 }: { rows: { count: number; color: string }[]; total: number; label: string; size?: number }) {
+  const { tokens } = useStyles();
+  const stroke = size * 0.16;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }} accessibilityLabel={`${label}: ${total}`}>
+      <Svg width={size} height={size} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
+        {Autoclass.donutSlices(rows).map((slice, index) => (
+          <Circle
+            key={index}
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={slice.color}
+            strokeWidth={stroke}
+            strokeDasharray={`${(slice.end - slice.start) * c} ${c}`}
+            strokeDashoffset={-slice.start * c}
+          />
+        ))}
+      </Svg>
+      <Text style={{ fontSize: size * 0.24, fontWeight: "900", color: tokens.color.ink }}>{total}</Text>
+      <Text style={{ fontSize: Math.max(12, size * 0.07), fontWeight: "700", color: tokens.color.muted, textAlign: "center", maxWidth: size * 0.6 }}>{label}</Text>
+    </View>
+  );
+}
+
+// While the class answers: how many are in, the clock, and for a warm-up the names as they speak.
+function LiveStrip({ live, left }: { live: Live; left: number | null }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  const count = live.total ? t("host.answeredOf", { answered: live.answered, total: live.total }) : "";
+  const join = (...parts: string[]) => parts.filter(Boolean).join(" · ");
+  let text = count;
+  switch (live.phase) {
+    case "marking":
+      text = t("host.autoclassMarking");
+      break;
+    case "spoken":
+      text = t("host.autoclassSpoken");
+      break;
+    case "voted":
+      text = live.answered ? t("host.autoclassVoteThanks") : t("host.autoclassNoVotes");
+      break;
+    case "timeUp":
+      text = t("host.autoclassTimeUp");
+      break;
+    case "poll":
+      text = join(t("host.autoclassVotePhone"), live.total ? t("host.autoclassVoted", { n: live.answered, total: live.total }) : "");
+      break;
+    case "spell":
+      text = join(
+        t("host.autoclassSpellPhone"),
+        t("host.autoclassSpelled", { n: live.spelled || 0 }),
+        live.finished ? t("host.autoclassSpelledAll", { n: live.finished }) : ""
+      );
+      break;
+    case "ask":
+    case "speak":
+      text = live.everyone ? t("host.autoclassEveryone") : join(t(live.phase === "ask" ? "host.autoclassAnswerPhone" : "host.autoclassSayPhone"), count);
+      break;
+    default:
+      text = live.everyone ? t("host.autoclassEveryone") : count;
+  }
+  return (
+    <View style={{ gap: tokens.space.sm }} testID="lesson-live">
+      <View style={s.footerRow}>
+        <Text style={[s.status, { flex: 1 }]} accessibilityLiveRegion="polite">
+          {text}
+        </Text>
+        {left != null && !live.everyone && (
+          <View style={[s.timer, { width: 72, height: 72 }, left <= 5 && s.timerUrgent]}>
+            <Text style={[s.timerText, { fontSize: 32 }]}>{left}</Text>
+          </View>
+        )}
+      </View>
+      {live.names.length > 0 && (
+        <View style={[s.names, { justifyContent: "center" }]} testID="lesson-names">
+          {live.names.map((name, index) => (
+            <View key={`${name}-${index}`} style={[s.name, { backgroundColor: tokens.color.primary }]}>
+              <Text style={[s.nameText, { fontSize: tokens.font.title }]}>👋 {name}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+// Tommy answering a student's question, over the paused video: who asked, the question, and the
+// answer lighting up as he says it.
+function TutorCard({ view }: { view: TutorView }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  let n = 0;
+  return (
+    <View
+      style={{ position: "absolute", right: tokens.space.md, top: tokens.space.md, bottom: tokens.space.md, width: "62%", overflow: "hidden", backgroundColor: tokens.color.surface, borderRadius: tokens.radius.lg, padding: tokens.space.lg, gap: tokens.space.sm, borderWidth: 2, borderColor: tokens.color.primary }}
+      testID="tutor-card"
+    >
+      <Text style={[s.status, { color: tokens.color.primary, textAlign: "left" }]}>🐻 {view.name ? t("host.autoclassAsks", { name: view.name }) : t("host.autoclassAQuestion")}</Text>
+      {view.showText && (
+        <>
+          {!!view.question && <Text style={[s.said, { fontStyle: "italic" }]}>“{view.question}”</Text>}
+          <Text style={{ fontSize: tokens.font.body, fontWeight: "800", lineHeight: Math.round(tokens.font.body * 1.35) }} accessibilityLabel={view.pieces.join("")} testID="tutor-answer">
+            {view.pieces.map((piece, index) => {
+              if (!/\S/.test(piece)) return piece;
+              n += 1;
+              return (
+                <Text key={index} style={{ color: n <= view.lit ? tokens.color.ink : tokens.color.line }}>
+                  {piece}
+                </Text>
+              );
+            })}
+          </Text>
+        </>
+      )}
+    </View>
+  );
+}
+
+// A poll over the paused video: each bar is that option's share of the class, so it only grows.
+function PollBoard({ poll }: { poll: PollView }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  return (
+    <View style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: tokens.space.lg, gap: tokens.space.md, justifyContent: "center" }} testID="poll">
+      <Text style={[s.status, { color: tokens.color.primary }]}>{t("host.autoclassPollTag")}</Text>
+      <Heading>{poll.question}</Heading>
+      {poll.options.map((text, index) => (
+        <View key={index} style={s.barRow}>
+          <Text style={s.barLabel} numberOfLines={2}>
+            {text}
+          </Text>
+          <View style={s.barTrack}>
+            <View style={[s.barFill, { width: `${(poll.shares[index] || 0) * 100}%`, backgroundColor: tokens.color.primary }]} />
+          </View>
+          <Text style={s.barCount}>{poll.counts[index] || 0}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// The results page over the paused video: (1) the question, its answer and a donut of how the
+// class answered, (2) who got it right. Tommy stands in the corner: calm while he waits, happy
+// while he talks, cheering for a good result.
+function ResultPage({ view }: { view: ResultView }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  const own: Partial<Record<ResultView["kind"], string[]>> = {
+    ask: [`✅ ${t("host.autoclassGot")}`, `👍 ${t("host.autoclassPartly")}`, `💪 ${t("host.autoclassNotYet")}`],
+    speak: [`🌟 ${t("host.autoclassGreat")}`, `👍 ${t("host.autoclassAlmost")}`, `💪 ${t("host.autoclassGoodTry")}`],
+    spell: [`🏆 ${t("host.autoclassAllWords")}`, `✏️ ${t("host.autoclassSomeWords")}`, `💪 ${t("host.autoclassNoneYet")}`],
+  };
+  const options = own[view.kind] || view.options;
+  const tag = view.kind === "speak" ? t("host.autoclassSpeakTag") : view.kind === "spell" ? t("host.autoclassSpellTag") : view.tag;
+  // Speaking has no right answer to show; a race shows the word the class found hardest.
+  const answer = !view.answer ? "" : view.kind === "spell" ? t("host.autoclassHardest", { word: view.answer }) : t("openAnswer.answerKey", { answer: view.answer });
+  const total = view.summary.total;
+  // A slice per option; students who did not answer are a grey slice of their own, not a wrong answer.
+  const rows: { text: string; count: number; color: string; right?: boolean; silent?: boolean }[] = options.map((text, index) => ({
+    text: own[view.kind] ? text : `${String.fromCharCode(65 + index)}. ${text}`,
+    count: view.summary.counts[index] || 0,
+    color: Autoclass.OPTION_COLORS[index % Autoclass.OPTION_COLORS.length],
+    right: view.kind !== "speak" && index === view.correctIndex,
+  }));
+  if (view.summary.silent > 0) rows.push({ text: t("host.autoclassNoAnswer"), count: view.summary.silent, color: Autoclass.SILENT_COLOR, silent: true });
+  const headline =
+    view.kind === "speak"
+      ? `${t("host.autoclassGreatSpeaking")} · ${t("host.autoclassHadGo", { n: view.summary.answered, total })}`
+      : view.kind === "spell"
+        ? `${t("host.autoclassTopSpellers")} · ${view.summary.right} / ${total}`
+        : t("host.autoclassRight", { n: view.summary.right, total });
+  return (
+    <View style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: tokens.space.lg, gap: tokens.space.md, justifyContent: "center" }} testID={`result-page-${view.page}`}>
+      {!!tag && <Text style={[s.status, { color: tokens.color.primary }]}>{tag}</Text>}
+      {view.kind === "warm" ? (
+        <>
+          <Text style={s.topic} accessibilityRole="header">
+            {view.question}
+          </Text>
+        </>
+      ) : view.page === 1 ? (
+        <>
+          <Heading>{view.question || t("host.autoclassClass")}</Heading>
+          {!!answer && <Text style={s.key}>{answer}</Text>}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.space.lg, paddingRight: "22%" }}>
+            <Donut rows={rows} total={view.summary.answered} label={t("mcq.totalResponses")} size={180} />
+            <View style={{ flex: 1, gap: tokens.space.xs }} testID="result-legend">
+              {rows.map((row, index) => (
+                <View key={index} style={{ flexDirection: "row", alignItems: "center", gap: tokens.space.sm, opacity: row.silent ? 0.75 : 1 }}>
+                  <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: row.color }} />
+                  <Text style={[s.barLabel, { width: undefined, flex: 1 }, row.right && s.barLabelCorrect]} numberOfLines={2}>
+                    {row.right ? "✓ " : ""}
+                    {row.text}
+                  </Text>
+                  <Text style={[s.barLabel, { width: undefined, fontWeight: "900" }]}>{t(row.count === 1 ? "mcq.responseCountOne" : "mcq.responseCount", { n: row.count })}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </>
+      ) : (
+        <>
+          <Text style={s.correct} accessibilityRole="header">
+            {view.names.length ? headline : t("host.autoclassNobody")}
+          </Text>
+          <View style={[s.names, { justifyContent: "center" }]}>
+            {view.names.map((name, index) => (
+              <View key={`${name}-${index}`} style={s.name}>
+                <Text style={[s.nameText, { fontSize: tokens.font.title }]}>{name}</Text>
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+      {!!view.caption && (
+        <Text style={[s.status, { color: tokens.color.primary, paddingRight: "22%" }]} accessibilityLiveRegion="polite" testID="tommy-says">
+          {view.mood === "excited" && !view.caption.startsWith("💬") ? "🎉 " : ""}
+          {view.caption}
+        </Text>
+      )}
+      <Image source={TOMMY[view.mood]} style={{ position: "absolute", right: tokens.space.sm, bottom: 0, height: "42%", aspectRatio: 504 / 540 }} contentFit="contain" autoplay accessibilityIgnoresInvertColors testID={`tommy-${view.mood}`} />
+    </View>
+  );
+}

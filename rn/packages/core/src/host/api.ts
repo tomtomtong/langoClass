@@ -1,0 +1,244 @@
+// The teacher's API calls, as public/host.js makes them: sign in, classes,
+// open and close a room, courses and the host's progress through a course.
+// Every call carries the token and the teacher id, like host.js api().
+
+export type Teacher = {
+  id: number | string;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  school_id?: string | number | null;
+  schoolId?: string | number | null;
+  token: string;
+};
+
+export type ClassStudent = {
+  id?: number | string;
+  studentCode?: string;
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
+  [key: string]: unknown;
+};
+
+export type ClassItem = {
+  id: number | string;
+  name: string;
+  studentCount?: number | null;
+  level?: string | null;
+  studentList?: ClassStudent[];
+  [key: string]: unknown;
+};
+
+export type CourseSummary = {
+  id: number;
+  name: string;
+  description: string;
+  banner: string | null;
+  langCode: string;
+  exerciseCount: number;
+  sectionCount: number;
+  classIds: (number | string)[];
+};
+
+export type CmsExercise = {
+  id: number;
+  type: string;
+  title?: string;
+  subTitle?: string;
+  order?: number;
+  items?: any[];
+  [key: string]: unknown;
+};
+
+export type CmsSection = {
+  id: number;
+  title?: string;
+  order?: number;
+  banner?: string;
+  introVideoUrl?: string;
+  exercises?: CmsExercise[];
+  [key: string]: unknown;
+};
+
+export type HostProgress = {
+  completedExerciseIds: number[];
+  visitedSectionIds: number[];
+  lastSectionId: number | null;
+  lastExerciseId: number | null;
+};
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  constructor(message: string, status: number, code = "") {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+type Fetch = typeof fetch;
+
+export function emptyHostProgress(): HostProgress {
+  return { completedExerciseIds: [], visitedSectionIds: [], lastSectionId: null, lastExerciseId: null };
+}
+
+// public/common.js extractClassList: the class list comes back in a few shapes.
+export function extractClassList(data: any): ClassItem[] {
+  if (!data) return [];
+  if (Array.isArray(data.classList)) return data.classList;
+  if (Array.isArray(data.classes)) return data.classes;
+  if (Array.isArray(data.data?.classList)) return data.data.classList;
+  if (Array.isArray(data.data?.classes)) return data.data.classes;
+  if (Array.isArray(data)) return data;
+  return [];
+}
+
+export function teacherDisplayName(user: Partial<Teacher> | null | undefined): string {
+  if (!user) return "";
+  if (user.firstName || user.lastName) return [user.firstName, user.lastName].filter(Boolean).join(" ");
+  return String(user.username || user.email || (user.id != null ? `User #${user.id}` : ""));
+}
+
+export function createHostApi({ origin, auth, fetcher = fetch }: { origin: string; auth: () => Teacher | null; fetcher?: Fetch }) {
+  const base = origin.replace(/\/+$/, "");
+
+  async function call<T = any>(path: string, { method = "GET", body, headers }: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
+    const user = auth();
+    const all: Record<string, string> = { Accept: "application/json", ...(headers || {}) };
+    if (user?.token) all.Authorization = `Bearer ${user.token}`;
+    if (user?.id != null) all["X-Teacher-Id"] = String(user.id);
+    if (body !== undefined) all["Content-Type"] = "application/json";
+    let res: Response;
+    try {
+      res = await fetcher(`${base}${path}`, { method, headers: all, body: body !== undefined ? JSON.stringify(body) : undefined });
+    } catch {
+      throw new ApiError("Could not reach the server. Check the internet connection.", 0, "network");
+    }
+    const text = await res.text();
+    let data: any = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = { message: text || res.statusText };
+    }
+    if (!res.ok) {
+      const message = data?.message || data?.error || (typeof data === "string" ? data : "") || `Request failed (${res.status})`;
+      throw new ApiError(String(message), res.status, String(data?.code || ""));
+    }
+    return data as T;
+  }
+
+  return {
+    async login({ username, password, schoolCode = "" }: { username: string; password: string; schoolCode?: string }): Promise<Teacher> {
+      const login = username.trim().toLowerCase();
+      const data = await call("/api/lango/login", {
+        method: "POST",
+        body: { login, username: login, password, ...(schoolCode.trim() ? { school_id: schoolCode.trim() } : {}) },
+      });
+      const user = data?.user;
+      const token = data?.token || user?.token;
+      if (!token || user?.id == null) throw new ApiError("Login succeeded but no token in response.", 200);
+      return { ...user, token };
+    },
+    async classes(): Promise<ClassItem[]> {
+      return extractClassList(await call("/api/lango/classList"));
+    },
+    async startSession(classItem: ClassItem, uiLocale: string): Promise<string> {
+      const data = await call("/api/session/start", { method: "POST", body: { class: classItem, user: auth(), uiLocale } });
+      const roomId = String(data?.roomId || data?.sessionId || "");
+      if (!roomId) throw new ApiError("The server did not open a room.", 200);
+      return roomId;
+    },
+    async endSession(roomId: string, classItem: ClassItem | null): Promise<void> {
+      await call("/api/session/end", { method: "POST", body: { roomId, class: classItem, user: auth() } });
+    },
+    async courses(classId: number | string): Promise<CourseSummary[]> {
+      const data = await call(`/api/cms/courses?classId=${encodeURIComponent(String(classId))}`);
+      return (data?.courses || []).map((course: any) => ({
+        id: course.id,
+        name: course.name || "",
+        description: course.description || "",
+        banner: course.banner || null,
+        langCode: course.langCode || "en",
+        exerciseCount: course.exerciseCount || 0,
+        sectionCount: course.sectionCount || 0,
+        classIds: course.classIds || [],
+      }));
+    },
+    async course(courseId: number): Promise<{ course: Record<string, unknown>; sections: CmsSection[] }> {
+      const data = await call(`/api/cms/courses/${courseId}`);
+      return { course: data?.course || {}, sections: data?.sections || [] };
+    },
+    // Signing a TV in with a phone (worker/pairing.js): the TV asks for a code and waits; a phone
+    // that is signed in confirms it, and the TV collects the sign-in.
+    async pairStart(): Promise<{ code: string; pairId: string; expiresIn: number }> {
+      const data = await call("/api/pair/start", { method: "POST", body: {} });
+      return { code: String(data?.code || ""), pairId: String(data?.pairId || ""), expiresIn: Number(data?.expiresIn) || 600 };
+    },
+    async pairClaim(pairId: string): Promise<{ status: "waiting" | "done" | "expired"; user?: Teacher }> {
+      try {
+        const data = await call("/api/pair/claim", { method: "POST", body: { pairId } });
+        if (data?.status === "done" && data.user?.token) return { status: "done", user: data.user as Teacher };
+        return { status: "waiting" };
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return { status: "expired" };
+        throw err;
+      }
+    },
+    async pairCheck(code: string): Promise<"waiting" | "done" | "expired"> {
+      try {
+        const data = await call(`/api/pair/${encodeURIComponent(code)}`);
+        return data?.status === "done" ? "done" : "waiting";
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return "expired";
+        throw err;
+      }
+    },
+    async pairConfirm(code: string): Promise<void> {
+      await call(`/api/pair/${encodeURIComponent(code)}/confirm`, { method: "POST", body: { user: auth() } });
+    },
+    async hostProgress(classId: number | string, courseId: number): Promise<HostProgress> {
+      try {
+        const data = await call(`/api/host/progress?classId=${encodeURIComponent(String(classId))}&courseId=${courseId}`);
+        return { ...emptyHostProgress(), ...(data?.progress || {}) };
+      } catch {
+        return emptyHostProgress();
+      }
+    },
+    // host.js persistHostProgress: the server merges the lists (completed
+    // exercises, visited sections) and returns the whole progress.
+    async saveProgress(
+      classId: number | string,
+      courseId: number,
+      patch: Partial<HostProgress>
+    ): Promise<HostProgress> {
+      const data = await call("/api/host/progress", { method: "PUT", body: { classId, courseId, ...patch } });
+      return { ...emptyHostProgress(), ...(data?.progress || {}) };
+    },
+    // The address students join at on a local Worker: phones on the same wifi
+    // need the computer's LAN address, not localhost (host.js resolveBestStudentJoinUrl).
+    async networkUrls(): Promise<{ port?: number; addresses?: string[]; publicBaseUrl?: string }> {
+      try {
+        return await call("/api/network-urls");
+      } catch {
+        return {};
+      }
+    },
+  };
+}
+
+export type HostApi = ReturnType<typeof createHostApi>;
+
+// The page a phone opens from the TV's QR code: the host web app's pairing page on the same site.
+export function pairPageUrl(origin: string, code: string): string {
+  return `${origin.replace(/\/+$/, "")}/host-next/pair?code=${encodeURIComponent(code)}`;
+}
+
+// "ABCD EFGH": easier to read off a TV across the room.
+export function formatPairCode(code: string): string {
+  const c = String(code || "").toUpperCase();
+  return c.length === 8 ? `${c.slice(0, 4)} ${c.slice(4)}` : c;
+}

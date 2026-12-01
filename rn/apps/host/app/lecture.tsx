@@ -1,0 +1,66 @@
+// The big screen during an Uncle Tommy lecture (public/host-room-quiz.js showHostLectureExercise):
+// a lecture.json is live HTML and animation, not a video file, so it plays in the site's own
+// lecture page (lecture.html, with its own play, pause and replay). Students watch the big screen;
+// Finish closes it (watching earns the points, as for a video).
+import { useState } from "react";
+import { Redirect, router } from "expo-router";
+import { Text, View } from "react-native";
+import { lecturePageUrl, lectureUrlOf } from "@lango/core";
+import { useI18n } from "@lango/ui";
+import { useHostSession } from "../src/HostSession.tsx";
+import { useKeepAwake } from "../src/useKeepAwake.ts";
+import { Button, useStyles } from "../src/kit.tsx";
+import { ExerciseFrame, WrapUpBoards, exerciseStyles } from "../src/exerciseKit.tsx";
+import { LectureView } from "../src/lecture/LectureView";
+import type { WrapUp } from "../src/useExerciseRun.ts";
+
+export default function Lecture() {
+  useKeepAwake();
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  const { user, room, run, origin } = useHostSession();
+  const [wrap, setWrap] = useState<WrapUp | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const exercise = run.running?.exercise || null;
+  const lecture = lectureUrlOf(exercise);
+
+  if (!user) return <Redirect href="/" />;
+  if (!room.roomId) return <Redirect href="/classes" />;
+  if (!run.running && !wrap && !finishing) return <Redirect href="/sections" />;
+
+  const stop = async () => {
+    await run.end();
+    router.replace("/sections");
+  };
+  const finish = async () => {
+    setFinishing(true);
+    run.markDone();
+    const boards = await run.end();
+    if (boards && (boards.exerciseLeaderboard.length || boards.semesterLeaderboard.length)) setWrap(boards);
+    else router.replace("/sections");
+  };
+
+  if (wrap) {
+    return (
+      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => router.replace("/sections")} testID="back-sections" />}>
+        <WrapUpBoards wrap={wrap} />
+      </ExerciseFrame>
+    );
+  }
+
+  const title = String(exercise?.title || "");
+  return (
+    <ExerciseFrame
+      meta={`${title} · ${t("mcq.pts", { n: 200 })}`}
+      canStop
+      onStop={stop}
+      footer={<Button label={t("openAnswer.finish")} onPress={finish} disabled={finishing} testID="finish" />}
+    >
+      <View style={{ gap: tokens.space.md }}>
+        <View style={[s.video, { backgroundColor: "#f3eefa" }]}>{!!lecture && !finishing && <LectureView url={lecturePageUrl(origin, lecture)} title={title} />}</View>
+        {!!exercise?.subTitle && <Text style={s.status}>{String(exercise.subTitle)}</Text>}
+      </View>
+    </ExerciseFrame>
+  );
+}

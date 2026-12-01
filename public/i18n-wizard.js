@@ -170,7 +170,7 @@
     "wiz.err.noSpeech": "We could not hear any speech in that recording or video. Please check the sound, or paste the text instead.",
     "wiz.err.badAnswer": "The AI gave a result we could not use this time. Nothing was lost, so please try again.",
     "wiz.err.aiBusy": "The AI helper is busy right now. Please wait a minute and try again.",
-    "wiz.err.adminSettings": "(Administrators: open settings)",
+    "wiz.err.adminSettings": "(Please let your Lango administrator know.)",
 
     // Fewer decisions
     "cms.ai.materialIntroCourse": "Add your lesson material. Lango will then build an outline for you to check.",
@@ -225,7 +225,7 @@
     "cms.ai.fileStillPreparing": "Your file is still being prepared. Please wait a moment, then press the button again.",
     "cms.ai.needMaterialSource": "Add a file, paste some text, or paste a video link first.",
     "cms.ai.reviewIntroCourse": "Look through the questions for each section. You can change any question, or remove the ones you do not want.",
-    "cms.ai.reviewIntro": "Look through the questions. You can change any question, or remove the ones you do not want.",
+    "cms.ai.reviewIntro": "Check these questions. Change anything you want, then save them into this section.",
     "cms.ai.publishIntroCourse": "Save the sections you kept into this course.",
     "cms.ai.publishIntroSection": "Save the questions you kept into this section.",
 
@@ -450,7 +450,7 @@
     "wiz.err.noSpeech": "在這段錄音或影片裡聽不到說話。請檢查聲音，或直接貼上文字。",
     "wiz.err.badAnswer": "AI 這次給出的結果不能用，但沒有任何內容遺失，請再試一次。",
     "wiz.err.aiBusy": "AI 助手現在比較忙。請等一分鐘，然後再試一次。",
-    "wiz.err.adminSettings": "（管理員：前往設定）",
+    "wiz.err.adminSettings": "（請通知 Lango 管理員。）",
 
     "cms.ai.materialIntroCourse": "加入你的教材，Lango 會建立一份大綱讓你檢查。",
     "cms.ai.planIntroLive": "請檢查下面的大綱。不想要的單元可以取消剔選，然後按按鈕製作題目。",
@@ -503,7 +503,7 @@
     "cms.ai.fileStillPreparing": "檔案還在準備中，請稍等一會，再按一次按鈕。",
     "cms.ai.needMaterialSource": "請先加入檔案、貼上文字，或貼上影片連結。",
     "cms.ai.reviewIntroCourse": "逐個單元看看題目。可以修改任何題目，或移除不要的題目。",
-    "cms.ai.reviewIntro": "看看這些題目。可以修改任何題目，或移除不要的題目。",
+    "cms.ai.reviewIntro": "看看這些題目。想改就改，然後儲存到這個單元。",
     "cms.ai.publishIntroCourse": "把你保留的單元儲存到這個課程。",
     "cms.ai.publishIntroSection": "把你保留的題目儲存到這個單元。",
 
@@ -575,6 +575,7 @@
   // lines teachers see most, written the way they would say them.
   const YUE_OVERRIDES = {
     "cms.ai.draftsNotSaved": "撳咗最尾嘅「儲存」之前，乜都唔會儲存或者改動。",
+    "cms.ai.reviewIntro": "睇吓呢啲題目。想改就改，然後儲存落呢個單元。",
     "wiz.step.checkSave": "檢查同儲存",
     "wiz.stop": "停止",
     "wiz.stopped": "已經停止。乜都冇唔見，隨時都可以再開始。",
@@ -631,7 +632,7 @@
     "wiz.err.noSpeech": "呢段錄音或者影片入面聽唔到有人講嘢。請檢查聲音，或者直接貼上文字。",
     "wiz.err.badAnswer": "AI 今次畀嘅結果用唔到，但係乜都冇唔見，請再試一次。",
     "wiz.err.aiBusy": "AI 助手而家有啲忙，請等一分鐘，然後再試一次。",
-    "wiz.err.adminSettings": "（管理員：去設定）",
+    "wiz.err.adminSettings": "（請話俾 Lango 管理員知。）",
     "wiz.err.voiceNotReady": "配音功能仲未開，請聯絡你嘅 Lango 負責人完成設定。",
   };
   const YUE = Object.assign({}, ZH_TW, YUE_OVERRIDES);

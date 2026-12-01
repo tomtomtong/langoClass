@@ -2,14 +2,14 @@
 // (migration 0001) and the admin login that guards them. Each row's body is the
 // entry lib/log-store.js wrote on Node, so imported Node logs show alongside.
 import { json, readJson } from "./d1-store.js";
+import { requireAdmin } from "./lango-api.js";
 
 const MAX_ENTRIES = 8000;
 const TRIM_EVERY = 100;
 const CATEGORIES = ["login", "school", "class", "ai", "student", "presence", "server"];
-// The Node defaults (server.js); Worker secrets LOG_ADMIN_USERNAME and
-// LOG_ADMIN_PASSWORD replace them.
-const ADMIN_USERNAME = "langoclass-admin";
-const ADMIN_PASSWORD = "langoclasspassword123";
+// Who may read the logs: a Lango admin signed in to admin.html (newcms role "admin"), or, only
+// while the Worker secrets LOG_ADMIN_USERNAME and LOG_ADMIN_PASSWORD are set, the old log.html
+// login. There is no built-in password: the one server.js ships with is public.
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 
 let writesSinceTrim = 0;
@@ -57,8 +57,9 @@ export async function handleLogsApi(request, env, url) {
 
   if (method === "POST" && pathname === "/api/logs/login") return login(request, env);
   if (method === "POST" && pathname === "/api/logs/logout") {
-    if (await adminSession(request, env)) {
-      await writeLog(env, { category: "login", action: "admin_logout", message: "Admin signed out of System Logs", meta: { username: adminUsername(env) } });
+    const who = await adminSession(request, env);
+    if (who) {
+      await writeLog(env, { category: "login", action: "admin_logout", message: "Admin signed out of System Logs", meta: { username: who } });
     }
     return json({ ok: true });
   }
@@ -71,13 +72,14 @@ export async function handleLogsApi(request, env, url) {
     "GET /api/logs/debug-files": async () => json({ files: [] }),
     "DELETE /api/logs": async () => {
       await env.DB.prepare("DELETE FROM app_logs").run();
-      await writeLog(env, { category: "server", action: "logs_cleared", message: "Admin cleared structured app logs", meta: { username: adminUsername(env) } });
+      await writeLog(env, { category: "server", action: "logs_cleared", message: "Admin cleared structured app logs", meta: { username: who } });
       return json({ ok: true });
     },
   };
   const route = routes[`${method} ${pathname}`];
   if (!route) return null;
-  if (!(await adminSession(request, env))) {
+  const who = await adminSession(request, env);
+  if (!who) {
     return json({ message: "Invalid or expired admin session." }, 401);
   }
   try {
@@ -90,6 +92,9 @@ export async function handleLogsApi(request, env, url) {
 }
 
 async function login(request, env) {
+  if (!separateLogin(env)) {
+    return json({ message: "System logs are in Admin now: sign in at /admin.html#logs." }, 403);
+  }
   const body = await readJson(request);
   const username = String(body.username || "").trim();
   const password = String(body.password || "");
@@ -109,13 +114,25 @@ async function login(request, env) {
   return json({ ok: true, token, username: adminUsername(env), expiresInMs: TOKEN_TTL_MS });
 }
 
-// Tokens are signed with the admin password, so changing it signs everyone out.
+// The signed-in name, or "" when the request may not read the logs. A log.html token (expiry.signature,
+// signed with the secrets, so changing them signs everyone out) is checked here; anything else is
+// taken as an admin.html token and checked with newcms.
 async function adminSession(request, env) {
   const header = request.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : header.trim();
-  const [expires, signature] = token.split(".");
-  if (!expires || !signature || !/^\d+$/.test(expires) || Number(expires) <= Date.now()) return false;
-  return sameText(signature, await sign(env, expires));
+  if (!token) return "";
+  const [expires, signature, extra] = token.split(".");
+  if (expires && signature && extra === undefined && /^\d+$/.test(expires)) {
+    if (!separateLogin(env) || Number(expires) <= Date.now()) return "";
+    return (await sameText(signature, await sign(env, expires))) ? adminUsername(env) : "";
+  }
+  const admin = await requireAdmin(request, env);
+  if (admin.response) return "";
+  return String(admin.user?.username || admin.user?.email || admin.user?.id || "admin");
+}
+
+function separateLogin(env) {
+  return Boolean(adminUsername(env) && adminPassword(env));
 }
 
 async function query(env, params) {
@@ -195,11 +212,11 @@ function safeMeta(meta) {
 }
 
 function adminUsername(env) {
-  return String(env?.LOG_ADMIN_USERNAME || "").trim() || ADMIN_USERNAME;
+  return String(env?.LOG_ADMIN_USERNAME || "").trim();
 }
 
 function adminPassword(env) {
-  return String(env?.LOG_ADMIN_PASSWORD || "") || ADMIN_PASSWORD;
+  return String(env?.LOG_ADMIN_PASSWORD || "");
 }
 
 async function sign(env, text) {

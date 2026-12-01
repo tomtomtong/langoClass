@@ -12,14 +12,39 @@
 //   POST /api/autoclass/lessons/:id/local-render/:renderId/publish        teacher  point the lesson at it
 //   PUT  /api/autoclass/media/:name          teacher  upload a quiz picture or sound clip (the raw
 //                                                     bytes) to /uploads/autoclass/_media/<name>; up to 20 MB
+//   GET  /api/autoclass/library              teacher  published lessons a section can play, own first
+//   GET  /api/autoclass/lessons              admin    every lesson, with what is published or taken down
+//   POST /api/autoclass/lessons/:id/takedown admin    { down: true|false, reason } stop serving its cues, or undo
+//   GET  /api/autoclass/lessons/:id/estimate teacher  what a render would cost now, and the teacher's tokens
+//   GET  /api/autoclass/tokens/me            teacher  the teacher's tokens and history (autoclass-tokens.js)
+//   GET  /api/autoclass/tokens               admin    the default allowance and every account
+//   PUT  /api/autoclass/tokens/settings      admin    { defaultMonthly }
+//   PUT  /api/autoclass/tokens/:teacherId    admin    { monthly } (null = the default)
+//   POST /api/autoclass/tokens/:teacherId/grant  admin  { amount, reason } extra tokens (negative takes back)
+//   GET  /api/autoclass/tokens/:teacherId/ledger admin  one teacher's history
+//
+// A render (POST .../render, body { maxTokens } optional) is charged when it starts: 402 when the
+// teacher has too few tokens, 409 when it would cost more than maxTokens. A failed job is refunded.
 import { autoclassEnabled } from "./autoclass-page.js";
 import { json, readJson, requireAdmin, requireTeacher, sameId } from "./d1-store.js";
-import { VOICE_CACHE_PREFIX, approvalStatus, listLessons, publishRender, readLesson, renderFolder, scriptHash, writeLesson } from "./autoclass-lessons.js";
+import { VOICE_CACHE_PREFIX, listLessons, publishRender, readLesson, renderFolder, scriptHash, writeLesson } from "./autoclass-lessons.js";
 import { MEDIA_FOLDER, MEDIA_NAME, isLessonId, lessonWarnings, spokenLines, validateLessonScript } from "../lib/autoclass-script.mjs";
 import { cleanLessonRenders } from "./autoclass-cleanup.js";
 import { storeUpload } from "./course-files.js";
 import { SAFE_NAME } from "./autoclass-job.js";
 import { putStream } from "./video-job.js";
+import {
+  estimateRender,
+  grantTokens,
+  listTokenAccounts,
+  refundRender,
+  saveTokenSettings,
+  setMonthlyAllowance,
+  spendTokens,
+  tokenAccount,
+  tokenLedger,
+  tokenSettings,
+} from "./autoclass-tokens.js";
 
 const TERMINAL = new Set(["completed", "failed", "missing"]);
 const JOB_ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -27,10 +52,22 @@ const JOB_ID = /^[A-Za-z0-9_-]{1,80}$/;
 export function autoclassRoute(method, pathname) {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   if (path === "/api/autoclass/lessons") return method === "GET" ? { kind: "list" } : { kind: "method" };
-  let m = path.match(/^\/api\/autoclass\/lessons\/([^/]+)(?:\/(render|cues|cleanup|approve))?$/);
+  if (path === "/api/autoclass/library") return method === "GET" ? { kind: "library" } : { kind: "method" };
+  if (path === "/api/autoclass/tokens") return method === "GET" ? { kind: "tokens-list" } : { kind: "method" };
+  if (path === "/api/autoclass/tokens/me") return method === "GET" ? { kind: "tokens-me" } : { kind: "method" };
+  if (path === "/api/autoclass/tokens/settings") return method === "PUT" ? { kind: "tokens-settings" } : { kind: "method" };
+  let m = path.match(/^\/api\/autoclass\/tokens\/([^/]{1,80})(?:\/(grant|ledger))?$/);
+  if (m) {
+    const [, teacherId, sub] = m;
+    if (!sub) return method === "PUT" ? { kind: "tokens-monthly", teacherId: decodeSafe(teacherId) } : { kind: "method" };
+    if (sub === "grant") return method === "POST" ? { kind: "tokens-grant", teacherId: decodeSafe(teacherId) } : { kind: "method" };
+    return method === "GET" ? { kind: "tokens-ledger", teacherId: decodeSafe(teacherId) } : { kind: "method" };
+  }
+  m = path.match(/^\/api\/autoclass\/lessons\/([^/]+)(?:\/(render|cues|cleanup|takedown|estimate))?$/);
   if (m) {
     const [, id, sub] = m;
-    if (sub === "approve") return method === "POST" ? { kind: "approve", id } : { kind: "method" };
+    if (sub === "estimate") return method === "GET" ? { kind: "estimate", id } : { kind: "method" };
+    if (sub === "takedown") return method === "POST" ? { kind: "takedown", id } : { kind: "method" };
     if (!sub && (method === "PUT" || method === "GET")) return { kind: method === "PUT" ? "save" : "read", id };
     if (sub === "render" && method === "POST") return { kind: "render", id };
     if (sub === "cleanup" && method === "POST") return { kind: "cleanup", id };
@@ -61,15 +98,33 @@ export async function handleAutoclassApi(request, env, url) {
 
   if (route.kind === "cues") return publishedCues(env, route.id);
 
-  // An admin's own actions: the list of every lesson with its approval, and approving one.
-  if (route.kind === "list" || route.kind === "approve") {
+  // An admin's own actions: every lesson, and taking one down (or putting it back). Lessons need no
+  // approval: teachers' tokens pay for renders (docs/autoclass-cms-design.md), and an admin takes a
+  // lesson down if it should not be shown.
+  if (route.kind === "list" || route.kind === "takedown") {
     const admin = await requireAdmin(request, env);
     if (admin instanceof Response) return admin;
-    return route.kind === "list" ? listLessonsApi(env) : approveLesson(request, env, admin, route.id);
+    return route.kind === "list" ? listLessonsApi(env) : takeDownLesson(request, env, admin, route.id);
+  }
+  if (route.kind.startsWith("tokens-") && route.kind !== "tokens-me") {
+    const admin = await requireAdmin(request, env);
+    if (admin instanceof Response) return admin;
+    return adminTokensApi(request, env, admin, route);
   }
 
   const auth = await requireTeacher(request, env);
   if (auth instanceof Response) return auth;
+  if (route.kind === "library") return libraryApi(env, auth);
+  if (route.kind === "tokens-me") {
+    return json({ ok: true, account: await tokenAccount(env, auth.teacherId), ledger: await tokenLedger(env, auth.teacherId, 30) });
+  }
+  if (route.kind === "estimate") {
+    const lesson = await ownLesson(env, auth, route.id);
+    if (lesson instanceof Response) return lesson;
+    const checked = validateLessonScript(lesson.script);
+    if (!checked.ok) return json({ message: "The saved script has problems.", errors: checked.errors }, 400);
+    return json({ ok: true, estimate: await estimateRender(env, checked.script), account: await tokenAccount(env, auth.teacherId) });
+  }
   if (route.kind === "media") return saveMedia(request, env, route.name);
   if (route.kind === "local-file") return saveLocalRenderFile(request, env, auth, route);
   if (route.kind === "local-publish") return publishLocalRender(env, auth, route);
@@ -80,7 +135,7 @@ export async function handleAutoclassApi(request, env, url) {
     if (lesson instanceof Response) return lesson;
     return json({ ok: true, ...(await cleanLessonRenders(env, route.id)) });
   }
-  if (route.kind === "render") return startRender(env, auth, route.id, publicOrigin(env, url));
+  if (route.kind === "render") return startRender(request, env, auth, route.id, publicOrigin(env, url));
   return jobStatus(env, auth, route.jobId);
 }
 
@@ -95,12 +150,6 @@ async function saveLesson(request, env, auth, id) {
   if (existing && !sameId(existing.teacherId, auth.teacherId)) return json({ message: "Another teacher already has a lesson with this id." }, 403);
   const now = new Date().toISOString();
   const lesson = { ...(existing || { id, teacherId: auth.teacherId, createdAt: now }), script: input, updatedAt: now };
-  // A new script, or one changed since it was approved, waits for an admin before it can be rendered
-  // on the server or published. Saving the same script again changes nothing.
-  const hash = await scriptHash(input);
-  const kept = existing?.approval?.status === "approved" && existing.approval.scriptHash === hash;
-  const unchanged = existing && (await scriptHash(existing.script)) === hash;
-  if (!kept && !unchanged) lesson.approval = { status: "pending", scriptHash: hash, at: now };
   await writeLesson(env, lesson);
   // Not errors: the lesson is saved. They tell the author where it strays from docs/autoclass-lesson-rules.md.
   return json({ ok: true, lesson: await lessonView(env, lesson), warnings: lessonWarnings(checked.script) }, existing ? 200 : 201);
@@ -142,7 +191,6 @@ async function publishLocalRender(env, auth, { id, renderId }) {
   const lesson = await ownLesson(env, auth, id);
   if (lesson instanceof Response) return lesson;
   if (!env.UPLOADS) return json({ message: "File storage is not configured." }, 500);
-  if (approvalStatus(lesson, await scriptHash(lesson.script)) !== "approved") return waitingForApproval();
   const folder = renderFolder(id, renderId);
   const cuesObject = await env.UPLOADS.get(`${folder.key}/cues.json`);
   if (!cuesObject) return json({ message: "Upload cues.json first." }, 400);
@@ -190,14 +238,13 @@ async function readLessonApi(env, auth, id) {
   return json({ ok: true, lesson: await lessonView(env, lesson) });
 }
 
-async function startRender(env, auth, id, origin) {
+async function startRender(request, env, auth, id, origin) {
   if (!env.AUTOCLASS_VIDEO) return json({ message: "The lesson renderer is not configured." }, 500);
   const lesson = await ownLesson(env, auth, id);
   if (lesson instanceof Response) return lesson;
   const checked = validateLessonScript(lesson.script);
   if (!checked.ok) return json({ message: "The saved script has problems.", errors: checked.errors }, 400);
   const hash = await scriptHash(lesson.script);
-  if (approvalStatus(lesson, hash) !== "approved") return waitingForApproval();
 
   // One render per lesson at a time: a second request gets the one already running.
   if (lesson.render?.jobId) {
@@ -205,9 +252,22 @@ async function startRender(env, auth, id, origin) {
     if (running && !TERMINAL.has(running.status)) {
       return json({ ok: true, jobId: lesson.render.jobId, status: running.status, alreadyRunning: true, stale: lesson.render.scriptHash !== hash }, 202);
     }
+    // The last one failed (or was lost) and nobody asked for its status: refund it now.
+    if (running?.status === "failed" || running?.status === "missing") await refundRender(env, lesson.render.jobId);
   }
 
+  // The cost, checked against what the teacher agreed to and charged before the job starts.
+  const body = (await readJson(request).catch(() => null)) || {};
+  const estimate = await estimateRender(env, checked.script);
+  const maxTokens = body.maxTokens == null ? null : Number(body.maxTokens);
+  if (maxTokens != null && estimate.tokens > maxTokens) {
+    return json({ message: `This render now costs ${estimate.tokens} tokens, more than the ${maxTokens} you agreed to.`, estimate }, 409);
+  }
   const jobId = crypto.randomUUID().replace(/-/g, "");
+  const paid = await spendTokens(env, auth.teacherId, estimate.tokens, { kind: "render", ref: jobId, note: `Render ${id}` });
+  if (!paid.ok) {
+    return json({ message: `This render costs ${estimate.tokens} tokens and you have ${paid.account.balance}. Ask a Lango admin for more, or wait for ${paid.account.nextRefill}.`, estimate, account: paid.account }, 402);
+  }
   const mediaUrl = renderFolder(id, jobId).url;
   try {
     const res = await env.AUTOCLASS_VIDEO.getByName(jobId).fetch("http://autoclass/start", {
@@ -228,12 +288,16 @@ async function startRender(env, auth, id, origin) {
       }),
     });
     const job = await res.json();
-    if (!res.ok) return json({ message: job?.error || "Could not start the lesson render." }, 502);
-    lesson.render = { jobId, scriptHash: hash, startedAt: new Date().toISOString() };
+    if (!res.ok) {
+      await refundRender(env, jobId, "The render did not start");
+      return json({ message: job?.error || "Could not start the lesson render." }, 502);
+    }
+    lesson.render = { jobId, scriptHash: hash, startedAt: new Date().toISOString(), tokens: estimate.tokens };
     await writeLesson(env, lesson);
-    return json({ ok: true, jobId, status: job.status }, 202);
+    return json({ ok: true, jobId, status: job.status, tokens: estimate.tokens, account: paid.account }, 202);
   } catch (error) {
     console.error(JSON.stringify({ message: "autoclass_render_start_failed", lessonId: id, error: String(error?.message || error) }));
+    await refundRender(env, jobId, "The render did not start").catch(() => null);
     return json({ message: "Could not start the lesson render." }, 502);
   }
 }
@@ -248,6 +312,7 @@ async function jobStatus(env, auth, jobId) {
     console.error(JSON.stringify({ message: "autoclass_status_failed", jobId, error: String(error?.message || error) }));
     return json({ message: "Could not fetch the render status." }, 502);
   }
+  if (job.status === "failed" || job.status === "missing") await refundRender(env, jobId);
   if (job.status === "missing") return json({ message: "Render job not found." }, 404);
   const lesson = job.lessonId ? await readLesson(env, job.lessonId) : null;
   if (!lesson || !sameId(lesson.teacherId, auth.teacherId)) return json({ message: "Render job not found." }, 404);
@@ -258,50 +323,76 @@ async function publishedCues(env, id) {
   const lesson = await readLesson(env, id);
   const renderId = lesson?.published?.renderId;
   if (!renderId) return json({ message: `Lesson "${id}" has not been rendered yet.` }, 404);
+  if (lesson.takenDown) return json({ message: `Lesson "${id}" was taken down.` }, 404);
   const object = await env.UPLOADS?.get(`${renderFolder(id, renderId).key}/cues.json`);
   if (!object) return json({ message: `Lesson "${id}" has no cues.` }, 404);
+  // Published cues are public; the host app's web build on another address reads them too.
   return new Response(object.body, {
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" },
   });
 }
 
-function waitingForApproval() {
-  return json({ message: "This lesson is waiting for an admin's approval. Ask an admin to approve it in the CMS (Autoclass approval).", approval: "pending" }, 409);
+// An admin's token pages: the default allowance, each teacher's allowance, grants and history.
+async function adminTokensApi(request, env, admin, route) {
+  if (route.kind === "tokens-list") {
+    return json({ ok: true, settings: await tokenSettings(env), accounts: await listTokenAccounts(env) });
+  }
+  if (route.kind === "tokens-ledger") return json({ ok: true, ledger: await tokenLedger(env, route.teacherId, 100) });
+  const body = (await readJson(request)) || {};
+  let result;
+  if (route.kind === "tokens-settings") result = await saveTokenSettings(env, body);
+  else if (route.kind === "tokens-monthly") {
+    const monthly = body.monthly === "" || body.monthly == null ? null : body.monthly;
+    result = await setMonthlyAllowance(env, route.teacherId, monthly, admin.adminId);
+  } else result = await grantTokens(env, route.teacherId, body.amount, body.reason, admin.adminId);
+  if (result.error) return json({ message: result.error }, 400);
+  return json({ ok: true, ...result });
 }
 
-// The admin's list: every teacher's lessons, with who owns them and whether they are approved.
+// The admin's list: every teacher's lessons, with who owns them, what is published and what is down.
 async function listLessonsApi(env) {
   const lessons = await listLessons(env);
   const out = [];
   for (const lesson of lessons) {
     const hash = await scriptHash(lesson.script);
     out.push({
-      id: lesson.id,
-      title: lesson.script?.title || "",
+      ...lessonSummary(lesson),
       teacherId: lesson.teacherId,
-      updatedAt: lesson.updatedAt,
-      scenes: (lesson.script?.scenes || []).length,
-      status: approvalStatus(lesson, hash),
-      approvedBy: lesson.approval?.by || null,
-      approvedAt: lesson.approval?.status === "approved" ? lesson.approval.at : null,
       published: lesson.published ? { at: lesson.published.at, current: lesson.published.scriptHash === hash } : null,
+      takenDown: lesson.takenDown || null,
     });
   }
   return json({ ok: true, lessons: out });
 }
 
-// { approved: true } approves the script as it is now; { approved: false } puts it back to pending.
-async function approveLesson(request, env, admin, id) {
+// What a teacher can put in a section: every published lesson that is not taken down, theirs first.
+async function libraryApi(env, auth) {
+  const lessons = (await listLessons(env))
+    .filter((lesson) => lesson.published && !lesson.takenDown)
+    .map((lesson) => ({ ...lessonSummary(lesson), mine: sameId(lesson.teacherId, auth.teacherId) }))
+    .sort((a, b) => Number(b.mine) - Number(a.mine));
+  return json({ ok: true, lessons });
+}
+
+function lessonSummary(lesson) {
+  return {
+    id: lesson.id,
+    title: lesson.script?.title || "",
+    language: lesson.script?.voice?.language || "en-US",
+    scenes: (lesson.script?.scenes || []).length,
+    updatedAt: lesson.updatedAt,
+  };
+}
+
+// { down: true } takes a lesson off every screen (its cues stop being served); { down: false } puts it back.
+async function takeDownLesson(request, env, admin, id) {
   const body = (await readJson(request)) || {};
   const lesson = await readLesson(env, id);
   if (!lesson) return json({ message: "Lesson not found." }, 404);
-  const hash = await scriptHash(lesson.script);
-  const now = new Date().toISOString();
-  lesson.approval = body.approved === false
-    ? { status: "pending", scriptHash: hash, at: now }
-    : { status: "approved", scriptHash: hash, by: admin.adminId, at: now };
+  if (body.down === false) delete lesson.takenDown;
+  else lesson.takenDown = { by: admin.adminId, at: new Date().toISOString(), reason: String(body.reason || "").slice(0, 200) };
   await writeLesson(env, lesson);
-  return json({ ok: true, id, status: approvalStatus(lesson, hash), by: lesson.approval.by || null });
+  return json({ ok: true, id, takenDown: lesson.takenDown || null });
 }
 
 async function ownLesson(env, auth, id) {
@@ -325,8 +416,8 @@ async function lessonView(env, lesson) {
     updatedAt: lesson.updatedAt,
     render,
     published: lesson.published ? { ...lesson.published, current: lesson.published.scriptHash === hash } : null,
-    approval: { status: approvalStatus(lesson, hash), by: lesson.approval?.by || null, at: lesson.approval?.at || null },
-    playUrl: lesson.published ? `/autoclass.html?lesson=${encodeURIComponent(lesson.id)}` : null,
+    takenDown: lesson.takenDown || null,
+    playUrl: lesson.published && !lesson.takenDown ? `/autoclass.html?lesson=${encodeURIComponent(lesson.id)}` : null,
   };
 }
 

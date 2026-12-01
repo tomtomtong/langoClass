@@ -1,0 +1,82 @@
+// Design tokens shared by every target. Default follows DESIGN.md (Lango 3.0);
+// hk-elderly follows docs/autoclass-lesson-rules.md and PRODUCT.md:
+// text contrast at least 7:1, touch targets at least 64, larger type.
+export type Variant = "default" | "hk-elderly";
+
+export type Tokens = {
+  color: {
+    page: string;
+    surface: string;
+    ink: string;
+    muted: string;
+    line: string;
+    primary: string;
+    onPrimary: string;
+    correct: string;
+    wrong: string;
+    selection: string;
+  };
+  // Answer buttons, in order (A, B, C, D...), each with its text colour.
+  options: { bg: string; fg: string }[];
+  font: { body: number; title: number; display: number };
+  space: { xs: number; sm: number; md: number; lg: number; xl: number };
+  radius: { md: number; lg: number };
+  minTouch: number;
+};
+
+const base: Tokens = {
+  color: {
+    page: "#EAF1FF",
+    surface: "#FFFDF8",
+    ink: "#344356",
+    muted: "#526579",
+    line: "#C8D5E6",
+    primary: "#A1268E",
+    onPrimary: "#FFFFFF",
+    correct: "#007F78",
+    wrong: "#B92D4F",
+    selection: "#2D73B5",
+  },
+  options: [
+    { bg: "#15C4F8", fg: "#0B2540" },
+    { bg: "#45C937", fg: "#0E2A0A" },
+    { bg: "#C62828", fg: "#FFFFFF" },
+    { bg: "#FF9F43", fg: "#3A1E00" },
+    { bg: "#A1268E", fg: "#FFFFFF" },
+    { bg: "#2D73B5", fg: "#FFFFFF" },
+  ],
+  font: { body: 17, title: 24, display: 40 },
+  space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 40 },
+  radius: { md: 12, lg: 20 },
+  minTouch: 48,
+};
+
+const elderly: Tokens = {
+  ...base,
+  color: {
+    ...base.color,
+    // The plain light-blue page of the web's elderly look; the cards stay white for 7:1 text.
+    page: "#EAF1FF",
+    surface: "#FFFFFF",
+    ink: "#1A1A1A",
+    muted: "#333333",
+    primary: "#46178F",
+    selection: "#0B4F9C",
+    // Darker than default so feedback text keeps 7:1 on white.
+    correct: "#00564F",
+    wrong: "#8E1B38",
+  },
+  // Dark fills with white text, each at least 7:1.
+  options: [
+    { bg: "#0B4F9C", fg: "#FFFFFF" },
+    { bg: "#1D5E14", fg: "#FFFFFF" },
+    { bg: "#9B1B30", fg: "#FFFFFF" },
+    { bg: "#6B3F00", fg: "#FFFFFF" },
+    { bg: "#46178F", fg: "#FFFFFF" },
+    { bg: "#1A1A1A", fg: "#FFFFFF" },
+  ],
+  font: { body: 24, title: 32, display: 56 },
+  minTouch: 64,
+};
+
+export const TOKENS: Record<Variant, Tokens> = { default: base, "hk-elderly": elderly };

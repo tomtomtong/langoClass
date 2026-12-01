@@ -39,9 +39,9 @@ const voice = makeVoice({
   rate: speakingRate,
   cacheUrl: "local://voice",
   fetchImpl: localVoiceCache,
-  speakLine: (text, lang, rate) => {
+  speakLine: (text, lang, rate, voiceId) => {
     console.log(`voiced (${lang}): ${text}`);
-    return speak(ROUTER, text, lang, rate);
+    return speak(ROUTER, text, lang, rate, voiceId);
   },
 });
 

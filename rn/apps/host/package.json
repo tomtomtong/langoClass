@@ -1,0 +1,42 @@
+{
+  "name": "@lango/host",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo run:ios",
+    "android": "expo run:android",
+    "tv:prebuild": "EXPO_TV=1 expo prebuild --clean",
+    "web": "expo start --web",
+    "build:web": "expo export -p web --output-dir dist",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~57.0.19",
+    "@lango/core": "*",
+    "@lango/join": "*",
+    "@lango/ui": "*",
+    "@react-native-tvos/config-tv": "^0.1.7",
+    "expo": "~57.0.34",
+    "expo-audio": "~57.0.5",
+    "expo-constants": "~57.0.25",
+    "expo-file-system": "~57.0.7",
+    "expo-image": "~57.0.5",
+    "expo-keep-awake": "~57.0.2",
+    "expo-linking": "~57.0.14",
+    "expo-router": "~57.0.32",
+    "expo-secure-store": "~57.0.4",
+    "expo-status-bar": "~57.0.1",
+    "expo-updates": "~57.0.29",
+    "expo-video": "~57.0.5",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "npm:react-native-tvos@0.86.3-0",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "react-native-svg": "15.15.4",
+    "react-native-web": "^0.21.2",
+    "react-native-webview": "13.16.1"
+  }
+}

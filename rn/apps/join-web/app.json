@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Lango Join",
+    "slug": "lango-join-web",
+    "platforms": ["web"],
+    "web": { "bundler": "metro", "output": "single" },
+    "experiments": { "baseUrl": "/join-next" },
+    "plugins": ["expo-status-bar"]
+  }
+}

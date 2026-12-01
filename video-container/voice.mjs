@@ -10,14 +10,18 @@ const SPEAKING_RATE = 1.12;
 const ELEVENLABS_CANTONESE_VOICE = "SPRXwABrRtJGzRFBpO1H";
 const ELEVENLABS_MODEL = "eleven_v4";
 const ELEVENLABS_STABILITY = 0.5;
+// Mandarin in an autoclass lesson is always read by Inworld with this designed voice, as in
+// worker/ai.js. Other renders (lectures) pass no voice and keep the Tommy voice.
+export const MANDARIN_VOICE = "default-zylgts2tamenvybeti3z0w__design-voice-b16f9c28";
+export const isMandarin = (language) => /^zh(?:-|$)/i.test(String(language || ""));
 
 // The name a line is kept under in the autoclass voice cache (R2 uploads/autoclass/_voice/):
 // everything that changes how it sounds is in it, so a cached line is never the wrong one.
-export function voiceKey(text, language, speakingRate = SPEAKING_RATE) {
+export function voiceKey(text, language, speakingRate = SPEAKING_RATE, voice = VOICE) {
   if (language === "yue-HK") {
     return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_CANTONESE_VOICE}|${ELEVENLABS_MODEL}|${text}`).digest("hex").slice(0, 24);
   }
-  return createHash("sha1").update(`v1|${VOICE}|${MODEL}|${language}|${speakingRate}|${text}`).digest("hex").slice(0, 24);
+  return createHash("sha1").update(`v1|${voice}|${MODEL}|${language}|${speakingRate}|${text}`).digest("hex").slice(0, 24);
 }
 
 export function speechLanguage(text) {
@@ -27,7 +31,7 @@ export function speechLanguage(text) {
   return "en-US";
 }
 
-export async function speak(routerBase, text, language, speakingRate = SPEAKING_RATE) {
+export async function speak(routerBase, text, language, speakingRate = SPEAKING_RATE, voice = VOICE) {
   let lastError;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -38,7 +42,7 @@ export async function speak(routerBase, text, language, speakingRate = SPEAKING_
         body: JSON.stringify(
           cantonese
             ? { text, voiceId: ELEVENLABS_CANTONESE_VOICE, modelId: ELEVENLABS_MODEL, languageCode: "yue", stability: ELEVENLABS_STABILITY }
-            : { text, voice: VOICE, model: MODEL, language, audioEncoding: "MP3", sampleRate: 24000, speakingRate }
+            : { text, voice, model: MODEL, language, audioEncoding: "MP3", sampleRate: 24000, speakingRate }
         ),
         signal: AbortSignal.timeout(90_000),
       });

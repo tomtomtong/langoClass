@@ -92,7 +92,7 @@ export async function requireTeacher(request, env) {
   return { token, teacherId };
 }
 
-// For things only an admin may do (an approval): the admin's own token, checked against the CMS, and
+// For things only an admin may do (taking an autoclass lesson down): the admin's own token, checked against the CMS, and
 // nothing else. requireTeacher refuses an admin's writes on purpose (an admin only looks at a teacher's
 // account), so an admin action cannot go through it.
 export async function requireAdmin(request, env) {

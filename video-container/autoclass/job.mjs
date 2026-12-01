@@ -9,7 +9,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { speak, voiceKey } from "../voice.mjs";
+import { MANDARIN_VOICE, isMandarin, speak, voiceKey } from "../voice.mjs";
 import { buildLesson } from "./lesson.mjs";
 import { hasVoiceTags, splitVoiceSegments } from "./voice-segments.mjs";
 
@@ -68,7 +68,7 @@ export async function runAutoclassJob(job, request, { workDir, log, render }) {
       language: script.voice?.language || "en-US",
       rate: script.voice?.speakingRate || 1,
       cacheUrl: request.voiceCacheUrl || "",
-      speakLine: (text, language, rate) => speak(routerBase, text, language, rate),
+      speakLine: (text, language, rate, voiceId) => speak(routerBase, text, language, rate, voiceId),
       onDone: () => (job.segmentsDone += 1),
       stats: (job.voice = { cached: 0, voiced: 0 }),
     });
@@ -152,12 +152,13 @@ export function makeVoice({ dir, language, rate, cacheUrl, speakLine, onDone = (
     const id = `${lang}\n${text}`;
     if (!pieces.has(id)) {
       pieces.set(id, (async () => {
-        const key = voiceKey(text, lang, rate);
+        const voiceId = isMandarin(lang) ? MANDARIN_VOICE : undefined;
+        const key = voiceKey(text, lang, rate, voiceId);
         const file = path.join("assets", "voice", `${key}.mp3`);
         let bytes = cacheUrl ? await fromCache(fetchImpl, `${cacheUrl}/${key}.mp3`, stats) : null;
         if (bytes) stats.cached += 1;
         else {
-          bytes = await speakLine(text, lang, rate);
+          bytes = await speakLine(text, lang, rate, voiceId);
           stats.voiced += 1;
           fs.mkdirSync(path.join(dir, "out", "_voice"), { recursive: true });
           fs.writeFileSync(path.join(dir, "out", "_voice", `${key}.mp3`), bytes);

@@ -1,4 +1,4 @@
-// School admin portal. The Worker decides who is an admin (newcms role); this page
+// Lango admin (newcms role "admin", sees every school). The Worker decides who is an admin; this page
 // only keeps the token and asks /api/lango/admin/me whether it is still valid.
 (() => {
   const TOKEN_KEY = "lango_admin_token";
@@ -40,11 +40,9 @@
     const name = [u.firstName || u.first_name, u.lastName || u.last_name].filter(Boolean).join(" ") || u.username || "Admin";
     $("#admin-label").textContent = name;
     $("#admin-name").textContent = `Hi, ${name}`;
-    if (location.hash === "#settings" || /^#(openrouter|inworld|video)$/.test(location.hash)) {
-      go("settings");
-      openSettings();
-    }
-    $("#admin-school").textContent = u.schoolName || u.school_name || (u.school_id ? `School ${u.school_id}` : "");
+    if (location.hash === "#settings" || /^#(openrouter|inworld|video)$/.test(location.hash)) openScreen("settings");
+    else if (/^#(logs|danger|people|assignments|lessons|tokens)$/.test(location.hash)) openScreen(location.hash.slice(1));
+    $("#admin-school").textContent = "Lango admin · every school";
   }
 
   function go(screen) {
@@ -108,7 +106,7 @@
   function openSchool(id) {
     $("#teachers-school").value = id;
     renderDirectory();
-    go("teachers");
+    $("#teachers-head").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   $("#teachers-body").addEventListener("click", async (e) => {
@@ -125,7 +123,7 @@
     } catch (err) {
       btn.disabled = false;
       $("#directory-error").textContent = err.message;
-      go("schools");
+      go("people");
     }
   });
   $("#schools-search").addEventListener("input", renderDirectory);
@@ -414,11 +412,8 @@
       return;
     }
 
-    const message =
-      `Delete all ${stats.studentCount} student profile${stats.studentCount === 1 ? "" : "s"} ` +
-      `and ${stats.recordCount} score record${stats.recordCount === 1 ? "" : "s"}? ` +
-      "This cannot be undone.";
-    if (!confirm(message)) return;
+    // The typed word is the confirmation (the button stays locked until it matches).
+    if ($("#config-student-db-confirm").value.trim() !== "DELETE") return;
 
     $("#config-student-db-error").textContent = "";
     $("#config-student-db-status").textContent = "";
@@ -428,6 +423,7 @@
     try {
       const data = await cfgApi("/api/config/clear-student-database", { method: "POST" });
       renderStudentDatabaseStats(data.studentDatabase);
+      $("#config-student-db-confirm").value = "";
       const cleared = data.cleared || {};
       $("#config-student-db-status").textContent =
         `Cleared ${cleared.students ?? 0} student profile${cleared.students === 1 ? "" : "s"} ` +
@@ -435,10 +431,251 @@
     } catch (err) {
       $("#config-student-db-error").textContent = err.message;
     } finally {
-      btn.disabled = false;
+      btn.disabled = $("#config-student-db-confirm").value.trim() !== "DELETE";
+    }
+  }
+  $("#config-student-db-confirm").addEventListener("input", (e) => {
+    $("#btn-config-clear-student-db").disabled = e.target.value.trim() !== "DELETE";
+  });
+
+  // ── System logs: the same /api/logs the old log.html read, signed in with this admin token ──
+  const logs = { offset: 0, entries: [], categoriesLoaded: false, timer: null };
+  const LOG_PAGE = 100;
+
+  async function loadLogs({ more = false } = {}) {
+    $("#logs-error").textContent = "";
+    if (!logs.categoriesLoaded) {
+      try {
+        const { categories } = await api("/api/logs/categories");
+        $("#logs-category").innerHTML = '<option value="">All categories</option>' + categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+        logs.categoriesLoaded = true;
+      } catch (err) {
+        if (err.status === 401 || err.status === 403) return signOut();
+      }
+    }
+    if (!more) {
+      logs.offset = 0;
+      logs.entries = [];
+    }
+    const params = new URLSearchParams({ limit: String(LOG_PAGE), offset: String(logs.offset) });
+    for (const [key, el] of [["category", "#logs-category"], ["level", "#logs-level"], ["q", "#logs-search"]]) {
+      const value = $(el).value.trim();
+      if (value) params.set(key, value);
+    }
+    try {
+      const data = await api(`/api/logs?${params}`);
+      logs.entries.push(...(data.entries || []));
+      logs.offset = logs.entries.length;
+      renderLogs(data.total || 0);
+    } catch (err) {
+      if (err.status === 401 || err.status === 403) return signOut();
+      $("#logs-error").textContent = err.message;
     }
   }
 
+  function renderLogs(total) {
+    $("#logs-summary").textContent = `Showing ${logs.entries.length} of ${total}.`;
+    $("#logs-more").hidden = logs.entries.length >= total;
+    $("#logs-body").innerHTML = logs.entries.length
+      ? logs.entries
+          .map((e) => {
+            const when = e.ts ? new Date(e.ts).toLocaleString("en-HK", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+            const level = String(e.level || "info");
+            const meta = e.meta && Object.keys(e.meta).length ? `<details><summary class="hint">Details</summary><pre>${esc(JSON.stringify(e.meta, null, 2))}</pre></details>` : "";
+            return `<tr class="log-${esc(level)}"><td class="hint">${esc(when)}</td><td>${esc(e.category)}</td><td>${esc(level)}</td><td><strong>${esc(e.action)}</strong><br>${esc(e.message)}${meta}</td></tr>`;
+          })
+          .join("")
+      : '<tr><td colspan="4" class="empty">No log entries match.</td></tr>';
+  }
+
+  $("#logs-refresh").addEventListener("click", () => loadLogs());
+  $("#logs-more").addEventListener("click", () => loadLogs({ more: true }));
+  $("#logs-category").addEventListener("change", () => loadLogs());
+  $("#logs-level").addEventListener("change", () => loadLogs());
+  $("#logs-search").addEventListener("input", () => {
+    clearTimeout(logs.timer);
+    logs.timer = setTimeout(() => loadLogs(), 300);
+  });
+
+  // ── Autoclass lessons: every teacher's lessons, and taking one down (worker/autoclass-api.js) ──
+  let lessonList = null;
+
+  async function loadLessons() {
+    $("#lessons-error").textContent = "";
+    try {
+      lessonList = (await api("/api/autoclass/lessons")).lessons || [];
+    } catch (err) {
+      if (err.status === 401) return signOut();
+      lessonList = [];
+      $("#lessons-error").textContent = err.status === 404 ? "Autoclass is switched off on this server." : err.message;
+    }
+    renderLessons();
+  }
+
+  function teacherLabel(id) {
+    for (const s of directory || []) {
+      const t = s.teachers.find((x) => String(x.id) === String(id));
+      if (t) return `${teacherName(t)} · ${s.name}`;
+    }
+    return `#${id}`;
+  }
+
+  function renderLessons() {
+    if (!lessonList) return;
+    const q = $("#lessons-search").value.trim().toLowerCase();
+    const rows = lessonList.filter((l) => !q || `${l.title} ${l.id} ${teacherLabel(l.teacherId)}`.toLowerCase().includes(q));
+    $("#lessons-body").innerHTML = rows.length
+      ? rows
+          .map((l) => {
+            const status = l.takenDown ? `<strong class="error">Taken down</strong>${l.takenDown.reason ? `<br><span class="hint">${esc(l.takenDown.reason)}</span>` : ""}` : l.published ? (l.published.current ? "Live" : "Live (older render)") : '<span class="hint">Not rendered yet</span>';
+            const play = l.published && !l.takenDown ? ` <a class="btn small ghost" href="/autoclass.html?lesson=${encodeURIComponent(l.id)}&group=off" target="_blank" rel="noopener">Play</a>` : "";
+            const act = l.takenDown
+              ? `<button type="button" class="btn small" data-takedown="${esc(l.id)}" data-down="0">Put back</button>`
+              : `<button type="button" class="btn small cms-danger" data-takedown="${esc(l.id)}" data-down="1">Take down</button>`;
+            return `<tr><td><strong>${esc(l.title || l.id)}</strong><br><span class="hint">${esc(l.id)}</span></td><td>${esc(teacherLabel(l.teacherId))}</td><td>${esc(l.language)}</td><td>${esc(l.scenes)}</td><td>${status}</td><td class="row" style="gap:0.4rem;flex-wrap:nowrap">${act}${play}</td></tr>`;
+          })
+          .join("")
+      : '<tr><td colspan="6" class="empty">No lessons found.</td></tr>';
+  }
+
+  $("#lessons-search").addEventListener("input", renderLessons);
+  $("#lessons-body").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-takedown]");
+    if (!btn) return;
+    const down = btn.dataset.down === "1";
+    let reason = "";
+    if (down) {
+      reason = window.prompt("Why take this lesson down? (Shown to admins only.)", "") ?? null;
+      if (reason === null) return;
+    }
+    btn.disabled = true;
+    try {
+      await api(`/api/autoclass/lessons/${encodeURIComponent(btn.dataset.takedown)}/takedown`, { method: "POST", body: JSON.stringify({ down, reason }) });
+      await loadLessons();
+    } catch (err) {
+      btn.disabled = false;
+      $("#lessons-error").textContent = err.message;
+    }
+  });
+
+  // ── Autoclass tokens: allowances, grants and history (worker/autoclass-tokens.js) ──
+  const tokens = { accounts: null, settings: { defaultMonthly: 0 }, open: null, ledger: [] };
+  const KIND_LABELS = { refill: "Monthly refill", render: "Render", refund: "Refund", grant: "Given by admin", allowance: "Allowance changed" };
+
+  async function loadTokens() {
+    $("#tokens-error").textContent = "";
+    try {
+      if (!directory) await loadDirectory();
+      const data = await api("/api/autoclass/tokens");
+      tokens.accounts = data.accounts || [];
+      tokens.settings = data.settings || { defaultMonthly: 0 };
+    } catch (err) {
+      if (err.status === 401) return signOut();
+      tokens.accounts = [];
+      $("#tokens-error").textContent = err.status === 404 ? "Autoclass is switched off on this server." : err.message;
+    }
+    $("#tokens-default").value = tokens.settings.defaultMonthly;
+    $("#tokens-default-note").textContent = "A new default counts from each teacher's next refill.";
+    renderTokens();
+  }
+
+  // Every teacher in the directory, with their account if they have one, then accounts of anyone else.
+  function tokenRows() {
+    const byId = new Map((tokens.accounts || []).map((a) => [String(a.teacherId), a]));
+    const rows = [];
+    for (const s of directory || []) {
+      for (const t of s.teachers) {
+        const id = String(t.id);
+        rows.push({ id, label: `${teacherName(t)} · ${s.name}`, account: byId.get(id) || null });
+        byId.delete(id);
+      }
+    }
+    for (const [id, account] of byId) rows.push({ id, label: `#${id}`, account });
+    return rows;
+  }
+
+  function renderTokens() {
+    if (!tokens.accounts) return;
+    const q = $("#tokens-search").value.trim().toLowerCase();
+    const def = tokens.settings.defaultMonthly;
+    const rows = tokenRows().filter((r) => !q || `${r.label} ${r.id}`.toLowerCase().includes(q));
+    $("#tokens-body").innerHTML = rows.length
+      ? rows
+          .map(({ id, label, account }) => {
+            const a = account || { monthly: null, allowanceLeft: def, extra: 0, balance: def };
+            const history =
+              tokens.open === id
+                ? `<tr class="tokens-history"><td colspan="6">${
+                    tokens.ledger.length
+                      ? `<table class="admin-table"><thead><tr><th>When</th><th>What</th><th>Tokens</th><th>Balance</th><th>Note</th></tr></thead><tbody>${tokens.ledger
+                          .map((row) => `<tr><td>${esc(new Date(row.at).toLocaleString())}</td><td>${esc(KIND_LABELS[row.kind] || row.kind)}</td><td>${row.amount > 0 ? "+" : ""}${esc(row.amount)}</td><td>${esc(row.balance)}</td><td>${esc(row.note || "")}</td></tr>`)
+                          .join("")}</tbody></table>`
+                      : '<p class="hint">No history yet.</p>'
+                  }</td></tr>`
+                : "";
+            return `<tr data-token-teacher="${esc(id)}"><td><strong>${esc(label)}</strong>${account ? "" : '<br><span class="hint">No account yet</span>'}</td>
+              <td><input type="number" min="0" step="1" class="tokens-monthly" value="${a.monthly == null ? "" : esc(a.monthly)}" placeholder="Default (${esc(def)})" style="max-width:8rem" /></td>
+              <td>${esc(a.allowanceLeft)}</td><td>${esc(a.extra)}</td><td><strong>${esc(a.balance)}</strong></td>
+              <td class="row" style="gap:0.4rem;flex-wrap:nowrap"><button type="button" class="btn small" data-token-act="save">Save</button><button type="button" class="btn small" data-token-act="grant">Give tokens</button><button type="button" class="btn small ghost" data-token-act="history">${tokens.open === id ? "Hide history" : "History"}</button></td></tr>${history}`;
+          })
+          .join("")
+      : '<tr><td colspan="6" class="empty">No teachers found.</td></tr>';
+  }
+
+  $("#tokens-search").addEventListener("input", renderTokens);
+  $("#tokens-default-save").addEventListener("click", async () => {
+    $("#tokens-error").textContent = "";
+    try {
+      await api("/api/autoclass/tokens/settings", { method: "PUT", body: JSON.stringify({ defaultMonthly: Number($("#tokens-default").value) }) });
+      await loadTokens();
+      $("#tokens-default-note").textContent = "Saved. It counts from each teacher's next refill.";
+    } catch (err) {
+      $("#tokens-error").textContent = err.message;
+    }
+  });
+  $("#tokens-body").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-token-act]");
+    const row = btn?.closest("[data-token-teacher]");
+    if (!row) return;
+    const id = row.dataset.tokenTeacher;
+    const path = `/api/autoclass/tokens/${encodeURIComponent(id)}`;
+    $("#tokens-error").textContent = "";
+    btn.disabled = true;
+    try {
+      if (btn.dataset.tokenAct === "history") {
+        tokens.open = tokens.open === id ? null : id;
+        tokens.ledger = tokens.open ? (await api(`${path}/ledger`)).ledger || [] : [];
+      } else if (btn.dataset.tokenAct === "save") {
+        const value = row.querySelector(".tokens-monthly").value.trim();
+        await api(path, { method: "PUT", body: JSON.stringify({ monthly: value === "" ? null : Number(value) }) });
+        await loadTokens();
+        return;
+      } else {
+        const amount = window.prompt("How many tokens to give? (A negative number takes some back.)", "100");
+        if (amount === null) return;
+        const reason = window.prompt("Why? The teacher sees this in their history.", "");
+        if (reason === null) return;
+        await api(`${path}/grant`, { method: "POST", body: JSON.stringify({ amount: Number(amount), reason }) });
+        if (tokens.open === id) tokens.ledger = (await api(`${path}/ledger`)).ledger || [];
+        await loadTokens();
+        return;
+      }
+      renderTokens();
+    } catch (err) {
+      $("#tokens-error").textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function openScreen(screen) {
+    go(screen);
+    if (screen === "assignments") loadAssignCourses();
+    if (screen === "settings" || screen === "danger") openSettings();
+    if (screen === "logs") loadLogs();
+    if (screen === "lessons") loadLessons();
+    if (screen === "tokens") loadTokens();
+  }
 
   let settingsLoaded = false;
   async function openSettings() {
@@ -467,6 +704,9 @@
 
   function signOut() {
     settingsLoaded = false;
+    logs.categoriesLoaded = false;
+    lessonList = null;
+    tokens.accounts = null;
     assign.courses = null;
     assign.picked.clear();
     directory = null;
@@ -526,9 +766,7 @@
     const nav = e.target.closest("[data-nav]");
     if (!nav) return;
     e.preventDefault();
-    go(nav.dataset.nav);
-    if (nav.dataset.nav === "assignments") loadAssignCourses();
-    if (nav.dataset.nav === "settings") openSettings();
+    openScreen(nav.dataset.nav);
   });
   restore();
 })();
