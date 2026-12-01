@@ -63,3 +63,27 @@ export function lobbyRows(roster: ClassStudent[], participants: Participant[]): 
   };
 }
 
+
+// ---- The waiting room's clock and music (public/host.js startWaitingTimer, HOST_BGM_*) ----
+export const WAITING_SECONDS = 300; // "Start in 05 : 00"
+export const WAITING_URGENT_SECONDS = 10; // the last seconds pulse on each tick
+export const HOST_BGM_VOLUME = 0.2; // under the sound effects
+
+// Whole seconds left, by the wall clock, so a slow screen never falls behind.
+export function waitingLeft(endsAt: number, now: number): number {
+  return Math.max(0, Math.ceil((endsAt - now) / 1000));
+}
+
+// "04 : 07"
+export function formatWaitingTimer(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")} : ${String(s % 60).padStart(2, "0")}`;
+}
+
+// The rows that have just joined (not in `seen`), and `seen` updated. The first call only learns
+// who is there, so a full room does not all pop at once.
+export function newlyJoined(rows: LobbyRow[], seen: Set<string> | null): { keys: string[]; seen: Set<string> } {
+  const joined = rows.filter((r) => r.joined).map((r) => r.key);
+  if (!seen) return { keys: [], seen: new Set(joined) };
+  return { keys: joined.filter((k) => !seen.has(k)), seen: new Set(joined) };
+}

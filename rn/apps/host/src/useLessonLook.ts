@@ -1,14 +1,14 @@
 // The lesson's background music and background on the big screen (public/autoclass.js).
 // Music plays from the moment the lesson is open until it ends, only while the video is paused,
 // lower while Tommy talks; the Music button mutes it. Both choices are remembered on this device.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { Platform } from "react-native";
 import { Autoclass } from "@lango/core";
-import { createLoop, type Loop } from "./audio/loop";
+import { useBgm } from "./useBgm";
 import { loadJson, saveJson } from "./storage";
 
 const LOOK_KEY = "lango_host_autoclass_look";
-type Look = { muted: boolean; background: string; blur: number };
+type Look = { background: string; blur: number };
 
 // A see-through video (cues.videoAlpha) is a WebM, which only some browsers play: not Safari, and
 // not the iPad or Android players. Elsewhere the lesson's own background stays.
@@ -19,7 +19,7 @@ export function playsSeeThrough(): boolean {
 }
 
 export function useLessonLook({ origin, active, ended, videoPlaying, talking }: { origin: string; active: boolean; ended: boolean; videoPlaying: boolean; talking: boolean }) {
-  const [look, setLook] = useState<Look>(() => ({ muted: false, background: "", blur: 8, ...loadJson<Partial<Look>>(LOOK_KEY, {}) }));
+  const [look, setLook] = useState<Look>(() => ({ background: "", blur: 8, ...loadJson<Partial<Look>>(LOOK_KEY, {}) }));
   const update = useCallback((patch: Partial<Look>) => {
     setLook((prev) => {
       const next = { ...prev, ...patch };
@@ -28,29 +28,16 @@ export function useLessonLook({ origin, active, ended, videoPlaying, talking }: 
     });
   }, []);
 
-  // ---- Music ----
-  const want = useRef({ muted: look.muted, ended, videoPlaying, talking });
-  want.current = { muted: look.muted, ended, videoPlaying, talking };
-  useEffect(() => {
-    if (!active) return;
-    const track = Autoclass.BGM_TRACKS[Math.floor(Math.random() * Autoclass.BGM_TRACKS.length)];
-    const loop: Loop = createLoop(Autoclass.lessonMediaUrl(origin, track.src));
-    let level = 0;
-    const timer = setInterval(() => {
-      const target = Autoclass.bgmTarget({ ...want.current, trim: track.trim });
-      const next = Autoclass.bgmStep(level, target);
-      if (next !== level || target === 0) loop.setVolume(next);
-      level = next;
-    }, 100);
-    return () => {
-      clearInterval(timer);
-      loop.remove();
-    };
-  }, [active, origin]);
+  // ---- Music: only while the video is paused, lower while Tommy talks ----
+  const music = useBgm({
+    origin,
+    active,
+    level: () => Autoclass.bgmTarget({ muted: false, ended, videoPlaying, talking }),
+  });
 
   return {
-    muted: look.muted,
-    toggleMusic: () => update({ muted: !look.muted }),
+    muted: music.muted,
+    toggleMusic: music.toggleMusic,
     background: Autoclass.BACKGROUNDS.find((b) => b.id === look.background) || Autoclass.BACKGROUNDS[0],
     blur: look.blur,
     setBackground: (id: string) => update({ background: id }),

@@ -221,10 +221,14 @@ worker/              唔郁
 - 本機實測：扮老師開 B 房連組 5026，扮學生 Mei 喺 B 房問 Tommy；A 房（新 app web）留空組號，自動連到
   「已連 2 個地方 · 組 5026」，開課後喺暖身題停片之前播咗 Mei 嘅問題同答案，播完照開暖身題。
 
+- 等候室（`app/waiting.tsx`，核心喺 `packages/core/src/host/lobby.ts`，1 個 test）：「倒數開始 05 : 00」鐘，
+  有圈慢慢減，最後 10 秒每秒跳一下；開房就有背景音樂（音量 0.2，同 `public/host.js` 一樣），🎵/🔇 掣喺底；
+  學生入房嗰陣個名彈出嚟，上面出「某某加入咗」4 秒；系統開咗減少動態就唔彈。音樂抽咗做 `src/useBgm.ts`，
+  等候室同自動課堂共用，開定熄記喺本機同一個設定。
+
 未做：
-- TV focus、QR 配對登入。
 - Slides 同 lecture 影片。
-- 等候室嘅倒數鐘、背景音樂、學生入房動畫；TV focus 同 QR 配對登入。
+- TV focus 同 QR 配對登入。
 
 ### Phase 3 — 動畫同媒體（同 Phase 1–2 並行）
 - GSAP（`lango-gsap.js` 1.9k）native 用唔到 → Reanimated；Lottie → `lottie-react-native`。

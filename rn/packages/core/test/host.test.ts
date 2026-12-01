@@ -5,6 +5,9 @@ import {
   emptyHostProgress,
   extractClassList,
   lobbyRows,
+  waitingLeft,
+  formatWaitingTimer,
+  newlyJoined,
   sectionCards,
   startingSection,
   teacherDisplayName,
@@ -87,4 +90,20 @@ test("the API sends the token and teacher id, and reads errors", async () => {
   assert.equal(calls[1].init.headers.Authorization, "Bearer tok");
   assert.equal(calls[1].init.headers["X-Teacher-Id"], "835");
   await assert.rejects(api.courses(62), /Nope/);
+});
+
+test("the waiting room's clock and who has just joined", () => {
+  assert.equal(waitingLeft(10_000, 0), 10);
+  assert.equal(waitingLeft(10_000, 9_001), 1);
+  assert.equal(waitingLeft(10_000, 12_000), 0);
+  assert.equal(formatWaitingTimer(300), "05 : 00");
+  assert.equal(formatWaitingTimer(247), "04 : 07");
+  assert.equal(formatWaitingTimer(-3), "00 : 00");
+  const row = (key: string, joined = true) => ({ key, name: key, joined, guest: false });
+  const first = newlyJoined([row("a"), row("b", false)], null);
+  assert.deepEqual(first.keys, [], "the first look only learns who is there");
+  const next = newlyJoined([row("a"), row("b"), row("p:c")], first.seen);
+  assert.deepEqual(next.keys, ["b", "p:c"]);
+  assert.deepEqual(newlyJoined([row("b")], next.seen).keys, []);
+  assert.deepEqual(newlyJoined([row("a")], new Set(["b"])).keys, ["a"], "back after leaving pops again");
 });
