@@ -70,6 +70,9 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   useKeepAwake(!!state.seat && state.screen.name !== "ended");
   const look = state.look;
   const elderlyLook = variant ? variant === "hk-elderly" : look.theme === "elderly";
+  // The room's look (join.js): "standard" has the photo behind it, "mist" and elderly the plain
+  // light-blue page. A look forced by the app (Lango 3.0) stays plain.
+  const backdrop = !variant && look.theme === "" ? `${origin.replace(/\/+$/, "")}/assets/BG/${encodeURIComponent("Quick Questions - question.png")}` : "";
   const activeLocale = look.uiLocale || look.theme ? lookLocale(look) : locale || (elderlyLook ? "yue" : "en");
   const i18n = useMemo(
     () => createI18n({ locale: activeLocale, messages: MESSAGES, overlays: elderlyLook ? [elderly[activeLocale]] : [] }),
@@ -211,6 +214,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
     <ThemeProvider variant={elderlyLook ? "hk-elderly" : "default"}>
       <I18nProvider i18n={i18n}>
         <Page
+          backdrop={backdrop}
           name={screen.name === "ended" ? "" : state.seat?.displayName}
           offline={!!state.seat && !state.connected && screen.name !== "ended"}
           overlay={

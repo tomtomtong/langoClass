@@ -55,7 +55,8 @@ const elderly: Tokens = {
   ...base,
   color: {
     ...base.color,
-    page: "#FFFFFF",
+    // The plain light-blue page of the web's elderly look; the cards stay white for 7:1 text.
+    page: "#EAF1FF",
     surface: "#FFFFFF",
     ink: "#1A1A1A",
     muted: "#333333",

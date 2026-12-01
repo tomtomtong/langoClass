@@ -95,3 +95,13 @@ export function lessonMediaUrl(origin: string, path: string | null | undefined):
   if (!u) return "";
   return /^(https?:|data:|blob:)/i.test(u) ? u : `${origin.replace(/\/$/, "")}/${u.replace(/^\//, "")}`;
 }
+
+// How the students' phones look during the lesson (public/autoclass.js chosenTheme): the teacher's
+// choice, else the lesson's own (for example big type for older learners). "standard" is no theme.
+export const PHONE_LOOKS = ["", "standard", "mist", "elderly"] as const;
+export type PhoneLook = (typeof PHONE_LOOKS)[number];
+
+export function phonesTheme(choice: string, lessonTheme?: string): "" | "mist" | "elderly" {
+  const pick = choice === "standard" ? "" : choice || lessonTheme || "";
+  return pick === "mist" || pick === "elderly" ? pick : "";
+}

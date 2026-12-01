@@ -249,6 +249,12 @@ worker/              唔郁
   本機實測兩個方向都得（假 TV + 瀏覽器手機；瀏覽器 TV + 假手機，TV 自動去咗揀班頁）。
   **正式網站要用，要喺 D1 跑 migration 0004 再 deploy Worker**，要你話得先做。
 
+- 學生手機外觀（主題），同 web 一樣有三種：「普通」有 `Quick Questions - question.png` 相做底加暖色；
+  「mist」淨淺藍底；「長者」淺藍底加大字（`hk-elderly` 嘅 page 由白色改咗做 #EAF1FF，卡照白，7:1 對比冇變）。
+  Lango 3.0 傳 `variant` 強制外觀時唔出相。自動課堂頁加咗「學生手機：課堂預設／普通／淺藍底／長者」
+  （core `phonesTheme`，1 個 test），記喺本機；揀咗即刻用 `host_session` 通知手機，斷線重連後再講一次，
+  離開自動課堂就變返老師平時嘅外觀。本機實測：學生頁跟住轉普通 → 淺藍底 → 長者，離開後變返普通。
+
 未做：
 - Android tablet、tvOS、Android TV native build。
 - 正式網站 lesson cues 嘅 CORS header：代碼改咗（`worker/autoclass-api.js` publishedCues 加 `access-control-allow-origin: *`，

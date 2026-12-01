@@ -2,7 +2,7 @@
 // questions, polls and spelling races, Tommy answering the students' own questions, the results
 // pages and the class's points at the end. Background music plays while the video is paused, and
 // a lesson with a see-through video can have a background of the teacher's choice.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Redirect, router } from "expo-router";
 import { Image as RNImage, Text, View } from "react-native";
 import { Image } from "expo-image";
@@ -17,6 +17,7 @@ import { Body, Button, Card, Chip, Field, Heading, Screen, useStyles } from "../
 import { Board, ExerciseFrame, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
 import { useAutoclass, type GroupView, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
 import { playsSeeThrough, useLessonLook } from "../src/useLessonLook.ts";
+import { loadJson, saveJson } from "../src/storage";
 
 const TOMMY = {
   neutral: require("../assets/tommy/tommy-neutral.webp"),
@@ -24,6 +25,7 @@ const TOMMY = {
   excited: require("../assets/tommy/tommy-excited.webp"),
 };
 const SEE_THROUGH = playsSeeThrough();
+const PHONES_KEY = "lango_host_autoclass_phones";
 
 // Rendered lessons live on the server that rendered them; a dev build can point elsewhere.
 const LESSON_ORIGIN = process.env.EXPO_PUBLIC_LANGO_LESSON_ORIGIN || "";
@@ -31,14 +33,14 @@ const LESSON_ID = process.env.EXPO_PUBLIC_LANGO_LESSON_ID || "";
 
 export default function AutoclassScreen() {
   const { t } = useI18n();
-  const { user, room, origin, run } = useHostSession();
+  const { user, room, origin, run, prefs } = useHostSession();
   const [lessonId, setLessonId] = useState(LESSON_ID);
   const [chosen, setChosen] = useState("");
   const [groupCode, setGroupCode] = useState("");
   if (!user) return <Redirect href="/" />;
   if (!room.roomId) return <Redirect href="/classes" />;
 
-  if (chosen) return <Stage lessonId={chosen} groupCode={groupCode.trim()} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => setChosen("")} />;
+  if (chosen) return <Stage lessonId={chosen} groupCode={groupCode.trim()} hostLook={{ uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" }} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => setChosen("")} />;
 
   const go = () => {
     const id = lessonId.trim();
@@ -73,6 +75,7 @@ export default function AutoclassScreen() {
 function Stage({
   lessonId,
   groupCode,
+  hostLook,
   lessonOrigin,
   socket,
   roomId,
@@ -81,6 +84,8 @@ function Stage({
 }: {
   lessonId: string;
   groupCode: string;
+  // The room's look outside the lesson, put back when the lesson closes.
+  hostLook: { uiLocale: string; theme: string };
   lessonOrigin: string;
   socket: RoomSocket;
   roomId: string;
@@ -104,6 +109,37 @@ function Stage({
     videoPlaying: isPlaying,
     talking: ac.status === "result" || ac.status === "tutor",
   });
+
+  // ---- The students' phones: the teacher's choice, else the lesson's own look; they follow at once ----
+  const [phones, setPhones] = useState<string>(() => loadJson<string>(PHONES_KEY, ""));
+  const lessonTheme = ac.lesson?.theme;
+  useEffect(() => {
+    if (!ac.lesson) return;
+    const say = () => socket.emit("host_session", { roomId, uiLocale: hostLook.uiLocale, theme: Autoclass.phonesTheme(phones, lessonTheme) }, () => {});
+    say();
+    // After a reconnect the room hears the teacher's usual look first; the lesson's look goes after it.
+    let again: ReturnType<typeof setTimeout> | null = null;
+    const onConnect = () => {
+      if (again) clearTimeout(again);
+      again = setTimeout(say, 800);
+    };
+    socket.on("connect", onConnect);
+    return () => {
+      socket.off("connect", onConnect);
+      if (again) clearTimeout(again);
+    };
+  }, [ac.lesson, phones, lessonTheme, socket, roomId, hostLook.uiLocale]);
+  useEffect(
+    () => () => {
+      socket.emit("host_session", { roomId, uiLocale: hostLook.uiLocale, theme: hostLook.theme }, () => {});
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [socket, roomId]
+  );
+  const choosePhones = (value: string) => {
+    saveJson(PHONES_KEY, value);
+    setPhones(value);
+  };
 
   const leave = async () => {
     await ac.stop();
@@ -186,6 +222,7 @@ function Stage({
           )}
           {ac.group && (ac.status === "ready" || ac.status === "playing") && <GroupChip group={ac.group} onRetry={ac.retryGroup} />}
           {ac.live && <LiveStrip live={ac.live} left={left} />}
+          {(ac.status === "ready" || ac.status === "playing") && <PhonesPicker value={phones} onChange={choosePhones} />}
           {backgrounds && (ac.status === "ready" || ac.status === "playing") && <BackgroundPicker look={look} />}
         </View>
       )}
@@ -211,6 +248,28 @@ function GroupChip({ group, onRetry }: { group: GroupView; onRetry(): void }) {
     <Text style={[s.status, { color: tokens.color.muted }]} testID="lesson-group-chip">
       🔗 {t("host.autoclassGroup", { n: group.members, code: group.code })}
     </Text>
+  );
+}
+
+// How the students' phones look: the lesson's default, standard (with its photo), light blue, or
+// big type for older learners.
+function PhonesPicker({ value, onChange }: { value: string; onChange(value: string): void }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  const label: Record<Autoclass.PhoneLook, string> = {
+    "": t("host.autoclassPhonesLesson"),
+    standard: t("host.autoclassPhonesStandard"),
+    mist: t("host.autoclassPhonesMist"),
+    elderly: t("host.autoclassPhonesElderly"),
+  };
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: tokens.space.sm }} testID="lesson-phones">
+      <Text style={[s.status, { color: tokens.color.muted }]}>{t("host.autoclassPhones")}</Text>
+      {Autoclass.PHONE_LOOKS.map((id) => (
+        <Chip key={id || "lesson"} label={label[id]} active={value === id} onPress={() => onChange(id)} testID={`phones-${id || "lesson"}`} />
+      ))}
+    </View>
   );
 }
 

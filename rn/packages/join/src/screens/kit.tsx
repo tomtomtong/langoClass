@@ -1,7 +1,7 @@
 // Small building blocks for the join screens, sized from the theme tokens so
 // the elderly look gets 64pt targets and big type without extra code.
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 import { useI18n, useTokens, type Tokens } from "@lango/ui";
 
 export function useStyles() {
@@ -11,11 +11,19 @@ export function useStyles() {
 
 // The page: the "You: name" strip at the top, in the flow, so nothing sits
 // under it; the content scrolls below it and never runs off the screen.
-export function Page({ name, offline, children, overlay }: { name?: string; offline?: boolean; children: ReactNode; overlay?: ReactNode }) {
+// `backdrop`: the standard look's photo behind the page (public/style.css body.join-page), with
+// the same warm wash; the "mist" and elderly looks are the plain light-blue page.
+export function Page({ name, offline, children, overlay, backdrop }: { name?: string; offline?: boolean; children: ReactNode; overlay?: ReactNode; backdrop?: string }) {
   const { s } = useStyles();
   const { t } = useI18n();
   return (
     <View style={s.page}>
+      {!!backdrop && (
+        <>
+          <Image source={{ uri: backdrop }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors testID="join-backdrop" />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(255, 180, 140, 0.15)" }]} />
+        </>
+      )}
       {!!name && (
         <View style={s.strip} accessibilityRole="summary">
           <Text style={s.stripText} numberOfLines={1}>

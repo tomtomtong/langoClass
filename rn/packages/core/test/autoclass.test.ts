@@ -172,3 +172,12 @@ test("group codes match the web page, and when to pull another place's answer", 
   assert.ok(foreignFresh(0, 179_000) && !foreignFresh(0, 180_000));
   assert.deepEqual(foreignAnswer({ askId: "r1:a", answer: "Bees.", audioUrl: "/x.mp3" }), { id: "r1:a", name: "", question: "", answer: "Bees.", audioUrl: "/x.mp3", questionAudioUrl: undefined, foreign: true });
 });
+
+test("the phones' look: the teacher's choice, else the lesson's", () => {
+  const { phonesTheme } = Autoclass;
+  assert.equal(phonesTheme("", "elderly"), "elderly", "the lesson's own look");
+  assert.equal(phonesTheme("standard", "elderly"), "", "standard is no theme");
+  assert.equal(phonesTheme("mist", "elderly"), "mist");
+  assert.equal(phonesTheme("", undefined), "");
+  assert.equal(phonesTheme("", "neon"), "", "an unknown look is the default");
+});
