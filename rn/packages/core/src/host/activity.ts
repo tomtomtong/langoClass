@@ -8,7 +8,7 @@ import type { CmsExercise } from "./api.ts";
 import { normalizeExerciseType } from "../room/exercise.ts";
 import type { BuzzEntry, BuzzPayload, BuzzResponse } from "../room/buzzView.ts";
 
-export type HostMode = "quiz" | "buzzin" | "openAnswer" | "video" | "slides" | "lecture";
+export type HostMode = "quiz" | "buzzin" | "openAnswer" | "video" | "slides" | "lecture" | "autoclass";
 
 function items(exercise: CmsExercise | null | undefined): any[] {
   return Array.isArray(exercise?.items) ? exercise!.items! : [];
@@ -44,6 +44,12 @@ export function lecturePageUrl(origin: string, lectureUrl: string): string {
   return `${origin.replace(/\/+$/, "")}/lecture.html?src=${encodeURIComponent(lectureUrl)}`;
 }
 
+// The lesson an autoclass section item plays (lib/cms-store.js keeps only a valid id), or "".
+export function autoclassLessonOf(exercise: CmsExercise | null | undefined): string {
+  if (normalizeExerciseType(exercise?.type) !== "autoclass") return "";
+  return String(items(exercise)[0]?.lessonId || "").trim();
+}
+
 // The screen the app runs an exercise on, or null when it stays on the web host for now.
 export function hostModeOf(exercise: CmsExercise | null | undefined): HostMode | null {
   switch (normalizeExerciseType(exercise?.type)) {
@@ -58,6 +64,8 @@ export function hostModeOf(exercise: CmsExercise | null | undefined): HostMode |
       return lectureUrlOf(exercise) ? "lecture" : videoUrlOf(exercise) ? "video" : null;
     case "slides":
       return slidesOf(exercise).length ? "slides" : null;
+    case "autoclass":
+      return autoclassLessonOf(exercise) ? "autoclass" : null;
     default:
       return null;
   }

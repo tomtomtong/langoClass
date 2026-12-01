@@ -41,7 +41,7 @@
     $("#admin-label").textContent = name;
     $("#admin-name").textContent = `Hi, ${name}`;
     if (location.hash === "#settings" || /^#(openrouter|inworld|video)$/.test(location.hash)) openScreen("settings");
-    else if (/^#(logs|danger|people|assignments)$/.test(location.hash)) openScreen(location.hash.slice(1));
+    else if (/^#(logs|danger|people|assignments|lessons)$/.test(location.hash)) openScreen(location.hash.slice(1));
     $("#admin-school").textContent = "Lango admin · every school";
   }
 
@@ -497,11 +497,73 @@
     logs.timer = setTimeout(() => loadLogs(), 300);
   });
 
+  // ── Autoclass lessons: every teacher's lessons, and taking one down (worker/autoclass-api.js) ──
+  let lessonList = null;
+
+  async function loadLessons() {
+    $("#lessons-error").textContent = "";
+    try {
+      lessonList = (await api("/api/autoclass/lessons")).lessons || [];
+    } catch (err) {
+      if (err.status === 401) return signOut();
+      lessonList = [];
+      $("#lessons-error").textContent = err.status === 404 ? "Autoclass is switched off on this server." : err.message;
+    }
+    renderLessons();
+  }
+
+  function teacherLabel(id) {
+    for (const s of directory || []) {
+      const t = s.teachers.find((x) => String(x.id) === String(id));
+      if (t) return `${teacherName(t)} · ${s.name}`;
+    }
+    return `#${id}`;
+  }
+
+  function renderLessons() {
+    if (!lessonList) return;
+    const q = $("#lessons-search").value.trim().toLowerCase();
+    const rows = lessonList.filter((l) => !q || `${l.title} ${l.id} ${teacherLabel(l.teacherId)}`.toLowerCase().includes(q));
+    $("#lessons-body").innerHTML = rows.length
+      ? rows
+          .map((l) => {
+            const status = l.takenDown ? `<strong class="error">Taken down</strong>${l.takenDown.reason ? `<br><span class="hint">${esc(l.takenDown.reason)}</span>` : ""}` : l.published ? (l.published.current ? "Live" : "Live (older render)") : '<span class="hint">Not rendered yet</span>';
+            const play = l.published && !l.takenDown ? ` <a class="btn small ghost" href="/autoclass.html?lesson=${encodeURIComponent(l.id)}&group=off" target="_blank" rel="noopener">Play</a>` : "";
+            const act = l.takenDown
+              ? `<button type="button" class="btn small" data-takedown="${esc(l.id)}" data-down="0">Put back</button>`
+              : `<button type="button" class="btn small cms-danger" data-takedown="${esc(l.id)}" data-down="1">Take down</button>`;
+            return `<tr><td><strong>${esc(l.title || l.id)}</strong><br><span class="hint">${esc(l.id)}</span></td><td>${esc(teacherLabel(l.teacherId))}</td><td>${esc(l.language)}</td><td>${esc(l.scenes)}</td><td>${status}</td><td class="row" style="gap:0.4rem;flex-wrap:nowrap">${act}${play}</td></tr>`;
+          })
+          .join("")
+      : '<tr><td colspan="6" class="empty">No lessons found.</td></tr>';
+  }
+
+  $("#lessons-search").addEventListener("input", renderLessons);
+  $("#lessons-body").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-takedown]");
+    if (!btn) return;
+    const down = btn.dataset.down === "1";
+    let reason = "";
+    if (down) {
+      reason = window.prompt("Why take this lesson down? (Shown to admins only.)", "") ?? null;
+      if (reason === null) return;
+    }
+    btn.disabled = true;
+    try {
+      await api(`/api/autoclass/lessons/${encodeURIComponent(btn.dataset.takedown)}/takedown`, { method: "POST", body: JSON.stringify({ down, reason }) });
+      await loadLessons();
+    } catch (err) {
+      btn.disabled = false;
+      $("#lessons-error").textContent = err.message;
+    }
+  });
+
   function openScreen(screen) {
     go(screen);
     if (screen === "assignments") loadAssignCourses();
     if (screen === "settings" || screen === "danger") openSettings();
     if (screen === "logs") loadLogs();
+    if (screen === "lessons") loadLessons();
   }
 
   let settingsLoaded = false;
@@ -532,6 +594,7 @@
   function signOut() {
     settingsLoaded = false;
     logs.categoriesLoaded = false;
+    lessonList = null;
     assign.courses = null;
     assign.picked.clear();
     directory = null;

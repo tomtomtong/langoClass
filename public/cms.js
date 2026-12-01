@@ -4927,6 +4927,7 @@ function exerciseTypeShortLabel(type) {
   if (type === "buzzin") return cmsT("cms.type.buzzin");
   if (type === "openanswer") return cmsT("cms.type.openanswer");
   if (type === "fastmcquiz") return cmsT("cms.type.fastmcquiz");
+  if (type === "autoclass") return cmsT("cms.type.autoclass");
   return cmsT("cms.type.mcquiz");
 }
 
@@ -9125,6 +9126,9 @@ const DEMO_VIDEO_URL =
   "https://s3.ap-east-1.amazonaws.com/langoappmaterial.uat/serverdev/ExerciseVideos/Story_In_the_sea/video-P1_Final.mp4";
 
 function defaultExercise(type) {
+  if (type === "autoclass") {
+    return { type: "autoclass", title: cmsT("cms.type.autoclass"), subTitle: cmsT("cms.type.autoclass"), items: [] };
+  }
   if (type === "slides") {
     return {
       type: "slides",
@@ -11343,12 +11347,82 @@ function renderBuzzinBody(container, exercise, { openAnswer = false } = {}) {
   renderTopics();
 }
 
+// An autoclass item only names a published Uncle Tommy lesson (GET /api/autoclass/library, the
+// teacher's own first); the host plays it on the autoclass page.
+let autoclassLibraryPromise = null;
+function loadAutoclassLibrary() {
+  if (!autoclassLibraryPromise) {
+    autoclassLibraryPromise = api("/api/autoclass/library")
+      .then((data) => data?.lessons || [])
+      .catch((err) => {
+        autoclassLibraryPromise = null;
+        throw err;
+      });
+  }
+  return autoclassLibraryPromise;
+}
+
+function autoclassLanguageLabel(code) {
+  const lang = String(code || "").toLowerCase();
+  if (lang.startsWith("yue") || lang === "zh-hk") return cmsT("cms.autoclass.lang.yue");
+  if (lang.startsWith("zh") || lang.startsWith("cmn")) return cmsT("cms.autoclass.lang.zh");
+  if (lang.startsWith("ja")) return cmsT("cms.autoclass.lang.ja");
+  if (lang.startsWith("en")) return cmsT("cms.autoclass.lang.en");
+  return code || "";
+}
+
+function renderAutoclassBody(container, exercise) {
+  let lessonId = String(exercise.items?.[0]?.lessonId || "");
+  container.innerHTML = `<label class="field">
+    <span>${escapeHtml(cmsT("cms.autoclass.pick"))}</span>
+    <select class="cms-autoclass-lesson" aria-label="${escapeHtml(cmsT("cms.autoclass.pick"))}">
+      <option value="">${escapeHtml(cmsT("cms.autoclass.loading"))}</option>
+    </select>
+  </label>
+  <p class="hint cms-autoclass-hint">${escapeHtml(cmsT("cms.autoclass.hint"))}</p>`;
+  container._collectItems = () => (lessonId ? [{ lessonId }] : []);
+  const select = container.querySelector(".cms-autoclass-lesson");
+  const hint = container.querySelector(".cms-autoclass-hint");
+  let lessons = [];
+  select.addEventListener("change", () => {
+    lessonId = select.value;
+    const card = container.closest(".cms-exercise-card");
+    const titleInput = card?.querySelector('[data-field="title"]');
+    const picked = lessons.find((lesson) => lesson.id === lessonId);
+    // A title still at the default takes the lesson's own title.
+    if (titleInput && picked?.title && [cmsT("cms.type.autoclass"), "Untitled", ""].includes(titleInput.value.trim())) {
+      titleInput.value = picked.title;
+      titleInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  loadAutoclassLibrary()
+    .then((list) => {
+      lessons = list;
+      const options = list.map((lesson) => {
+        const bits = [lesson.title || lesson.id, autoclassLanguageLabel(lesson.language), cmsT("cms.autoclass.scenes", { count: lesson.scenes })];
+        if (lesson.mine) bits.push(cmsT("cms.autoclass.mine"));
+        return `<option value="${escapeHtml(lesson.id)}">${escapeHtml(bits.filter(Boolean).join(" · "))}</option>`;
+      });
+      if (lessonId && !list.some((lesson) => lesson.id === lessonId)) {
+        options.unshift(`<option value="${escapeHtml(lessonId)}">${escapeHtml(cmsT("cms.autoclass.unavailable", { id: lessonId }))}</option>`);
+      }
+      select.innerHTML = `<option value="">${escapeHtml(cmsT(list.length ? "cms.autoclass.choose" : "cms.autoclass.none"))}</option>${options.join("")}`;
+      select.value = lessonId;
+    })
+    .catch((err) => {
+      select.innerHTML = lessonId ? `<option value="${escapeHtml(lessonId)}">${escapeHtml(lessonId)}</option>` : `<option value=""></option>`;
+      select.value = lessonId;
+      hint.textContent = cmsT("cms.autoclass.loadFailed", { message: String(err?.message || err) });
+    });
+}
+
 function renderExerciseBody(card, exercise) {
   const body = card.querySelector(".cms-exercise-body");
   const type = exercise.type || "mcquiz";
   card.dataset.type = type;
 
   if (type === "video") renderVideoBody(body, exercise);
+  else if (type === "autoclass") renderAutoclassBody(body, exercise);
   else if (type === "slides") renderSlidesBody(body, exercise);
   else if (type === "buzzin") renderBuzzinBody(body, exercise);
   else if (type === "openanswer") renderBuzzinBody(body, exercise, { openAnswer: true });
@@ -11379,6 +11453,8 @@ function applyExerciseTypeChange(card, newType) {
   const isMc = isLiveMcQuizExercise({ type: newType });
   if (isMc && !wasMc) {
     exercise.items = defaultExercise(newType).items;
+  } else if (newType === "autoclass" && oldType !== "autoclass") {
+    exercise.items = [];
   } else if (newType === "video" && oldType !== "video") {
     exercise.items = defaultExercise("video").items;
   } else if (newType === "slides" && oldType !== "slides") {

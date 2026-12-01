@@ -3,7 +3,7 @@
 // The room socket lives here so it survives moving between screens.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
-import { createHostApi, createI18n, hostModeOf, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
+import { autoclassLessonOf, createHostApi, createI18n, hostModeOf, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
 import en from "@lango/core/i18n/en";
 import yue from "@lango/core/i18n/yue";
 import zhTW from "@lango/core/i18n/zh-TW";
@@ -128,6 +128,8 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     async (exercise: CmsExercise, sectionId: number | null) => {
       const mode = hostModeOf(exercise);
       if (!mode) return "";
+      // An autoclass lesson plays in this room on its own screen, which owns the run.
+      if (mode === "autoclass") return `/autoclass?lesson=${encodeURIComponent(autoclassLessonOf(exercise))}`;
       setStartBusy(true);
       setStartError("");
       try {
@@ -138,7 +140,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
         } else {
           await run.begin(exercise, sectionId);
         }
-        return { quiz: "/quiz", buzzin: "/buzz", openAnswer: "/open", video: "/video", slides: "/slides", lecture: "/lecture" }[mode];
+        return { quiz: "/quiz", buzzin: "/buzz", openAnswer: "/open", video: "/video", slides: "/slides", lecture: "/lecture" }[mode as Exclude<typeof mode, "autoclass">];
       } catch (err: any) {
         setStartError(String(err?.message || err));
         return "";

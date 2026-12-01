@@ -68,6 +68,7 @@ export function exerciseSubtitleKey(exercise: CmsExercise): { text?: string; key
   const type = String(exercise.type || "").toLowerCase().replace(/[_\s-]/g, "");
   if (type === "video") return { key: "exercise.videoFallback" };
   if (type === "slides") return { key: "exercise.slidesFallback" };
+  if (type === "autoclass") return { key: "host.autoclass" };
   if (type === "buzzin") return { key: "exercise.buzzinFallback" };
   if (type === "openanswer") return { key: "exercise.openAnswerFallback" };
   if (type === "fastmcquiz") return { key: "exercise.fastFallback" };

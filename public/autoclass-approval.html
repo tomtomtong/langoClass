@@ -1,41 +1,14 @@
-<!doctype html>
-<html lang="zh-HK">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Autoclass 審批 · LangoClass</title>
-    <style>
-      body { margin: 0; font-family: system-ui, "PingFang HK", "Noto Sans HK", sans-serif; background: #f4f1fb; color: #2a1b45; }
-      main { max-width: 1000px; margin: 0 auto; padding: 32px 20px 64px; }
-      h1 { margin: 0 0 6px; font-size: 28px; }
-      p.sub { margin: 0 0 24px; color: #6b5c85; }
-      a.back { display: inline-block; margin-bottom: 16px; color: #6a3fb5; text-decoration: none; font-weight: 600; }
-      table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 18px rgba(80, 40, 120, 0.08); }
-      th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #eee8f7; font-size: 15px; vertical-align: middle; }
-      th { background: #ede7fa; font-size: 13px; letter-spacing: 0.03em; }
-      .badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
-      .badge.approved { background: #d9f5e3; color: #146c37; }
-      .badge.pending { background: #fff0c2; color: #8a5a00; }
-      button { font: inherit; padding: 7px 16px; border-radius: 10px; border: 0; cursor: pointer; font-weight: 700; }
-      button.go { background: #6a3fb5; color: #fff; }
-      button.undo { background: #e8e1f6; color: #4a2c80; }
-      button:disabled { opacity: 0.5; cursor: default; }
-      #msg { margin: 14px 0; min-height: 22px; font-weight: 600; }
-      #msg.err { color: #b3261e; }
-      .muted { color: #8a7da3; font-size: 13px; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <a class="back" href="/cms.html">← 返回 CMS</a>
-      <h1>Autoclass 審批</h1>
-      <p class="sub">新存或者改過內容嘅課堂要管理員批准，先可以喺伺服器 render 同 publish。內容冇變嘅舊課堂當作已批准。</p>
-      <div id="msg"></div>
-      <table id="lessons" hidden>
-        <thead><tr><th>課堂</th><th>老師</th><th>更新</th><th>狀態</th><th></th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </main>
-    <script src="/autoclass-approval.js"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex" />
+  <title>Autoclass lessons · Lango admin</title>
+  <!-- Approval is gone (docs/autoclass-cms-design.md); every lesson and taking one down are in Admin. -->
+  <meta http-equiv="refresh" content="0; url=/admin.html#lessons" />
+  <script>location.replace("/admin.html#lessons");</script>
+</head>
+<body>
+  <p>Autoclass lessons are in <a href="/admin.html#lessons">Admin</a> now.</p>
+</body>
 </html>

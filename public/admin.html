@@ -49,6 +49,7 @@
         <button class="nav-link cms-link-nav" type="button" data-nav="people">Schools &amp; teachers</button>
         <p class="kicker sidebar-kicker">Courses</p>
         <button class="nav-link cms-link-nav" type="button" data-nav="assignments">Course assignment</button>
+        <button class="nav-link cms-link-nav" type="button" data-nav="lessons">Autoclass lessons</button>
         <p class="kicker sidebar-kicker">System</p>
         <button class="nav-link cms-link-nav" type="button" data-nav="settings">Settings</button>
         <button class="nav-link cms-link-nav" type="button" data-nav="logs">System logs</button>
@@ -120,6 +121,13 @@
             <ul id="assign-results" class="assign-results"></ul>
           </div>
         </section>
+        <section id="screen-lessons" class="screen">
+          <div class="screen-head"><div><h2>Autoclass lessons</h2><p class="hint">Every teacher's self-running lessons. Lessons need no approval; take one down to stop it playing anywhere.</p></div></div>
+          <div class="paper admin-filters"><input id="lessons-search" type="search" placeholder="Search title, id or teacher" /></div>
+          <p class="error" id="lessons-error"></p>
+          <div class="paper"><table class="admin-table"><thead><tr><th>Lesson</th><th>Teacher</th><th>Language</th><th>Scenes</th><th>Status</th><th></th></tr></thead><tbody id="lessons-body"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+        </section>
+
         <section id="screen-settings" class="screen">
           <div class="screen-head"><div><h2>Settings</h2><p class="hint">Speech, AI models and video for every school. API keys live on the Lango CMS router, not here.</p></div></div>
           <div class="config-sections">

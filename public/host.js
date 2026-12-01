@@ -2571,7 +2571,7 @@ function exercisePointsValue(exercise) {
   const type = normalizeExerciseType(exercise?.type);
   const itemCount = Math.max(1, (exercise?.items || []).length);
   if (type === "video") return 200;
-  if (type === "slides") return 0;
+  if (type === "slides" || type === "autoclass") return 0;
   if (type === "buzzin") return 300;
   if (type === "openanswer") return 300;
   if (type === "mcquiz") return 300;
@@ -4211,6 +4211,23 @@ async function launchHostExercise(exercise, {
   hostTransition = null,
 } = {}) {
   if (!exercise?.id || !state.activeRoomId) return;
+
+  // An autoclass lesson runs on its own page (with its own room and join code), in a new tab so
+  // this room stays open for the rest of the course.
+  const autoclassLessonId = autoclassLessonIdOf(exercise);
+  if (autoclassLessonId) {
+    const url = `/autoclass.html?${new URLSearchParams({
+      lesson: autoclassLessonId,
+      ...(state.classItem?.id ? { class: String(state.classItem.id) } : {}),
+    })}`;
+    if (!window.open(url, "_blank")) {
+      window.location.assign(url);
+      return;
+    }
+    if (state.quizActive) await wrapUpRoomExercisePromise().catch(() => null);
+    await markHostExerciseCompleted(exercise.id);
+    return;
+  }
 
   if (errorElement) errorElement.textContent = "";
   if (button) {

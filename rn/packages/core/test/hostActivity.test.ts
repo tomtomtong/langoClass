@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hostBuzzStage, hostModeOf, lecturePageUrl, lectureUrlOf, openRows, openStatusKey, openVerdictKey, slideIsCard, slidesBack, slidesForward, slidesGo, slidesOf, slidesStart, videoUrlOf, type HostBuzzPayload } from "../src/index.ts";
+import { autoclassLessonOf, hostBuzzStage, hostModeOf, lecturePageUrl, lectureUrlOf, openRows, openStatusKey, openVerdictKey, slideIsCard, slidesBack, slidesForward, slidesGo, slidesOf, slidesStart, videoUrlOf, type HostBuzzPayload } from "../src/index.ts";
 
 test("the app runs quizzes, Buzz In, Everyone Answers and plain videos", () => {
   assert.equal(hostModeOf({ id: 1, type: "mc_quiz" }), "quiz");
@@ -11,6 +11,10 @@ test("the app runs quizzes, Buzz In, Everyone Answers and plain videos", () => {
   assert.equal(hostModeOf({ id: 1, type: "video", items: [{ videoUrl: "https://x.test/lecture.json" }] }), "lecture");
   assert.equal(hostModeOf({ id: 1, type: "slides", items: [{ title: "Hi" }] }), "slides");
   assert.equal(hostModeOf({ id: 1, type: "slides", items: [] }), null);
+  assert.equal(hostModeOf({ id: 1, type: "autoclass", items: [{ lessonId: "animal-homes" }] }), "autoclass");
+  assert.equal(hostModeOf({ id: 1, type: "autoclass", items: [] }), null);
+  assert.equal(autoclassLessonOf({ id: 1, type: "autoclass", items: [{ lessonId: " animal-homes " }] }), "animal-homes");
+  assert.equal(autoclassLessonOf({ id: 1, type: "video", items: [{ lessonId: "x" }] }), "");
   assert.equal(videoUrlOf({ id: 1, type: "video", items: [{ video_url: " https://x.test/b.mp4 " }] }), "https://x.test/b.mp4");
 });
 

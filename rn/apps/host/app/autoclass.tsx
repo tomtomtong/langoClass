@@ -3,7 +3,7 @@
 // pages and the class's points at the end. Background music plays while the video is paused, and
 // a lesson with a see-through video can have a background of the teacher's choice.
 import { useEffect, useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Image as RNImage, Text, View } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Circle } from "react-native-svg";
@@ -34,7 +34,9 @@ const LESSON_ID = process.env.EXPO_PUBLIC_LANGO_LESSON_ID || "";
 export default function AutoclassScreen() {
   const { t } = useI18n();
   const { user, room, origin, run, prefs } = useHostSession();
-  const [lessonId, setLessonId] = useState(LESSON_ID);
+  // A course section's autoclass item brings its lesson (sections.tsx); a dev build may set one.
+  const { lesson } = useLocalSearchParams<{ lesson?: string }>();
+  const [lessonId, setLessonId] = useState(String(lesson || LESSON_ID));
   const [chosen, setChosen] = useState("");
   const [groupCode, setGroupCode] = useState("");
   if (!user) return <Redirect href="/" />;

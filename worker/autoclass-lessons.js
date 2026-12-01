@@ -6,7 +6,7 @@
 //     render:    { jobId, scriptHash, startedAt }        the latest render job
 //     published: { renderId, scriptHash, mediaUrl, at }  the render the autoclass page plays
 //     retired:   [{ renderId, at }]                     renders it replaced, until autoclass-cleanup.js removes them
-//     approval:  { status, scriptHash, by, at }          an admin's OK for exactly this script (see approvalStatus) }
+//     takenDown: { by, at, reason }                      an admin took it off every screen (cues are not served) }
 import { readDoc, writeDoc } from "./d1-store.js";
 
 export const MEDIA_PREFIX = "uploads/autoclass";
@@ -22,7 +22,7 @@ export function readLesson(env, lessonId) {
   return readDoc(env, lessonDocName(lessonId), null);
 }
 
-// Every lesson, newest first: for the admin's approval list.
+// Every lesson, newest first: for the admin's list and the teachers' library.
 export async function listLessons(env) {
   const rows = await env.DB.prepare("SELECT body FROM documents WHERE name LIKE ? ORDER BY updated_at DESC").bind("autoclass-lesson:%").all();
   const out = [];
@@ -35,14 +35,6 @@ export async function listLessons(env) {
     }
   }
   return out;
-}
-
-// "approved" or "pending", for the script the lesson holds now. A lesson saved before approvals existed
-// has no record and stays approved until its script changes; a new or changed script is pending until
-// an admin approves exactly that script.
-export function approvalStatus(lesson, hash) {
-  if (!lesson?.approval) return "approved";
-  return lesson.approval.status === "approved" && lesson.approval.scriptHash === hash ? "approved" : "pending";
 }
 
 export function writeLesson(env, lesson) {
@@ -60,7 +52,6 @@ export function renderFolder(lessonId, renderId) {
 export async function publishRender(env, lessonId, published) {
   const lesson = await readLesson(env, lessonId);
   if (!lesson) return null;
-  if (approvalStatus(lesson, await scriptHash(lesson.script)) !== "approved") return lesson; // waiting for an admin
   const current = lesson.published;
   if (current?.startedAt && published.startedAt && current.startedAt > published.startedAt) return lesson;
   if (current?.renderId && current.renderId !== published.renderId) {
