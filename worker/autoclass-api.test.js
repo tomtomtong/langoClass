@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { handleStoreApi } from "./d1-api.js";
 import { developerToken, memoryD1, memoryR2 } from "./test-env.js";
 import { handleAutoclassApi } from "./autoclass-api.js";
-import { lessonDocName, publishRender, readLesson, writeLesson } from "./autoclass-lessons.js";
+import { lessonDocName, publishRender, readLesson, scriptHash, writeLesson } from "./autoclass-lessons.js";
 import { devRenderer } from "./autoclass-job.js";
 
 // FixedLengthStream is Workers-only; a pass-through stream stands in for it.
@@ -38,6 +38,13 @@ function renderNamespace() {
       };
     },
   };
+}
+
+// What an admin's approval does to a lesson, for the tests that are about rendering and publishing.
+async function approveNow(env, id) {
+  const lesson = await readLesson(env, id);
+  lesson.approval = { status: "approved", scriptHash: await scriptHash(lesson.script), by: "test", at: new Date().toISOString() };
+  await writeLesson(env, lesson);
 }
 
 async function setup({ enabled = true } = {}) {
@@ -113,6 +120,7 @@ test("another teacher's lesson cannot be changed, read or rendered", async () =>
 test("rendering sends the normalised script, every line and the render folder to a new job", async () => {
   const { call, env, AUTOCLASS_VIDEO } = await setup();
   await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: script });
+  await approveNow(env, "animal-homes");
   const started = await call("/api/autoclass/lessons/animal-homes/render", { method: "POST" });
   assert.equal(started.status, 202);
   const { jobId } = started.body;
@@ -155,6 +163,7 @@ test("rendering sends the normalised script, every line and the render folder to
 test("the page gets the published cues, not a render still in progress", async () => {
   const { call, env } = await setup();
   await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: script });
+  await approveNow(env, "animal-homes");
   const none = await call("/api/autoclass/lessons/animal-homes/cues", { auth: false });
   assert.equal(none.status, 404);
   assert.match(none.body.message, /not been rendered/);
@@ -226,6 +235,7 @@ test("a render made on the teacher's computer is uploaded file by file and then 
   const { env, call } = await setup();
   const token = await developerToken(handleStoreApi, env);
   assert.equal((await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: script })).status, 201);
+  await approveNow(env, "animal-homes");
   const renderId = "localrender1";
   const folder = `/uploads/autoclass/animal-homes/${renderId}`;
   const put = async (name, body, auth = true) => {

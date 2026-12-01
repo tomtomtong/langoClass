@@ -47,6 +47,7 @@
     answered: 0,
     usedBreaks: new Set(),
     asking: false, // whether the phones currently show the hand button
+    finishing: false, // the video has ended: no new questions, and the ones still waiting are answered first
     groupError: "", // why the room could not be linked, shown beside the group chip
     group: null, // { code, members, title }: linked to other places running this lesson (see "Group")
     watchSlot: null, // another place's answer, picked and ready for a quiet moment: { item, receivedAt }
@@ -405,6 +406,120 @@
       .join("");
     el("class-step").hidden = false;
     if (AUTOSTART) void autoStart();
+    else offerResume();
+  }
+
+  // ---- A refresh keeps the class. The room number, and where the video had got to, are kept in this
+  // tab (sessionStorage), so a host who refreshes (or whose browser reloads) is asked whether to go back
+  // into the same room instead of being left on the setup page with a class of students stuck on the
+  // phones. The room itself lives on the server; the page only has to join it again. ----
+
+  const HOST_KEY = `lango_autoclass_host:${LESSON}`;
+  const HOST_KEEP_MS = 3 * 60 * 60 * 1000;
+
+  function saveHost(extra = {}) {
+    if (!state.roomId || state.ended) return;
+    try {
+      const old = JSON.parse(sessionStorage.getItem(HOST_KEY) || "null") || {};
+      sessionStorage.setItem(HOST_KEY, JSON.stringify({ ...old, roomId: state.roomId, classId: state.classItem?.id ?? old.classId, savedAt: Date.now(), ...extra }));
+    } catch {
+      /* private mode: a refresh then starts a new room, as before */
+    }
+  }
+
+  function forgetHost() {
+    try {
+      sessionStorage.removeItem(HOST_KEY);
+    } catch {
+      /* private mode */
+    }
+  }
+
+  function savedHost() {
+    try {
+      const rec = JSON.parse(sessionStorage.getItem(HOST_KEY) || "null");
+      return rec?.roomId && Date.now() - Number(rec.savedAt || 0) < HOST_KEEP_MS ? rec : null;
+    } catch {
+      return null;
+    }
+  }
+
+  let hostSaveTimer = null;
+  function keepSavingHost() {
+    clearInterval(hostSaveTimer);
+    hostSaveTimer = setInterval(() => saveHost({ running: true, time: video.currentTime || 0 }), 2000);
+  }
+
+  // The video time to start again from: just after the last question that was finished. A question that
+  // was open when the page went is asked again from its start.
+  function resumePoint(time) {
+    const cues = state.lesson?.cues || [];
+    let done = 0;
+    cues.forEach((cue, i) => {
+      if (cue.at < time - 1) done = i + 1;
+    });
+    const last = cues[done - 1];
+    return { index: done, at: last ? last.resumeAt ?? last.at : 0 };
+  }
+
+  function offerResume() {
+    const rec = savedHost();
+    if (!rec || el("resume-box")) return;
+    const box = document.createElement("div");
+    box.id = "resume-box";
+    box.style.cssText = "margin:0 0 16px;padding:14px 16px;border-radius:16px;background:#fff7d6;border:2px solid #f3c969";
+    box.innerHTML = `<p style="margin:0 0 10px;font-weight:700">呢堂仲開緊（房號 ${escapeText(rec.roomId)}）。要接返嗎？</p>
+      <button id="resume-room" type="button" class="btn">接返呢堂</button>
+      <button id="resume-new" type="button" class="btn" style="margin-left:8px">開新房間</button>`;
+    el("class-step").prepend(box);
+    el("resume-new").addEventListener("click", () => {
+      forgetHost();
+      box.remove();
+    });
+    el("resume-room").addEventListener("click", () => void resumeRoom(rec, box));
+  }
+
+  async function resumeRoom(rec, box) {
+    const button = el("resume-room");
+    button.disabled = true;
+    showError("");
+    try {
+      state.classItem = state.classes.find((c) => String(c.id) === String(rec.classId)) || state.classes.find((c) => String(c.id) === el("class-select").value) || state.classes[0];
+      state.roomId = rec.roomId;
+      await connectRoom(state.roomId);
+      await emit("set_reactions", { enabled: true }).catch((err) => console.warn("autoclass: reactions", err));
+      await syncAsking();
+      await joinGroup();
+      showRoomInfo();
+      box.remove();
+      enterWaitingRoom();
+      if (!rec.running) {
+        startBgm();
+        return;
+      }
+      // The class was running: wait for the video, then carry on from the last finished question.
+      while (!state.videoReady) await new Promise((resolve) => setTimeout(resolve, 200));
+      const point = resumePoint(Number(rec.time) || 0);
+      await emit("start_next_exercise", { exercise: WATCH_EXERCISE() });
+      el("setup").hidden = true;
+      el("stage").hidden = false;
+      showRoomCard();
+      state.cueIndex = point.index;
+      video.currentTime = point.at;
+      startBgm();
+      preloadTommyMoods();
+      keepSavingHost();
+      await video.play().catch(() => {});
+      requestAnimationFrame(watchForCue);
+    } catch (err) {
+      // The room is gone (it ended, or timed out): a fresh class has to be opened.
+      state.socket?.disconnect();
+      state.socket = null;
+      state.roomId = "";
+      forgetHost();
+      box.remove();
+      showError("呢個房已經冇咗，請開新房間。");
+    }
   }
 
   // ?autostart=1 (the demo page, autoclass-demo.html): no clicks. Picks the class (?class=<name or id>,
@@ -494,22 +609,28 @@
       await emit("set_reactions", { enabled: true }).catch((err) => console.warn("autoclass: reactions", err));
       await syncAsking();
       await joinGroup(); // never holds the class up: a failure only shows in the chip
-      const joinUrl = studentJoinUrl(location.origin, { roomId: state.roomId });
-      el("room-link").href = joinUrl;
-      el("room-link").textContent = joinUrl;
-      el("room-pin").textContent = state.roomId;
-      el("live-pin").textContent = `PIN ${state.roomId}`;
-      el("room-qr").src = `/api/room-qr.svg?url=${encodeURIComponent(joinUrl)}`;
-      el("roomcard-qr").src = el("room-qr").src;
-      el("roomcard-code").textContent = formatRoomCode(state.roomId);
-      el("class-step").hidden = true;
-      el("room-step").hidden = false;
+      showRoomInfo();
+      saveHost({ running: false });
       enterWaitingRoom();
       startBgm(); // the room is waiting (the video is paused), so this plays until the class starts
     } catch (err) {
       showError(err.message);
       button.disabled = false;
     }
+  }
+
+  // The room's link, PIN and QR code, on the setup card and the room card.
+  function showRoomInfo() {
+    const joinUrl = studentJoinUrl(location.origin, { roomId: state.roomId });
+    el("room-link").href = joinUrl;
+    el("room-link").textContent = joinUrl;
+    el("room-pin").textContent = state.roomId;
+    el("live-pin").textContent = `PIN ${state.roomId}`;
+    el("room-qr").src = `/api/room-qr.svg?url=${encodeURIComponent(joinUrl)}`;
+    el("roomcard-qr").src = el("room-qr").src;
+    el("roomcard-code").textContent = formatRoomCode(state.roomId);
+    el("class-step").hidden = true;
+    el("room-step").hidden = false;
   }
 
   // The room is open: show the host-style waiting room (code card with QR, who has joined, Start).
@@ -661,6 +782,8 @@
     video.currentTime = 0;
     startBgm();
     preloadTommyMoods();
+    saveHost({ running: true, time: 0 });
+    keepSavingHost();
     await video.play().catch(() => {});
     requestAnimationFrame(watchForCue);
   }
@@ -1353,7 +1476,7 @@
   async function syncAsking() {
     const tutor = tutorConfig();
     if (!tutor || !state.socket) return;
-    const want = state.answered + state.hands.size < tutor.maxAnswers;
+    const want = !state.finishing && state.answered + state.hands.size < tutor.maxAnswers;
     if (want === state.asking) return;
     state.asking = want;
     await emit("set_tutor", {
@@ -1672,7 +1795,7 @@
         state.hands.delete(item.id);
         renderHands();
         el("btn-skip").hidden = true;
-        if (!state.ended) video.play().catch(() => {});
+        if (!state.ended && !video.ended) video.play().catch(() => {}); // play() on a finished video would start it over
       }
     }
   }
@@ -1697,7 +1820,7 @@
     state.hands.delete(item.id);
     renderHands();
     el("btn-skip").hidden = true;
-    if (!state.ended) video.play().catch(() => {});
+    if (!state.ended && !video.ended) video.play().catch(() => {}); // play() on a finished video would start it over
     void syncAsking();
     await wait(run, 350);
   }
@@ -2226,7 +2349,30 @@
     live.dataset.level = share >= 1 ? "full" : share >= 0.5 ? "mid" : "low";
   }
 
+  // The video is over, but a student's question may still be waiting for its answer (asked in the last
+  // scene, so the answer was not ready before the video ran out). Every question Tommy heard gets its
+  // answer before the final board: no new questions are taken, the answers still being made are waited
+  // for (FINISH_WAIT_S at most, so one lost job cannot hold the class), and each is played in turn.
+  const FINISH_WAIT_S = 45;
+  async function answerLastQuestions() {
+    if (!tutorConfig() || state.finishing) return;
+    state.finishing = true;
+    void syncAsking();
+    const until = Date.now() + FINISH_WAIT_S * 1000;
+    while (!state.ended) {
+      if (answerReady() && !tutorBusy) {
+        await runTutor();
+      } else if (tutorBusy || (state.hands.size && Date.now() < until)) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      } else {
+        break;
+      }
+    }
+  }
+
   async function onVideoEnded() {
+    if (state.ended) return;
+    await answerLastQuestions();
     if (state.ended) return;
     try {
       await emit("end_room_exercise", { exerciseId: WATCH_EXERCISE().id, exerciseType: "video" });
@@ -2273,6 +2419,8 @@
   }
 
   function showFinalBoard() {
+    clearInterval(hostSaveTimer);
+    forgetHost(); // the class is over: a refresh must not offer to go back into it
     // Inside the demo page (autoclass-demo.html): tell it the class is over, so it can count down to the next.
     if (window.parent !== window) window.parent.postMessage({ type: "autoclass-ended", lesson: LESSON }, location.origin);
     el("roomcard").hidden = true;
@@ -2299,6 +2447,8 @@
   async function endClass() {
     if (!confirm("End this class for everyone?")) return;
     state.ended = true;
+    clearInterval(hostSaveTimer);
+    forgetHost();
     setEmojiOpen(false);
     skipTutor();
     video.pause();

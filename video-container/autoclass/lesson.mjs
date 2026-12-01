@@ -31,6 +31,15 @@
 // Raise-a-hand questions: the page answers a student's question only at one of the tutor `breaks`, a
 // moment in a teaching scene after Tommy has finished a line, while the small Tommy sits at `anchor`.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { elephantJump } from "./scenes/elephant-jump.mjs";
+import { octopusHearts } from "./scenes/octopus-hearts.mjs";
+import { seahorseDad } from "./scenes/seahorse-dad.mjs";
+import { HOME_SCENES, characterSvg } from "./scenes/animal-homes.mjs";
+
+// Hand-drawn animated scenes a fact card can name (stage.scene): each returns the <svg> and its timeline lines.
+const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
+const SCENE_FIT = { "elephant-jump": { par: "xMidYMax meet", bg: "#d6ebe5" } };
+const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES };
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -108,6 +117,10 @@ const LABELS = {
     listen: "🎵 Listen…",
     adTag: "📺 The original ad",
     outroTitle: ["Great ", "job!"],
+    factTag: (n) => `Fun fact #${n}`,
+    whyTag: "Why?",
+    doTag: "Try it!",
+    cardTag: "Trivia card",
   },
   yue: {
     question: (n) => `第 ${n} 題`,
@@ -125,6 +138,10 @@ const LABELS = {
     listen: "🎵 聽下呢段…",
     adTag: "📺 當年嘅廣告",
     outroTitle: ["做得", "好！"],
+    factTag: (n) => `冷知識 #${n}`,
+    whyTag: "點解？",
+    doTag: "做做睇",
+    cardTag: "冷知識卡",
   },
 };
 
@@ -181,7 +198,7 @@ export async function buildLesson(dir, lesson, { voice, mediaUrl, media = noMedi
     const body = `    <div id="intro-eyebrow" class="eyebrow">${esc(lesson.eyebrow)}</div>
     <h1 id="intro-title">${title}</h1>
     <p id="intro-sub">${esc(intro.sub)}</p>
-    <div id="intro-today">${intro.emojis.map((e) => `<span class="em">${esc(e)}</span>`).join("")}</div>`;
+    <div id="intro-today">${(await Promise.all(intro.emojis.map(async (e) => (e.startsWith("/uploads/autoclass/_media/") ? `<span class="em em-img"><img src="${esc(await media(e))}" alt="" /></span>` : `<span class="em">${esc(e)}</span>`)))).join("")}</div>`;
     const script = `      tl.fromTo("#intro-title .word", { opacity: 0, filter: "blur(6px)" },
         { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power4.out", stagger: 0.09 }, 0.5);
       tl.fromTo("#intro-sub", { opacity: 0, filter: "blur(8px)" },
@@ -221,7 +238,8 @@ export async function buildLesson(dir, lesson, { voice, mediaUrl, media = noMedi
     }
     #intro-today .em {
       display: inline-block;
-    }`;
+    }
+    #intro-today .em-img img { width: 130px; height: 130px; border-radius: 30px; object-fit: cover; display: block; box-shadow: 0 8px 20px rgba(80, 40, 120, 0.18); }`;
     return { id, duration: r3(end), html: sceneFile(id, body, script, css), tommy: "big-right" };
   }
 
@@ -235,8 +253,9 @@ export async function buildLesson(dir, lesson, { voice, mediaUrl, media = noMedi
     const breaks = [];
     for (const [i, pair] of scene.pairs.entries()) {
       const vSay = await voice(pair.say);
-      // A pair without `repeat` is only explained: no "say it with me" line or card.
-      const vRepeat = pair.repeat ? await voice(pair.repeat) : null;
+      // A pair without `repeat` (or `chant`) is only explained: no "say it with me" line or card.
+      const vRepeat = pair.chant || pair.repeat ? await voice(pair.chant || pair.repeat) : null;
+      const sayHtml = pair.chant ? esc(pair.chant) : L.sayWithMe(esc(pair.home));
       const at = t;
       const sayAt = at + 0.2;
       const repeatAt = sayAt + vSay.seconds + 0.4;
@@ -248,13 +267,86 @@ export async function buildLesson(dir, lesson, { voice, mediaUrl, media = noMedi
       // Quiet moment: Tommy has finished (and the class is still saying the word); the pair leaves
       // 0.5 s after the video resumes.
       breaks.push(r3(start + leaveAt - 0.5));
+      if (pair.image || pair.stage) {
+        // A fact card: the picture pops in and floats, the big word or number lands as Tommy says it,
+        // the name slides in, then the sentence and the chant the class says back.
+        const big = pair.big || "";
+        const bigClass = [...big].length <= 2 ? "xl" : [...big].length <= 4 ? "lg" : "md";
+        const homeAtF = sayAt + vSay.seconds * 0.4;
+        const floats = Math.max(1, Math.floor((leaveAt - (at + 0.9)) / 1.3));
+        const stage = pair.stage;
+        let picture = pair.image ? `<div id="${id}-animal${i}" class="fact-pic"><img src="${esc(await media(pair.image))}" alt="" /></div>` : "";
+        const actorLines = [];
+        if (stage?.scene) {
+          // A hand-drawn animated scene: its parts move on their own (arms, ears, trunk, a hopping rabbit).
+          const art = SCENES[stage.scene](`${id}-s${i}`, { at: r3(at), go: r3(at + 0.9), leave: r3(leaveAt) });
+          picture = `<div id="${id}-animal${i}" class="fact-stage fact-stage-art">${art.svg}</div>`;
+          actorLines.push(art.lines);
+        } else if (stage) {
+          // A little stage: a background and cut-out actors, each placed by the middle of its feet, that
+          // pop in and then move as Tommy speaks. Every motion is finite (the render is seeked).
+          const bg = stage.background ? `<img class="stage-bg" src="${esc(await media(stage.background))}" alt="" />` : "";
+          const actors = [];
+          for (const [k, a] of stage.actors.entries()) {
+            const aid = `${id}-actor${i}-${k}`;
+            actors.push(`<img id="${aid}" class="actor" src="${esc(await media(a.image))}" alt="" style="left:${r3(a.x - a.w / 2)}px;bottom:${r3(520 - a.y)}px;width:${a.w}px${a.flip ? ";scale:-1 1" : ""}" />`);
+            const enter = at + 0.25 + k * 0.2;
+            const go = at + (a.at ?? 0) + Math.max(0.9, homeAtF - at - 0.2);
+            const room = Math.max(0.6, leaveAt - go - 0.3);
+            const odd = (n) => 2 * Math.max(0, Math.floor(n / 2)) + 1; // an odd repeat count ends back where it began
+            actorLines.push(`      tl.set("#${aid}", { transformOrigin: "50% 100%" }, 0);
+      tl.fromTo("#${aid}", { opacity: 0, y: 70, scale: 0.7 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "back.out(1.6)" }, ${r3(enter)});`);
+            if (a.motion === "hop") actorLines.push(`      tl.to("#${aid}", { y: -240, duration: 0.4, ease: "power2.out", yoyo: true, repeat: 5 }, ${r3(go)});`);
+            else if (a.motion === "stomp") actorLines.push(`      tl.to("#${aid}", { scaleY: 0.9, scaleX: 1.04, duration: 0.28, ease: "sine.inOut", yoyo: true, repeat: 5 }, ${r3(go)});
+      tl.to("#${aid}", { y: -22, rotation: -2, duration: 0.28, ease: "power1.out", yoyo: true, repeat: 5 }, ${r3(go + 0.28)});`);
+            else if (a.motion === "cheer") actorLines.push(`      tl.to("#${aid}", { y: -26, rotation: 3, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: ${odd(Math.floor(room / 0.3) - 1)} }, ${r3(go)});`);
+            else if (a.motion === "sway") actorLines.push(`      tl.to("#${aid}", { rotation: 4, duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: ${odd(Math.floor(room / 0.9) - 1)} }, ${r3(enter + 0.6)});`);
+            else if (a.motion === "bob") actorLines.push(`      tl.to("#${aid}", { y: -12, scale: 1.03, duration: 1.1, ease: "sine.inOut", yoyo: true, repeat: ${odd(Math.floor(room / 1.1) - 1)} }, ${r3(enter + 0.6)});`);
+          }
+          picture = `<div id="${id}-animal${i}" class="fact-stage">${bg}${actors.join("")}</div>`;
+        }
+        parts.push(`    <div id="${id}-pair${i}" class="fact${stage ? " fact-staged" : ""}">
+      ${picture}
+      <span id="${id}-sparkA${i}" class="spark sp1">✦</span><span id="${id}-sparkB${i}" class="spark sp2">✦</span><span id="${id}-sparkC${i}" class="spark sp3">✦</span>${big ? `
+      <div id="${id}-big${i}" class="fact-big fact-big-${bigClass}">${esc(big)}</div>` : ""}
+      <div id="${id}-home${i}" class="fact-home">${esc(pair.home)}</div>
+    </div>
+    <p id="${id}-sentence${i}" class="sentence fact-sentence${stage ? " on-stage" : ""}">${esc(pair.sentence)}</p>${vRepeat ? `
+    <p id="${id}-say${i}" class="say fact-say${stage ? " on-stage" : ""}">${sayHtml}</p>` : ""}`);
+        const count = /^\d{1,3}$/.test(big)
+          ? `      const c${n}_${i} = { v: 0 };
+      tl.to(c${n}_${i}, { v: ${Number(big)}, duration: 0.9, ease: "power1.out",
+        onUpdate: () => { document.getElementById("${id}-big${i}").textContent = Math.round(c${n}_${i}.v); } }, ${r3(homeAtF)});
+`
+          : "";
+        lines.push(`      tl.fromTo("#${id}-pair${i}", { opacity: 0 }, { opacity: 1, duration: 0.01 }, ${r3(at)});
+${stage ? `      tl.fromTo("#${id}-animal${i}", { scale: 0.92, opacity: 0, y: 30 }, { scale: 1, opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, ${r3(at)});
+${actorLines.join("\n")}` : `      tl.fromTo("#${id}-animal${i}", { scale: 0.5, rotation: -7, opacity: 0, y: 50, filter: "blur(10px)" },
+        { scale: 1, rotation: 0, opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "back.out(1.5)" }, ${r3(at)});
+      tl.to("#${id}-animal${i}", { y: -14, duration: 1.3, ease: "sine.inOut", yoyo: true, repeat: ${floats} }, ${r3(at + 0.9)});`}
+${big ? `      tl.fromTo("#${id}-big${i}", { scale: 0.2, opacity: 0, rotation: -10 },
+        { scale: 1, opacity: 1, rotation: 0, duration: 0.8, ease: "elastic.out(1, 0.55)" }, ${r3(homeAtF - 0.1)});
+${count}` : ""}      tl.fromTo("#${id}-pair${i} .spark", { scale: 0, opacity: 0, rotation: -40 },
+        { scale: 1.2, opacity: 1, rotation: 20, duration: 0.45, ease: "back.out(2)", stagger: 0.12 }, ${r3(homeAtF)});
+      tl.to("#${id}-pair${i} .spark", { scale: 0, opacity: 0, duration: 0.35, ease: "power2.in", stagger: 0.12 }, ${r3(homeAtF + 1.3)});
+      tl.fromTo("#${id}-home${i}", { opacity: 0, x: -50, filter: "blur(10px)" },
+        { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, ${r3(homeAtF + 0.25)});
+      tl.fromTo("#${id}-sentence${i}", { opacity: 0, filter: "blur(8px)", y: 14 },
+        { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.3, ease: "power4.out" }, ${r3(homeAtF + 0.7)});
+${vRepeat ? `      tl.fromTo("#${id}-say${i}", { opacity: 0, scale: 0.8 },
+        { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" }, ${r3(repeatAt)});
+` : ""}      tl.to(["#${id}-pair${i}", "#${id}-sentence${i}"${vRepeat ? `, "#${id}-say${i}"` : ""}],
+        { opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power3.in" }, ${r3(leaveAt)});`);
+        t = leaveAt + 0.35;
+        continue;
+      }
       parts.push(`    <div id="${id}-pair${i}" class="pair">
       <div id="${id}-animal${i}" class="animal">${esc(pair.emoji)}</div>
       <div id="${id}-arrow${i}" class="arrow"></div>
       <div id="${id}-home${i}" class="home">${esc(pair.home)}</div>
     </div>
     <p id="${id}-sentence${i}" class="sentence">${esc(pair.sentence)}</p>${vRepeat ? `
-    <p id="${id}-say${i}" class="say">${L.sayWithMe(esc(pair.home))}</p>` : ""}`);
+    <p id="${id}-say${i}" class="say">${sayHtml}</p>` : ""}`);
       // The home and its sentence land as Tommy reaches the second sentence (about halfway).
       const homeAt = sayAt + vSay.seconds * 0.45;
       lines.push(`      tl.fromTo("#${id}-pair${i}", { opacity: 0 }, { opacity: 1, duration: 0.01 }, ${r3(at)});
@@ -280,6 +372,83 @@ ${parts.join("\n")}`;
         { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power4.out", stagger: 0.08 }, 0.3);
 ${lines.join("\n")}
       tl.to(["#${id}-eyebrow", "#${id}-title"], { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, ${r3(end - 0.3)});`;
+    return { id, duration: r3(end), html: sceneFile(id, body, script), tommy: "small", breaks };
+  }
+
+  // A trivia story: hook question (the picture is veiled by a big "?" while the class guesses), the reveal
+  // (the art comes alive with a speech bubble), the why, something to do, and a collectible card stamped on.
+  async function factScene(start, scene, n) {
+    const id = `fact${n}`;
+    const vHook = await voice(scene.hookSay);
+    const vSay = await voice(scene.say);
+    const vWhy = await voice(scene.whySay);
+    const vDo = scene.doSay ? await voice(scene.doSay) : null;
+    const hookAt = 0.6;
+    const reveal = hookAt + vHook.seconds + 1.7; // a beat for the class to guess
+    const sayAt = reveal + 0.3;
+    const whyAt = sayAt + vSay.seconds + 0.6;
+    const whySayAt = whyAt + 0.25;
+    const doAt = whySayAt + vWhy.seconds + 0.7;
+    const doSayAt = doAt + 0.25;
+    const cardAt = (vDo ? doSayAt + vDo.seconds + 1.8 : whySayAt + vWhy.seconds + 1.2);
+    const end = cardAt + 2.2;
+    placeVoice(vHook, start + hookAt);
+    placeVoice(vSay, start + sayAt);
+    placeVoice(vWhy, start + whySayAt);
+    if (vDo) placeVoice(vDo, start + doSayAt);
+    // Quiet moment for a student's question: Tommy has finished the "do it" line and the card is about to land.
+    const breaks = [r3(start + cardAt - 0.4)];
+
+    let art = "";
+    const lines = [];
+    if (scene.art.scene) {
+      const drawn = SCENES[scene.art.scene](`${id}`, { at: 0.2, go: r3(reveal), leave: r3(end) });
+      // Most scenes fill the frame (slice). A wide scene whose actors stand near the edges is shown whole
+      // (fitted to the bottom, the sky colour above it).
+      const fit = SCENE_FIT[scene.art.scene] || { par: "xMidYMid slice" };
+      art = drawn.svg.replace('class="scene-svg"', `class="scene-svg" preserveAspectRatio="${fit.par}"${fit.bg ? ` style="background:${fit.bg}"` : ""}`);
+      lines.push(drawn.lines);
+    } else {
+      const src = esc(await media(scene.art.image));
+      art = `<img class="fs-blur" src="${src}" alt="" /><img id="${id}-pic" class="fs-pic" src="${src}" alt="" />`;
+      lines.push(`      tl.fromTo("#${id}-pic", { scale: 1, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "power2.out" }, 0.2);
+      tl.to("#${id}-pic", { scale: 1.07, duration: ${r3(end - 0.6)}, ease: "none" }, 0.4);`);
+    }
+    const kids = scene.detectives === false ? "" : `
+    <img id="${id}-kid1" class="fs-kid fs-kid1" src="${esc(await media(DETECTIVES[0]))}" alt="" /><img id="${id}-kid2" class="fs-kid fs-kid2" src="${esc(await media(DETECTIVES[1]))}" alt="" />`;
+    const body = `    <div id="${id}-art" class="fs-art">${art}</div>
+    <div id="${id}-veil" class="fs-veil"></div>
+    <div id="${id}-q" class="fs-q">?</div>
+    <h2 id="${id}-hook" class="fs-hook">${esc(scene.hook)}</h2>
+    <div id="${id}-badge" class="fs-badge">${L.factTag(n)}</div>${kids}
+    <div id="${id}-bubble" class="fs-bubble">${esc(scene.bubble)}</div>
+    <div id="${id}-why" class="fs-bar fs-why"><span class="fs-label">${L.whyTag}</span>${esc(scene.why)}</div>${scene.doIt ? `
+    <div id="${id}-do" class="fs-bar fs-do"><span class="fs-label">${L.doTag}</span>${esc(scene.doIt)}</div>` : ""}
+    <div id="${id}-card" class="fs-card"><span class="fs-card-top">${L.cardTag}</span>${esc(scene.card)}</div>`;
+
+    const kidLines = scene.detectives === false ? "" : `
+      tl.fromTo(["#${id}-kid1", "#${id}-kid2"], { y: 340, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "back.out(1.5)", stagger: 0.12 }, ${r3(hookAt)});
+      tl.to("#${id}-kid1", { y: -14, duration: 0.4, ease: "sine.inOut", yoyo: true, repeat: 3 }, ${r3(hookAt + vHook.seconds * 0.5)});
+      tl.to("#${id}-kid2", { y: -14, duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: 3 }, ${r3(hookAt + vHook.seconds * 0.5 + 0.1)});
+      tl.to(["#${id}-kid1", "#${id}-kid2"], { y: -60, duration: 0.22, ease: "power2.out", yoyo: true, repeat: 1, stagger: 0.06 }, ${r3(reveal + 0.1)});${vDo ? `
+      tl.to(["#${id}-kid1", "#${id}-kid2"], { y: -46, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: ${2 * Math.floor((vDo.seconds + 1.4) / 0.6) - 1}, stagger: 0.1 }, ${r3(doSayAt)});` : ""}`;
+    const script = `${lines.join("\n")}
+      tl.fromTo("#${id}-badge", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.7)" }, 0.2);
+      tl.fromTo("#${id}-veil", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.1);
+      tl.fromTo("#${id}-q", { opacity: 0, scale: 0.3, rotation: -14 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.7, ease: "elastic.out(1, 0.5)" }, ${r3(hookAt)});
+      tl.to("#${id}-q", { rotation: 6, scale: 1.06, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: ${2 * Math.floor((reveal - hookAt - 0.6) / 1) - 1 > 0 ? 2 * Math.floor((reveal - hookAt - 0.6) / 1) - 1 : 1} }, ${r3(hookAt + 0.8)});
+      tl.fromTo("#${id}-hook", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, ${r3(hookAt + 0.1)});
+      tl.to(["#${id}-veil", "#${id}-q", "#${id}-hook"], { opacity: 0, duration: 0.4, ease: "power2.in" }, ${r3(reveal)});${kidLines}
+      tl.fromTo("#${id}-bubble", { opacity: 0, scale: 0.4, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: "back.out(1.8)" }, ${r3(reveal + 0.25)});
+      tl.to("#${id}-bubble", { opacity: 0, scale: 0.9, duration: 0.3, ease: "power2.in" }, ${r3(whyAt - 0.1)});
+      tl.fromTo("#${id}-why", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, ${r3(whyAt)});${scene.doIt ? `
+      tl.to("#${id}-why", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, ${r3(doAt - 0.1)});
+      tl.fromTo("#${id}-do", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, ${r3(doAt)});
+      tl.to("#${id}-do", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, ${r3(cardAt - 0.1)});` : `
+      tl.to("#${id}-why", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, ${r3(cardAt - 0.1)});`}
+      tl.fromTo("#${id}-card", { opacity: 0, scale: 3, rotation: -28 }, { opacity: 1, scale: 1, rotation: -5, duration: 0.5, ease: "back.out(1.8)" }, ${r3(cardAt)});
+      tl.to("#${id}-card", { y: -10, duration: 0.8, ease: "sine.inOut", yoyo: true, repeat: 1 }, ${r3(cardAt + 0.6)});
+      tl.to(["#${id}-badge", "#${id}-card", "#${id}-art"], { opacity: 0, duration: 0.25, ease: "power2.in" }, ${r3(end - 0.3)});`;
     return { id, duration: r3(end), html: sceneFile(id, body, script), tommy: "small", breaks };
   }
 
@@ -682,25 +851,58 @@ ${cards}
   async function outroScene(start) {
     const id = "outro";
     const v = await voice(lesson.outro.say);
-    placeVoice(v, start + 0.5);
-    const end = 0.5 + v.seconds + 2.2;
-    const rows = lesson.outro.rows.map(([e, word, link, hl]) =>
-      `      <div class="recap-row"><span class="em">${esc(e)}</span><span>${esc(word)}</span>${link ? `<span class="to">${esc(link)}</span>` : ""}<span class="h">${esc(hl)}</span></div>`).join("\n");
+    // The written recap comes first: every row lands, then Tommy reads it out.
+    const rowStart = 0.7;
+    const rowStep = 0.4;
+    const voiceAt = rowStart + rowStep * (lesson.outro.rows.length - 1) + 0.5 + 1.2;
+    placeVoice(v, start + voiceAt);
+    const end = voiceAt + v.seconds + 2.2;
+    const withPictures = lesson.outro.rows.some((row) => row[4]);
+    const rowHtml = [];
+    for (const [e, word, link, hl, image] of lesson.outro.rows) {
+      // A picture file, or `scene:<habitat>` for the animal drawn as a small icon.
+      const mark = image?.startsWith("scene:")
+        ? `<span class="em em-img">${characterSvg(image.slice(6), `outro-${rowHtml.length}`)}</span>`
+        : image ? `<span class="em em-img"><img src="${esc(await media(image))}" alt="" /></span>` : `<span class="em">${esc(e)}</span>`;
+      rowHtml.push(`      <div class="recap-row">${mark}<span>${esc(word)}</span>${link ? `<span class="to">${esc(link)}</span>` : ""}<span class="h">${esc(hl)}</span></div>`);
+    }
+    const rows = rowHtml.join("\n");
+    const badge = lesson.outro.badge ? `\n    <div id="outro-badge">${esc(lesson.outro.badge)}</div>` : "";
     // Each recap row lands as Tommy says it: spread across the middle of his line.
-    const rowStart = 0.5 + v.seconds * 0.22;
-    const rowStep = (v.seconds * 0.6) / lesson.outro.rows.length;
     const body = `    <h2 id="outro-title"><span class="word">${L.outroTitle[0]}</span><span class="word hl">${L.outroTitle[1]}</span></h2>
     <div id="outro-recap">
 ${rows}
     </div>
-    <p id="outro-bye" data-hold>${esc(lesson.outro.bye)}</p>`;
+    <p id="outro-bye" data-hold>${esc(lesson.outro.bye)}</p>${badge}`;
     const script = `      tl.fromTo("#outro-title .word", { opacity: 0, filter: "blur(6px)" },
         { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power4.out", stagger: 0.1 }, 0.5);
       tl.fromTo("#outro-recap .recap-row", { opacity: 0, x: 40, filter: "blur(8px)" },
         { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out", stagger: ${r3(rowStep)} }, ${r3(rowStart)});
       tl.fromTo("#outro-bye", { opacity: 0, filter: "blur(8px)" },
-        { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, ${r3(0.5 + v.seconds * 0.85)});`;
-    const css = `
+        { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, ${r3(voiceAt + v.seconds * 0.85)});${withPictures ? `
+      tl.fromTo("#outro-recap .em-img", { scale: 0.5 }, { scale: 1, duration: 0.5, ease: "back.out(1.7)", stagger: ${r3(rowStep)} }, ${r3(rowStart)});` : ""}${lesson.outro.badge ? `
+      // The card is stamped on at the end, like a sticker.
+      tl.fromTo("#outro-badge", { opacity: 0, scale: 3, rotation: -32 }, { opacity: 1, scale: 1, rotation: -7, duration: 0.45, ease: "back.out(1.8)" }, ${r3(Math.min(end - 1.2, voiceAt + v.seconds * 0.8))});` : ""}`;
+    const css = `${withPictures ? `
+    #outro-title { top: 150px; }
+    #outro-recap { top: 320px; gap: 8px; }` : ""}
+    #outro-badge {
+      position: absolute;
+      right: 50px;
+      top: 50px;
+      white-space: nowrap;
+      padding: 16px 38px;
+      border-radius: 28px;
+      background: var(--gold);
+      color: #3b2a00;
+      font-size: 44px;
+      font-weight: 900;
+      box-shadow: 0 14px 34px rgba(80, 40, 120, 0.22);
+      transform: rotate(-7deg);
+    }
+    .recap-row .em-img { width: 88px; height: 88px; }
+    .recap-row .em-img svg { width: 88px; height: 88px; display: block; }
+    .recap-row .em-img img { width: 88px; height: 88px; border-radius: 26px; object-fit: cover; display: block; box-shadow: 0 8px 20px rgba(80, 40, 120, 0.18); }
     #outro-title {
       position: absolute;
       left: 900px;
@@ -763,10 +965,11 @@ ${rows}
     t += s.duration;
   };
   push(await introScene(t));
-  const count = { teach: 0, quiz: 0, speak: 0, ask: 0, spell: 0 };
+  const count = { teach: 0, quiz: 0, speak: 0, ask: 0, spell: 0, fact: 0 };
   const pollCues = [];
   for (const scene of lesson.scenes) {
     if (scene.kind === "teach") push(await teachScene(t, scene, ++count.teach));
+    else if (scene.kind === "fact") push(await factScene(t, scene, ++count.fact));
     else if (scene.kind === "poll") pollCues.push(await pollCue(t, scene, pollCues.length + 1));
     else if (scene.kind === "speak") push(await speakScene(t, scene, ++count.speak));
     else if (scene.kind === "ask") push(await askScene(t, scene, ++count.ask));

@@ -2372,6 +2372,10 @@ body.join-preview-mode.join-preview-toolbar-open {
 #screen-player-question.is-viewing .player-options .option {
   pointer-events: none;
   cursor: default;
+  /* Greyed out: the answers can be read, but they are not buttons yet. */
+  opacity: 0.5;
+  filter: grayscale(0.7);
+  box-shadow: none;
 }
 
 #screen-player-question.is-previewing.is-viewing .player-mcq-timer-card {
