@@ -15,7 +15,8 @@ for (const [app, prefix] of [["host", "host-next"], ["join-web", "join-next"]]) 
   const dir = path.join(rn, "apps", app);
   const out = path.join(dir, "dist");
   fs.rmSync(out, { recursive: true, force: true });
-  execFileSync("npx", ["expo", "export", "-p", "web", "--output-dir", "dist"], { cwd: dir, env, stdio: "inherit" });
+  // --clear: Metro's cache keeps EXPO_PUBLIC_* values from an earlier (local test) build otherwise.
+  execFileSync("npx", ["expo", "export", "-p", "web", "--output-dir", "dist", "--clear"], { cwd: dir, env, stdio: "inherit" });
   const target = path.join(publicDir, prefix);
   fs.rmSync(target, { recursive: true, force: true });
   fs.cpSync(out, target, { recursive: true });
