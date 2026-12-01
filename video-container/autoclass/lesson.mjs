@@ -34,11 +34,12 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { elephantJump } from "./scenes/elephant-jump.mjs";
 import { octopusHearts } from "./scenes/octopus-hearts.mjs";
 import { seahorseDad } from "./scenes/seahorse-dad.mjs";
+import { HOME_SCENES, characterSvg } from "./scenes/animal-homes.mjs";
 
 // Hand-drawn animated scenes a fact card can name (stage.scene): each returns the <svg> and its timeline lines.
 const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
 const SCENE_FIT = { "elephant-jump": { par: "xMidYMax meet", bg: "#d6ebe5" } };
-const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad };
+const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES };
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -859,7 +860,10 @@ ${cards}
     const withPictures = lesson.outro.rows.some((row) => row[4]);
     const rowHtml = [];
     for (const [e, word, link, hl, image] of lesson.outro.rows) {
-      const mark = image ? `<span class="em em-img"><img src="${esc(await media(image))}" alt="" /></span>` : `<span class="em">${esc(e)}</span>`;
+      // A picture file, or `scene:<habitat>` for the animal drawn as a small icon.
+      const mark = image?.startsWith("scene:")
+        ? `<span class="em em-img">${characterSvg(image.slice(6), `outro-${rowHtml.length}`)}</span>`
+        : image ? `<span class="em em-img"><img src="${esc(await media(image))}" alt="" /></span>` : `<span class="em">${esc(e)}</span>`;
       rowHtml.push(`      <div class="recap-row">${mark}<span>${esc(word)}</span>${link ? `<span class="to">${esc(link)}</span>` : ""}<span class="h">${esc(hl)}</span></div>`);
     }
     const rows = rowHtml.join("\n");
@@ -881,11 +885,12 @@ ${rows}
       tl.fromTo("#outro-badge", { opacity: 0, scale: 3, rotation: -32 }, { opacity: 1, scale: 1, rotation: -7, duration: 0.45, ease: "back.out(1.8)" }, ${r3(Math.min(end - 1.2, voiceAt + v.seconds * 0.8))});` : ""}`;
     const css = `${withPictures ? `
     #outro-title { top: 150px; }
-    #outro-recap { top: 330px; gap: 20px; }` : ""}
+    #outro-recap { top: 320px; gap: 8px; }` : ""}
     #outro-badge {
       position: absolute;
-      left: 1400px;
-      top: 150px;
+      right: 50px;
+      top: 50px;
+      white-space: nowrap;
       padding: 16px 38px;
       border-radius: 28px;
       background: var(--gold);
@@ -895,8 +900,9 @@ ${rows}
       box-shadow: 0 14px 34px rgba(80, 40, 120, 0.22);
       transform: rotate(-7deg);
     }
-    .recap-row .em-img { width: 100px; height: 100px; }
-    .recap-row .em-img img { width: 100px; height: 100px; border-radius: 26px; object-fit: cover; display: block; box-shadow: 0 8px 20px rgba(80, 40, 120, 0.18); }
+    .recap-row .em-img { width: 88px; height: 88px; }
+    .recap-row .em-img svg { width: 88px; height: 88px; display: block; }
+    .recap-row .em-img img { width: 88px; height: 88px; border-radius: 26px; object-fit: cover; display: block; box-shadow: 0 8px 20px rgba(80, 40, 120, 0.18); }
     #outro-title {
       position: absolute;
       left: 900px;

@@ -99,3 +99,42 @@ test("a fact card is built: picture, counting number, name, sentence and a chant
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("the Animal Homes scenes (stage.scene home-*) are accepted, need no picture file and build finite motion", async () => {
+  const input = structuredClone(animalHomes);
+  const kinds = ["nest", "hive", "river"];
+  input.scenes[0].pairs.forEach((pair, i) => Object.assign(pair, { repeat: "", big: kinds[i], chant: `Say it: ${kinds[i]}!`, stage: { scene: `home-${kinds[i]}` } }));
+  input.outro.rows[0] = [...input.outro.rows[0], "scene:nest"];
+
+  const bad = structuredClone(input);
+  bad.scenes[0].pairs[0].stage.scene = "home-castle";
+  bad.outro.rows[0][4] = "scene:castle";
+  assert.deepEqual(validateLessonScript(bad).errors.map((e) => e.path).sort(), ["outro.rows[0][4]", "scenes[0].pairs[0].stage.scene"]);
+
+  const { script, errors } = validateLessonScript(input);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(mediaFiles(script), [], "a drawn scene and a drawn icon need no uploaded picture");
+
+  const dir = lessonDir();
+  try {
+    let n = 0;
+    const voice = async () => {
+      const name = `assets/voice/v${n++}.mp3`;
+      writeFileSync(path.join(dir, name), "mp3");
+      return { file: name, seconds: 3 };
+    };
+    const media = () => assert.fail("a drawn scene fetches no picture");
+    await buildLesson(dir, script, { voice, mediaUrl: "/uploads/autoclass/animal-homes/r1", media });
+    const html = readFileSync(path.join(dir, "compositions", "teach1.html"), "utf8");
+    for (const [i, kind] of kinds.entries()) {
+      assert.match(html, new RegExp(`id="teach1-s${i}-ani"`), `${kind}: the animal is drawn`);
+      assert.match(html, new RegExp(`tl\\.set\\("#teach1-s${i}-ani"`), `${kind}: the animal moves`);
+    }
+    assert.equal(html.match(/repeat: -1/g), null, "nothing loops for ever: the timeline is seeked");
+    assert.doesNotMatch(html, /Infinity|NaN|undefined/);
+    const outro = readFileSync(path.join(dir, "compositions", "outro.html"), "utf8");
+    assert.match(outro, /class="em em-img"><svg viewBox="0 0 200 200"/, "the closing row shows the drawn animal");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
