@@ -28,9 +28,11 @@ export function parseJoinLink(link: string): { roomId: string; studentId: string
   } catch {
     params = new URLSearchParams();
   }
+  // The old join page (public/join.js) also took these names; links made for it still work.
+  const first = (...keys: string[]) => keys.map((key) => (params.get(key) || "").trim()).find(Boolean) || "";
   return {
-    roomId: normalizePin(params.get("room") || params.get("pin")),
-    studentId: (params.get("studentId") || "").trim(),
-    name: (params.get("name") || "").trim().slice(0, 40),
+    roomId: normalizePin(first("room", "roomId", "pin")),
+    studentId: first("studentId", "token", "userId"),
+    name: first("name", "nickname", "username", "displayName").slice(0, 40),
   };
 }

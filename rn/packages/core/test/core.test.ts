@@ -15,6 +15,12 @@ test("join links round-trip", () => {
   assert.deepEqual(parseJoinLink(url), { roomId: "123456", studentId: "", name: "陳太" });
 });
 
+test("join links made for the old join page still work", () => {
+  const link = "https://class.lango.ai/join.html?roomId=12%2034%2056&token=s-9&nickname=Mary";
+  assert.deepEqual(parseJoinLink(link), { roomId: "123456", studentId: "s-9", name: "Mary" });
+  assert.deepEqual(parseJoinLink("/join.html?pin=654321&userId=u1&displayName=Ann"), { roomId: "654321", studentId: "u1", name: "Ann" });
+});
+
 test("server clock converts deadlines", () => {
   let now = 1000;
   const clock = createServerClock(() => now);

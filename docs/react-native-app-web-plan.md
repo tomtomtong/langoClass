@@ -275,6 +275,16 @@ worker/              唔郁
 - 上架資料：私隱政策、截圖、年齡分級；tvOS 登入用 QR 配對。
 - B2C 收費（如有）：IAP / Play Billing，建議 RevenueCat。
 
+### Phase 4 進度（2026-12-01）
+- **Join web 換咗**：`/join.html` 而家係 React Native web（`worker/join-page.js`）。
+  - 舊頁留喺 `/legacy/join.html`；喺舊頁離開再入，都係留喺舊頁。
+  - `?legacy=1` 開一次舊頁；`?preview=…`（舊頁嘅版面預覽）照開舊頁。
+  - 要成個轉返舊頁：Worker var `JOIN_PAGE=legacy`，唔使改 code。
+  - Deploy 嗰陣冇 React build（`public/join-next/` 唔喺 git），會自動用舊頁，唔會 404。
+    所以 deploy 之前喺 `rn/` 跑 `npm run build:web`。
+  - 舊連結嘅參數名（`roomId`、`token`、`userId`、`nickname`、`username`、`displayName`）React 版都讀到。
+- 未做：分批（例如先長者班）；Host web。
+
 ### Phase 5 — CMS 同小頁（之後）
 - `cms.js` 12.7k 行，按功能切去 `web/`（Vite React），可以長期同舊頁並存。
 - 預覽功能重用 `packages/ui`（react-native-web 喺 DOM app 入面渲染）。

@@ -9,8 +9,10 @@ function isHkElderlyVariant() {
 }
 
 // One join page for every class; the room tells it which look to use (join.js applyJoinTheme).
+// /join.html is the React page; the old page opened at /legacy/join.html stays there
+// (worker/join-page.js), so leaving and joining again does not switch pages.
 function langoJoinPagePath() {
-  return "/join.html";
+  return typeof location !== "undefined" && location.pathname === "/legacy/join.html" ? "/legacy/join.html" : "/join.html";
 }
 
 function uiT(key, vars) {
