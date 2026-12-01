@@ -62,34 +62,6 @@
   z-index: 60;
   background: rgba(20, 24, 40, 0.55);
 }
-.join-mic-steps {
-  list-style: none;
-  margin: 0 0 14px;
-  padding: 0;
-  text-align: left;
-}
-.join-mic-steps li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 0 10px;
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.35;
-}
-.join-mic-num {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #743c9b;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-  font-weight: 900;
-}
 /* A picture of the box the phone will show, with a finger on "Allow". */
 .join-mic-mock {
   margin: 4px auto 18px;

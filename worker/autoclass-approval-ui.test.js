@@ -28,12 +28,11 @@ test("the kids lessons open with a longer intro that teaches the microphone, and
   }
 });
 
-test("the phone's microphone card is a pop-up with three steps and a picture of the Allow box, in every language", () => {
+test("the phone's microphone card is a short pop-up with a picture of the Allow box, in every language", () => {
   const script = read("../public/join-awake.js");
-  for (const key of ["micStep1", "micStep2", "micStep3", "micMockAsk", "micAllow", "micDeny", "micReload", "micBlockedIos", "micBlockedAndroid"]) {
+  for (const key of ["micMockAsk", "micAllow", "micDeny", "micReload", "micBlockedIos", "micBlockedAndroid"]) {
     assert.equal(read("../public/i18n.js").match(new RegExp(`"join\\.${key}"`, "g")).length, 4, `${key} in 4 languages`);
   }
-  assert.match(script, /join-mic-steps/);
   assert.match(script, /join-mic-mock/);
   assert.match(script, /aria-modal/);
   const css = read("../public/join-awake.css");

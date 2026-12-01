@@ -48,19 +48,8 @@
     document.getElementById("join-mic-backdrop")?.remove();
   }
 
-  // The card is a pop-up over the page that teaches the taps, step by step, with a picture of the box
-  // the phone is about to show ("Allow"), so nobody meets that box for the first time with the clock running.
-  function step(number, text) {
-    const row = document.createElement("li");
-    const badge = document.createElement("span");
-    badge.className = "join-mic-num";
-    badge.textContent = String(number);
-    const label = document.createElement("span");
-    label.textContent = text;
-    row.append(badge, label);
-    return row;
-  }
-
+  // The card is a pop-up over the page with a picture of the box the phone is about to show ("Allow"),
+  // so nobody meets that box for the first time with the clock running. Few words: the picture does the teaching.
   function mockDialog() {
     const box = document.createElement("div");
     box.className = "join-mic-mock";
@@ -116,10 +105,7 @@
       retry.addEventListener("click", () => location.reload());
       card.append(how, retry);
     } else {
-      const steps = document.createElement("ol");
-      steps.className = "join-mic-steps";
-      steps.append(step(1, t("join.micStep1")), step(2, t("join.micStep2")), step(3, t("join.micStep3")));
-      card.append(steps, mockDialog());
+      card.append(mockDialog());
       const button = document.createElement("button");
       button.type = "button";
       button.className = "join-mic-btn";
@@ -136,7 +122,6 @@
           }
           title.textContent = `✅ ${t("join.micDone")}`;
           body.remove();
-          steps.remove();
           card.querySelector(".join-mic-mock")?.remove();
           button.remove();
           setTimeout(removeCard, 1800);
