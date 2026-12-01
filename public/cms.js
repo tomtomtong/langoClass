@@ -3622,6 +3622,7 @@ async function loadDashboardProgress(pending) {
   if (!state.dashboardClassId) {
     state.dashboardCourses = [];
     renderInsightsSessions([]);
+    window.renderClassDetail?.(null, []);
     return;
   }
 
@@ -3631,6 +3632,7 @@ async function loadDashboardProgress(pending) {
   state.dashboardCourses = data.courses || [];
   state.dashboardCoursesClassId = classId;
   renderInsightsSessions(state.dashboardCourses);
+  window.renderClassDetail?.(classId, state.dashboardCourses);
 }
 
 async function enterHome() {

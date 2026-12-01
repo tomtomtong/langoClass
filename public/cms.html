@@ -165,6 +165,19 @@
         </div>
         <div id="progress-assigned" class="progress-list insights-assigned-grid"></div>
       </div>
+      <!-- Class detail (docs/cms-admin-roles-plan.md phase 2): recent lessons and every student's
+           scores, filled by cms-ui-bridge.js renderClassDetail. -->
+      <div class="class-detail" id="cms-class-detail" hidden>
+        <div class="home-block">
+          <h2 id="class-recent-title">Recent lessons</h2>
+          <div class="progress-list" id="class-recent"></div>
+        </div>
+        <div class="home-block">
+          <h2 id="class-students-title">Students</h2>
+          <p class="hint" id="class-students-hint"></p>
+          <div class="paper class-students-wrap" id="class-students"></div>
+        </div>
+      </div>
       <p class="status-msg" id="cms-dashboard-status"></p>
       <p class="error" id="cms-dashboard-error"></p>
     </section>
