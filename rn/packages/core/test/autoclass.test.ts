@@ -148,3 +148,27 @@ test("the results donut, the music level and its fade", () => {
   assert.equal(bgmStep(0.49, 0.5), 0.5);
   assert.equal(bgmStep(0.02, 0), 0);
 });
+
+test("group codes match the web page, and when to pull another place's answer", () => {
+  const { groupCodeFor, groupCandidates, groupPlan, groupInputOk, hkDate, wantPull, foreignFresh, foreignAnswer, GROUP_PULL_EVERY_MS } = Autoclass;
+  // The same as public/autoclass-group-code.js, so the web page and the app link up.
+  assert.equal(groupCodeFor("animal-homes", "2026-12-01"), "5026");
+  assert.deepEqual(groupCandidates("kids-trivia-1-animals", "2026-11-27"), ["2475", "2476", "2477", "2478", "2479"]);
+  assert.equal(hkDate(Date.UTC(2026, 10, 26, 17, 0)), "2026-11-27");
+  const now = Date.UTC(2026, 11, 1, 2, 0);
+  assert.deepEqual(groupPlan("", "animal-homes", now), { codes: groupCandidates("animal-homes", "2026-12-01"), auto: true });
+  assert.deepEqual(groupPlan(" 1234 ", "animal-homes", now), { codes: ["1234"], auto: false });
+  assert.deepEqual(groupPlan("OFF", "animal-homes", now), { codes: [], auto: false });
+  assert.ok(groupInputOk("") && groupInputOk("0420") && groupInputOk("off"));
+  assert.ok(!groupInputOk("12") && !groupInputOk("abcd"));
+  const base = { linked: true, busy: false, own: 0, picked: false, watched: 0, lastPull: 0, now: GROUP_PULL_EVERY_MS };
+  assert.equal(wantPull(base), true);
+  assert.equal(wantPull({ ...base, linked: false }), false);
+  assert.equal(wantPull({ ...base, own: 1 }), false, "our own answer first");
+  assert.equal(wantPull({ ...base, picked: true }), false);
+  assert.equal(wantPull({ ...base, watched: 3 }), false);
+  assert.equal(wantPull({ ...base, watched: 3, watchMax: 5 }), true);
+  assert.equal(wantPull({ ...base, lastPull: 1 }), false, "a pause between asks");
+  assert.ok(foreignFresh(0, 179_000) && !foreignFresh(0, 180_000));
+  assert.deepEqual(foreignAnswer({ askId: "r1:a", answer: "Bees.", audioUrl: "/x.mp3" }), { id: "r1:a", name: "", question: "", answer: "Bees.", audioUrl: "/x.mp3", questionAudioUrl: undefined, foreign: true });
+});

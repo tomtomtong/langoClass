@@ -14,7 +14,8 @@
 //   Ask Tommy: a student raises a hand on the phone and asks a question; the room makes the answer,
 // and it plays at the next quiet moment (a break in a teaching scene, the pause before a question,
 // or the end of a results page): lead-in, the question read out, the answer lighting up, lead-out.
-// Linking places into a group (sharing answers) comes in a later part.
+//   Several places at once: rooms on the same lesson link up by a group code (by themselves, on the
+// same lesson and day); a place with no answer of its own now and then plays another place's.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { VideoPlayer } from "expo-video";
 import { Autoclass, createServerClock, quizFromExercise, type LeaderboardRow, type Participant, type RoomSocket } from "@lango/core";
@@ -66,6 +67,8 @@ export type AutoclassStatus = "loading" | "error" | "ready" | "playing" | "quest
 export type TutorView = { name: string; question: string; pieces: string[]; lit: number; showText: boolean };
 // Students waiting for Tommy's answer.
 export type HandsView = { count: number; first: string };
+// Linked to other places running this lesson, or why not.
+export type GroupView = { code: string; members: number; title: string } | { error: string };
 
 type Run = { aborted: boolean; wake: (() => void) | null };
 type McRun = { kind: "mc"; cue: Autoclass.Cue; done: boolean; answered: number; everyone: boolean };
@@ -102,6 +105,7 @@ export function useAutoclass({
   player,
   participants,
   seeThrough = false,
+  groupCode = "",
 }: {
   socket: RoomSocket;
   roomId: string;
@@ -112,6 +116,8 @@ export function useAutoclass({
   // Play the lesson's see-through video (cues.videoAlpha) where the platform can, so a background
   // of the teacher's choice shows behind it.
   seeThrough?: boolean;
+  // Typed by the teacher: four digits, "off", or nothing to link up with the same lesson today.
+  groupCode?: string;
 }) {
   const people = useRef(participants);
   people.current = participants;
@@ -126,6 +132,7 @@ export function useAutoclass({
   const [poll, setPoll] = useState<PollView | null>(null);
   const [tutorCard, setTutorCard] = useState<TutorView | null>(null);
   const [hands, setHands] = useState<HandsView | null>(null);
+  const [group, setGroup] = useState<GroupView | null>(null);
   const clock = useRef(createServerClock()).current;
 
   // The class as the page's `state` object: refs, since the video loop reads them every tick.
@@ -148,12 +155,21 @@ export function useAutoclass({
     asking: false,
     usedBreaks: new Set<number>(),
     tutor: null as null | Run,
+    // Several places: the group this room is in, another place's answer picked for a quiet moment,
+    // how many of those were played, when the group was last asked, and the ones already seen.
+    group: null as null | { code: string; members: number; title: string },
+    watchSlot: null as null | { item: Autoclass.TutorAnswer; receivedAt: number },
+    watched: 0,
+    lastPull: 0,
+    seenAsks: new Set<string>(),
   }).current;
 
   const emit = useCallback(
     (event: string, data: Record<string, unknown> = {}) =>
       new Promise<any>((resolve, reject) =>
-        socket.emit(event, { roomId, ...data }, (res: any) => (res && res.ok === false ? reject(new Error(res.error || `${event} failed.`)) : resolve(res || {})))
+        socket.emit(event, { roomId, ...data }, (res: any) =>
+          res && res.ok === false ? reject(Object.assign(new Error(res.error || `${event} failed.`), { code: res.errorCode })) : resolve(res || {})
+        )
       ),
     [socket, roomId]
   );
@@ -722,12 +738,29 @@ export function useAutoclass({
     [emit, lesson]
   );
 
+  // Another place's answer that has not waited too long.
+  const watchReady = () => {
+    if (s.watchSlot && !Autoclass.foreignFresh(s.watchSlot.receivedAt, Date.now())) s.watchSlot = null;
+    return !!s.watchSlot;
+  };
+
   // An answer is ready and nothing is holding the class.
-  const answerWaiting = () => Boolean(Autoclass.tutorOf(lesson) && s.answers.length && !s.tutor && !s.ended);
+  const answerWaiting = () => Boolean(Autoclass.tutorOf(lesson) && (s.answers.length || watchReady()) && !s.tutor && !s.ended);
+
+  // This room's own answer first, else another place's.
+  const nextAnswer = () => {
+    if (s.answers.length) return s.answers.shift();
+    if (!watchReady()) return undefined;
+    const { item } = s.watchSlot!;
+    s.watchSlot = null;
+    s.watched += 1;
+    s.lastPull = Date.now(); // the next one is picked after a pause
+    return item;
+  };
 
   const runTutor = useCallback(async () => {
     const tutor = Autoclass.tutorOf(lesson);
-    const item = s.answers.shift();
+    const item = nextAnswer();
     if (!tutor || !item) return;
     const run: Run = { aborted: false, wake: null };
     s.tutor = run; // like a question, this holds the video
@@ -776,7 +809,7 @@ export function useAutoclass({
     stopSpeech();
     setTutorCard(null);
     s.tutor = null;
-    s.answered += 1;
+    if (!item.foreign) s.answered += 1; // another place's answer does not use up this room's questions
     s.hands.delete(item.id);
     showHands();
     void syncAsking();
@@ -814,6 +847,89 @@ export function useAutoclass({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [socket, syncAsking]);
+
+  // ---- Several places: link up, and now and then pick another place's answer ----
+  const groupView = () => {
+    const g = s.group;
+    if (g) setGroup({ code: g.code, members: g.members, title: g.title });
+  };
+
+  // Links this room to the others with the same code. Failing is allowed: the class goes on alone.
+  const joinGroup = useCallback(async () => {
+    const tutor = Autoclass.tutorOf(lesson);
+    if (!tutor || !lesson) return;
+    const plan = Autoclass.groupPlan(groupCode, lessonId);
+    // Already linked (the socket came back): go back to the same group.
+    const codes = s.group ? [s.group.code] : plan.codes;
+    if (!codes.length) return;
+    let failure: any = null;
+    for (const code of codes) {
+      try {
+        const res = await emit("join_group", { code, lessonId, lessonTitle: lesson.title || "", rate: tutor.groupRate });
+        s.group = { code, members: res.members || 1, title: res.lessonTitle || lesson.title || "" };
+        groupView();
+        return;
+      } catch (err: any) {
+        failure = err;
+        if (err?.code !== "lesson") break; // only "another lesson has this code" is worth trying the next code for
+      }
+    }
+    s.group = null;
+    setGroup({ error: String(failure?.message || "Could not link.") });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emit, lesson, lessonId, groupCode]);
+
+  useEffect(() => {
+    if (!lesson) return;
+    void joinGroup();
+    // After a reconnect the room hears host_session first, then this room goes back to its group.
+    let again: ReturnType<typeof setTimeout> | null = null;
+    const onConnect = () => {
+      if (again) clearTimeout(again);
+      again = setTimeout(() => void joinGroup(), 1500);
+    };
+    socket.on("connect", onConnect);
+    return () => {
+      socket.off("connect", onConnect);
+      if (again) clearTimeout(again);
+    };
+  }, [lesson, socket, joinGroup]);
+
+  useEffect(() => {
+    const tutor = Autoclass.tutorOf(lesson);
+    if (!tutor) return;
+    const pull = async () => {
+      const now = Date.now();
+      const ok = Autoclass.wantPull({
+        linked: !!s.group && s.started && !s.ended,
+        busy: !!s.tutor,
+        own: s.answers.length,
+        picked: !!s.watchSlot,
+        watched: s.watched,
+        watchMax: tutor.watchMax,
+        lastPull: s.lastPull,
+        now,
+      });
+      if (!ok) return;
+      s.lastPull = now;
+      try {
+        const res = await emit("group_pull");
+        if (s.group && res.members) {
+          s.group.members = res.members;
+          groupView();
+        }
+        const answer = res.answer as Autoclass.GroupAnswer | null;
+        if (!answer?.answer || s.seenAsks.has(answer.askId) || s.watchSlot) return;
+        s.seenAsks.add(answer.askId);
+        s.watchSlot = { item: Autoclass.foreignAnswer(answer), receivedAt: Date.now() };
+      } catch (err) {
+        console.warn("autoclass: could not pick another place's answer", err);
+      }
+    };
+    const timer = setInterval(() => void pull(), Autoclass.GROUP_CHECK_EVERY_MS);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson, emit]);
 
   const runResult = useCallback(async () => {
     const pending = s.pendingResult;
@@ -1053,5 +1169,5 @@ export function useAutoclass({
     if (s.started) await emit("end_room_exercise", { exerciseId: Autoclass.watchExercise(lesson).id, exerciseType: "video" }).catch(() => {});
   }, [player, emit, lesson, syncAsking]);
 
-  return { lesson, error, status, live, result, totals, paused, poll, tutor: tutorCard, hands, start, skip, togglePause, stop };
+  return { lesson, error, status, live, result, totals, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, start, skip, togglePause, stop };
 }

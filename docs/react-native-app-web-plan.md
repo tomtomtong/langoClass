@@ -213,8 +213,16 @@ worker/              唔郁
   轉咗做有透明嘅動態 WebP（`assets/tommy/`，每個約 1 MB），用 expo-image 顯示；結果頁圓餅圖用 react-native-svg。
   expo-image 同 react-native-svg 係 native module，要出新 build 先用到。
 
+- 第 4 步分組，即係幾個地方同時上同一課（核心喺 `packages/core/src/autoclass/group.ts`，1 個 test）：
+  開課時可以打組號，留空就用同 `public/autoclass-group-code.js` 一樣嘅計法，自動連今日上同一課嘅地方，
+  打 off 就唔連。連到之後台上顯示「已連 N 個地方 · 組 1234」，連唔到就顯示原因同「再試」，上堂照上。
+  斷線重連會返返同一組。自己冇答案等緊嘅時候，每 20 秒問一次組（`group_pull`），揀到其他地方嘅答案就喺下一個
+  靜位播，最多 `tutor.watchMax`（預設 3）個，等超過 3 分鐘就唔播；其他地方嘅答案唔計入自己嘅 `maxAnswers`。
+- 本機實測：扮老師開 B 房連組 5026，扮學生 Mei 喺 B 房問 Tommy；A 房（新 app web）留空組號，自動連到
+  「已連 2 個地方 · 組 5026」，開課後喺暖身題停片之前播咗 Mei 嘅問題同答案，播完照開暖身題。
+
 未做：
-- 第 4 步其餘部分：分組；TV focus、QR 配對登入。
+- TV focus、QR 配對登入。
 - Slides 同 lecture 影片。
 - 等候室嘅倒數鐘、背景音樂、學生入房動畫；TV focus 同 QR 配對登入。
 

@@ -16,6 +16,9 @@ export type Tutor = {
   leadIns?: string[];
   leadOuts?: string[];
   breaks?: number[];
+  // Several places at once: other places' answers this class plays, and the group's answers a minute.
+  watchMax?: number;
+  groupRate?: number;
 };
 export type TutorAnswer = {
   id: string;
@@ -26,6 +29,8 @@ export type TutorAnswer = {
   audioUrl?: string;
   questionAudioContent?: string;
   questionAudioUrl?: string;
+  // Another place's answer: it does not use up this class's own questions.
+  foreign?: boolean;
 };
 
 export const TUTOR_WINDOW_S = 0.6; // a break is used if the video is this close after it

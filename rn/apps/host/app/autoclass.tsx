@@ -15,7 +15,7 @@ import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Body, Button, Card, Chip, Field, Heading, Screen, useStyles } from "../src/kit.tsx";
 import { Board, ExerciseFrame, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
-import { useAutoclass, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
+import { useAutoclass, type GroupView, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
 import { playsSeeThrough, useLessonLook } from "../src/useLessonLook.ts";
 
 const TOMMY = {
@@ -34,23 +34,37 @@ export default function AutoclassScreen() {
   const { user, room, origin, run } = useHostSession();
   const [lessonId, setLessonId] = useState(LESSON_ID);
   const [chosen, setChosen] = useState("");
+  const [groupCode, setGroupCode] = useState("");
   if (!user) return <Redirect href="/" />;
   if (!room.roomId) return <Redirect href="/classes" />;
 
-  if (chosen) return <Stage lessonId={chosen} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => setChosen("")} />;
+  if (chosen) return <Stage lessonId={chosen} groupCode={groupCode.trim()} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => setChosen("")} />;
 
   const go = () => {
     const id = lessonId.trim();
-    if (id) setChosen(id);
+    if (id && Autoclass.groupInputOk(groupCode)) setChosen(id);
   };
+  const groupOk = Autoclass.groupInputOk(groupCode);
   return (
     <Screen
       title={t("host.autoclass")}
       onBack={() => router.replace("/waiting")}
-      footer={<Button label={`${t("common.start")} ›`} onPress={go} disabled={!lessonId.trim()} testID="lesson-go" />}
+      footer={<Button label={`${t("common.start")} ›`} onPress={go} disabled={!lessonId.trim() || !groupOk} testID="lesson-go" />}
     >
       <Card>
         <Field label={t("host.autoclassLesson")} value={lessonId} onChangeText={setLessonId} autoCapitalize="none" autoCorrect={false} onSubmitEditing={go} testID="lesson-id" />
+        <Field
+          label={t("host.autoclassGroupCode")}
+          value={groupCode}
+          onChangeText={setGroupCode}
+          placeholder="1234"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={4}
+          onSubmitEditing={go}
+          testID="lesson-group"
+        />
+        <Body tone={groupOk ? "muted" : "wrong"}>{t("host.autoclassGroupHint")}</Body>
       </Card>
     </Screen>
   );
@@ -58,6 +72,7 @@ export default function AutoclassScreen() {
 
 function Stage({
   lessonId,
+  groupCode,
   lessonOrigin,
   socket,
   roomId,
@@ -65,6 +80,7 @@ function Stage({
   onLeave,
 }: {
   lessonId: string;
+  groupCode: string;
   lessonOrigin: string;
   socket: RoomSocket;
   roomId: string;
@@ -79,7 +95,7 @@ function Stage({
     p.loop = false;
   });
   const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
-  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, seeThrough: SEE_THROUGH });
+  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, seeThrough: SEE_THROUGH, groupCode });
   const left = useSecondsLeft(ac.live?.endsAt ?? null);
   const look = useLessonLook({
     origin: lessonOrigin,
@@ -168,11 +184,33 @@ function Stage({
               ✋ {ac.hands.count === 1 ? t("host.autoclassHand", { name: ac.hands.first || "?" }) : t("host.autoclassHands", { n: ac.hands.count })}
             </Text>
           )}
+          {ac.group && (ac.status === "ready" || ac.status === "playing") && <GroupChip group={ac.group} onRetry={ac.retryGroup} />}
           {ac.live && <LiveStrip live={ac.live} left={left} />}
           {backgrounds && (ac.status === "ready" || ac.status === "playing") && <BackgroundPicker look={look} />}
         </View>
       )}
     </ExerciseFrame>
+  );
+}
+
+// "Linked: 3 places · group 1234", so a teacher can check every place is in the same group.
+function GroupChip({ group, onRetry }: { group: GroupView; onRetry(): void }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = exerciseStyles(tokens);
+  if ("error" in group)
+    return (
+      <View style={[s.footerRow, { alignItems: "center" }]} testID="lesson-group-chip">
+        <Text style={[s.status, { flex: 2, color: tokens.color.muted }]}>{t("host.autoclassGroupFailed", { error: group.error })}</Text>
+        <View style={{ flex: 1 }}>
+          <Button label={t("host.autoclassGroupRetry")} onPress={onRetry} quiet testID="lesson-group-retry" />
+        </View>
+      </View>
+    );
+  return (
+    <Text style={[s.status, { color: tokens.color.muted }]} testID="lesson-group-chip">
+      🔗 {t("host.autoclassGroup", { n: group.members, code: group.code })}
+    </Text>
   );
 }
 
