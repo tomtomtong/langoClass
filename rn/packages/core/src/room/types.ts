@@ -30,6 +30,10 @@ export type QuestionResult = {
 
 export type QuestionResultsPayload = {
   questionIndex: number;
+  totalQuestions?: number;
+  // The question itself, for a phone that came back on the results.
+  text?: string;
+  options?: string[];
   correctIndex: number;
   answerCounts?: number[];
   results: QuestionResult[];

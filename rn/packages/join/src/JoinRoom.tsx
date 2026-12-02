@@ -22,7 +22,7 @@ import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
 import { useKeepAwake } from "./device/useKeepAwake";
 import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
 import { OpenAnswerBar, OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
-import { MicCard, PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorPanel } from "./screens/Overlays.tsx";
+import { MicCard, PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorBar, TutorPanel } from "./screens/Overlays.tsx";
 import { UpNextCard } from "./screens/UpNextCard.tsx";
 import { ListenBar, Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
@@ -153,7 +153,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       body = (
         <>
           <StatusScreen title={screen.title} titleKey="join.watchTitle" statusKey="join.watchStatus" />
-          <TutorAsk room={tutor} />
+          {!backdrop && <TutorAsk room={tutor} />}
         </>
       );
       break;
@@ -218,13 +218,13 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       <I18nProvider i18n={i18n}>
         <Page
           backdrop={backdrop}
-          footer={!backdrop ? undefined : screen.name === "question" ? <ListenBar /> : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} /> : undefined}
+          footer={!backdrop ? undefined : screen.name === "question" ? <ListenBar /> : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} /> : screen.name === "watch" ? <TutorBar room={tutor} /> : undefined}
           top={!!backdrop && (screen.name === "question" || screen.name === "waiting" || screen.name === "finished" || screen.name === "fastResults" || (screen.name === "activity" && (screen.kind === "buzzin" || screen.kind === "openAnswer")))}
           name={screen.name === "ended" ? "" : state.seat?.displayName}
           offline={!!state.seat && !state.connected && screen.name !== "ended"}
           overlay={
             <>
-              <ReactionsButton room={reactions} />
+              <ReactionsButton room={reactions} aboveBar={backdrop && screen.name === "watch" && tutor.shown ? 186 : 0} />
               <TutorPanel room={tutor} />
               <SpellPanel room={spell} />
               <PollPanel room={poll} />

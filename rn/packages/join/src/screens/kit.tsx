@@ -168,7 +168,7 @@ const glassStyles = StyleSheet.create({
 // "Listen first" and to tap an answer above. In the flow under the page, so nothing hides behind it.
 // The old page's bar at the bottom (public/join-bar.js): "Listen first" on a question, or the
 // record controls of an open question while it is open (`children`).
-export function ListenBar({ hintKey = "join.barListenHint", children }: { hintKey?: string; children?: ReactNode }) {
+export function ListenBar({ hintKey = "join.barListenHint", children, hint }: { hintKey?: string; children?: ReactNode; hint?: string }) {
   const { t } = useI18n();
   return (
     <View style={[glassStyles.bar, css({ boxShadow: "0 -6px 20px rgba(40,20,60,0.12)" })]}>
@@ -178,9 +178,25 @@ export function ListenBar({ hintKey = "join.barListenHint", children }: { hintKe
         </View>
       )}
       <Text style={glassStyles.barHint} accessibilityLiveRegion="polite">
-        {children ? "" : t(hintKey)}
+        {hint ?? (children ? "" : t(hintKey))}
       </Text>
     </View>
+  );
+}
+
+// The bar's own button (public/join-bar.css .join-bar-btn): purple, or grey while it can't be used.
+export function BarButton({ label, onPress, disabled, testID }: { label: string; onPress: () => void; disabled?: boolean; testID?: string }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      testID={testID}
+      style={({ pressed }) => [glassStyles.barButton, !disabled && [{ backgroundColor: "#8A3196" }, css({ backgroundImage: "linear-gradient(135deg, #a1268e, #743c9b)", boxShadow: "0 6px 16px rgba(40,20,60,0.22)" })], pressed && !disabled && { opacity: 0.9 }]}
+    >
+      <Text style={[glassStyles.barButtonText, !disabled && { color: "#FFFFFF" }]}>{label}</Text>
+    </Pressable>
   );
 }
 
