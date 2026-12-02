@@ -9,11 +9,14 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
 import { QrCode, useI18n } from "@lango/ui";
-import { formatRoomCode } from "@lango/core";
-import { HOST_LOCALES, useHostSession } from "../HostSession.tsx";
+import { formatRoomCode, lobbyRows } from "@lango/core";
+import { useHostSession } from "../HostSession.tsx";
 import { useBackButton } from "../kit.tsx";
 import { useJoinUrl } from "../useJoinUrl.ts";
 import { Burst, Enter, Float, useSquash } from "./Impact.tsx";
+import { nav } from "./Transition.tsx";
+import { playEffect, setSound, useSound } from "../sound.ts";
+import { web } from "./css.ts";
 
 export const STAGE_W = 1920;
 export const STAGE_H = 1080;
@@ -111,23 +114,77 @@ export function Arrow({ size = 21, color = "#fff", flip }: { size?: number; colo
 }
 
 type Tone = "purple" | "orange" | "ghost" | "gold";
-const TONES: Record<Tone, { colors: [string, string]; horizontal: boolean; edge: string; depth: number; text: string; textShadow?: string; burst: string }> = {
-  // .host-btn primary: linear-gradient(90deg, #a1268e, #743c9b) with an 8px purple edge.
-  purple: { colors: ["#A1268E", "#743C9B"], horizontal: true, edge: "rgba(116,60,155,0.55)", depth: 8, text: "#FFFFFF", burst: "#E9B8FF" },
-  // .course-pick-select: linear-gradient(#feca57, #ff9f43) with a 12px dark edge.
-  orange: { colors: ["#FECA57", "#FF9F43"], horizontal: false, edge: "rgba(160,80,10,0.45)", depth: 10, text: "#FFFFFF", textShadow: "rgba(0,0,0,0.15)", burst: "#FFE08A" },
-  // .class-back-btn: white with a purple ring.
-  ghost: { colors: ["#FFFFFF", "#FFFFFF"], horizontal: true, edge: "rgba(52,67,86,0.16)", depth: 4, text: C.primary, burst: "#D9CCFF" },
-  // .host-leaderboard__next: linear-gradient(#fdd889, #f9b545) on an amber edge, dark text.
-  gold: { colors: ["#FDD889", "#F9B545"], horizontal: false, edge: "rgba(180,120,20,0.55)", depth: 8, text: C.ink, burst: "#FFF1B8" },
+// The old page's button faces and edges (host-lango3-theme.css .host-btn, .course-pick-select,
+// .class-back-btn, .host-leaderboard__next), as CSS shadows on the web.
+const TONES: Record<Tone, { colors: [string, string]; horizontal: boolean; edge: string; depth: number; text: string; textShadow?: string; burst: string; shadow: string; pressedShadow: string }> = {
+  purple: {
+    colors: ["#A1268E", "#743C9B"],
+    horizontal: true,
+    edge: "rgba(116,60,155,0.55)",
+    depth: 8,
+    text: "#FFFFFF",
+    burst: "#E9B8FF",
+    shadow: "inset 0 -2px 0 rgba(0,0,0,0.12), inset 0 0 0 2px rgba(255,255,255,0.35), 0 8px 0 rgba(116,60,155,0.45), 0 12px 22px rgba(116,60,155,0.22)",
+    pressedShadow: "inset 0 -2px 0 rgba(0,0,0,0.12), inset 0 0 0 2px rgba(255,255,255,0.35), 0 3px 0 rgba(116,60,155,0.45), 0 6px 12px rgba(116,60,155,0.22)",
+  },
+  orange: {
+    colors: ["#FECA57", "#FF9F43"],
+    horizontal: false,
+    edge: "rgba(160,80,10,0.45)",
+    depth: 10,
+    text: "#FFFFFF",
+    textShadow: "rgba(0,0,0,0.15)",
+    burst: "#FFE08A",
+    shadow: "inset 0 -2px 0 rgba(0,0,0,0.08), inset 0 0 0 2px rgba(255,255,255,0.42), 0 10px 0 rgba(160,80,10,0.45), 0 14px 22px rgba(255,159,67,0.28)",
+    pressedShadow: "inset 0 -2px 0 rgba(0,0,0,0.08), inset 0 0 0 2px rgba(255,255,255,0.42), 0 4px 0 rgba(160,80,10,0.45), 0 6px 12px rgba(255,159,67,0.28)",
+  },
+  ghost: {
+    colors: ["#FFFFFF", "#FFFFFF"],
+    horizontal: true,
+    edge: "rgba(52,67,86,0.16)",
+    depth: 4,
+    text: C.primary,
+    burst: "#D9CCFF",
+    shadow: "inset 0 0 0 2px #a1268e, 0 5px 10px rgba(52,67,86,0.16)",
+    pressedShadow: "inset 0 0 0 2px #a1268e, 0 2px 5px rgba(52,67,86,0.16)",
+  },
+  gold: {
+    colors: ["#FDD889", "#F9B545"],
+    horizontal: false,
+    edge: "rgba(180,120,20,0.55)",
+    depth: 8,
+    text: C.ink,
+    burst: "#FFF1B8",
+    shadow: "inset 0 -2px 0 rgba(0,0,0,0.08), inset 0 0 0 2px rgba(255,255,255,0.55), 0 8px 0 rgba(180,120,20,0.55), 0 12px 20px rgba(249,181,69,0.28)",
+    pressedShadow: "inset 0 -2px 0 rgba(0,0,0,0.08), inset 0 0 0 2px rgba(255,255,255,0.55), 0 3px 0 rgba(180,120,20,0.55), 0 6px 12px rgba(249,181,69,0.28)",
+  },
 };
+const WEB = Platform.OS === "web";
 
-// The old host's raised pill buttons: a gradient face on a darker edge that sinks when pressed.
+// The burst plays first and the press lands a moment later, so the effect is seen even when the
+// press leaves the screen; a second tap in that moment is ignored.
+function useFire(onPress: () => void) {
+  const [bursts, setBursts] = useState(0);
+  const busy = useRef(false);
+  const fire = () => {
+    if (busy.current) return;
+    busy.current = true;
+    setBursts((n) => n + 1);
+    setTimeout(() => {
+      busy.current = false;
+      onPress();
+    }, 170);
+  };
+  return { bursts, fire };
+}
+
+// The old host's raised pill buttons (64 high: an icon face or arrow either side of the name, the
+// name centred).
 export function PillButton({
   label,
   onPress,
   tone = "purple",
-  height = 62,
+  height = 64,
   size = 26,
   width,
   back,
@@ -153,19 +210,7 @@ export function PillButton({
   const look = TONES[tone];
   const tv = preferred ? ({ hasTVPreferredFocus: true } as object) : {};
   const squash = useSquash();
-  const [bursts, setBursts] = useState(0);
-  const busy = useRef(false);
-  // The burst plays first and the press lands a moment later, so the effect is seen even when the
-  // press leaves the screen; a second tap in that moment is ignored.
-  const fire = () => {
-    if (busy.current) return;
-    busy.current = true;
-    setBursts((n) => n + 1);
-    setTimeout(() => {
-      busy.current = false;
-      onPress();
-    }, 170);
-  };
+  const { bursts, fire } = useFire(withSound(onPress, back, next));
   return (
     <Pressable
       {...tv}
@@ -181,22 +226,27 @@ export function PillButton({
     >
       {({ pressed, focused }: any) => (
         <Animated.View style={squash.style}>
-          <View style={[s.edge, { backgroundColor: look.edge, paddingBottom: pressed ? look.depth / 2 : look.depth, marginTop: pressed ? look.depth / 2 : 0 }, focused && s.focusRing]}>
+          <View style={[s.edge, WEB ? { transform: [{ translateY: pressed ? look.depth / 2 : 0 }] } : { backgroundColor: look.edge, paddingBottom: pressed ? look.depth / 2 : look.depth, marginTop: pressed ? look.depth / 2 : 0 }, focused && s.focusRing]}>
             <LinearGradient
               colors={look.colors}
               start={look.horizontal ? { x: 0, y: 0.5 } : { x: 0.5, y: 0 }}
               end={look.horizontal ? { x: 1, y: 0.5 } : { x: 0.5, y: 1 }}
-              style={[s.face, { minHeight: height }, tone === "ghost" ? s.ghostFace : s.shineFace]}
+              style={[s.face, { minHeight: height }, WEB ? ({ boxShadow: pressed ? look.pressedShadow : look.shadow } as any) : tone === "ghost" ? s.ghostFace : s.shineFace]}
             >
+              {/* The arrow slots only when there is an arrow, so a short button ("Cancel") keeps its label. */}
               {back && (
-                <LinearGradient colors={["#8B5CF6", "#6D28D9"]} style={s.arrowFace}>
-                  <Arrow />
-                </LinearGradient>
+              <View style={s.slot}>
+                {(
+                  <LinearGradient colors={["#8B5CF6", "#6D28D9"]} style={[s.arrowFace, WEB ? ({ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.4), 0 2px 6px rgba(88,28,135,0.28)" } as any) : null]}>
+                    <Arrow size={18} />
+                  </LinearGradient>
+                )}
+              </View>
               )}
               <Text style={[nunito(900), s.label, { fontSize: size, color: look.text }, look.textShadow ? { textShadowColor: look.textShadow, textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 } : null]} numberOfLines={1}>
                 {label}
               </Text>
-              {next && <Arrow flip />}
+              {next && <View style={[s.slot, { alignItems: "flex-end" }]}><Arrow size={22} flip color={tone === "ghost" || tone === "gold" ? look.text : "#fff"} /></View>}
             </LinearGradient>
           </View>
           <Burst bursts={bursts} color={look.burst} size={Math.max(160, height * 3)} />
@@ -206,25 +256,94 @@ export function PillButton({
   );
 }
 
-// The frosted pill in the bottom-left corner that holds Back / Start (.course-toolbar, .waiting-footer-dock).
-export function Dock({ children }: { children: ReactNode }) {
+// Next and Back click like the old page's (host.js playPageNextSound, playPageBackSound).
+function withSound(onPress: () => void, back?: boolean, next?: boolean) {
+  return () => {
+    if (next) playEffect("pageNext");
+    else if (back) playEffect("pageBack");
+    onPress();
+  };
+}
+
+// The 3D purple and orange buttons on the quiz results (.host-mcq-result-footer .host-mcq-footer-btn).
+const GAME = {
+  purple: {
+    colors: ["#D8B4FE", "#A855F7", "#9333EA", "#7E22CE"],
+    locations: [0, 0.38, 0.72, 1],
+    shadow: "inset 0 3px 0 rgba(255,255,255,0.38), inset 0 -5px 0 rgba(76,29,149,0.42), 0 10px 0 #5b21b6, 0 16px 26px rgba(88,28,135,0.38)",
+    pressed: "inset 0 3px 0 rgba(255,255,255,0.38), inset 0 -5px 0 rgba(76,29,149,0.42), 0 4px 0 #5b21b6, 0 8px 14px rgba(88,28,135,0.38)",
+    edge: "#5B21B6",
+    text: "0 2px 0 rgba(76,29,149,0.45)",
+  },
+  orange: {
+    colors: ["#FFE082", "#FFC947", "#FF9F43", "#F97316"],
+    locations: [0, 0.4, 0.78, 1],
+    shadow: "inset 0 4px 0 rgba(255,255,255,0.42), inset 0 -6px 0 rgba(234,88,12,0.38), 0 11px 0 #c2410c, 0 18px 30px rgba(249,115,22,0.42)",
+    pressed: "inset 0 4px 0 rgba(255,255,255,0.42), inset 0 -6px 0 rgba(234,88,12,0.38), 0 4px 0 #c2410c, 0 8px 16px rgba(249,115,22,0.42)",
+    edge: "#C2410C",
+    text: "0 2px 0 rgba(194,65,12,0.4)",
+  },
+} as const;
+export function GameButton({ tone, label, onPress, back, next, disabled, testID, preferred }: { tone: "purple" | "orange"; label: string; onPress: () => void; back?: boolean; next?: boolean; disabled?: boolean; testID?: string; preferred?: boolean }) {
+  const look = GAME[tone];
+  const tv = preferred ? ({ hasTVPreferredFocus: true } as object) : {};
+  const squash = useSquash();
+  const { bursts, fire } = useFire(withSound(onPress, back, next));
   return (
-    <Enter style={s.dock} from={{ y: 22 }} delay={320} duration={500} ease="expo">
+    <Pressable {...tv} onPress={fire} onPressIn={squash.press} onPressOut={squash.release} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} testID={testID} style={{ opacity: disabled ? 0.5 : tone === "orange" ? 0.95 : 1 }}>
+      {({ pressed, focused }: any) => (
+        <Animated.View style={squash.style}>
+          <LinearGradient
+            colors={look.colors as unknown as [string, string, ...string[]]}
+            locations={look.locations as unknown as [number, number, ...number[]]}
+            style={[s.game, back ? { paddingLeft: 22, paddingRight: 41 } : { paddingLeft: 66, paddingRight: 22 }, { transform: [{ translateY: pressed ? 6 : 0 }] }, WEB ? ({ boxShadow: pressed ? look.pressed : look.shadow } as any) : { borderBottomWidth: 8, borderBottomColor: look.edge }, focused && s.focusRing]}
+          >
+            {back && (
+              <LinearGradient colors={["#F3E8FF", "#C084FC", "#9333EA"]} locations={[0, 0.55, 1]} style={[s.gameFace, WEB ? ({ boxShadow: "inset 0 2px 0 rgba(255,255,255,0.55), inset 0 -3px 0 rgba(91,33,182,0.35), 0 4px 0 rgba(91,33,182,0.55)" } as any) : null]}>
+                <Arrow size={22} />
+              </LinearGradient>
+            )}
+            <Text style={[nunito(900), { fontSize: 28, color: "#FFFFFF", letterSpacing: 0.56 }, WEB ? ({ textShadow: look.text } as any) : null]} numberOfLines={1}>
+              {label}
+            </Text>
+            {next && <Arrow size={22} flip />}
+          </LinearGradient>
+          <Burst bursts={bursts} color={tone === "orange" ? "#FFE08A" : "#E9B8FF"} size={210} />
+        </Animated.View>
+      )}
+    </Pressable>
+  );
+}
+
+// The frosted pill in the bottom-left corner that holds Back / Start (.course-toolbar,
+// .waiting-footer-dock, .host-mcq-footer).
+export function Dock({ children, left = 36 }: { children: ReactNode; left?: number }) {
+  if (!children) return null;
+  return (
+    <Enter style={[s.dock, { left }, WEB ? ({ boxShadow: "inset 0 0 0 1px rgba(116,60,155,0.08), 0 16px 32px rgba(15,23,42,0.16)", backdropFilter: "blur(16px)" } as any) : null]} from={{ y: 22 }} delay={320} duration={500} ease="expo">
       {children}
     </Enter>
   );
 }
 
+// The room bar on the exercise screens: room code, who is online, Settings and Sound.
+export function RoomBar({ withClass }: { withClass?: boolean }) {
+  const { room, classItem } = useHostSession();
+  if (!room.roomId) return <UtilityBar />;
+  const lobby = lobbyRows(classItem?.studentList || [], room.participants);
+  return <UtilityBar className={withClass ? classItem?.name : undefined} roomCode={room.roomId} online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }} />;
+}
+
 // A big line in the middle: "Step 1 · Pick your class" over "Select level & Class".
-export function StepTitle({ step, title, top = 203 }: { step?: string; title: string; top?: number }) {
+export function StepTitle({ step, title, top = 172 }: { step?: string; title: string; top?: number }) {
   return (
     <Enter style={[s.stepTitle, { top }]} pointerEvents="none" from={{ y: -12 }} duration={500} ease="expo">
       {!!step && (
-        <T w={800} size={45} color={C.title} style={s.glow}>
+        <T w={800} size={45} color={C.title} style={[s.glow, { lineHeight: 50 }]}>
           {step}
         </T>
       )}
-      <T size={75} color={C.title} style={[s.glow, { letterSpacing: -1.5, marginTop: 16 }]} accessibilityRole="header">
+      <T size={75} color={C.title} style={[s.glow, { letterSpacing: -1.5, marginTop: 16, lineHeight: 79 }]} accessibilityRole="header">
         {title}
       </T>
     </Enter>
@@ -235,7 +354,7 @@ export function StepTitle({ step, title, top = 203 }: { step?: string; title: st
 export function CornerTitle({ children }: { children: string }) {
   return (
     <Enter style={s.cornerTitle} from={{ y: -12 }} duration={500} ease="expo" pointerEvents="none">
-      <T size={64} color={C.ink} style={[s.glow, { letterSpacing: -1.28 }]} accessibilityRole="header">
+      <T size={64} color={C.ink} style={[s.glow, { letterSpacing: -1.28, lineHeight: 61 }]} accessibilityRole="header">
         {children}
       </T>
     </Enter>
@@ -260,12 +379,14 @@ export function TopChip({ label, value }: { label: string; value: string }) {
 
 // The dock in the top-right corner (.host-utility-dock): class, room code, who is online, and the
 // Settings and Sound buttons.
-export function UtilityBar({ className, roomCode, online, onSound, soundOff }: { className?: string; roomCode?: string; online?: { joined: number; total: number }; onSound?: () => void; soundOff?: boolean }) {
+export function UtilityBar({ className, roomCode, online }: { className?: string; roomCode?: string; online?: { joined: number; total: number } }) {
   const { t } = useI18n();
-  // With nothing else in the dock the buttons carry their names, as on the old page.
-  const named = !className && !roomCode && !online;
-  const [settings, setSettings] = useState(false);
+  // Without the room code the buttons carry their names, as on the old page.
+  const named = !roomCode && !online;
   const [qr, setQr] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const sound = useSound();
+  const soundOff = !sound.bgmOn && !sound.effectsOn;
   return (
     <Enter style={s.utility} from={{ y: -18, scale: 0.94 }} duration={420}>
       {!!className && (
@@ -305,7 +426,7 @@ export function UtilityBar({ className, roomCode, online, onSound, soundOff }: {
           </T>
         </View>
       )}
-      <RoundButton colors={["#C4B5FD", "#8B5CF6"]} label={t("settings.btnLabel")} named={named} onPress={() => setSettings(true)} testID="settings">
+      <RoundButton colors={["#C4B5FD", "#8B5CF6"]} label={t("settings.btnLabel")} named={named} onPress={() => nav.push("/settings")} testID="settings">
         <Svg width={20} height={20} viewBox="0 0 24 24">
           <Path
             fill="#fff"
@@ -313,8 +434,8 @@ export function UtilityBar({ className, roomCode, online, onSound, soundOff }: {
           />
         </Svg>
       </RoundButton>
-      {onSound && (
-        <RoundButton colors={["#FECA57", "#FF9F43"]} label={t("sound.btnLabel")} named={named} onPress={onSound} testID="sound">
+      {(
+        <RoundButton colors={["#FECA57", "#FF9F43"]} label={soundOff ? t("sound.settingsMuted") : t("sound.btnLabel")} named={named} onPress={() => setMenu((v) => !v)} testID="sound">
           <Svg width={22} height={18} viewBox="0 0 28 24">
             <Path fill="#fff" d="M2 9h5.2L15 3v18l-7.8-6H2z" />
             {soundOff ? (
@@ -325,8 +446,8 @@ export function UtilityBar({ className, roomCode, online, onSound, soundOff }: {
           </Svg>
         </RoundButton>
       )}
-      <SettingsSheet open={settings} onClose={() => setSettings(false)} />
       {!!roomCode && <QrSheet open={qr} roomCode={roomCode} onClose={() => setQr(false)} />}
+      {menu && <SoundMenu />}
     </Enter>
   );
 }
@@ -350,33 +471,58 @@ function RoundButton({ colors, label, named, onPress, children, testID }: { colo
   );
 }
 
-// Settings: language, the elderly look, sign out (the old page's settings screen holds these too).
-function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+// The Sound menu under the Sound button (host.html #host-sound-menu): music and effects, each with
+// its switch and volume.
+function SoundMenu() {
   const { t } = useI18n();
-  const { prefs, setPrefs, user, signOut } = useHostSession();
+  const sound = useSound();
   return (
-    <Sheet open={open} onClose={onClose} title={t("settings.title")}>
-      <View style={s.sheetRow}>
-        {HOST_LOCALES.map((item) => (
-          <PillButton key={item.code} label={item.label} tone={prefs.locale === item.code ? "purple" : "ghost"} height={52} size={22} onPress={() => setPrefs({ locale: item.code })} testID={`lang-${item.code}`} />
-        ))}
+    <View style={[s.soundMenu, web({ boxShadow: "inset 0 0 0 2px rgba(255,255,255,0.7), 0 10px 28px rgba(0,0,0,0.16)" })]} accessibilityLabel={t("sound.settings")}>
+      <SoundRow label={t("sound.bgm")} on={sound.bgmOn} volume={sound.bgmVolume} onToggle={() => setSound({ bgmOn: !sound.bgmOn })} onVolume={(v) => setSound({ bgmVolume: v })} testID="sound-bgm" />
+      <SoundRow label={t("sound.effects")} on={sound.effectsOn} volume={sound.effectsVolume} onToggle={() => setSound({ effectsOn: !sound.effectsOn })} onVolume={(v) => setSound({ effectsVolume: v })} testID="sound-effects" />
+    </View>
+  );
+}
+
+function SoundRow({ label, on, volume, onToggle, onVolume, testID }: { label: string; on: boolean; volume: number; onToggle: () => void; onVolume: (v: number) => void; testID: string }) {
+  const { t } = useI18n();
+  const [width, setWidth] = useState(140);
+  const set = (x: number) => onVolume(Math.round(Math.max(0, Math.min(1, x / width)) * 100));
+  return (
+    <View style={s.soundRow}>
+      <Pressable onPress={onToggle} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} testID={testID} style={s.soundTop}>
+        <T w={700} size={15} color={C.ink} style={{ flex: 1 }}>
+          {label}
+        </T>
+        <View style={[s.soundState, { backgroundColor: on ? "#DCFCE7" : "#E2E8F0" }]}>
+          <T w={800} size={12} color={on ? "#15803D" : "#475569"}>
+            {on ? t("sound.on") : t("sound.muted")}
+          </T>
+        </View>
+      </Pressable>
+      <View style={s.soundTop}>
+        <T w={700} size={12} color="#64748B" style={{ width: 40 }}>
+          {t("sound.volume")}
+        </T>
+        <View
+          style={s.slider}
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width || 140)}
+          onStartShouldSetResponder={() => true}
+          onMoveShouldSetResponder={() => true}
+          onResponderGrant={(e) => set(e.nativeEvent.locationX)}
+          onResponderMove={(e) => set(e.nativeEvent.locationX)}
+          accessibilityRole="adjustable"
+          accessibilityLabel={`${label} ${t("sound.volume")}`}
+          accessibilityValue={{ min: 0, max: 100, now: volume }}
+          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+          onAccessibilityAction={(e) => onVolume(Math.max(0, Math.min(100, volume + (e.nativeEvent.actionName === "increment" ? 10 : -10))))}
+        >
+          <View style={s.sliderTrack} pointerEvents="none" />
+          <View style={[s.sliderFill, { width: `${volume}%`, opacity: on ? 1 : 0.4 }]} pointerEvents="none" />
+          <View style={[s.sliderKnob, { left: `${volume}%` }]} pointerEvents="none" />
+        </View>
       </View>
-      <PillButton label={`${prefs.elderly ? "☑" : "☐"} ${t("host.elderlyMode")}`} tone="ghost" height={56} size={24} onPress={() => setPrefs({ elderly: !prefs.elderly })} testID="elderly" />
-      {user && (
-        <PillButton
-          label={t("common.logout")}
-          tone="ghost"
-          height={56}
-          size={24}
-          onPress={() => {
-            onClose();
-            void signOut();
-          }}
-          testID="logout"
-        />
-      )}
-      <PillButton label={t("join.askClose")} onPress={onClose} height={56} size={24} testID="settings-close" />
-    </Sheet>
+    </View>
   );
 }
 
@@ -445,10 +591,21 @@ export function Toast({ text, tone = "info" }: { text: string; tone?: "info" | "
 const SHADOW = { shadowColor: "#344356", shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 4 };
 
 const s = StyleSheet.create({
+  soundMenu: { position: "absolute", top: 72, right: 6, width: 238, padding: 8, gap: 8, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.96)", zIndex: 50 },
+  soundRow: { height: 81, borderRadius: 14, backgroundColor: "rgba(236,72,153,0.06)", paddingHorizontal: 14, justifyContent: "center", gap: 12 },
+  soundTop: { flexDirection: "row", alignItems: "center", gap: 8 },
+  soundState: { width: 52, height: 22, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  slider: { flex: 1, height: 18, justifyContent: "center" },
+  sliderTrack: { position: "absolute", left: 0, right: 0, height: 8, borderRadius: 4, backgroundColor: "#E2E8F0" },
+  sliderFill: { position: "absolute", left: 0, height: 8, borderRadius: 4, backgroundColor: "#FF9F43" },
+  sliderKnob: { position: "absolute", marginLeft: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: "#FFFFFF", borderWidth: 3, borderColor: "#FF9F43" },
   window: { flex: 1, backgroundColor: "#EAF1FF", overflow: "hidden" },
   stage: { position: "absolute", width: STAGE_W, height: STAGE_H },
   edge: { borderRadius: 999 },
-  face: { borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 22 },
+  face: { borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16 },
+  slot: { width: 36, alignItems: "flex-start", justifyContent: "center" },
+  game: { height: 70, borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 14, paddingTop: 4, paddingBottom: 2 },
+  gameFace: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   shineFace: { borderWidth: 2, borderColor: "rgba(255,255,255,0.35)" },
   ghostFace: { borderWidth: 2, borderColor: C.primary, paddingLeft: 12 },
   arrowFace: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
@@ -457,7 +614,7 @@ const s = StyleSheet.create({
   dock: {
     position: "absolute",
     left: 68,
-    bottom: 28,
+    top: 966,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
@@ -473,8 +630,8 @@ const s = StyleSheet.create({
   },
   stepTitle: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   glow: { textShadowColor: "rgba(255,255,255,0.9)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 14 },
-  cornerTitle: { position: "absolute", left: 68, top: 60 },
-  topChipRow: { position: "absolute", top: 69, left: 0, right: 0, alignItems: "center" },
+  cornerTitle: { position: "absolute", left: 36, top: 23 },
+  topChipRow: { position: "absolute", top: 33, left: 0, right: 0, alignItems: "center" },
   topChip: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 999, borderWidth: 1, borderColor: C.line, paddingVertical: 5, paddingHorizontal: 15, ...SHADOW },
   utility: {
     position: "absolute",

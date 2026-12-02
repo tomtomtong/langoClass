@@ -1,13 +1,16 @@
 // The course's sections in the old host's look (public/host.html #screen-section): numbered
 // islands joined by rope bridges, "3 out of 3 Sections Completed", and the exercises of the
 // picked section in a panel that slides over from the right.
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 import { exerciseSubtitleKey, hostModeOf, normalizeExerciseType, type CmsExercise, type SectionCard } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { Enter } from "./Impact.tsx";
+import { Lottie, exerciseLottie } from "./Lottie.tsx";
+import { useHostSession } from "../HostSession.tsx";
+import { mediaUrl } from "../exerciseKit.tsx";
 import { ART, C, CornerTitle, Dock, PillButton, Stage, T, Toast, UtilityBar } from "./kit.tsx";
 
 const NODE = 280;
@@ -15,6 +18,12 @@ const STEP_X = 440;
 const TOP_Y = 304;
 const LOW_Y = 484;
 const FIRST_X = 150;
+
+// public/host.js sectionBanner.
+function bannerOf(section: unknown): string {
+  const x = (section || {}) as Record<string, unknown>;
+  return String(x.banner || x.bannerUrl || x.thumbnail || x.image || "");
+}
 
 // public/host.js exercisePointsValue.
 export function exercisePoints(exercise: CmsExercise): number {
@@ -90,6 +99,7 @@ export function SectionsStage({
   onBack: () => void;
 }) {
   const { t } = useI18n();
+  const { origin } = useHostSession();
   const done = cards.filter((card) => card.complete).length;
   const width = FIRST_X * 2 + Math.max(0, cards.length - 1) * STEP_X + NODE;
   const chosen = exercises.find((exercise) => Number(exercise.id) === chosenId) || null;
@@ -127,26 +137,26 @@ export function SectionsStage({
               ]}
             >
               <Enter from={{ y: 40, scale: 0.6 }} delay={150 + index * 140} duration={600} ease="back">
-              <View style={[s.nodeEdge, !card.unlocked && { backgroundColor: "#8A8F98" }]}>
-                <LinearGradient colors={card.unlocked ? ["#F6C34A", "#E38A2B", "#C96A1C"] : ["#D5D9E0", "#AEB4BE", "#8F96A1"]} locations={[0, 0.58, 1]} style={[s.nodeFace, selected && s.nodeSelected]}>
-                  <T size={64} color="#FFFFFF" style={s.nodeNumber}>
-                    {card.unlocked ? String(card.number) : "🔒"}
-                  </T>
-                  {!!card.section.title && (
-                    <T w={800} size={22} color="rgba(255,255,255,0.95)" lines={2} style={s.nodeTitle}>
-                      {card.section.title}
+              {/* The section's picture, else its number; a lock over it while locked (host.js renderSectionRoadCard). */}
+              <View style={s.nodeEdge}>
+                {bannerOf(card.section) ? (
+                  <Image source={{ uri: mediaUrl(origin, bannerOf(card.section)) }} style={[s.nodeFace, selected && s.nodeSelected]} contentFit="cover" accessible={false} />
+                ) : (
+                  <LinearGradient colors={["#F6C34A", "#E38A2B", "#C96A1C"]} locations={[0, 0.58, 1]} style={[s.nodeFace, selected && s.nodeSelected]}>
+                    <T size={64} color="#FFFFFF" style={s.nodeNumber}>
+                      {String(card.number)}
                     </T>
-                  )}
-                </LinearGradient>
+                  </LinearGradient>
+                )}
+                {!card.unlocked && (
+                  <View style={s.lock}>
+                    <Svg width={43} height={43} viewBox="0 0 24 24">
+                      <Path fill="#FFFFFF" d="M7 10V8a5 5 0 0 1 10 0v2h1.25A1.75 1.75 0 0 1 20 11.75v8.5A1.75 1.75 0 0 1 18.25 22H5.75A1.75 1.75 0 0 1 4 20.25v-8.5A1.75 1.75 0 0 1 5.75 10H7Zm2.5 0h5V8a2.5 2.5 0 0 0-5 0v2Zm2.5 3.5a2 2 0 0 0-1 3.73V19h2v-1.77a2 2 0 0 0-1-3.73Z" />
+                    </Svg>
+                  </View>
+                )}
               </View>
               </Enter>
-              {card.complete && (
-                <Enter style={s.doneBadge} from={{ scale: 0.2 }} delay={450 + index * 140} duration={460} ease="spring">
-                  <T size={30} color="#FFFFFF">
-                    ✓
-                  </T>
-                </Enter>
-              )}
             </Pressable>
           );
         })}
@@ -198,11 +208,16 @@ export function SectionsStage({
                           <T size={30} color={active ? "#FFFFFF" : "#6B6B6B"}>
                             {index + 1}.
                           </T>
-                          <View style={s.icon}>
-                            <T size={exerciseIcon(exercise).length > 2 ? 26 : 40} color={C.magenta}>
-                              {exerciseIcon(exercise)}
-                            </T>
-                          </View>
+                          <Lottie
+                            path={exerciseLottie(normalizeExerciseType(exercise?.type))}
+                            origin={origin}
+                            style={Platform.OS === "web" ? [s.lottie, normalizeExerciseType(exercise?.type) === "mcquiz" && { transform: [{ scale: 1.28 }] }] : s.icon}
+                            fallback={
+                              <T size={exerciseIcon(exercise).length > 2 ? 26 : 40} color={C.magenta}>
+                                {exerciseIcon(exercise)}
+                              </T>
+                            }
+                          />
                           <View style={{ flex: 1, gap: 6 }}>
                             <T size={30} color={active ? "#FFFFFF" : "#8D4ACB"} lines={2} style={!active ? s.itemTitleIdle : null}>
                               {exercise.title || t("section.upNextFallback")}
@@ -213,8 +228,9 @@ export function SectionsStage({
                               </T>
                             )}
                           </View>
-                          <T size={30} color={finished ? "#F9C47A" : "#FF9F43"} style={s.points}>
-                            {finished ? `✓ ${t("host.done")}` : points ? `${points} pts` : ""}
+                          {/* Points, done or not, as the old list shows them (host.js renderExerciseItem). */}
+                          <T size={30} color="#FF9F43" style={s.points}>
+                            {points ? `${points} pts` : ""}
                           </T>
                         </LinearGradient>
                       )}
@@ -277,12 +293,11 @@ const s = StyleSheet.create({
   road: { position: "absolute", left: 63, top: 304, width: 1795, height: 700 },
   bridge: { position: "absolute", top: 100, width: 360, height: 243 },
   node: { position: "absolute", width: NODE, height: NODE },
-  nodeEdge: { flex: 1, borderRadius: 36, backgroundColor: "#9A4D12", paddingBottom: 10, shadowColor: "#344356", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 12 } },
+  nodeEdge: { width: NODE, height: NODE, borderRadius: 36, backgroundColor: "#9A4D12", paddingBottom: 10, shadowColor: "#344356", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 12 } },
   nodeFace: { flex: 1, borderRadius: 36, alignItems: "center", justifyContent: "center", padding: 18 },
   nodeSelected: { borderWidth: 6, borderColor: "#FFFFFF" },
   nodeNumber: { textShadowColor: "rgba(120,52,8,0.35)", textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 },
-  nodeTitle: { textAlign: "center", marginTop: 6 },
-  doneBadge: { position: "absolute", top: 14, right: 14, width: 56, height: 56, borderRadius: 28, backgroundColor: "#22C55E", borderWidth: 4, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  lock: { position: "absolute", left: 96, top: 91, width: 88, height: 88, borderRadius: 44, borderWidth: 5, borderColor: "rgba(255,255,255,0.8)", backgroundColor: "rgba(52,67,86,0.82)", alignItems: "center", justifyContent: "center" },
   progressPos: { position: "absolute", left: 709, top: 804 },
   progress: { width: 502, height: 127, borderRadius: 28, borderWidth: 4, borderColor: "rgba(184,128,255,0.82)", flexDirection: "row", alignItems: "center", gap: 18, paddingHorizontal: 22 },
   ring: { width: 93, height: 93, borderRadius: 47, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
@@ -293,6 +308,7 @@ const s = StyleSheet.create({
   panelTitle: { letterSpacing: 1.35, textShadowColor: "rgba(0,0,0,0.3)", textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 6 },
   list: { gap: 22, paddingBottom: 12 },
   item: { minHeight: 123, borderRadius: 30, borderWidth: 3, borderColor: "#C4C3DD", flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 15, paddingLeft: 18, paddingRight: 20, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 6 } },
+  lottie: { width: 90, height: 90 },
   icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: "rgba(255,255,255,0.9)", alignItems: "center", justifyContent: "center" },
   itemTitleIdle: { textShadowColor: "#FFFFFF", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
   points: { minWidth: 130, textAlign: "center", textShadowColor: "rgba(0,0,0,0.28)", textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 3 },

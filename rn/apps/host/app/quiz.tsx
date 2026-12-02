@@ -13,9 +13,10 @@ import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Body, Button, Card, Chip, Confirm, Heading, SceneBackground, useScene, useStyles } from "../src/kit.tsx";
 import { PillButton } from "../src/stage/kit.tsx";
-import { AnswerPills, BoardRows, CheeringTommy, Countdown, CreamCard, QuestionCard, QuizFrame, QuizTitle, ResultsCards, StatusLine, quizStyles } from "../src/stage/QuizStage.tsx";
+import { AnswerPills, CorrectBoard, Countdown, QuestionCard, QuizFrame, QuizTitle, ResultsCards, ResultsFooter, quizStyles } from "../src/stage/QuizStage.tsx";
 import { T } from "../src/stage/kit.tsx";
 import { BoardsFooter, RoundComplete, toPodiumRows, type PodiumRow } from "../src/stage/Podium.tsx";
+import { useSoundHold } from "../src/sound.ts";
 
 export default function Quiz() {
   useKeepAwake();
@@ -27,6 +28,8 @@ export default function Quiz() {
   const [confirmStop, setConfirmStop] = useState(false);
   const scene = useScene("classroom");
   const { state } = quiz;
+  // The music dips while Uncle Tommy reads the question.
+  useSoundHold("duck", state.phase === "speaking");
   const q = state.question;
   const deadline =
     state.phase === "question" && q
@@ -280,7 +283,7 @@ function QuizStageScreen({ leave, askStop, left, isLast }: { leave: () => void; 
   if (state.phase === "starting" || !q) {
     return (
       <QuizFrame footer={dashboard} onBack={askStop}>
-        <QuizTitle size={72}>{t("mcq.getReady")}</QuizTitle>
+        <QuizTitle>{t("mcq.getReady")}</QuizTitle>
       </QuizFrame>
     );
   }
@@ -293,59 +296,44 @@ function QuizStageScreen({ leave, askStop, left, isLast }: { leave: () => void; 
   }
   if (state.phase === "results" && state.results) {
     const r = state.results;
-    const next = (
-      <PillButton
-        label={state.resultsStep === 1 ? t("common.next") : isLast ? t("quiz.showFinalResults") : t("quiz.nextQuestion")}
-        onPress={quiz.next}
-        next
-        preferred
-        testID="next"
-      />
-    );
+    const footer = <ResultsFooter onHome={askStop} onNext={quiz.next} nextLabel={state.resultsStep === 1 ? t("common.next") : isLast ? t("quiz.showFinalResults") : t("quiz.nextQuestion")} homeTestID="stop" />;
     if (state.resultsStep === 1) {
       return (
-        <QuizFrame progress={progress} onBack={askStop} footer={<>{dashboard}{next}</>}>
-          <QuizTitle size={64}>{t("mcq.resultsTitle")}</QuizTitle>
+        <QuizFrame onBack={askStop} footer={footer} dock={false}>
+          <QuizTitle results>{t("mcq.resultsTitle")}</QuizTitle>
           <ResultsCards q={q} points={q.points} correctIndex={r.correctIndex} spread={answerSpread(q.options, r.answerCounts, r.correctIndex)} />
         </QuizFrame>
       );
     }
-    const right = r.results.filter((row) => row.correct);
+    // Faster right answers earn more points, so they lead.
+    const right = r.results.filter((row) => row.correct).sort((a, b) => (b.points || 0) - (a.points || 0));
     return (
-      <QuizFrame progress={progress} onBack={askStop} footer={<>{dashboard}{next}</>}>
-        <QuizTitle size={64}>{t("mcq.resultsTitle")}</QuizTitle>
-        <View style={quizStyles.boards}>
-          <CreamCard title={`${t("mcq.gotItRight")} · ${right.length}`}>
-            <BoardRows rows={right.map((row) => ({ id: row.playerId, name: row.name, value: "✓" }))} empty={t(isLast ? "mcq.encourageNextTime" : "mcq.encourageTryNext")} />
-          </CreamCard>
-          <CreamCard title={t("leaderboard.currentSession")}>
-            <BoardRows rows={scoreRows(r.leaderboard.slice(0, 5), t)} empty={t("leaderboard.noScores")} />
-          </CreamCard>
-        </View>
-        <CheeringTommy />
+      <QuizFrame onBack={askStop} footer={footer} dock={false}>
+        <QuizTitle results>{t("mcq.resultsTitle")}</QuizTitle>
+        <CorrectBoard answer={q.options[r.correctIndex] || ""} letter={`${"ABCDEFGH"[r.correctIndex] || ""}.`} names={right.map((row) => row.name)} empty={t("mcq.noCorrectYet")} />
       </QuizFrame>
     );
   }
-  // speaking, preview, question, between
+  // speaking, preview: Uncle Tommy reads the question on the bigger card; then the answers and the clock.
   const reading = state.phase === "speaking" || state.phase === "preview";
-  const showOptions = state.phase === "question" || (state.phase === "speaking" && q.options.length > 0);
+  const skip = <PillButton label={t("common.next")} onPress={() => {}} next disabled testID="skip" />;
   return (
-    <QuizFrame progress={progress} onBack={askStop} footer={dashboard}>
+    <QuizFrame progress={reading ? undefined : progress} onBack={askStop} footer={<>{dashboard}{skip}</>}>
       <QuizTitle key={`t${q.index}`}>{t("mcq.questionN", { n: q.index + 1 })}</QuizTitle>
-      <QuestionCard key={`q${q.index}`} q={q} image={mediaUrl(origin, q.image)} points={q.points} />
-      {showOptions && <AnswerPills key={`a${q.index}`} options={q.options} dim={reading} />}
+      <QuestionCard key={`q${q.index}${reading ? "r" : ""}`} q={q} image={mediaUrl(origin, q.image)} points={q.points} reading={reading} readShare={readShare(state.phase, left)} />
+      {!reading && <AnswerPills key={`a${q.index}`} options={q.options} />}
       {state.phase === "question" && left != null && <Countdown seconds={left} />}
-      <StatusLine>
-        {state.phase === "speaking"
-          ? t("mcq.uncleReading")
-          : state.phase === "preview"
-            ? `${t("mcq.readQuestion")}${left != null ? ` · ${left}` : ""}`
-            : state.phase === "between"
-              ? t(state.isLastBetween ? "fast.calculatingFinal" : "mcq.nextComing")
-              : state.players
-                ? t("host.answeredOf", { answered: state.answered, total: state.players })
-                : t("mcq.studentsAnswering")}
-      </StatusLine>
     </QuizFrame>
   );
+}
+
+// How far the reading bar has filled: none while Uncle Tommy speaks, then over the read time.
+const readStart: { left: number | null } = { left: null };
+function readShare(phase: string, left: number | null): number {
+  if (phase !== "preview" || left == null) {
+    readStart.left = null;
+    return 0;
+  }
+  if (readStart.left == null || left > readStart.left) readStart.left = left;
+  return readStart.left > 0 ? 1 - left / readStart.left : 1;
 }

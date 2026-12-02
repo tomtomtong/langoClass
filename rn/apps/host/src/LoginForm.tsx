@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "./HostSession.tsx";
 import { Body, Button, Card, Field } from "./kit.tsx";
+import { playEffect } from "./sound.ts";
 
 export function LoginForm({ onDone }: { onDone?: () => void }) {
   const { t } = useI18n();
@@ -25,9 +26,11 @@ export function LoginForm({ onDone }: { onDone?: () => void }) {
     try {
       const teacher = await api.login({ username, password, schoolCode });
       setPrefs({ username: username.trim().toLowerCase(), schoolCode: schoolCode.trim() });
+      playEffect("loginSuccess");
       signIn(teacher);
       onDone?.();
     } catch (err: any) {
+      playEffect("loginFail");
       setError(String(err?.message || t("login.fail")));
     } finally {
       setBusy(false);

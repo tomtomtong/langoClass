@@ -7,7 +7,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle } from "react-native-svg";
 import type { HostQuestion } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { C, Dock, PillButton, Stage, T, TommySprite } from "./kit.tsx";
+import { C, Dock, GameButton, RoomBar, Stage, T, TommySprite } from "./kit.tsx";
+import { web } from "./css.ts";
 import { Enter, EnterFill } from "./Impact.tsx";
 
 // .option colours, A to D (style.css #app.lango-host .host-options .option).
@@ -21,8 +22,8 @@ const LETTERS = "ABCDEFGH";
 
 export type SpreadRow = { index: number; text: string; count: number; share: number; correct: boolean };
 
-// The frame round every quiz screen: the classroom, the progress bar, the dock.
-export function QuizFrame({ progress, children, footer, onBack }: { progress?: number; children: ReactNode; footer?: ReactNode; onBack?: (() => void) | null }) {
+// The frame round every quiz screen: the blurred classroom, the room bar, the footer.
+export function QuizFrame({ progress, children, footer, onBack, dock = true }: { progress?: number; children: ReactNode; footer?: ReactNode; onBack?: (() => void) | null; dock?: boolean }) {
   return (
     <Stage background="classroomBlur" onBack={onBack}>
       {progress != null && (
@@ -31,54 +32,77 @@ export function QuizFrame({ progress, children, footer, onBack }: { progress?: n
         </View>
       )}
       {children}
-      <Dock>{footer}</Dock>
+      <RoomBar />
+      {dock ? <Dock left={36}>{footer}</Dock> : footer}
     </Stage>
   );
 }
 
-// "Question 1", "Results": white on the picture with a purple drop.
-export function QuizTitle({ children, size = 46 }: { children: string; size?: number }) {
+// "Question 1" (.host-mcq-title) and "Results" (.host-mcq-result-title): white with a pink stroke.
+export function QuizTitle({ children, results }: { children: string; results?: boolean }) {
   return (
     <Enter style={s.titleRow} pointerEvents="none" from={{ y: -12 }} duration={500} ease="expo">
-      <T size={size} color="#FFFFFF" style={s.title} accessibilityRole="header">
+      <T size={results ? 83 : 60} color="#FFFFFF" style={results ? s.resultsTitle : s.questionTitle} accessibilityRole="header">
         {children}
       </T>
     </Enter>
   );
 }
 
-export function QuestionCard({ q, image, points }: { q: HostQuestion; image: string; points: number }) {
+// The purple glass card with the points and the question (.host-mcq-question-box); while Uncle
+// Tommy reads it, the bigger reading card with its progress bar (.host-mcq-preview-question-box).
+export function QuestionCard({ q, image, points, reading, readShare }: { q: HostQuestion; image: string; points: number; reading?: boolean; readShare?: number }) {
   const { t } = useI18n();
   return (
-    <EnterFill from={{ y: 18, scale: 0.97 }} delay={60} duration={520} ease="expo">
-    <LinearGradient colors={["rgba(177,25,128,0.8)", "rgba(116,60,155,0.8)"]} start={{ x: 0, y: 0.45 }} end={{ x: 1, y: 0.55 }} style={s.questionBox}>
-      <T size={30} color={C.yellow} style={s.points}>
-        {t("mcq.pts", { n: points })}
-      </T>
-      <View style={s.sparkle} />
-      {!!image && <Image source={{ uri: image }} style={s.image} resizeMode="contain" accessibilityIgnoresInvertColors />}
-      <T w={800} size={image ? 48 : 64} color="#FFFFFF" style={s.questionText} testID="question-text">
-        {q.text}
-      </T>
-    </LinearGradient>
-    </EnterFill>
+    <>
+      <EnterFill from={{ y: 18, scale: 0.97 }} delay={60} duration={520} ease="expo">
+        <LinearGradient
+          colors={["rgba(177,25,128,0.8)", "rgba(116,60,155,0.8)"]}
+          locations={[0.11, 0.97]}
+          start={{ x: 0, y: 0.48 }}
+          end={{ x: 1, y: 0.52 }}
+          style={[s.questionBox, reading ? s.readingBox : null, web({ boxShadow: "0 0 37.5px rgba(255,105,180,0.5), inset 0 0 15px rgba(255,255,255,0.5)", backdropFilter: "blur(9px)" })]}
+        >
+          <T size={38} color={reading ? "transparent" : C.yellow} style={[s.points, reading ? web({ backgroundImage: "linear-gradient(180deg, #feca57 0%, #ff9f43 100%)", WebkitBackgroundClip: "text", backgroundClip: "text" }) : null, web({ textShadow: "2.5px 2.5px 5px rgba(0,0,0,0.3), 0 3px 0 rgba(255,255,255,0.85)" })]}>
+            {t("mcq.pts", { n: points })}
+          </T>
+          {!reading && <View style={[s.sparkle, web({ filter: "blur(3px)" })]} />}
+          {!!image && <Image source={{ uri: image }} style={s.image} resizeMode="contain" accessibilityIgnoresInvertColors />}
+          <T w={800} size={image ? 64 : 96} color="#FFFFFF" style={[s.questionText, { lineHeight: image ? 77 : 115 }]} testID="question-text">
+            {q.text}
+          </T>
+        </LinearGradient>
+      </EnterFill>
+      {reading && (
+        <View style={[s.readTrack, web({ boxShadow: "inset 0 3px 9px rgba(116,60,155,0.18), 0 6px 21px rgba(177,25,128,0.15)" })]}>
+          <View style={[s.readFill, { width: `${Math.round(Math.min(1, Math.max(0, readShare || 0)) * 100)}%` }, web({ backgroundImage: "linear-gradient(90deg, #feca57 0%, #ff9f43 55%, #f97316 100%)", boxShadow: "0 0 18px rgba(255,159,67,0.45)" })]} />
+        </View>
+      )}
+    </>
   );
 }
 
+// The four raised answer pills (.host-options .option).
 export function AnswerPills({ options, dim }: { options: string[]; dim?: boolean }) {
   return (
     <View style={s.options}>
       {options.map((text, index) => {
         const look = OPTION_COLORS[index % OPTION_COLORS.length];
+        const dark = look.fg === "#FFFFFF";
         return (
           <Enter key={index} from={{ y: 24, scale: 0.9 }} delay={200 + index * 70} duration={480} ease="back">
-          <View style={[s.optionEdge, dim && { opacity: 0.55 }]}>
-            <View style={[s.option, { backgroundColor: look.bg }]}>
-              <T size={26} color={look.fg} lines={2} style={[s.optionText, look.fg === "#FFFFFF" ? s.optionShadowDark : s.optionShadowLight]}>
+            <View
+              style={[
+                s.option,
+                { backgroundColor: look.bg },
+                dim && { opacity: 0.55 },
+                web({ boxShadow: "inset 0 -3px 3px rgba(0,0,0,0.1), inset 0 0 0 4.5px rgba(255,255,255,0.5), 0 15px 0 rgba(0,0,0,0.2), 0 6px 1.5px rgba(0,0,0,0.25)" }),
+              ]}
+            >
+              <T size={29} color={look.fg} lines={2} style={[s.optionText, web({ textShadow: dark ? "0 3px 0 rgba(0,0,0,0.15)" : "0 1.5px 0 rgba(255,255,255,0.5)" })]}>
                 {LETTERS[index]}. {text}
               </T>
             </View>
-          </View>
           </Enter>
         );
       })}
@@ -86,101 +110,110 @@ export function AnswerPills({ options, dim }: { options: string[]; dim?: boolean
   );
 }
 
+// The gold ring with the seconds left (.host-mcq-countdown).
 export function Countdown({ seconds }: { seconds: number }) {
   return (
-    <Enter style={s.countdown} from={{ scale: 0.3 }} delay={250} duration={480} ease="spring" testID="countdown">
-      <T size={64} color={seconds <= 3 ? "#EA580C" : C.orange} style={{ textShadowColor: "rgba(0,0,0,0.3)", textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 3 }}>
+    <Enter style={[s.countdown, web({ boxShadow: "0 0 15.6px rgba(255,105,180,0.5), inset 0 0 15px rgba(255,255,255,0.5)" })]} from={{ scale: 0.3 }} delay={250} duration={480} ease="spring" testID="countdown">
+      <T size={96} color={seconds <= 3 ? "#EA580C" : C.orange} style={[{ lineHeight: 96 }, web({ textShadow: "2.5px 2.5px 5px rgba(0,0,0,0.3), 0 3px 0 rgba(255,255,255,0.9)" })]}>
         {seconds}
       </T>
     </Enter>
   );
 }
 
-export function StatusLine({ children }: { children: string }) {
+// The 3D purple Dashboard and orange Next on the results (.host-mcq-result-footer).
+export function ResultsFooter({ onHome, onNext, nextLabel, homeTestID }: { onHome: () => void; onNext: () => void; nextLabel: string; homeTestID?: string }) {
+  const { t } = useI18n();
   return (
-    <View style={s.statusRow} pointerEvents="none">
-      <Enter style={s.status} from={{ y: 14 }} delay={300} duration={420}>
-        <T w={800} size={24} color={C.primary} accessibilityLiveRegion="polite">
-          {children}
-        </T>
-      </Enter>
+    <View style={s.resultsFooter}>
+      <GameButton tone="purple" label={t("common.dashboard")} onPress={onHome} back testID={homeTestID} />
+      <GameButton tone="orange" label={nextLabel} onPress={onNext} next preferred testID="next" />
     </View>
   );
 }
 
-// Results, first step: the question with the right answer, and a ring of how the class answered.
+// Results, first step: the question with the right answer, and the ring of how the class answered
+// (.host-mcq-result-question-box, .host-mcq-distribution).
 export function ResultsCards({ q, points, correctIndex, spread }: { q: HostQuestion; points: number; correctIndex: number; spread: SpreadRow[] }) {
   const { t } = useI18n();
   const total = spread.reduce((sum, row) => sum + row.count, 0);
+  const cardShadow = web({ boxShadow: "0 0 35px rgba(255,105,180,0.5), inset 0 0 14px rgba(255,255,255,0.5)", backdropFilter: "blur(28px)" });
+  const soft = web({ textShadow: "0 1.4px 0 rgba(255,255,255,0.75)" });
   return (
     <>
       <EnterFill from={{ y: 18, scale: 0.96 }} duration={480} ease="expo">
-      <LinearGradient colors={["#FFFDF6", "#FFF1D6", "#FFE3EF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.resultBox}>
-        <T size={32} color="#F59E0B" style={s.resultPoints}>
-          {t("mcq.pts", { n: points })}
-        </T>
-        <T size={40} color="#A82472" lines={3} style={s.resultQuestion}>
-          {q.text}
-        </T>
-        <View style={s.correctRow}>
-          <View style={s.check}>
-            <T size={24} color="#FFFFFF">
-              ✓
+        <LinearGradient colors={["#FFFDF6", "#FFF1D6", "#FFE3EF"]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={[s.resultBox, cardShadow]}>
+          <T size={44.5} color="#F59E0B" style={[s.resultPoints, web({ textShadow: "1.4px 2.8px 0 #d97706, 0 1.4px 0 rgba(255,255,255,0.85)", WebkitTextStroke: "1.1px #fff", letterSpacing: 1.34 })]}>
+            {t("mcq.pts", { n: points })}
+          </T>
+          <View style={[s.resultSparkle, web({ filter: "blur(2.8px)" })]} />
+          <View style={s.resultQuestionArea}>
+            <T size={43} color="#A82472" lines={4} style={[{ lineHeight: 52 }, web({ textShadow: "1.4px 2.8px 0 rgba(255,220,240,0.95)", WebkitTextStroke: "0.87px #fff" })]}>
+              {q.text}
             </T>
           </View>
-          <T size={30} color="#5B2A6E" testID="correct-answer">
-            {t("mcq.correctAnswer")}{" "}
-            <T size={30} color="#15803D">
-              {LETTERS[correctIndex]}.
-            </T>{" "}
-            <T size={30} color="#16A34A">
-              {q.options[correctIndex] || ""}
+          <View style={s.correctRow}>
+            <View style={[s.check, web({ boxShadow: "1.4px 2.8px 0 #15803d" })]}>
+              <T size={33.5} color="#FFFFFF">
+                ✓
+              </T>
+            </View>
+            <T size={39} color="#5B2A6E" style={soft} testID="correct-answer">
+              {t("mcq.correctAnswer")}{" "}
+              <T size={38.4} color="#15803D" style={soft}>
+                {LETTERS[correctIndex]}.
+              </T>{" "}
+              <T size={39.2} color="#16A34A" style={web({ textShadow: "1.4px 1.4px 0 rgba(220,252,231,0.9)", WebkitTextStroke: "0.78px #fff" })}>
+                {q.options[correctIndex] || ""}
+              </T>
             </T>
-          </T>
-        </View>
-      </LinearGradient>
+          </View>
+        </LinearGradient>
       </EnterFill>
-      <Enter style={s.spreadBox} from={{ x: 48, scale: 0.94 }} delay={250} duration={520} ease="back">
-        <T size={24} color={C.magenta}>
+      <Enter style={[s.spreadBox, cardShadow]} from={{ x: 48, scale: 0.94 }} delay={250} duration={520} ease="back">
+        <T size={30.7} color={C.magenta} style={[s.spreadTitle, web({ textShadow: "0 1.4px 0 rgba(255,255,255,0.8)" })]}>
           {t("mcq.answerDistribution")}
         </T>
-        <View style={s.spreadBody}>
+        <View style={s.donutAt}>
           <Donut spread={spread} total={total} />
-          <View style={{ flex: 1, gap: 10 }}>
-            {spread.map((row) => {
-              const look = OPTION_COLORS[row.index % OPTION_COLORS.length];
-              return (
-                <View key={row.index} style={s.legendRow}>
-                  <View style={[s.legendDot, { backgroundColor: look.bg }]} />
-                  <T size={24} color={look.letter}>
-                    {LETTERS[row.index]}.
-                  </T>
-                  <T w={800} size={24} color={row.correct ? "#15803D" : "#4A2B5C"} lines={1} style={{ flex: 1 }}>
-                    {row.text}
-                  </T>
-                  <T w={800} size={22} color="#E8890C">
-                    {t(row.count === 1 ? "mcq.responseCountOne" : "mcq.responseCount", { n: row.count })}
-                  </T>
-                </View>
-              );
-            })}
-          </View>
+        </View>
+        <View style={s.legend}>
+          {spread.map((row) => {
+            const look = OPTION_COLORS[row.index % OPTION_COLORS.length];
+            return (
+              <View key={row.index} style={s.legendRow}>
+                <View style={[s.legendDot, { backgroundColor: look.bg }, web({ boxShadow: "0 1.4px 2.8px rgba(0,0,0,0.05)" })]} />
+                <T size={31} color={look.letter} style={{ width: 49 }}>
+                  {LETTERS[row.index]}.
+                </T>
+                <T w={800} size={30.8} color={row.correct ? "#15803D" : "#4A2B5C"} lines={1} style={[{ flex: 1 }, row.correct ? web({ textShadow: "1.4px 1.4px 0 rgba(220,252,231,0.9)", WebkitTextStroke: "0.62px #fff" }) : null]}>
+                  {row.text}
+                </T>
+                <T w={800} size={27.8} color="#E8890C" style={web({ textShadow: "0 1.4px 0 rgba(255,255,255,0.7)" })}>
+                  {t(row.count === 1 ? "mcq.responseCountOne" : "mcq.responseCount", { n: row.count })}
+                </T>
+              </View>
+            );
+          })}
         </View>
       </Enter>
     </>
   );
 }
 
+// The ring of answers (.host-mcq-donut): grey when nobody answered, a white middle with the total.
 function Donut({ spread, total }: { spread: SpreadRow[]; total: number }) {
   const { t } = useI18n();
-  const size = 200;
-  const stroke = 44;
-  const r = (size - stroke) / 2;
+  const size = 279;
+  const inner = 68;
+  const stroke = size / 2 - inner;
+  const r = inner + stroke / 2;
   const round = 2 * Math.PI * r;
   let start = 0;
   return (
-    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+    <View style={[{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center" }, web({ boxShadow: "0 0 28px rgba(255,105,180,0.5), inset 0 0 11px rgba(255,255,255,0.5)" })]}>
       <Svg width={size} height={size} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={inner + 1} fill="rgba(255,255,255,0.92)" />
         <Circle cx={size / 2} cy={size / 2} r={r} stroke="#D1D5DB" strokeWidth={stroke} fill="none" />
         {total > 0 &&
           spread.map((row) => {
@@ -202,14 +235,62 @@ function Donut({ spread, total }: { spread: SpreadRow[]; total: number }) {
             return arc;
           })}
       </Svg>
-      <T w={800} size={13} color="#9D174D" style={{ textAlign: "center", maxWidth: 90 }}>
+      <T w={800} size={18} color="#9D174D" style={{ textAlign: "center", maxWidth: 110 }}>
         {t("mcq.totalResponses")}
       </T>
-      <T size={28} color="#EA580C">
+      <T size={38.3} color="#EA580C" style={web({ textShadow: "1.4px 2.8px 0 rgba(255,255,255,0.75)", letterSpacing: 1.17 })}>
         {total}
       </T>
     </View>
   );
+}
+
+// Results, second step: who got it right (.host-mcq-correct-board), fastest first.
+export function CorrectBoard({ answer, letter, names, empty }: { answer: string; letter: string; names: string[]; empty: string }) {
+  const { t } = useI18n();
+  const shown = names.slice(0, 24);
+  const avatar = shown.length > 12 ? 96 : 128;
+  return (
+    <Enter style={[s.correctBoard, web({ boxShadow: "2.8px 5.6px 42px rgb(255,177,237)", backdropFilter: "blur(28px)" })]} from={{ y: 24, scale: 0.96 }} duration={520} ease="back">
+      <T size={67} color="#C9469A" style={[s.center, { lineHeight: 70 }, web({ textShadow: "1.4px 2.8px 0 #743c9b", WebkitTextStroke: "2px #fff", letterSpacing: 1.34 })]} accessibilityRole="header">
+        {t("mcq.correctResponses")}
+      </T>
+      {!!answer && (
+        <View style={[s.answerPill, web({ boxShadow: "inset 0 0 0 2.8px rgba(39,178,107,0.35)" })]}>
+          <T size={30.7} color="#15803D">
+            {t("mcq.correctAnswer")} {letter} {answer}
+          </T>
+        </View>
+      )}
+      {shown.length ? (
+        <View style={s.correctGrid}>
+          {shown.map((name, index) => (
+            <Enter key={`${name}${index}`} style={[s.correctStudent, { width: avatar + 60 }]} from={{ y: 20, scale: 0.6 }} delay={120 + index * 60} duration={460} ease="back">
+              <LinearGradient colors={["#FFE08A", "#F59E0B"]} style={[{ width: avatar, height: avatar, borderRadius: avatar / 2, alignItems: "center", justifyContent: "center", borderWidth: 5, borderColor: "#FFFFFF" }, web({ boxShadow: "0 8px 0 rgba(177,25,128,0.25)" })]}>
+                <T size={avatar * 0.36} color="#FFFFFF" style={web({ textShadow: "0 3px 0 rgba(180,83,9,0.45)" })}>
+                  {initials(name)}
+                </T>
+              </LinearGradient>
+              <T w={900} size={26} color="#5B1848" lines={1} style={s.center}>
+                {name}
+              </T>
+            </Enter>
+          ))}
+        </View>
+      ) : (
+        <T w={700} size={22.3} color="#5B1848" style={[s.center, { marginTop: 57 }]}>
+          {empty}
+        </T>
+      )}
+    </Enter>
+  );
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  if (/[㐀-鿿]/.test(parts[0])) return parts[0].slice(-2);
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
 }
 
 // A cream card in the results' style, for who got it right and the boards.
@@ -276,66 +357,39 @@ export const quizStyles = StyleSheet.create({
 const s = StyleSheet.create({
   progressTrack: { position: "absolute", top: 0, left: 0, right: 0, height: 9, backgroundColor: "rgba(255,255,255,0.22)" },
   progressFill: { height: 9, backgroundColor: "#E94560" },
-  titleRow: { position: "absolute", top: 66, left: 0, right: 0, alignItems: "center" },
-  title: { letterSpacing: 0.8, textShadowColor: "rgba(116,60,155,0.6)", textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0 },
-  questionBox: {
-    position: "absolute",
-    left: 381,
-    top: 156,
-    width: 1158,
-    height: 463,
-    borderRadius: 40,
-    borderWidth: 4,
-    borderColor: "#FC7DBA",
-    paddingTop: 52,
-    paddingHorizontal: 36,
-    paddingBottom: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-    shadowColor: "#FF69B4",
-    shadowOpacity: 0.5,
-    shadowRadius: 25,
-  },
-  points: { position: "absolute", left: 64, top: 26, textShadowColor: "rgba(0,0,0,0.3)", textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 3 },
-  sparkle: { position: "absolute", right: -20, top: -20, width: 69, height: 69, borderRadius: 35, backgroundColor: "rgba(253,224,71,0.7)" },
-  image: { width: "100%", height: 200, borderRadius: 20 },
-  questionText: { textAlign: "center", lineHeight: 76 },
-  options: { position: "absolute", left: 381, top: 631, width: 1158, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 23 },
-  optionEdge: { width: 567, borderRadius: 100, backgroundColor: "rgba(0,0,0,0.2)", paddingBottom: 10 },
-  option: { minHeight: 87, borderRadius: 100, borderWidth: 3, borderColor: "rgba(255,255,255,0.5)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24, paddingVertical: 10 },
-  optionText: { textAlign: "center", letterSpacing: 0.45 },
-  optionShadowDark: { textShadowColor: "rgba(0,0,0,0.15)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
-  optionShadowLight: { textShadowColor: "rgba(255,255,255,0.5)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
-  countdown: { position: "absolute", left: 1601, top: 150, width: 146, height: 146, borderRadius: 73, backgroundColor: "#FFFFFF", borderWidth: 15, borderColor: C.yellow, alignItems: "center", justifyContent: "center", shadowColor: "#FF69B4", shadowOpacity: 0.5, shadowRadius: 10 },
-  statusRow: { position: "absolute", top: 940, left: 0, right: 0, alignItems: "center" },
-  status: { backgroundColor: "rgba(255,253,248,0.94)", borderRadius: 999, paddingHorizontal: 26, paddingVertical: 8 },
-  resultBox: {
-    position: "absolute",
-    left: 460,
-    top: 165,
-    width: 1000,
-    minHeight: 300,
-    borderRadius: 40,
-    borderWidth: 4,
-    borderColor: "#FC7DBA",
-    paddingTop: 20,
-    paddingHorizontal: 34,
-    paddingBottom: 24,
-    gap: 16,
-    justifyContent: "center",
-    shadowColor: "#FF69B4",
-    shadowOpacity: 0.5,
-    shadowRadius: 25,
-  },
-  resultPoints: { alignSelf: "flex-end", textShadowColor: "#D97706", textShadowOffset: { width: 1, height: 2 }, textShadowRadius: 0 },
-  resultQuestion: { textShadowColor: "rgba(255,220,240,0.95)", textShadowOffset: { width: 1, height: 2 }, textShadowRadius: 0 },
-  correctRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  check: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#22C55E", borderWidth: 3, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  spreadBox: { position: "absolute", left: 470, top: 500, width: 980, minHeight: 300, borderRadius: 40, borderWidth: 4, borderColor: "#FC7DBA", backgroundColor: "rgba(255,253,248,0.94)", paddingVertical: 14, paddingHorizontal: 26, gap: 10 },
-  spreadBody: { flexDirection: "row", alignItems: "center", gap: 30 },
-  legendRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  legendDot: { width: 25, height: 25, borderRadius: 13, borderWidth: 1, borderColor: "#FFFFFF" },
+  titleRow: { position: "absolute", top: 30, left: 0, right: 0, alignItems: "center" },
+  questionTitle: { lineHeight: 66, letterSpacing: 1.08, ...web({ WebkitTextStroke: "4.5px rgba(177,25,128,0.88)", paintOrder: "stroke fill", textShadow: "0 6px 0 rgba(116,60,155,0.4), 0 15px 33px rgba(15,23,42,0.28)" }) },
+  resultsTitle: { lineHeight: 87, letterSpacing: 3.7, ...web({ WebkitTextStroke: "6.2px #ff6ec7", paintOrder: "stroke fill", textShadow: "0 6px 0 #743c9b, 0 10.5px 0 rgba(177,25,128,0.55), 0 0 33px rgba(255,190,235,0.65), 0 0 15px rgba(254,202,87,0.4)" }) },
+  questionBox: { position: "absolute", left: 360, top: 114, width: 1200, height: 480, borderRadius: 60, borderWidth: 6, borderColor: "#FC7DBA", paddingTop: 46, paddingHorizontal: 69, alignItems: "center", justifyContent: "center", gap: 12 },
+  readingBox: { left: 359, top: 132, width: 1201, height: 599, paddingTop: 24 },
+  points: { position: "absolute", left: 63, top: 24, letterSpacing: 0.9 },
+  sparkle: { position: "absolute", left: 1140, top: -24, width: 72, height: 72, borderRadius: 36, backgroundColor: "#FDE047", opacity: 0.7 },
+  image: { width: "100%", height: 220, borderRadius: 30 },
+  questionText: { textAlign: "center" },
+  readTrack: { position: "absolute", left: 359, top: 758, width: 1201, height: 42, borderRadius: 999, padding: 7.5, backgroundColor: "rgba(255,255,255,0.35)", overflow: "hidden" },
+  readFill: { height: 27, borderRadius: 999, backgroundColor: "#FF9F43" },
+  options: { position: "absolute", left: 360, top: 606, width: 1200, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 24 },
+  option: { width: 588, height: 90, borderRadius: 150, alignItems: "center", justifyContent: "center", paddingHorizontal: 30 },
+  optionText: { textAlign: "center", letterSpacing: 0.58 },
+  countdown: { position: "absolute", left: 1625, top: 117, width: 152, height: 152, borderRadius: 76, backgroundColor: "#FFFFFF", borderWidth: 22.5, borderColor: C.yellow, alignItems: "center", justifyContent: "center" },
+  resultsFooter: { position: "absolute", left: 36, top: 982, flexDirection: "row", alignItems: "flex-start", gap: 20 },
+  resultBox: { position: "absolute", left: 402, top: 135, width: 1116, height: 416, borderRadius: 56, borderWidth: 5.6, borderColor: "#FC7DBA" },
+  resultPoints: { position: "absolute", right: 34, top: 17 },
+  resultSparkle: { position: "absolute", left: 1060, top: -22, width: 67, height: 67, borderRadius: 34, backgroundColor: "#FDE047", opacity: 0.7 },
+  resultQuestionArea: { position: "absolute", left: 33, top: 84, width: 1038, height: 226 },
+  correctRow: { position: "absolute", left: 33, top: 332, flexDirection: "row", alignItems: "center", gap: 23 },
+  check: { width: 50, height: 50, borderRadius: 25, backgroundColor: "#22C55E", borderWidth: 4.2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  spreadBox: { position: "absolute", left: 416, top: 568, width: 1088, height: 363, borderRadius: 56, borderWidth: 5.6, borderColor: "#FC7DBA", backgroundColor: "rgba(255,253,248,0.94)" },
+  spreadTitle: { position: "absolute", left: 27, top: 13, letterSpacing: 1.07 },
+  donutAt: { position: "absolute", left: 71, top: 58 },
+  legend: { position: "absolute", left: 378, right: 71, top: 58, height: 279, justifyContent: "center", gap: 20 },
+  legendRow: { flexDirection: "row", alignItems: "center", height: 35 },
+  legendDot: { width: 35, height: 35, borderRadius: 18, borderWidth: 1.4, borderColor: "#FFFFFF", marginRight: 19 },
+  correctBoard: { position: "absolute", left: 95, top: 147, width: 1730, height: 784, borderRadius: 111, borderWidth: 11, borderColor: "rgba(162,89,255,0.6)", backgroundColor: "rgba(255,255,255,0.9)", paddingTop: 39, paddingHorizontal: 62, alignItems: "center" },
+  answerPill: { marginTop: 17, borderRadius: 999, backgroundColor: "rgba(220,252,231,0.9)", paddingHorizontal: 42, paddingVertical: 4 },
+  correctGrid: { marginTop: 36, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 24, maxWidth: 1560 },
+  correctStudent: { alignItems: "center", gap: 10 },
+  center: { textAlign: "center" },
   cream: { flex: 1, borderRadius: 40, borderWidth: 4, borderColor: "#FC7DBA", backgroundColor: "rgba(255,253,248,0.94)", padding: 28, gap: 18 },
   boardRow: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "rgba(255,245,252,0.94)", borderRadius: 999, paddingVertical: 6, paddingLeft: 6, paddingRight: 22 },
   rank: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },

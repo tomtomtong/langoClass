@@ -13,7 +13,7 @@ import { ART, Dock, PillButton, Stage, T, nunito } from "./kit.tsx";
 
 // Everything round an exercise: the classroom, the title, the dock with Dashboard (asks first, then
 // stops the exercise) and the screen's own buttons.
-export function ExerciseStageFrame({ title, titleSize = 50, titleTop = 30, canStop = true, onStop, footer, children }: { title: string; titleSize?: number; titleTop?: number; canStop?: boolean; onStop: () => void; footer?: ReactNode; children: ReactNode }) {
+export function ExerciseStageFrame({ title, titleSize = 50, titleTop = 30, canStop = true, onStop, footer, children, dockLeft }: { title: string; titleSize?: number; titleTop?: number; canStop?: boolean; onStop: () => void; footer?: ReactNode; children: ReactNode; dockLeft?: number }) {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState(false);
   const ask = canStop ? () => setConfirm(true) : null;
@@ -28,7 +28,7 @@ export function ExerciseStageFrame({ title, titleSize = 50, titleTop = 30, canSt
           </Enter>
         )}
         {children}
-        <Dock>
+        <Dock left={dockLeft}>
           {canStop && <PillButton label={t("common.dashboard")} onPress={() => setConfirm(true)} tone="ghost" back testID="stop" />}
           {footer}
         </Dock>
@@ -115,8 +115,8 @@ export function PromptButton({ label, onPress, width, height, size = 60, disable
     >
       {({ pressed }: { pressed: boolean }) => (
         <Animated.View style={{ transform: [{ scale }, ...squash.style.transform] }}>
-          <View style={[s.promptEdge, { borderRadius: big ? 80 : 48, paddingBottom: pressed ? edge / 2 : edge, marginTop: pressed ? edge / 2 : 0 }]}>
-            <LinearGradient colors={idle ? ["#FFE9A8", "#FFC98A"] : ["#FECA57", "#FF9F43"]} style={[s.promptFace, { height: height - edge, borderRadius: big ? 80 : 48, borderWidth: big ? 7 : 6 }]}>
+          <View style={[s.promptEdge, { borderRadius: big ? 120 : 48, paddingBottom: pressed ? edge / 2 : edge, marginTop: pressed ? edge / 2 : 0 }]}>
+            <LinearGradient colors={idle ? ["#FFE9A8", "#FFC98A"] : ["#FECA57", "#FF9F43"]} style={[s.promptFace, { height: height - edge, borderRadius: big ? 120 : 48, borderWidth: big ? 10.5 : 6 }]}>
               <Text style={[nunito(900), s.promptLabel, { fontSize: size }]} numberOfLines={1}>
                 {label}
               </Text>
@@ -211,7 +211,7 @@ export function StartFlash({ play }: { play: number }) {
 const s = StyleSheet.create({
   titleRow: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   title: { letterSpacing: 0.5, textShadowColor: "rgba(116,60,155,0.6)", textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0 },
-  glass: { overflow: "visible", borderRadius: 40, borderWidth: 4, borderColor: "#FC7DBA", shadowColor: "#FF69B4", shadowOpacity: 0.5, shadowRadius: 25, shadowOffset: { width: 0, height: 0 } },
+  glass: { overflow: "visible", borderRadius: 60, borderWidth: 6, borderColor: "#FC7DBA", shadowColor: "#FF69B4", shadowOpacity: 0.5, shadowRadius: 25, shadowOffset: { width: 0, height: 0 } },
   sparkle: { position: "absolute", right: -18, top: -24, width: 72, height: 72 },
   promptEdge: { backgroundColor: "#A85C23" },
   promptFace: { borderColor: "rgba(255,255,255,0.45)", alignItems: "center", justifyContent: "center", paddingHorizontal: 30 },

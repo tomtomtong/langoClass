@@ -7,7 +7,7 @@ import { nav } from "../src/stage/Transition.tsx";
 import { Text, View } from "react-native";
 import { useEvent } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
-import { videoUrlOf } from "@lango/core";
+import { captionTracksOf, videoUrlOf } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
@@ -15,6 +15,11 @@ import { Button, useStyles } from "../src/kit.tsx";
 import { ExerciseFrame, WrapUpBoards, exerciseStyles, mediaUrl } from "../src/exerciseKit.tsx";
 import { WrapUpStage } from "../src/stage/Podium.tsx";
 import type { WrapUp } from "../src/useExerciseRun.ts";
+import { ExerciseStageFrame } from "../src/stage/ExerciseStage.tsx";
+import { VideoStage } from "../src/stage/VideoStage.tsx";
+import { GameButton, PillButton, Toast } from "../src/stage/kit.tsx";
+import { useNextStep } from "../src/useNextStep.ts";
+import { useSoundHold } from "../src/sound.ts";
 
 export default function Video() {
   useKeepAwake();
@@ -33,6 +38,9 @@ export default function Video() {
     p.play();
   });
   const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
+  const next = useNextStep();
+  // The music steps aside while the video plays (audio isolation).
+  useSoundHold("duck", isPlaying);
   useEffect(() => {
     const sub = player.addListener("playToEnd", () => setEnded(true));
     return () => sub.remove();
@@ -74,6 +82,49 @@ export default function Video() {
       <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => nav.replace("/sections")} testID="back-sections" />}>
         <WrapUpBoards wrap={wrap} />
       </ExerciseFrame>
+    );
+  }
+
+  if (!prefs.elderly) {
+    // Next starts what comes next straight away (host-room-quiz.js handleHostVideoNextClick); with
+    // nothing after it, Finish shows the boards.
+    const goNext = async () => {
+      player.pause();
+      setFinishing(true);
+      run.markDone();
+      await run.end();
+      await next.go(() => setFinishing(false));
+    };
+    return (
+      <ExerciseStageFrame
+        title={String(exercise?.title || "")}
+        titleSize={75}
+        titleTop={32}
+        dockLeft={36}
+        onStop={stop}
+        footer={
+          <>
+            {next.step ? (
+              <GameButton tone="purple" label={next.label} onPress={() => void goNext()} disabled={next.busy || finishing} next testID="next-exercise" />
+            ) : (
+              <PillButton label={t("openAnswer.finish")} onPress={finish} tone="purple" next testID="finish" />
+            )}
+            {!!next.error && <Toast text={next.error} tone="wrong" />}
+          </>
+        }
+      >
+        <VideoStage
+          player={player}
+          tracks={captionTracksOf(exercise)}
+          trackUrl={(track) => mediaUrl(origin, track.url)}
+          ended={ended}
+          onReplay={() => {
+            player.currentTime = 0;
+            setEnded(false);
+            player.play();
+          }}
+        />
+      </ExerciseStageFrame>
     );
   }
 

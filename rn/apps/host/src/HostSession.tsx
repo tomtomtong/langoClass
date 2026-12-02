@@ -30,7 +30,9 @@ const AUTH_KEY = "lango_host_next_auth";
 const ROOM_KEY = "lango_host_next_room";
 type OpenRoom = { roomId: string; classItem: ClassItem | null; course: CourseSummary | null };
 
-type Prefs = { locale: string; elderly: boolean; username: string; schoolCode: string };
+// audioIsolation: the music goes quiet under videos and speech; upNextCards: the "Up next" card
+// between exercises (the old settings screen's two switches, both on at first).
+type Prefs = { locale: string; elderly: boolean; username: string; schoolCode: string; audioIsolation: boolean; upNextCards: boolean };
 
 function deviceLocale(): string {
   try {
@@ -85,6 +87,8 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
       elderly: elderlyFromLink() || !!saved.elderly,
       username: saved.username || "",
       schoolCode: saved.schoolCode || "",
+      audioIsolation: saved.audioIsolation !== false,
+      upNextCards: saved.upNextCards !== false,
     };
   });
   const [saved] = useState(() => loadJson<OpenRoom | null>(ROOM_KEY, null));
