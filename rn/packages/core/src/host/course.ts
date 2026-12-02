@@ -75,3 +75,27 @@ export function exerciseSubtitleKey(exercise: CmsExercise): { text?: string; key
   if (type === "mcquiz") return { key: (exercise.items || []).length >= 5 ? "exercise.mcqMany" : "exercise.mcqChoose" };
   return {};
 }
+
+export type NextHostStep = { type: "exercise" | "section"; section: CmsSection; sectionNumber: number; exercise: CmsExercise };
+
+// What "Next exercise" starts after `exerciseId` (public/host.js getNextHostStep): the next exercise
+// in its section, else the first one not done in the next section once that section is open. The
+// exercise just played counts as done even if its progress has not been saved yet. Null when the
+// section was the last open one.
+export function nextHostStep(sections: CmsSection[], progress: HostProgress, exerciseId: number | string, sectionId: number | null): NextHostStep | null {
+  const done: HostProgress = exerciseDone(progress, exerciseId) ? progress : { ...progress, completedExerciseIds: [...progress.completedExerciseIds, Number(exerciseId)] };
+  const cards = sectionCards(sections, done);
+  let at = cards.findIndex((card) => sectionId != null && Number(card.section.id) === Number(sectionId));
+  if (at < 0) at = cards.findIndex((card) => sectionExercises(card.section).some((exercise) => String(exercise.id) === String(exerciseId)));
+  if (at < 0) return null;
+  const exercises = sectionExercises(cards[at].section);
+  const index = exercises.findIndex((exercise) => String(exercise.id) === String(exerciseId));
+  if (index >= 0 && index < exercises.length - 1) {
+    return { type: "exercise", section: cards[at].section, sectionNumber: cards[at].number, exercise: exercises[index + 1] };
+  }
+  const next = cards[at + 1];
+  if (!next || !next.unlocked) return null;
+  const list = sectionExercises(next.section);
+  const exercise = list.find((entry) => !exerciseDone(done, entry.id)) || list[0];
+  return exercise ? { type: "section", section: next.section, sectionNumber: next.number, exercise } : null;
+}

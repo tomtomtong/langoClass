@@ -36,7 +36,12 @@ function go(swap: () => void) {
 }
 
 export const nav = {
-  replace: (href: Parameters<typeof router.replace>[0]) => go(() => router.replace(href)),
+  // `then` runs right after the screen changed, still under the swirl.
+  replace: (href: Parameters<typeof router.replace>[0], then?: () => void) =>
+    go(() => {
+      router.replace(href);
+      then?.();
+    }),
   push: (href: Parameters<typeof router.push>[0]) => go(() => router.push(href)),
   back: () => go(() => router.back()),
 };

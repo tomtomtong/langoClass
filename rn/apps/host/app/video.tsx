@@ -53,10 +53,22 @@ export default function Video() {
     run.markDone();
     const boards = await run.end();
     if (boards && (boards.exerciseLeaderboard.length || boards.semesterLeaderboard.length)) setWrap(boards);
+    // The standard look always shows the boards, for "Next exercise" (host.js showHostExerciseFinishedScreen).
+    else if (!prefs.elderly) setWrap({ exerciseLeaderboard: [], semesterLeaderboard: [] });
     else nav.replace("/sections");
   };
 
-  if (wrap && !prefs.elderly) return <WrapUpStage wrap={wrap} onBack={() => nav.replace("/sections")} />;
+  if (wrap && !prefs.elderly)
+    return (
+      <WrapUpStage
+        wrap={wrap}
+        onBack={() => nav.replace("/sections")}
+        onNextStarted={() => {
+          setWrap(null);
+          setFinishing(false);
+        }}
+      />
+    );
   if (wrap) {
     return (
       <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => nav.replace("/sections")} testID="back-sections" />}>

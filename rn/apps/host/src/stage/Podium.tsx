@@ -10,7 +10,9 @@ import type { LeaderboardRow } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { Burst, prefersReducedMotion } from "./Impact.tsx";
 import Svg, { Defs, LinearGradient as SvgGradient, Polygon, Stop } from "react-native-svg";
-import { Dock, PillButton, Stage, T, TommySprite } from "./kit.tsx";
+import { Dock, PillButton, Stage, T, Toast, TommySprite } from "./kit.tsx";
+import { useHostSession } from "../HostSession.tsx";
+import { useNextStep } from "../useNextStep.ts";
 
 export type PodiumRow = { id: string; name: string; score: number; label?: string };
 
@@ -324,14 +326,32 @@ const s = StyleSheet.create({
 
 // After Finish on Buzz In, Everyone Answers, video, slides and lectures: the round's board and the
 // class's, with Dashboard back to the exercises.
-export function WrapUpStage({ wrap, onBack }: { wrap: { exerciseLeaderboard: LeaderboardRow[]; semesterLeaderboard: LeaderboardRow[] }; onBack: () => void }) {
+export function WrapUpStage({ wrap, onBack, onNextStarted }: { wrap: { exerciseLeaderboard: LeaderboardRow[]; semesterLeaderboard: LeaderboardRow[] }; onBack: () => void; onNextStarted?: () => void }) {
+  return <RoundComplete current={toPodiumRows(wrap.exerciseLeaderboard)} overall={toPodiumRows(wrap.semesterLeaderboard)} onBack={onBack} footer={<BoardsFooter onBack={onBack} onNextStarted={onNextStarted} />} />;
+}
+
+// Dashboard, and the gold "Next exercise: …" / "Next section: …" when the course has one
+// (.host-leaderboard__nav). `onNextStarted` lets the screen drop its boards when the next
+// exercise opens on the same screen.
+export function BoardsFooter({ onBack, onNextStarted }: { onBack: () => void; onNextStarted?: () => void }) {
   const { t } = useI18n();
+  const next = useNextStep();
+  const { startError, startBusy } = useHostSession();
   return (
-    <RoundComplete
-      current={toPodiumRows(wrap.exerciseLeaderboard)}
-      overall={toPodiumRows(wrap.semesterLeaderboard)}
-      onBack={onBack}
-      footer={<PillButton label={t("common.dashboard")} onPress={onBack} tone="ghost" back preferred testID="back-sections" />}
-    />
+    <>
+      <PillButton label={t("common.dashboard")} onPress={onBack} tone="ghost" back preferred={!next.step} testID="back-sections" />
+      {!!next.step && (
+        <PillButton
+          label={(next.busy || startBusy) && next.step.type === "section" ? t("quiz.startingNextSection") : next.label}
+          onPress={() => void next.go(onNextStarted)}
+          disabled={next.busy || startBusy}
+          tone="gold"
+          next
+          preferred
+          testID="next-exercise"
+        />
+      )}
+      {!!(startError || next.error) && <Toast text={startError || next.error} tone="wrong" />}
+    </>
   );
 }

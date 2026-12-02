@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { useFonts, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from "@expo-google-fonts/nunito";
 import { HostSessionProvider, useHostSession } from "../src/HostSession.tsx";
 import { ScreenTransition } from "../src/stage/Transition.tsx";
+import { UpNextLayer } from "../src/stage/UpNext.tsx";
 
 // The web host uses the same Google Fonts Nunito as the old page (public/host.html).
 if (Platform.OS === "web" && typeof document !== "undefined" && !document.getElementById("nunito-font")) {
@@ -25,6 +26,7 @@ export default function RootLayout() {
           room always goes through "End this class?". */}
       <View style={{ flex: 1 }}>
         <Stack screenOptions={{ headerShown: false, animation: "none", gestureEnabled: false }} />
+        <UpNextLayer />
         <TransitionLayer />
       </View>
     </HostSessionProvider>

@@ -40,10 +40,22 @@ export default function OpenAnswer() {
     run.markDone();
     const boards = await run.end();
     if (boards && (boards.exerciseLeaderboard.length || boards.semesterLeaderboard.length)) setWrap(boards);
+    // The standard look always shows the boards, for "Next exercise" (host.js showHostExerciseFinishedScreen).
+    else if (!prefs.elderly) setWrap({ exerciseLeaderboard: [], semesterLeaderboard: [] });
     else nav.replace("/sections");
   };
 
-  if (wrap && !prefs.elderly) return <WrapUpStage wrap={wrap} onBack={() => nav.replace("/sections")} />;
+  if (wrap && !prefs.elderly)
+    return (
+      <WrapUpStage
+        wrap={wrap}
+        onBack={() => nav.replace("/sections")}
+        onNextStarted={() => {
+          setWrap(null);
+          setFinishing(false);
+        }}
+      />
+    );
   if (!prefs.elderly) return <OpenStage onStop={stop} onFinish={finish} left={left} />;
   if (wrap) {
     return (

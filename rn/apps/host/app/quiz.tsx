@@ -15,7 +15,7 @@ import { Body, Button, Card, Chip, Confirm, Heading, SceneBackground, useScene, 
 import { PillButton } from "../src/stage/kit.tsx";
 import { AnswerPills, BoardRows, CheeringTommy, Countdown, CreamCard, QuestionCard, QuizFrame, QuizTitle, ResultsCards, StatusLine, quizStyles } from "../src/stage/QuizStage.tsx";
 import { T } from "../src/stage/kit.tsx";
-import { RoundComplete, toPodiumRows, type PodiumRow } from "../src/stage/Podium.tsx";
+import { BoardsFooter, RoundComplete, toPodiumRows, type PodiumRow } from "../src/stage/Podium.tsx";
 
 export default function Quiz() {
   useKeepAwake();
@@ -289,7 +289,7 @@ function QuizStageScreen({ leave, askStop, left, isLast }: { leave: () => void; 
     const current: PodiumRow[] = state.fastMode
       ? f.accuracyLeaderboard.map((r) => ({ id: r.id, name: r.name, score: r.correctAnswers, label: t("leaderboard.correctOfTotal", { correct: r.correctAnswers, total: f.totalQuestions }) }))
       : toPodiumRows(f.exerciseLeaderboard);
-    return <RoundComplete current={current} overall={toPodiumRows(f.semesterLeaderboard)} onBack={leave} footer={<PillButton label={t("common.dashboard")} onPress={leave} tone="ghost" back preferred testID="back-sections" />} />;
+    return <RoundComplete current={current} overall={toPodiumRows(f.semesterLeaderboard)} onBack={leave} footer={<BoardsFooter onBack={leave} />} />;
   }
   if (state.phase === "results" && state.results) {
     const r = state.results;
