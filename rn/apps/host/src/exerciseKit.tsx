@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { secondsLeft, type LeaderboardRow } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
-import { Body, Card, Chip, Confirm, Heading, TV_SAFE, useBackButton, useStyles } from "./kit.tsx";
+import { Body, Card, Chip, Confirm, Heading, SceneBackground, TV_SAFE, useBackButton, useScene, useStyles } from "./kit.tsx";
 import type { WrapUp } from "./useExerciseRun.ts";
 
 export function useSecondsLeft(deadline: number | null): number | null {
@@ -95,14 +95,16 @@ export function ExerciseFrame({
   const [confirm, setConfirm] = useState(false);
   // The remote's Back or Menu button asks first, like the Stop button: it never ends the class at once.
   useBackButton(canStop ? () => setConfirm(true) : null);
+  const scene = useScene("classroom");
   return (
     <View style={[s.page, TV_SAFE]}>
+      <SceneBackground scene={scene} />
       <View style={s.header}>
         {canStop ? <Chip label={`‹ ${t("host.stopConfirm")}`} onPress={() => setConfirm(true)} testID="stop" /> : <View />}
-        <Text style={s.meta}>{meta}</Text>
+        {meta ? <Text style={s.meta}>{meta}</Text> : <View />}
       </View>
       <View style={s.body}>
-        <View style={s.column}>{children}</View>
+        <View style={[s.column, scene && s.panel]}>{children}</View>
       </View>
       {footer ? (
         <View style={s.footer}>
@@ -127,12 +129,14 @@ export function ExerciseFrame({
 
 export function exerciseStyles(t: Tokens) {
   return StyleSheet.create({
-    page: { flex: 1, backgroundColor: t.color.page },
+    page: { flex: 1, backgroundColor: t.color.page, overflow: "hidden" },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, paddingHorizontal: t.space.lg, paddingTop: t.space.md },
-    meta: { fontSize: t.font.body, fontWeight: "800", color: t.color.muted },
+    meta: { fontSize: t.font.body, fontWeight: "800", color: t.color.ink, backgroundColor: "rgba(255,253,248,0.92)", borderRadius: 999, paddingHorizontal: t.space.md, paddingVertical: t.space.xs, overflow: "hidden" },
     body: { flex: 1, padding: t.space.lg, justifyContent: "center" },
     column: { width: "100%", maxWidth: 1300, alignSelf: "center" },
-    footer: { padding: t.space.lg, borderTopWidth: 1, borderTopColor: t.color.line, backgroundColor: t.color.surface },
+    // On the classroom picture: a frosted panel so the question stays readable.
+    panel: { backgroundColor: "rgba(255,253,248,0.92)", borderRadius: 32, padding: t.space.lg },
+    footer: { padding: t.space.lg, borderTopWidth: 1, borderTopColor: t.color.line, backgroundColor: "rgba(255,253,248,0.95)" },
     footerInner: { width: "100%", maxWidth: 520, alignSelf: "flex-end" },
     big: { fontSize: t.font.display, fontWeight: "900", color: t.color.ink, textAlign: "center" },
     question: { fontSize: t.font.display, fontWeight: "900", color: t.color.ink, lineHeight: Math.round(t.font.display * 1.2) },

@@ -23,7 +23,7 @@ export default function Courses() {
   if (!room.roomId || !classItem) return <Redirect href="/classes" />;
 
   return (
-    <Screen kicker={t("course.step")} title={t("course.title")} onBack={() => router.replace("/waiting")}>
+    <Screen kicker={t("course.step")} title={t("course.title")} onBack={() => router.replace("/waiting")} scene="classroom">
       {!courses && !error && <Body tone="muted">{t("course.loading")}</Body>}
       {!!error && (
         <>

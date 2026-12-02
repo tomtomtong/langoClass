@@ -11,7 +11,10 @@ import { HOST_BGM_VOLUME, WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCod
 import { QrCode, useI18n, type Tokens } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useJoinUrl } from "../src/useJoinUrl.ts";
-import { Body, Button, Card, Confirm, Heading, Screen, useStyles } from "../src/kit.tsx";
+import { Image } from "expo-image";
+import { Body, Button, Card, Confirm, Heading, Screen, useScene, useStyles } from "../src/kit.tsx";
+
+const TOMMY = require("../assets/tommy/tommy-happy.webp");
 import { useBgm } from "../src/useBgm.ts";
 
 export default function Waiting() {
@@ -26,6 +29,7 @@ export default function Waiting() {
   const music = useBgm({ origin, active: !!room.roomId, level: () => HOST_BGM_VOLUME });
   const lobby = lobbyRows(classItem?.studentList || [], room.participants);
   const { fresh, notice } = useJoins(lobby.rows);
+  const tommyScene = useScene("classroom");
   if (!user) return <Redirect href="/" />;
   if (!room.roomId) return <Redirect href="/classes" />;
 
@@ -46,6 +50,7 @@ export default function Waiting() {
       title={t("waiting.title")}
       onBack={() => setConfirmEnd(true)}
       wide
+      scene="classroom"
       footer={
         <View style={s.footerRow}>
           <Body tone={room.connected ? "muted" : "wrong"} live>
@@ -76,7 +81,13 @@ export default function Waiting() {
           </View>
         </Card>
         <View style={{ flex: 1, gap: tokens.space.md }}>
-          <WaitingClock />
+          <View style={s.clockRow}>
+            <View style={{ flex: 1 }}>
+              <WaitingClock />
+            </View>
+            {/* Uncle Tommy waits with the class, as in the old host's waiting room (not in the plain elderly look). */}
+            {wide && tommyScene && <Image source={TOMMY} style={s.tommy} contentFit="contain" autoplay accessible={false} testID="tommy" />}
+          </View>
           <Card>
             <Heading>{t("waiting.studentsTitle")}</Heading>
             <Body live>
@@ -222,6 +233,8 @@ function makeStyles(t: Tokens) {
     join: { alignItems: "center", gap: t.space.md },
     label: { fontSize: t.font.body, fontWeight: "800", color: t.color.muted, textTransform: "uppercase" },
     code: { fontSize: t.font.display * 1.2, fontWeight: "900", color: t.color.ink, letterSpacing: 4 },
+    clockRow: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm },
+    tommy: { height: 150, aspectRatio: 504 / 540 },
     names: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
     name: { borderRadius: 999, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, borderWidth: 2, maxWidth: 260 },
     nameJoined: { backgroundColor: t.color.correct, borderColor: t.color.correct },
