@@ -23,6 +23,7 @@ import { useKeepAwake } from "./device/useKeepAwake";
 import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
 import { OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
 import { MicCard, PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorPanel } from "./screens/Overlays.tsx";
+import { UpNextCard } from "./screens/UpNextCard.tsx";
 import { Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
 import { GetAppCard, StatusScreen } from "./screens/StatusScreen.tsx";
@@ -224,6 +225,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
               <SpellPanel room={spell} />
               <PollPanel room={poll} />
               <MicCard room={mic} />
+              <UpNextCard info={room.upNext} origin={origin} />
             </>
           }
         >

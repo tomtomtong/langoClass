@@ -54,13 +54,20 @@ export type PlayerRoom = {
   // Tommy (activities/) talk to the room on it.
   session: RoomSocket;
   serverClock: ReturnType<typeof createServerClock>;
+  // The "Up next" or new-section card the host puts up before an exercise; null when none shows.
+  upNext: UpNextInfo | null;
 };
+
+export type UpNextInfo = { kind: "exercise" | "section"; title: string; index?: number | null; exerciseTitle?: string };
+// How long the card stays when the host gives no time (common.js showSectionTransitionCard).
+const UP_NEXT_HOLD_MS = 2400;
 
 export function usePlayerRoom({ origin = defaultOrigin() }: { origin?: string } = {}): PlayerRoom {
   const [state, dispatch] = useReducer(playerReducer, undefined, initialPlayerState);
   const stateRef = useRef(state);
   stateRef.current = state;
   const clock = useMemo(() => createServerClock(), []);
+  const [upNext, setUpNext] = useState<UpNextInfo | null>(null);
 
   const sockets = useMemo(() => {
     const session = createRoomSocket({ origin, wakeSource: platformWakeSource });
@@ -72,9 +79,38 @@ export function usePlayerRoom({ origin = defaultOrigin() }: { origin?: string } 
   useEffect(() => {
     const { session, quiz } = sockets;
     const off: (() => void)[] = [];
+    // public/join.js session_started: when the host sends a card with the exercise, the student
+    // sees it for its time and then the exercise starts (the host starts it a moment later). The
+    // same card is not shown twice, so a reconnect does not bring it back.
+    let held: ReturnType<typeof setTimeout> | null = null;
+    let lastCard = "";
+    const dropHeld = () => {
+      if (held) clearTimeout(held);
+      held = null;
+      setUpNext(null);
+    };
+    off.push(dropHeld);
     const forward = (socket: RoomSocket, event: string) => {
       const fn = (data: any) => {
         if (data?.serverNow) clock.note(data.serverNow);
+        if (event === "session_started" || event === "session_ended" || event === "game_ended") dropHeld();
+        const card = event === "session_started" ? data?.exercise?.sectionTransition : null;
+        const key = card ? `${card.kind || "section"}:${card.id}:${data.exercise.id}` : "";
+        if (card && (card.title || card.kind === "exercise") && key !== lastCard && stateRef.current.seat) {
+          lastCard = key;
+          setUpNext({
+            kind: card.kind === "exercise" ? "exercise" : "section",
+            title: String(card.title || ""),
+            index: card.index ?? null,
+            exerciseTitle: String(card.exerciseTitle || ""),
+          });
+          held = setTimeout(() => {
+            held = null;
+            setUpNext(null);
+            dispatch({ type: "event", event, data });
+          }, Number(card.holdMs) || UP_NEXT_HOLD_MS);
+          return;
+        }
         dispatch({ type: "event", event, data });
       };
       socket.on(event, fn);
@@ -243,5 +279,5 @@ export function usePlayerRoom({ origin = defaultOrigin() }: { origin?: string } 
     return () => clearInterval(timer);
   }, [deadline]);
 
-  return { state, secondsLeft: left, join, answer, leave, session: sockets.session, serverClock: clock };
+  return { state, secondsLeft: left, join, answer, leave, session: sockets.session, serverClock: clock, upNext };
 }

@@ -17,6 +17,8 @@ export type ExerciseRun = {
   roomId: string;
   socket: RoomSocket;
   running: RunningExercise | null;
+  // The exercise that ran last, kept after it ends (for "Next exercise" on the boards).
+  last: RunningExercise | null;
   emit(event: string, data?: Record<string, unknown>): Promise<AckResult>;
   // Ends what runs, then starts `exercise` in the room. Throws when the room says no.
   begin(exercise: CmsExercise, sectionId: number | null): Promise<void>;
@@ -44,6 +46,7 @@ export function useExerciseRun({
   onProgress?: () => void;
 }): ExerciseRun {
   const [running, setRunning] = useState<RunningExercise | null>(null);
+  const [last, setLast] = useState<RunningExercise | null>(null);
   const ctx = useRef({ running, classItem, course });
   ctx.current = { running, classItem, course };
   const savedFor = useRef("");
@@ -80,7 +83,10 @@ export function useExerciseRun({
       const value = { exercise, sectionId };
       ctx.current.running = value;
       setRunning(value);
-      await new Promise((r) => setTimeout(r, START_GAP_MS));
+      setLast(value);
+      // With the "Up next" or section card, the students hold it for its time first (host.js transitionWaitMs).
+      const card = (exercise as { sectionTransition?: { holdMs?: number } }).sectionTransition;
+      await new Promise((r) => setTimeout(r, card ? (card.holdMs || 2400) + 1000 : START_GAP_MS));
     },
     [emit, end]
   );
@@ -111,8 +117,9 @@ export function useExerciseRun({
   useEffect(() => {
     resetAll();
     setRunning(null);
+    setLast(null);
     ctx.current.running = null;
   }, [roomId, resetAll]);
 
-  return { roomId, socket, running, emit, begin, end, markDone, onReset };
+  return { roomId, socket, running, last, emit, begin, end, markDone, onReset };
 }

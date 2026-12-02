@@ -127,3 +127,24 @@ test("pairing a TV: the phone's page, the code as shown, and collecting the sign
   assert.deepEqual(await api.pairClaim("done"), { status: "done", user: { id: 835, token: "t" } });
   assert.deepEqual(await api.pairClaim("gone"), { status: "expired" });
 });
+
+test("nextHostStep: the next exercise, then the next open section", async () => {
+  const { nextHostStep, emptyHostProgress } = await import("../src/index.ts");
+  const sections: any[] = [
+    { id: 1, order: 1, title: "Fruit", exercises: [{ id: 11, order: 1 }, { id: 12, order: 2 }] },
+    { id: 2, order: 2, title: "Numbers", exercises: [{ id: 21, order: 1 }, { id: 22, order: 2 }] },
+  ];
+  const progress = emptyHostProgress();
+  assert.equal(nextHostStep(sections, progress, 11, 1)?.exercise.id, 12);
+  assert.equal(nextHostStep(sections, progress, 11, 1)?.type, "exercise");
+  // 12 is the last of section 1; 11 is not done, so section 2 stays shut.
+  assert.equal(nextHostStep(sections, progress, 12, 1), null);
+  const step = nextHostStep(sections, { ...progress, completedExerciseIds: [11] }, 12, 1);
+  assert.equal(step?.type, "section");
+  assert.equal(step?.sectionNumber, 2);
+  assert.equal(step?.exercise.id, 21);
+  // Skips what is done in the next section.
+  assert.equal(nextHostStep(sections, { ...progress, completedExerciseIds: [11, 21] }, 12, 1)?.exercise.id, 22);
+  // The last section has nothing after it.
+  assert.equal(nextHostStep(sections, progress, 22, 2), null);
+});
