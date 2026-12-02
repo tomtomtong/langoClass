@@ -6,6 +6,7 @@ import { teacherDisplayName, type ClassItem } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Grid, Heading, Screen, useStyles } from "../src/kit.tsx";
+import { ClassesStage } from "../src/stage/ClassesStage.tsx";
 
 function studentCount(item: ClassItem): number | null {
   if (item.studentCount != null && Number.isFinite(Number(item.studentCount))) return Number(item.studentCount);
@@ -15,7 +16,7 @@ function studentCount(item: ClassItem): number | null {
 export default function Classes() {
   const { t } = useI18n();
   const { tokens } = useStyles();
-  const { api, user, openRoom, classItem } = useHostSession();
+  const { api, user, openRoom, classItem, prefs, signOut } = useHostSession();
   const [classes, setClasses] = useState<ClassItem[] | null>(null);
   const [error, setError] = useState("");
   const [opening, setOpening] = useState<string>("");
@@ -43,6 +44,23 @@ export default function Classes() {
       setOpening("");
     }
   };
+
+  // The standard look is the old web host's; the elderly look keeps the plain screen.
+  if (!prefs.elderly) {
+    return (
+      <ClassesStage
+        teacher={teacherDisplayName(user)}
+        classes={classes}
+        opening={opening}
+        error={error}
+        activeId={classItem ? String(classItem.id) : undefined}
+        studentCount={studentCount}
+        onPick={(item) => void pick(item)}
+        onRetry={load}
+        onBack={() => void signOut()}
+      />
+    );
+  }
 
   return (
     <Screen kicker={`${t("class.loggedInPrefix")} ${teacherDisplayName(user)}`} title={t("class.title")}>

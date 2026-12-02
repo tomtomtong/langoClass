@@ -6,6 +6,9 @@ import { secondsLeft, type LeaderboardRow } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import { Body, Card, Chip, Confirm, Heading, SceneBackground, TV_SAFE, useBackButton, useScene, useStyles } from "./kit.tsx";
 import type { WrapUp } from "./useExerciseRun.ts";
+import { Image as ExpoImage } from "expo-image";
+import { useHostSession } from "./HostSession.tsx";
+import { BACKGROUNDS, PillButton, nunito } from "./stage/kit.tsx";
 
 export function useSecondsLeft(deadline: number | null): number | null {
   const [left, setLeft] = useState<number | null>(deadline == null ? null : secondsLeft(deadline));
@@ -82,13 +85,73 @@ export function ExerciseFrame({
   onStop,
   footer,
   children,
+  plain,
 }: {
   meta: string;
   canStop: boolean;
   onStop(): void;
   footer?: ReactNode;
   children: ReactNode;
+  // Keep the plain frame in the standard look too (the autoclass lesson screen).
+  plain?: boolean;
 }) {
+  const { prefs } = useHostSession();
+  if (!prefs.elderly && !plain) return <StageExerciseFrame meta={meta} canStop={canStop} onStop={onStop} footer={footer}>{children}</StageExerciseFrame>;
+  return <PlainExerciseFrame meta={meta} canStop={canStop} onStop={onStop} footer={footer}>{children}</PlainExerciseFrame>;
+}
+
+// The standard look (the old web host's): the blurred classroom, the title in white, the content on a
+// cream panel and the buttons in the frosted dock at the bottom.
+function StageExerciseFrame({ meta, canStop, onStop, footer, children }: { meta: string; canStop: boolean; onStop(): void; footer?: ReactNode; children: ReactNode }) {
+  const { t } = useI18n();
+  const [confirm, setConfirm] = useState(false);
+  useBackButton(canStop ? () => setConfirm(true) : null);
+  const { width, height } = useWindowDimensions();
+  const scale = Math.min(width / 1920, height / 1080);
+  const padX = Math.max(16, (width - 1920 * scale) / 2 + 68 * scale);
+  return (
+    <View style={stage.page}>
+      <ExpoImage source={BACKGROUNDS.classroomBlur} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+      {meta ? (
+        <Text style={[nunito(900), stage.title, { fontSize: Math.max(24, 46 * scale), marginTop: Math.max(10, 30 * scale) }]} accessibilityRole="header" numberOfLines={1}>
+          {meta}
+        </Text>
+      ) : null}
+      <View style={[stage.body, { paddingHorizontal: padX }]}>
+        <View style={stage.panel}>{children}</View>
+      </View>
+      <View style={[stage.dockRow, { paddingHorizontal: padX }]}>
+        <View style={stage.dock}>
+          {canStop && <PillButton label={t("common.dashboard")} onPress={() => setConfirm(true)} tone="ghost" back height={Math.max(44, 62 * scale)} size={Math.max(18, 26 * scale)} testID="stop" />}
+          {footer ? <View style={{ width: Math.min(560, width - 2 * padX - (canStop ? 230 : 40)) }}>{footer}</View> : null}
+        </View>
+      </View>
+      <Confirm
+        open={confirm}
+        title={t("host.stopTitle")}
+        body={t("host.stopBody")}
+        confirmLabel={t("host.stopConfirm")}
+        cancelLabel={t("host.stay")}
+        onConfirm={() => {
+          setConfirm(false);
+          onStop();
+        }}
+        onCancel={() => setConfirm(false)}
+      />
+    </View>
+  );
+}
+
+const stage = StyleSheet.create({
+  page: { flex: 1, backgroundColor: "#EAF1FF", overflow: "hidden" },
+  title: { color: "#FFFFFF", textAlign: "center", paddingHorizontal: 24, textShadowColor: "rgba(116,60,155,0.6)", textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0 },
+  body: { flex: 1, paddingVertical: 16, justifyContent: "center" },
+  panel: { width: "100%", maxWidth: 1300, alignSelf: "center", backgroundColor: "rgba(255,253,248,0.94)", borderRadius: 40, borderWidth: 4, borderColor: "#FC7DBA", padding: 24, shadowColor: "#FF69B4", shadowOpacity: 0.4, shadowRadius: 25 },
+  dockRow: { paddingBottom: 18, alignItems: "flex-start" },
+  dock: { flexDirection: "row", alignItems: "center", gap: 14, padding: 10, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.22)", borderWidth: 1, borderColor: "rgba(255,255,255,0.5)", maxWidth: "100%" },
+});
+
+function PlainExerciseFrame({ meta, canStop, onStop, footer, children }: { meta: string; canStop: boolean; onStop(): void; footer?: ReactNode; children: ReactNode }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);

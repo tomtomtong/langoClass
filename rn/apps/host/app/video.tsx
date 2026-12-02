@@ -12,6 +12,7 @@ import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Button, useStyles } from "../src/kit.tsx";
 import { ExerciseFrame, WrapUpBoards, exerciseStyles, mediaUrl } from "../src/exerciseKit.tsx";
+import { WrapUpStage } from "../src/stage/Podium.tsx";
 import type { WrapUp } from "../src/useExerciseRun.ts";
 
 export default function Video() {
@@ -19,7 +20,7 @@ export default function Video() {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
-  const { user, room, run, origin } = useHostSession();
+  const { user, room, run, origin, prefs } = useHostSession();
   const [wrap, setWrap] = useState<WrapUp | null>(null);
   // Finish closes the exercise first, then shows the boards; no redirect in between.
   const [finishing, setFinishing] = useState(false);
@@ -54,6 +55,7 @@ export default function Video() {
     else router.replace("/sections");
   };
 
+  if (wrap && !prefs.elderly) return <WrapUpStage wrap={wrap} onBack={() => router.replace("/sections")} />;
   if (wrap) {
     return (
       <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => router.replace("/sections")} testID="back-sections" />}>

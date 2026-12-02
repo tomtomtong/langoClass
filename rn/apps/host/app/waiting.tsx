@@ -16,6 +16,7 @@ import { Body, Button, Card, Confirm, Heading, Screen, useScene, useStyles } fro
 
 const TOMMY = require("../assets/tommy/tommy-happy.webp");
 import { useBgm } from "../src/useBgm.ts";
+import { WaitingStage } from "../src/stage/WaitingStage.tsx";
 
 export default function Waiting() {
   useKeepAwake();
@@ -23,7 +24,7 @@ export default function Waiting() {
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
   const { width, height } = useWindowDimensions();
-  const { api, origin, user, room, classItem, course, endRoom } = useHostSession();
+  const { api, origin, user, room, classItem, course, endRoom, prefs } = useHostSession();
   const joinUrl = useJoinUrl(api, origin, room.roomId);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const music = useBgm({ origin, active: !!room.roomId, level: () => HOST_BGM_VOLUME });
@@ -44,6 +45,43 @@ export default function Waiting() {
     router.replace("/classes");
   };
 
+  const noticeText = notice ? (notice.length === 1 ? t("waiting.joinedOne", { name: notice[0] }) : t("waiting.joinedMore", { name: notice[0], n: notice.length - 1 })) : "";
+  const start = () => router.replace(course ? "/sections" : "/courses");
+
+  // The standard look is the old web host's; the elderly look keeps the plain screen.
+  if (!prefs.elderly) {
+    return (
+      <>
+        <WaitingStage
+          className={classItem?.name || ""}
+          roomCode={room.roomId}
+          joinUrl={joinUrl}
+          rows={lobby.rows}
+          joined={lobby.rosterTotal ? lobby.rosterJoined : lobby.online}
+          total={lobby.rosterTotal || lobby.online}
+          fresh={fresh}
+          notice={noticeText}
+          status={room.error || (room.connected ? "" : t("join.reconnecting"))}
+          statusWrong={!!room.error || !room.connected}
+          musicOff={music.muted}
+          onMusic={music.toggleMusic}
+          onBack={() => setConfirmEnd(true)}
+          onStart={start}
+          onAutoclass={() => router.push("/autoclass")}
+        />
+        <Confirm
+          open={confirmEnd}
+          title={t("host.endTitle")}
+          body={t("host.endBody")}
+          confirmLabel={t("host.endConfirm")}
+          cancelLabel={t("host.stay")}
+          onConfirm={end}
+          onCancel={() => setConfirmEnd(false)}
+        />
+      </>
+    );
+  }
+
   return (
     <Screen
       kicker={classItem?.name ? t("course.classDash", { name: classItem.name }) : undefined}
@@ -63,7 +101,7 @@ export default function Waiting() {
             <Button label={t("host.autoclass")} onPress={() => router.push("/autoclass")} quiet testID="autoclass" />
           </View>
           <View style={{ minWidth: 220 }}>
-            <Button label={`${t("common.start")} ›`} onPress={() => router.replace(course ? "/sections" : "/courses")} preferred testID="start" />
+            <Button label={`${t("common.start")} ›`} onPress={start} preferred testID="start" />
           </View>
         </View>
       }

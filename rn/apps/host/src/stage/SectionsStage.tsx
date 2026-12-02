@@ -1,0 +1,289 @@
+// The course's sections in the old host's look (public/host.html #screen-section): numbered
+// islands joined by rope bridges, "3 out of 3 Sections Completed", and the exercises of the
+// picked section in a panel that slides over from the right.
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Circle } from "react-native-svg";
+import { exerciseSubtitleKey, hostModeOf, normalizeExerciseType, type CmsExercise, type SectionCard } from "@lango/core";
+import { useI18n } from "@lango/ui";
+import { ART, C, CornerTitle, Dock, PillButton, Stage, T, Toast, UtilityBar } from "./kit.tsx";
+
+const NODE = 280;
+const STEP_X = 440;
+const TOP_Y = 304;
+const LOW_Y = 484;
+const FIRST_X = 150;
+
+// public/host.js exercisePointsValue.
+export function exercisePoints(exercise: CmsExercise): number {
+  const type = normalizeExerciseType(exercise?.type);
+  if (type === "video") return 200;
+  if (type === "slides" || type === "autoclass") return 0;
+  if (type === "fastmcquiz") return 500;
+  if (type === "buzzin" || type === "openanswer" || type === "mcquiz") return 300;
+  return 100 * Math.max(1, (exercise?.items || []).length);
+}
+
+// Stand-ins for the old page's animated icons (public/assets/lottie/*.json).
+function exerciseIcon(exercise: CmsExercise): string {
+  switch (normalizeExerciseType(exercise?.type)) {
+    case "mcquiz":
+      return "ABC";
+    case "fastmcquiz":
+      return "⚡";
+    case "buzzin":
+      return "🔔";
+    case "openanswer":
+      return "🎤";
+    case "video":
+      return "▶";
+    case "slides":
+      return "🖼";
+    case "autoclass":
+      return "🎓";
+    default:
+      return "★";
+  }
+}
+
+export function SectionsStage({
+  className,
+  roomCode,
+  online,
+  cards,
+  loading,
+  error,
+  selectedId,
+  panelOpen,
+  exercises,
+  chosenId,
+  isDone,
+  startBusy,
+  startError,
+  onSection,
+  onExercise,
+  onStart,
+  onClosePanel,
+  onRetry,
+  onBack,
+}: {
+  className: string;
+  roomCode: string;
+  online?: { joined: number; total: number };
+  cards: SectionCard[];
+  loading: boolean;
+  error: string;
+  selectedId: number | null;
+  panelOpen: boolean;
+  exercises: CmsExercise[];
+  chosenId: number | null;
+  isDone: (exercise: CmsExercise) => boolean;
+  startBusy: boolean;
+  startError: string;
+  onSection: (card: SectionCard) => void;
+  onExercise: (exercise: CmsExercise) => void;
+  onStart: () => void;
+  onClosePanel: () => void;
+  onRetry: () => void;
+  onBack: () => void;
+}) {
+  const { t } = useI18n();
+  const done = cards.filter((card) => card.complete).length;
+  const width = FIRST_X * 2 + Math.max(0, cards.length - 1) * STEP_X + NODE;
+  const chosen = exercises.find((exercise) => Number(exercise.id) === chosenId) || null;
+  const canStart = !!chosen && !!hostModeOf(chosen) && !startBusy;
+  return (
+    <Stage background="sky" onBack={panelOpen ? onClosePanel : onBack}>
+      <CornerTitle>{t("section.title")}</CornerTitle>
+
+      <ScrollView horizontal style={s.road} contentContainerStyle={{ width: Math.max(width, 1795), height: 700 }} showsHorizontalScrollIndicator={false}>
+        {cards.slice(0, -1).map((card, index) => (
+          <Image
+            key={`bridge-${card.section.id}`}
+            source={index % 2 === 0 ? ART.road1 : ART.road2}
+            style={[s.bridge, { left: FIRST_X + 135 + index * STEP_X - 63, transform: index % 2 === 0 ? [{ scaleX: -1 }] : undefined }]}
+            contentFit="contain"
+            accessible={false}
+          />
+        ))}
+        {cards.map((card, index) => {
+          const selected = Number(card.section.id) === selectedId;
+          return (
+            <Pressable
+              key={card.section.id}
+              onPress={card.unlocked ? () => onSection(card) : undefined}
+              disabled={!card.unlocked}
+              accessibilityRole="button"
+              accessibilityLabel={`${card.number}. ${card.section.title || ""}${card.unlocked ? "" : ` (${t("host.locked")})`}`}
+              accessibilityState={{ disabled: !card.unlocked, selected }}
+              testID={`section-${card.section.id}`}
+              style={({ pressed, focused }: any) => [
+                s.node,
+                { left: FIRST_X + index * STEP_X - 63, top: (index % 2 === 0 ? TOP_Y : LOW_Y) - 304 },
+                (selected || pressed || focused) && { transform: [{ scale: 1.03 }, { translateY: -4 }] },
+              ]}
+            >
+              <View style={[s.nodeEdge, !card.unlocked && { backgroundColor: "#8A8F98" }]}>
+                <LinearGradient colors={card.unlocked ? ["#F6C34A", "#E38A2B", "#C96A1C"] : ["#D5D9E0", "#AEB4BE", "#8F96A1"]} locations={[0, 0.58, 1]} style={[s.nodeFace, selected && s.nodeSelected]}>
+                  <T size={64} color="#FFFFFF" style={s.nodeNumber}>
+                    {card.unlocked ? String(card.number) : "🔒"}
+                  </T>
+                  {!!card.section.title && (
+                    <T w={800} size={22} color="rgba(255,255,255,0.95)" lines={2} style={s.nodeTitle}>
+                      {card.section.title}
+                    </T>
+                  )}
+                </LinearGradient>
+              </View>
+              {card.complete && (
+                <View style={s.doneBadge}>
+                  <T size={30} color="#FFFFFF">
+                    ✓
+                  </T>
+                </View>
+              )}
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {cards.length > 0 && <Progress done={done} total={cards.length} />}
+      {loading && <Toast text={t("section.loading")} />}
+      {!loading && !error && !cards.length && <Toast text={t("section.none")} />}
+      {!!error && (
+        <>
+          <Toast text={error} tone="wrong" />
+          <View style={{ position: "absolute", top: 200, left: 830 }}>
+            <PillButton label={t("host.retry")} onPress={onRetry} tone="ghost" width={260} />
+          </View>
+        </>
+      )}
+
+      <UtilityBar className={className} roomCode={roomCode} online={online} />
+      <Dock>
+        <PillButton label={t("common.course")} onPress={onBack} tone="ghost" back testID="back" />
+      </Dock>
+
+      {panelOpen && (
+        <View style={StyleSheet.absoluteFill}>
+          <Pressable style={s.backdrop} onPress={onClosePanel} accessibilityLabel={t("common.cancel")} />
+          <View style={s.panel}>
+            <LinearGradient colors={["rgba(255,247,254,0.96)", "rgba(239,245,255,0.96)"]} style={s.panelInner}>
+              <T size={60} color="#FFFFFF" style={s.panelTitle} accessibilityRole="header">
+                {t("section.quizzes")}
+              </T>
+              <ScrollView style={{ flex: 1 }} contentContainerStyle={s.list}>
+                {exercises.map((exercise, index) => {
+                  const active = Number(exercise.id) === chosenId;
+                  const finished = isDone(exercise);
+                  const sub = exerciseSubtitleKey(exercise);
+                  const points = exercisePoints(exercise);
+                  return (
+                    <Pressable key={exercise.id} onPress={() => onExercise(exercise)} accessibilityRole="button" accessibilityState={{ selected: active }} testID={`exercise-${exercise.id}`}>
+                      {({ pressed, focused }: any) => (
+                        <LinearGradient
+                          colors={active ? ["#B11980", "#743C9B"] : ["#B19CD9", "#DDA0DD"]}
+                          start={{ x: 0, y: 0.4 }}
+                          end={{ x: 1, y: 0.6 }}
+                          style={[s.item, (pressed || focused) && !active && { opacity: 0.8, transform: [{ translateY: -3 }] }]}
+                        >
+                          <T size={30} color={active ? "#FFFFFF" : "#6B6B6B"}>
+                            {index + 1}.
+                          </T>
+                          <View style={s.icon}>
+                            <T size={exerciseIcon(exercise).length > 2 ? 26 : 40} color={C.magenta}>
+                              {exerciseIcon(exercise)}
+                            </T>
+                          </View>
+                          <View style={{ flex: 1, gap: 6 }}>
+                            <T size={30} color={active ? "#FFFFFF" : "#8D4ACB"} lines={2} style={!active ? s.itemTitleIdle : null}>
+                              {exercise.title || t("section.upNextFallback")}
+                            </T>
+                            {!!(sub.text || sub.key) && (
+                              <T size={22} color={active ? "rgba(255,255,255,0.92)" : "#6B6B6B"} lines={2}>
+                                {sub.text || t(sub.key!)}
+                              </T>
+                            )}
+                          </View>
+                          <T size={30} color={finished ? "#F9C47A" : "#FF9F43"} style={s.points}>
+                            {finished ? `✓ ${t("host.done")}` : points ? `${points} pts` : ""}
+                          </T>
+                        </LinearGradient>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+              {!!startError && (
+                <T w={800} size={22} color="#B92D4F" accessibilityLiveRegion="polite">
+                  {startError}
+                </T>
+              )}
+              {!!chosen && !hostModeOf(chosen) && (
+                <T w={800} size={22} color={C.ink}>
+                  {t("host.exerciseSoon")}
+                </T>
+              )}
+              <View style={s.actions}>
+                <PillButton label={t("common.cancel")} onPress={onClosePanel} tone="ghost" width={162} testID="cancel-exercises" />
+                <PillButton label={startBusy ? t("section.starting") : t("section.startExercise")} onPress={onStart} disabled={!canStart} height={79} style={{ flex: 1 }} preferred testID="start-exercise" />
+              </View>
+            </LinearGradient>
+          </View>
+        </View>
+      )}
+    </Stage>
+  );
+}
+
+// "3 out of 3 Sections Completed" with a ring.
+function Progress({ done, total }: { done: number; total: number }) {
+  const { t } = useI18n();
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const size = 93;
+  const stroke = 18;
+  const r = (size - stroke) / 2;
+  const round = 2 * Math.PI * r;
+  return (
+    <LinearGradient colors={["#B11980", "#743C9B"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={s.progress}>
+      <View style={s.ring}>
+        <Svg width={size} height={size} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke="#FFF1D6" strokeWidth={stroke} fill="none" />
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.orange} strokeWidth={stroke} fill="none" strokeDasharray={`${round} ${round}`} strokeDashoffset={round * (1 - pct / 100)} />
+        </Svg>
+        <T size={18} color={C.orange}>
+          {pct}%
+        </T>
+      </View>
+      <T size={24} color="#FFFFFF" style={s.progressText}>
+        {done} {t("section.progressOutOf")} {total} {t("section.progressLabel")}
+      </T>
+    </LinearGradient>
+  );
+}
+
+const s = StyleSheet.create({
+  road: { position: "absolute", left: 63, top: 304, width: 1795, height: 700 },
+  bridge: { position: "absolute", top: 100, width: 360, height: 243 },
+  node: { position: "absolute", width: NODE, height: NODE },
+  nodeEdge: { flex: 1, borderRadius: 36, backgroundColor: "#9A4D12", paddingBottom: 10, shadowColor: "#344356", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 12 } },
+  nodeFace: { flex: 1, borderRadius: 36, alignItems: "center", justifyContent: "center", padding: 18 },
+  nodeSelected: { borderWidth: 6, borderColor: "#FFFFFF" },
+  nodeNumber: { textShadowColor: "rgba(120,52,8,0.35)", textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 },
+  nodeTitle: { textAlign: "center", marginTop: 6 },
+  doneBadge: { position: "absolute", top: 14, right: 14, width: 56, height: 56, borderRadius: 28, backgroundColor: "#22C55E", borderWidth: 4, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  progress: { position: "absolute", left: 709, top: 804, width: 502, height: 127, borderRadius: 28, borderWidth: 4, borderColor: "rgba(184,128,255,0.82)", flexDirection: "row", alignItems: "center", gap: 18, paddingHorizontal: 22 },
+  ring: { width: 93, height: 93, borderRadius: 47, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  progressText: { flex: 1, textShadowColor: "rgba(0,0,0,0.3)", textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 4 },
+  backdrop: { position: "absolute", top: -1500, left: -1500, right: -1500, bottom: -1500, backgroundColor: "rgba(15,39,58,0.72)" },
+  panel: { position: "absolute", left: 1122, top: 110, width: 754, height: 950, borderRadius: 75, borderWidth: 15, borderColor: "rgba(162,89,255,0.6)", backgroundColor: "rgba(255,255,255,0.9)", shadowColor: "#FFB1ED", shadowOpacity: 1, shadowRadius: 45, shadowOffset: { width: 3, height: 6 } },
+  panelInner: { flex: 1, borderRadius: 60, padding: 30, gap: 16 },
+  panelTitle: { letterSpacing: 1.35, textShadowColor: "rgba(0,0,0,0.3)", textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 6 },
+  list: { gap: 22, paddingBottom: 12 },
+  item: { minHeight: 123, borderRadius: 30, borderWidth: 3, borderColor: "#C4C3DD", flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 15, paddingLeft: 18, paddingRight: 20, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 6 } },
+  icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: "rgba(255,255,255,0.9)", alignItems: "center", justifyContent: "center" },
+  itemTitleIdle: { textShadowColor: "#FFFFFF", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
+  points: { minWidth: 130, textAlign: "center", textShadowColor: "rgba(0,0,0,0.28)", textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 3 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 20, padding: 10, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.42)", borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" },
+});

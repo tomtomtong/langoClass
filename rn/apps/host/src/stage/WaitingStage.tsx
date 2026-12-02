@@ -1,0 +1,252 @@
+// The waiting room in the old host's look (public/host.html #screen-waiting): the room code and
+// QR code in a small card, Uncle Tommy beside a big "Start In" clock, and the class as round
+// avatars that light up as each student joins.
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, waitingLeft, type LobbyRow } from "@lango/core";
+import { QrCode, useI18n } from "@lango/ui";
+import { C, CornerTitle, Dock, PillButton, QrSheet, Stage, T, TommySprite, Toast, UtilityBar, nunito } from "./kit.tsx";
+
+export function WaitingStage({
+  className,
+  roomCode,
+  joinUrl,
+  rows,
+  joined,
+  total,
+  fresh,
+  notice,
+  status,
+  statusWrong,
+  musicOff,
+  onMusic,
+  onBack,
+  onStart,
+  onAutoclass,
+}: {
+  className: string;
+  roomCode: string;
+  joinUrl: string;
+  rows: LobbyRow[];
+  joined: number;
+  total: number;
+  fresh: Set<string>;
+  notice: string;
+  status: string;
+  statusWrong: boolean;
+  musicOff: boolean;
+  onMusic: () => void;
+  onBack: () => void;
+  onStart: () => void;
+  onAutoclass: () => void;
+}) {
+  const { t } = useI18n();
+  const [qr, setQr] = useState(false);
+  return (
+    <Stage background="classroomBlur" onBack={onBack}>
+      <CornerTitle>{t("waiting.title")}</CornerTitle>
+
+      <View style={s.codeCard}>
+        <View style={s.codeMain}>
+          <T w={800} size={13} color={C.primary} style={{ letterSpacing: 2 }}>
+            {t("waiting.roomCode").toUpperCase()}
+          </T>
+          <Pressable onPress={() => setQr(true)} accessibilityRole="button" accessibilityLabel={t("waiting.qrHint")} testID="room-code">
+            <LinearGradient colors={["#FFF7ED", "#FFEDD5"]} style={s.codeDigits}>
+              <T size={42} color="#EA580C" lines={1} style={{ letterSpacing: 4 }}>
+                {formatRoomCode(roomCode)}
+              </T>
+            </LinearGradient>
+          </Pressable>
+          <T w={800} size={13} color="#C2410C">
+            {t("waiting.qrHint")}
+          </T>
+        </View>
+        <View style={s.qrWrap}>
+          <View style={s.qr}>{!!joinUrl && <QrCode value={joinUrl} size={177} label={joinUrl} />}</View>
+          <T w={800} size={14} color="#9A3412" style={{ letterSpacing: 1.1 }}>
+            {t("waiting.scanToJoin").toUpperCase()}
+          </T>
+        </View>
+      </View>
+
+      <TommySprite width={261} style={s.tommy} />
+      <Clock />
+
+      <View style={s.panel}>
+        <LinearGradient colors={["rgba(255,252,255,0.96)", "rgba(255,244,252,0.92)"]} style={s.panelInner}>
+          <View style={s.panelHeader}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <T size={42} color={C.magenta}>
+                {t("waiting.studentsTitle")}
+              </T>
+              <T w={700} size={20} color="#7A3A72">
+                {t("waiting.studentsSubtitle")}
+              </T>
+            </View>
+            <View style={{ alignItems: "flex-end", gap: 4 }}>
+              <LinearGradient colors={["#FC7DBA", "#947AF7"]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={s.count}>
+                <T size={44} color="#FFFFFF" testID="waiting-count">
+                  {joined}
+                </T>
+                <T w={800} size={26} color="rgba(255,255,255,0.88)">
+                  {" "}/ {total}
+                </T>
+              </LinearGradient>
+              <T w={800} size={12} color="#9D4B92" style={{ letterSpacing: 1.7 }}>
+                {t("waiting.registeredCountLabel").toUpperCase()}
+              </T>
+            </View>
+          </View>
+          <ScrollView contentContainerStyle={s.students}>
+            {rows.map((row, index) => (
+              <Student key={row.key} row={row} index={index} pop={fresh.has(row.key)} />
+            ))}
+          </ScrollView>
+        </LinearGradient>
+      </View>
+
+      <Toast text={notice || status} tone={statusWrong ? "wrong" : "info"} />
+      <UtilityBar className={className} onSound={onMusic} soundOff={musicOff} />
+      <Dock>
+        <PillButton label={t("common.back")} onPress={onBack} tone="ghost" back testID="back" />
+        <PillButton label={t("host.autoclass")} onPress={onAutoclass} tone="ghost" testID="autoclass" />
+        <PillButton label={t("common.start")} onPress={onStart} width={220} preferred testID="start" />
+      </Dock>
+      <QrSheet open={qr} roomCode={roomCode} onClose={() => setQr(false)} />
+    </Stage>
+  );
+}
+
+// The colours of the avatar bubbles, one after another (public/host.js renderParticipants).
+const BUBBLES: [string, string][] = [
+  ["#F7A8A4", "#D99A3A"],
+  ["#A7C7FF", "#6C8CE8"],
+  ["#B9E8A2", "#4FAE6A"],
+  ["#F6B8E6", "#B05FC4"],
+  ["#FFD98A", "#E8962E"],
+  ["#9FE3E0", "#2E9C9A"],
+];
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  if (/[㐀-鿿]/.test(parts[0])) return parts.join("").slice(-2);
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
+}
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduced).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced);
+    return () => sub.remove();
+  }, []);
+  return reduced;
+}
+
+function Student({ row, index, pop }: { row: LobbyRow; index: number; pop: boolean }) {
+  const reduced = useReducedMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!pop || !row.joined || reduced) return;
+    scale.setValue(0.4);
+    Animated.spring(scale, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }).start();
+  }, [pop, row.joined, reduced, scale]);
+  const colors = BUBBLES[index % BUBBLES.length];
+  return (
+    <Animated.View style={[s.student, !row.joined && { opacity: 0.42 }, { transform: [{ scale }] }]} accessibilityLabel={row.name} testID={pop ? "waiting-pop" : undefined}>
+      <LinearGradient colors={row.joined ? ["rgba(255,255,255,0.95)", "rgba(255,240,250,0.8)"] : ["rgba(248,250,252,0.72)", "rgba(241,245,249,0.35)"]} style={s.studentShell}>
+        <LinearGradient colors={colors} start={{ x: 0.3, y: 0.2 }} end={{ x: 0.8, y: 1 }} style={[s.avatar, !row.joined && s.avatarAway]}>
+          <T size={29} color="#FFFFFF" style={{ textShadowColor: "rgba(50,20,80,0.28)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 5 }}>
+            {initials(row.name)}
+          </T>
+          <View style={[s.presence, { backgroundColor: row.joined ? "#22C55E" : "#CBD5E1" }]} />
+        </LinearGradient>
+        <T w={700} size={18} color={row.joined ? C.inkStrong : "#64748B"} lines={2} style={{ textAlign: "center" }}>
+          {row.name}
+        </T>
+      </LinearGradient>
+    </Animated.View>
+  );
+}
+
+// "Start In 05 : 00": five minutes from when the waiting room opens, in the big gold ring, with a
+// pulse on each of the last ten seconds.
+function Clock() {
+  const { t } = useI18n();
+  const reduced = useReducedMotion();
+  const endsAt = useRef(Date.now() + WAITING_SECONDS * 1000).current;
+  const [left, setLeft] = useState(WAITING_SECONDS);
+  const pulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const timer = setInterval(() => setLeft(waitingLeft(endsAt, Date.now())), 250);
+    return () => clearInterval(timer);
+  }, [endsAt]);
+  const urgent = left > 0 && left <= WAITING_URGENT_SECONDS;
+  useEffect(() => {
+    if (!urgent || reduced) return;
+    pulse.setValue(1.15);
+    Animated.spring(pulse, { toValue: 1, friction: 5, useNativeDriver: true }).start();
+  }, [left, urgent, reduced, pulse]);
+  return (
+    <View style={s.clockGlow}>
+      <LinearGradient colors={["#FFE08A", "#FECA57", "#FF9F43"]} style={s.clockRing}>
+        <View style={s.clockFace}>
+          <T w={800} size={42} color={C.magenta} style={{ letterSpacing: 0.8 }}>
+            {t("waiting.startIn")}
+          </T>
+          <Animated.Text
+            style={[{ fontSize: 72, color: urgent ? "#EA580C" : C.orange, letterSpacing: 1, textShadowColor: "rgba(255,255,255,0.85)", textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 }, nunito(900), { transform: [{ scale: pulse }] }]}
+            accessibilityLiveRegion={urgent ? "polite" : "none"}
+            testID="waiting-clock"
+          >
+            {formatWaitingTimer(left)}
+          </Animated.Text>
+        </View>
+      </LinearGradient>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  codeCard: {
+    position: "absolute",
+    left: 68,
+    top: 151,
+    width: 495,
+    height: 244,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingHorizontal: 22,
+    backgroundColor: C.surface,
+    borderRadius: 32,
+    borderWidth: 2,
+    borderColor: C.primary,
+    shadowColor: "#344356",
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 4,
+  },
+  codeMain: { width: 240, alignItems: "center", gap: 6 },
+  codeDigits: { borderRadius: 14, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 2, borderColor: "rgba(234,88,12,0.18)" },
+  qrWrap: { flex: 1, alignItems: "center", gap: 6 },
+  qr: { width: 189, height: 189, borderRadius: 12, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  tommy: { position: "absolute", left: 67, top: 548 },
+  clockGlow: { position: "absolute", left: 217, top: 423, width: 474, height: 474, borderRadius: 237, backgroundColor: "rgba(254,202,87,0.22)", alignItems: "center", justifyContent: "center" },
+  clockRing: { width: 454, height: 454, borderRadius: 227, padding: 22, shadowColor: "#C17012", shadowOpacity: 0.22, shadowRadius: 48, shadowOffset: { width: 0, height: 22 } },
+  clockFace: { flex: 1, borderRadius: 999, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", gap: 4 },
+  panel: { position: "absolute", left: 892, top: 151, width: 965, height: 753, borderRadius: 56, padding: 10, backgroundColor: "rgba(162,89,255,0.28)" },
+  panelInner: { flex: 1, borderRadius: 46, paddingTop: 36, paddingHorizontal: 40, paddingBottom: 24 },
+  panelHeader: { flexDirection: "row", alignItems: "flex-start", gap: 20, marginBottom: 16 },
+  count: { flexDirection: "row", alignItems: "baseline", height: 69, paddingHorizontal: 26, borderRadius: 999, paddingTop: 6, borderWidth: 3, borderColor: "rgba(255,255,255,0.45)" },
+  students: { flexDirection: "row", flexWrap: "wrap", gap: 21, paddingTop: 6, paddingBottom: 20 },
+  student: { width: 125 },
+  studentShell: { borderRadius: 28, paddingTop: 10, paddingHorizontal: 8, paddingBottom: 12, alignItems: "center", gap: 8, minHeight: 162 },
+  avatar: { width: 89, height: 89, borderRadius: 45, alignItems: "center", justifyContent: "center", borderWidth: 4, borderColor: "#FFFFFF" },
+  avatarAway: { borderStyle: "dashed", borderColor: "rgba(148,163,184,0.45)" },
+  presence: { position: "absolute", right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, borderWidth: 3, borderColor: "#FFFFFF" },
+});

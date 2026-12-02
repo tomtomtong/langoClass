@@ -11,13 +11,15 @@ import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Body, Button, Card, useStyles } from "../src/kit.tsx";
 import { ExerciseFrame, WrapUpBoards, exerciseStyles, mediaUrl, useSecondsLeft } from "../src/exerciseKit.tsx";
 import type { WrapUp } from "../src/useExerciseRun.ts";
+import { BuzzStage } from "../src/stage/BuzzStage.tsx";
+import { WrapUpStage } from "../src/stage/Podium.tsx";
 
 export default function Buzz() {
   useKeepAwake();
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
-  const { user, room, run, buzz, origin } = useHostSession();
+  const { user, room, run, buzz, origin, prefs } = useHostSession();
   const [wrap, setWrap] = useState<WrapUp | null>(null);
   // Finish closes the exercise first, then shows the boards; no redirect in between.
   const [finishing, setFinishing] = useState(false);
@@ -40,6 +42,8 @@ export default function Buzz() {
     else router.replace("/sections");
   };
 
+  if (wrap && !prefs.elderly) return <WrapUpStage wrap={wrap} onBack={() => router.replace("/sections")} />;
+  if (!prefs.elderly) return <BuzzStage onStop={stop} onFinish={finish} left={left} />;
   if (wrap) {
     return (
       <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => router.replace("/sections")} testID="back-sections" />}>

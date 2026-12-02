@@ -189,7 +189,7 @@ function Stage({
 
   const meta = ended ? "" : ac.status === "ready" ? t("host.autoclassCounts", { questions: counts.questions }) : lesson.title;
   return (
-    <ExerciseFrame meta={meta} canStop={!ended} onStop={leave} footer={footer}>
+    <ExerciseFrame meta={meta} canStop={!ended} onStop={leave} footer={footer} plain>
       {ended ? (
         <View style={{ gap: tokens.space.lg }}>
           <Text style={s.big} accessibilityRole="header">
