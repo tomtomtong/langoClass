@@ -10,7 +10,7 @@ import { useI18n } from "@lango/ui";
 import { Board, exerciseStyles, mediaUrl, scoreRows, useSecondsLeft } from "../src/exerciseKit.tsx";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
-import { Body, Button, Card, Chip, Confirm, Heading, useStyles } from "../src/kit.tsx";
+import { Body, Button, Card, Chip, Confirm, Heading, SceneBackground, useScene, useStyles } from "../src/kit.tsx";
 
 export default function Quiz() {
   useKeepAwake();
@@ -20,6 +20,7 @@ export default function Quiz() {
   const { width } = useWindowDimensions();
   const { user, room, quiz, run, origin } = useHostSession();
   const [confirmStop, setConfirmStop] = useState(false);
+  const scene = useScene("classroom");
   const { state } = quiz;
   const q = state.question;
   const deadline =
@@ -185,6 +186,7 @@ export default function Quiz() {
 
   return (
     <View style={s.page}>
+      <SceneBackground scene={scene} />
       <View style={s.header}>
         {state.phase === "finished" ? <View /> : <Chip label={`‹ ${t("host.stopConfirm")}`} onPress={() => setConfirmStop(true)} testID="stop" />}
         <Text style={s.meta}>
@@ -192,7 +194,7 @@ export default function Quiz() {
         </Text>
       </View>
       <View style={s.body}>
-        <View style={s.column}>{body}</View>
+        <View style={[s.column, scene && s.panel]}>{body}</View>
       </View>
       {footer && (
         <View style={s.footer}>

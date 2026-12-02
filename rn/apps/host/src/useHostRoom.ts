@@ -22,7 +22,10 @@ export function useHostRoom({ origin, roomId, uiLocale, theme }: { origin: strin
   const [hosted, setHosted] = useState(false);
   const [status, setStatus] = useState("");
   const [participants, setParticipants] = useState<Participant[]>([]);
-  const [error, setError] = useState("");
+  // The error belongs to the room it came from: after switching rooms, the old room's "ended" must
+  // not close the new one (HostSession clears the room on an "ended" error).
+  const [failure, setFailure] = useState({ roomId: "", message: "" });
+  const error = failure.roomId === roomId ? failure.message : "";
   const look = useRef({ uiLocale, theme });
   look.current = { uiLocale, theme };
 
@@ -36,11 +39,10 @@ export function useHostRoom({ origin, roomId, uiLocale, theme }: { origin: strin
     if (!roomId) return;
     setParticipants([]);
     setHosted(false);
-    setError("");
     const host = () => {
       socket.emit("host_session", { roomId, uiLocale: look.current.uiLocale, theme: look.current.theme }, (res: AckResult) => {
         if (!res?.ok) {
-          setError(String(res?.error || "Could not open the room."));
+          setFailure({ roomId, message: String(res?.error || "Could not open the room.") });
           return;
         }
         setHosted(true);
