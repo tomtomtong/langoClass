@@ -1,11 +1,27 @@
 // Screens that only say what is happening: joining, waiting, watching, ended,
 // and the guests' "get the app" card.
-import { Linking } from "react-native";
+import { Linking, Text, View, useWindowDimensions } from "react-native";
 import { useI18n } from "@lango/ui";
-import { Body, Button, Card, Title } from "./kit.tsx";
+import { Body, Button, Card, Title, useGlass } from "./kit.tsx";
 
-export function StatusScreen({ titleKey, title, statusKey, action }: { titleKey?: string; title?: string; statusKey: string; action?: { labelKey: string; onPress: () => void } }) {
+export function StatusScreen({ titleKey, title, statusKey, action, big }: { titleKey?: string; title?: string; statusKey: string; action?: { labelKey: string; onPress: () => void }; big?: boolean }) {
   const { t } = useI18n();
+  const glass = useGlass();
+  const { height } = useWindowDimensions();
+  // The old waiting room (general-waiting-ui): the title over a tall card with the message in big type.
+  if (big && glass && !action)
+    return (
+      <View style={{ marginTop: -22, minHeight: Math.max(560, height - 104) }}>
+        <Title>{title || (titleKey ? t(titleKey) : "")}</Title>
+        <View style={{ flex: 1, justifyContent: "center", paddingTop: 89, paddingBottom: 8 }}>
+        <Card tall>
+          <Text style={{ color: "#FFFFFF", fontSize: 30, lineHeight: 43, fontWeight: "900", textAlign: "center" }} accessibilityLiveRegion="polite">
+            {t(statusKey)}
+          </Text>
+        </Card>
+        </View>
+      </View>
+    );
   return (
     <Card>
       <Title>{title || (titleKey ? t(titleKey) : "")}</Title>

@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { Platform } from "react-native";
 import { Autoclass } from "@lango/core";
 import { useBgm } from "./useBgm";
+import { useSoundHold } from "./sound";
 import { loadJson, saveJson } from "./storage";
 
 const LOOK_KEY = "lango_host_autoclass_look";
@@ -29,6 +30,8 @@ export function useLessonLook({ origin, active, ended, videoPlaying, talking }: 
   }, []);
 
   // ---- Music: only while the video is paused, lower while Tommy talks ----
+  // The lesson plays its own music, so the app's music stays quiet here.
+  useSoundHold("silence", active);
   const music = useBgm({
     origin,
     active,

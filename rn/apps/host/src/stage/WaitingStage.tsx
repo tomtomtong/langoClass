@@ -7,6 +7,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n } from "@lango/ui";
 import { Enter } from "./Impact.tsx";
+import { Lottie } from "./Lottie.tsx";
+import { useHostSession } from "../HostSession.tsx";
+import { web } from "./css.ts";
 import { C, CornerTitle, Dock, PillButton, QrSheet, Stage, T, TommySprite, Toast, UtilityBar, nunito } from "./kit.tsx";
 
 export function WaitingStage({
@@ -20,8 +23,6 @@ export function WaitingStage({
   notice,
   status,
   statusWrong,
-  musicOff,
-  onMusic,
   onBack,
   onStart,
   onAutoclass,
@@ -36,8 +37,6 @@ export function WaitingStage({
   notice: string;
   status: string;
   statusWrong: boolean;
-  musicOff: boolean;
-  onMusic: () => void;
   onBack: () => void;
   onStart: () => void;
   onAutoclass: () => void;
@@ -65,7 +64,7 @@ export function WaitingStage({
           </T>
         </View>
         <View style={s.qrWrap}>
-          <View style={s.qr}>{!!joinUrl && <QrCode value={joinUrl} size={177} label={joinUrl} />}</View>
+          <View style={s.qr}>{!!joinUrl && <QrCode value={joinUrl} size={184} label={joinUrl} />}</View>
           <T w={800} size={14} color="#9A3412" style={{ letterSpacing: 1.1 }}>
             {t("waiting.scanToJoin").toUpperCase()}
           </T>
@@ -74,18 +73,18 @@ export function WaitingStage({
 
       {/* Uncle Tommy steps in beside the countdown he is hosting (lango-gsap.js playWaitingEnter). */}
       <Enter style={s.tommy} from={{ x: -56, y: 28, rotate: -4 }} delay={220} duration={800} ease="expo" pointerEvents="none">
-        <TommySprite width={261} />
+        <TommySprite width={270} />
       </Enter>
       <Clock />
 
       <Enter style={s.panel} from={{ x: 48 }} delay={200} duration={700} ease="expo">
         <LinearGradient colors={["rgba(255,252,255,0.96)", "rgba(255,244,252,0.92)"]} style={s.panelInner}>
           <View style={s.panelHeader}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <T size={42} color={C.magenta}>
+            <View style={{ flex: 1, gap: 10 }}>
+              <T size={42} color={C.magenta} style={{ lineHeight: 44 }}>
                 {t("waiting.studentsTitle")}
               </T>
-              <T w={700} size={20} color="#7A3A72">
+              <T w={700} size={20} color="#7A3A72" style={{ lineHeight: 28 }}>
                 {t("waiting.studentsSubtitle")}
               </T>
             </View>
@@ -112,7 +111,7 @@ export function WaitingStage({
       </Enter>
 
       <Toast text={notice || status} tone={statusWrong ? "wrong" : "info"} />
-      <UtilityBar className={className} onSound={onMusic} soundOff={musicOff} />
+      <UtilityBar className={className} />
       <Dock>
         <PillButton label={t("common.back")} onPress={onBack} tone="ghost" back testID="back" />
         <PillButton label={t("host.autoclass")} onPress={onAutoclass} tone="ghost" testID="autoclass" />
@@ -162,13 +161,13 @@ function Student({ row, index, pop }: { row: LobbyRow; index: number; pop: boole
   return (
     <Animated.View style={[s.student, !row.joined && { opacity: 0.42 }, { transform: [{ scale }] }]} accessibilityLabel={row.name} testID={pop ? "waiting-pop" : undefined}>
       <LinearGradient colors={row.joined ? ["rgba(255,255,255,0.95)", "rgba(255,240,250,0.8)"] : ["rgba(248,250,252,0.72)", "rgba(241,245,249,0.35)"]} style={s.studentShell}>
-        <LinearGradient colors={colors} start={{ x: 0.3, y: 0.2 }} end={{ x: 0.8, y: 1 }} style={[s.avatar, !row.joined && s.avatarAway]}>
-          <T size={29} color="#FFFFFF" style={{ textShadowColor: "rgba(50,20,80,0.28)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 5 }}>
+        <LinearGradient colors={colors} start={{ x: 0.3, y: 0.2 }} end={{ x: 0.8, y: 1 }} style={[s.avatar, !row.joined && s.avatarAway, !row.joined && web({ filter: "saturate(0.55) brightness(1.05)" })]}>
+          <T size={35.84} color="#FFFFFF" style={{ textShadowColor: "rgba(50,20,80,0.28)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 5 }}>
             {initials(row.name)}
           </T>
           <View style={[s.presence, { backgroundColor: row.joined ? "#22C55E" : "#CBD5E1" }]} />
         </LinearGradient>
-        <T w={700} size={18} color={row.joined ? C.inkStrong : "#64748B"} lines={2} style={{ textAlign: "center" }}>
+        <T w={700} size={22} color={row.joined ? C.inkStrong : "#64748B"} lines={2} style={{ textAlign: "center", lineHeight: 26, width: 110 }}>
           {row.name}
         </T>
       </LinearGradient>
@@ -180,6 +179,7 @@ function Student({ row, index, pop }: { row: LobbyRow; index: number; pop: boole
 // pulse on each of the last ten seconds.
 function Clock() {
   const { t } = useI18n();
+  const { origin } = useHostSession();
   const reduced = useReducedMotion();
   const endsAt = useRef(Date.now() + WAITING_SECONDS * 1000).current;
   const [left, setLeft] = useState(WAITING_SECONDS);
@@ -195,6 +195,7 @@ function Clock() {
     Animated.spring(pulse, { toValue: 1, friction: 5, useNativeDriver: true }).start();
   }, [left, urgent, reduced, pulse]);
   return (
+    <>
     <Enter style={s.clockGlow} from={{ scale: 0.86 }} delay={100} duration={700} ease="back">
       <LinearGradient colors={["#FFE08A", "#FECA57", "#FF9F43"]} style={s.clockRing}>
         <View style={s.clockFace}>
@@ -211,19 +212,22 @@ function Clock() {
         </View>
       </LinearGradient>
     </Enter>
+    {/* The ticking watch on the ring (host.js initWaitingClockLottie). */}
+    <Lottie path="/assets/lottie/clock.json" origin={origin} style={s.watch} />
+    </>
   );
 }
 
 const s = StyleSheet.create({
   codeCard: {
     position: "absolute",
-    left: 68,
-    top: 151,
-    width: 495,
-    height: 244,
+    left: 36,
+    top: 118,
+    width: 513,
+    height: 253,
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 38,
     paddingHorizontal: 22,
     backgroundColor: C.surface,
     borderRadius: 32,
@@ -235,22 +239,23 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 4,
   },
-  codeMain: { width: 240, alignItems: "center", gap: 6 },
-  codeDigits: { borderRadius: 14, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 2, borderColor: "rgba(234,88,12,0.18)" },
-  qrWrap: { flex: 1, alignItems: "center", gap: 6 },
-  qr: { width: 189, height: 189, borderRadius: 12, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  tommy: { position: "absolute", left: 67, top: 548 },
-  clockGlow: { position: "absolute", left: 217, top: 423, width: 474, height: 474, borderRadius: 237, backgroundColor: "rgba(254,202,87,0.22)", alignItems: "center", justifyContent: "center" },
-  clockRing: { width: 454, height: 454, borderRadius: 227, padding: 22, shadowColor: "#C17012", shadowOpacity: 0.22, shadowRadius: 48, shadowOffset: { width: 0, height: 22 } },
+  codeMain: { width: 231, alignItems: "center", gap: 6 },
+  codeDigits: { width: 231, height: 51, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "rgba(234,88,12,0.18)" },
+  qrWrap: { alignItems: "center", gap: 6 },
+  qr: { width: 196, height: 196, borderRadius: 12, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  tommy: { position: "absolute", left: 35, top: 530 },
+  clockGlow: { position: "absolute", left: 200, top: 410, width: 470, height: 470, borderRadius: 235, alignItems: "center", justifyContent: "center" },
+  watch: { position: "absolute", left: 517, top: 373, width: 152, height: 152 },
+  clockRing: { width: 470, height: 470, borderRadius: 235, padding: 22, shadowColor: "#C17012", shadowOpacity: 0.22, shadowRadius: 48, shadowOffset: { width: 0, height: 22 } },
   clockFace: { flex: 1, borderRadius: 999, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", gap: 4 },
-  panel: { position: "absolute", left: 892, top: 151, width: 965, height: 753, borderRadius: 56, padding: 10, backgroundColor: "rgba(162,89,255,0.28)" },
-  panelInner: { flex: 1, borderRadius: 46, paddingTop: 36, paddingHorizontal: 40, paddingBottom: 24 },
-  panelHeader: { flexDirection: "row", alignItems: "flex-start", gap: 20, marginBottom: 16 },
-  count: { flexDirection: "row", alignItems: "baseline", height: 69, paddingHorizontal: 26, borderRadius: 999, paddingTop: 6, borderWidth: 3, borderColor: "rgba(255,255,255,0.45)" },
-  students: { flexDirection: "row", flexWrap: "wrap", gap: 21, paddingTop: 6, paddingBottom: 20 },
-  student: { width: 125 },
-  studentShell: { borderRadius: 28, paddingTop: 10, paddingHorizontal: 8, paddingBottom: 12, alignItems: "center", gap: 8, minHeight: 162 },
-  avatar: { width: 89, height: 89, borderRadius: 45, alignItems: "center", justifyContent: "center", borderWidth: 4, borderColor: "#FFFFFF" },
-  avatarAway: { borderStyle: "dashed", borderColor: "rgba(148,163,184,0.45)" },
-  presence: { position: "absolute", right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, borderWidth: 3, borderColor: "#FFFFFF" },
+  panel: { position: "absolute", left: 890, top: 118, width: 1000, height: 780, borderRadius: 56, padding: 10, backgroundColor: "rgba(162,89,255,0.28)" },
+  panelInner: { flex: 1, borderRadius: 46, paddingTop: 39, paddingHorizontal: 40, paddingBottom: 24 },
+  panelHeader: { flexDirection: "row", alignItems: "flex-start", gap: 20, marginBottom: 31 },
+  count: { flexDirection: "row", alignItems: "baseline", height: 72, minWidth: 148, justifyContent: "center", paddingHorizontal: 26, borderRadius: 999, paddingTop: 6, borderWidth: 3, borderColor: "rgba(255,255,255,0.45)" },
+  students: { flexDirection: "row", flexWrap: "wrap", gap: 27, paddingBottom: 20 },
+  student: { width: 126 },
+  studentShell: { borderRadius: 28, paddingTop: 10, paddingHorizontal: 8, alignItems: "center", gap: 10, height: 197 },
+  avatar: { width: 110, height: 110, borderRadius: 55, alignItems: "center", justifyContent: "center", borderWidth: 4, borderColor: "#FFFFFF" },
+  avatarAway: { borderStyle: "dashed", borderColor: "rgba(148,163,184,0.45)", opacity: 0.88 },
+  presence: { position: "absolute", right: 0, bottom: 0, width: 25, height: 25, borderRadius: 13, borderWidth: 3, borderColor: "#FFFFFF" },
 });

@@ -8,7 +8,7 @@ import { nav } from "../src/stage/Transition.tsx";
 import { AccessibilityInfo, Animated, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
-import { HOST_BGM_VOLUME, WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, lobbyRows, newlyJoined, waitingLeft, type LobbyRow } from "@lango/core";
+import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, lobbyRows, newlyJoined, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n, type Tokens } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useJoinUrl } from "../src/useJoinUrl.ts";
@@ -16,7 +16,7 @@ import { Image } from "expo-image";
 import { Body, Button, Card, Confirm, Heading, Screen, useScene, useStyles } from "../src/kit.tsx";
 
 const TOMMY = require("../assets/tommy/tommy-happy.webp");
-import { useBgm } from "../src/useBgm.ts";
+import { playEffect, setSound, useSound } from "../src/sound.ts";
 import { WaitingStage } from "../src/stage/WaitingStage.tsx";
 
 export default function Waiting() {
@@ -28,7 +28,9 @@ export default function Waiting() {
   const { api, origin, user, room, classItem, course, endRoom, prefs } = useHostSession();
   const joinUrl = useJoinUrl(api, origin, room.roomId);
   const [confirmEnd, setConfirmEnd] = useState(false);
-  const music = useBgm({ origin, active: !!room.roomId, level: () => HOST_BGM_VOLUME });
+  // The app-wide music (src/sound.ts); its switch is the Sound menu's music switch.
+  const sound = useSound();
+  const music = { muted: !sound.bgmOn, toggleMusic: () => setSound({ bgmOn: !sound.bgmOn }) };
   const lobby = lobbyRows(classItem?.studentList || [], room.participants);
   const { fresh, notice } = useJoins(lobby.rows);
   const tommyScene = useScene("classroom");
@@ -47,7 +49,12 @@ export default function Waiting() {
   };
 
   const noticeText = notice ? (notice.length === 1 ? t("waiting.joinedOne", { name: notice[0] }) : t("waiting.joinedMore", { name: notice[0], n: notice.length - 1 })) : "";
-  const start = () => nav.replace(course ? "/sections" : "/courses");
+  // Start rings and Uncle Tommy says "Let's go" (host.js startSession sounds).
+  const start = () => {
+    playEffect("startSession");
+    playEffect(Math.random() < 0.5 ? "letsGo1" : "letsGo2");
+    nav.replace(course ? "/sections" : "/courses");
+  };
 
   // The standard look is the old web host's; the elderly look keeps the plain screen.
   if (!prefs.elderly) {
@@ -64,8 +71,6 @@ export default function Waiting() {
           notice={noticeText}
           status={room.error || (room.connected ? "" : t("join.reconnecting"))}
           statusWrong={!!room.error || !room.connected}
-          musicOff={music.muted}
-          onMusic={music.toggleMusic}
           onBack={() => setConfirmEnd(true)}
           onStart={start}
           onAutoclass={() => nav.push("/autoclass")}

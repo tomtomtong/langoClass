@@ -9,12 +9,15 @@ import { useI18n } from "@lango/ui";
 import { useHostSession } from "../HostSession.tsx";
 import { mediaUrl } from "../exerciseKit.tsx";
 import { ExerciseStageFrame, GlassCard, LightButton, PromptButton, RingCountdown, StartFlash } from "./ExerciseStage.tsx";
-import { PillButton, T, TommySprite } from "./kit.tsx";
+import { PillButton, RoomBar, T, TommySprite } from "./kit.tsx";
+import { web } from "./css.ts";
 import { Enter } from "./Impact.tsx";
+import { useSoundHold } from "../sound.ts";
 
 export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFinish: () => void; left: number | null }) {
   const { t } = useI18n();
   const { buzz, origin } = useHostSession();
+  useSoundHold("duck", buzz.stage.kind === "reading");
   const p = buzz.payload;
   const stage = buzz.stage;
   const [flash, setFlash] = useState(0);
@@ -30,7 +33,7 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
   const ended = stage.kind === "answered" || stage.kind === "empty";
 
   const next = p?.hasNextQuestion ? (
-    <PillButton label={t("openAnswer.nextQuestion")} onPress={buzz.nextQuestion} disabled={buzz.busy} next preferred width={303} testID="next" />
+    <PillButton label={t("openAnswer.nextQuestion")} onPress={buzz.nextQuestion} disabled={buzz.busy} next preferred width={200} testID="next" />
   ) : (
     <PillButton label={t("openAnswer.finish")} onPress={onFinish} disabled={buzz.busy} next preferred testID="finish" />
   );
@@ -39,6 +42,8 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
     return (
       <ExerciseStageFrame
         title={title}
+        titleSize={75}
+        dockLeft={36}
         onStop={onStop}
         footer={
           <>
@@ -47,18 +52,18 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
           </>
         }
       >
-        <GlassCard style={s.emptyCard}>
-          <Enter from={{ x: -56, y: 28, rotate: -4 }} delay={160} duration={800} ease="expo">
-            <TommySprite width={420} style={s.emptyTommy} />
+        <RoomBar />
+        <GlassCard style={s.emptyCard} sparkle>
+          <Enter from={{ x: -56, y: 28, rotate: -4 }} delay={160} duration={800} ease="expo" style={s.emptyTommy}>
+            <TommySprite width={420} />
           </Enter>
-          <View style={s.emptyText}>
-            <T size={40} color="#FFFFFF" accessibilityLiveRegion="polite" testID="buzz-status">
+          <View style={s.emptyText} pointerEvents="none">
+            <T size={60} color="#FFFFFF" style={s.center} accessibilityLiveRegion="polite" testID="buzz-status">
               {t("buzzin.emptyHeadline")}
             </T>
-            <T w={700} size={30} color="#FFFFFF">
+            <T w={700} size={45} color="#FFFFFF" style={s.center}>
               {t("buzzin.emptySub")}
             </T>
-            {!!p?.correctAnswer && <AnswerKey shown={buzz.answerShown} answer={p.correctAnswer} onShow={buzz.showAnswer} align="flex-start" />}
           </View>
         </GlassCard>
         {!!buzz.error && <Status text={buzz.error} />}
@@ -103,17 +108,20 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
       </>
     );
   else if (stage.kind === "answered") footer = next;
+  // While the question is up the old page's "Next" goes back to the exercises (host.js btn-host-buzzin-done).
+  else footer = <PillButton label={t("common.next")} onPress={onStop} next width={200} testID="buzz-done" />;
 
   const showPrompt = stage.kind === "ready" || stage.kind === "join" || stage.kind === "reading";
   const verdict = latest?.analysisStatus === "done" ? latest.answerVerdict : null;
   return (
-    <ExerciseStageFrame title={title} onStop={onStop} footer={footer}>
+    <ExerciseStageFrame title={title} titleSize={75} dockLeft={36} onStop={onStop} footer={footer}>
+      <RoomBar />
       <GlassCard key={`card${index}`} style={s.card} sparkle>
-        <T size={32} color="#FECA57" style={s.points}>
+        <T size={48} color="#FECA57" style={[s.points, web({ color: "transparent", backgroundImage: "linear-gradient(180deg,#feca57 0%,#ff9f43 100%)", WebkitBackgroundClip: "text", backgroundClip: "text" })]}>
           {t("mcq.pts", { n: 300 })}
         </T>
         {!!image && <Image source={{ uri: image }} style={s.image} resizeMode="contain" accessibilityIgnoresInvertColors />}
-        <T w={800} size={image ? 36 : 48} color="#FFFFFF" style={s.topic} accessibilityRole="header" testID="buzz-topic">
+        <T w={700} size={image ? 36 : 44} color="#FFFFFF" style={s.topic} accessibilityRole="header" testID="buzz-topic">
           {p?.topic || ""}
         </T>
         {stage.kind === "join" && left != null && <RingCountdown seconds={left} size={238} border={15} font={100} />}
@@ -153,8 +161,9 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
             onPress={stage.kind === "ready" ? buzz.openJoin : undefined}
             disabled={buzz.busy}
             idle={stage.kind === "reading"}
-            width={737}
-            height={206}
+            width={720}
+            height={201}
+            size={90}
             testID="get-ready"
           />
         </View>
@@ -179,7 +188,7 @@ function Status({ text }: { text: string }) {
   if (!text) return null;
   return (
     <View style={s.statusRow} pointerEvents="none">
-      <T w={800} size={22} color="#FFFFFF" style={s.status} accessibilityLiveRegion="polite" testID="buzz-status">
+      <T w={800} size={33} color="rgba(255,255,255,0.92)" style={s.status} accessibilityLiveRegion="polite" testID="buzz-status">
         {text}
       </T>
     </View>
@@ -187,18 +196,18 @@ function Status({ text }: { text: string }) {
 }
 
 const s = StyleSheet.create({
-  card: { position: "absolute", left: 360, top: 132, width: 1200, height: 566, padding: 36, paddingTop: 70, alignItems: "center", justifyContent: "center", gap: 18 },
-  points: { position: "absolute", left: 40, top: 24, textShadowColor: "rgba(0,0,0,0.3)", textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 3 },
+  card: { position: "absolute", left: 360, top: 136, width: 1200, height: 566, padding: 54, alignItems: "center", justifyContent: "center", gap: 18 },
+  points: { lineHeight: 68, textAlign: "center" },
   image: { width: "100%", height: 220, borderRadius: 20 },
-  topic: { textAlign: "center", lineHeight: 60 },
+  topic: { textAlign: "center", lineHeight: 52 },
   center: { textAlign: "center" },
   answer: { alignSelf: "stretch", alignItems: "center", gap: 10, padding: 20, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 2, borderColor: "rgba(255,255,255,0.35)" },
   answerHead: { flexDirection: "row", alignItems: "center", gap: 14 },
   verdict: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 4 },
-  prompt: { position: "absolute", left: 591, top: 725 },
-  statusRow: { position: "absolute", left: 0, right: 0, top: 952, alignItems: "center" },
-  status: { textAlign: "center", textShadowColor: "rgba(116,60,155,0.6)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
-  emptyCard: { position: "absolute", left: 30, top: 132, width: 1860, height: 818, flexDirection: "row", alignItems: "center", paddingHorizontal: 80, gap: 60 },
-  emptyTommy: {},
-  emptyText: { flex: 1, gap: 20, alignItems: "flex-start" },
+  prompt: { position: "absolute", left: 600, top: 731 },
+  statusRow: { position: "absolute", left: 0, right: 0, top: 962, alignItems: "center" },
+  status: { textAlign: "center", lineHeight: 46, textShadowColor: "rgba(116,60,155,0.6)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
+  emptyCard: { position: "absolute", left: 30, top: 136, width: 1860, height: 818 },
+  emptyTommy: { position: "absolute", left: 70, top: 88 },
+  emptyText: { position: "absolute", left: 0, right: 0, top: 321, alignItems: "center", gap: 24 },
 });

@@ -21,10 +21,10 @@ import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
 // No extension: Metro picks useKeepAwake.native.ts on iOS and Android.
 import { useKeepAwake } from "./device/useKeepAwake";
 import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
-import { OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
+import { OpenAnswerBar, OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
 import { MicCard, PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorPanel } from "./screens/Overlays.tsx";
 import { UpNextCard } from "./screens/UpNextCard.tsx";
-import { Page } from "./screens/kit.tsx";
+import { ListenBar, Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
 import { GetAppCard, StatusScreen } from "./screens/StatusScreen.tsx";
 import { QuestionScreen } from "./screens/QuestionScreen.tsx";
@@ -139,6 +139,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           errorKey={screen.errorKey}
           error={screen.error}
           onJoin={(pin, name) => room.join(pin, name, studentId)}
+          origin={origin}
         />
       );
       break;
@@ -146,7 +147,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       body = <StatusScreen titleKey="join.joiningTitle" statusKey="join.joiningRoom" />;
       break;
     case "waiting":
-      body = <StatusScreen titleKey="join.waitingTitle" statusKey={screen.statusKey} />;
+      body = <StatusScreen titleKey="join.waitingTitle" statusKey={screen.statusKey} big />;
       break;
     case "watch":
       body = (
@@ -157,7 +158,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       );
       break;
     case "activity":
-      if (screen.kind === "buzzin") body = <BuzzInScreen room={buzzIn} title={screen.title} clock={room.serverClock} />;
+      if (screen.kind === "buzzin") body = <BuzzInScreen room={buzzIn} title={screen.title} clock={room.serverClock} myName={state.seat?.displayName} />;
       else if (screen.kind === "openAnswer") body = <OpenAnswerScreen room={openAnswer} title={screen.title} />;
       else body = <StatusScreen title={screen.title} titleKey="join.watchTitle" statusKey="join.watchStatus" />;
       break;
@@ -184,6 +185,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           leaderboard={screen.leaderboard}
           playerId={playerId}
           elderly={elderlyLook}
+          origin={origin}
         />
       );
       break;
@@ -216,6 +218,8 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       <I18nProvider i18n={i18n}>
         <Page
           backdrop={backdrop}
+          footer={!backdrop ? undefined : screen.name === "question" ? <ListenBar /> : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} /> : undefined}
+          top={!!backdrop && (screen.name === "question" || screen.name === "waiting" || screen.name === "finished" || screen.name === "fastResults" || (screen.name === "activity" && (screen.kind === "buzzin" || screen.kind === "openAnswer")))}
           name={screen.name === "ended" ? "" : state.seat?.displayName}
           offline={!!state.seat && !state.connected && screen.name !== "ended"}
           overlay={

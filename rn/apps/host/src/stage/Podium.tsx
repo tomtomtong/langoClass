@@ -3,6 +3,7 @@
 // classroom, the top three on gold, silver and bronze plinths, everyone else on a cream sheet below,
 // Uncle Tommy cheering, and "This round" / "Class total" tabs. The plinths rise third, second, first
 // and the points count up; with "reduce motion" on, it all just shows.
+import { web } from "./css.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -42,7 +43,7 @@ export function RoundComplete({
     <Stage background="classroom" onBack={onBack}>
       <LinearGradient colors={["rgba(90,20,70,0.2)", "rgba(55,12,55,0.45)"]} style={s.fill} pointerEvents="none" />
       <View style={s.spot} pointerEvents="none" />
-      <T size={42} color="#FFFFFF" style={s.title} accessibilityRole="header">
+      <T size={37} color="#FFFFFF" style={s.title} accessibilityRole="header">
         {title || t("leaderboard.exerciseResults")}
       </T>
       <View style={s.board}>{rows.length ? <Arena key={view} rows={rows} /> : <T size={26} color="#FFFFFF" style={s.empty}>{t("leaderboard.noScores")}</T>}</View>
@@ -253,7 +254,7 @@ function initial(name: string): string {
 const s = StyleSheet.create({
   fill: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
   spot: { position: "absolute", left: 960 - 560, top: 194 - 560, width: 1120, height: 1120, borderRadius: 560, backgroundColor: "rgba(255,160,220,0.16)" },
-  title: { position: "absolute", left: 36, top: 29, letterSpacing: -0.4, textShadowColor: "rgba(116,60,155,0.4)", textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0 },
+  title: { position: "absolute", left: 36, top: 32, letterSpacing: -0.37, lineHeight: 37, ...web({ WebkitTextStroke: "2.76px rgba(177,25,128,0.88)", paintOrder: "stroke fill", textShadow: "0 4px 0 rgba(116,60,155,0.4), 0 10px 22px rgba(15,23,42,0.28)" }) },
   board: { position: "absolute", left: 344, top: 96, width: 1232, height: 864 },
   empty: { position: "absolute", top: 400, left: 0, right: 0, textAlign: "center" },
   spotlight: { height: 518, justifyContent: "flex-end", paddingLeft: 185, paddingRight: 74, paddingTop: 8 },

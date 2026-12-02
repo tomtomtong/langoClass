@@ -5,6 +5,7 @@ import { useFonts, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from "
 import { HostSessionProvider, useHostSession } from "../src/HostSession.tsx";
 import { ScreenTransition } from "../src/stage/Transition.tsx";
 import { UpNextLayer } from "../src/stage/UpNext.tsx";
+import { useBackgroundMusic } from "../src/sound.ts";
 
 // The web host uses the same Google Fonts Nunito as the old page (public/host.html).
 if (Platform.OS === "web" && typeof document !== "undefined" && !document.getElementById("nunito-font")) {
@@ -28,9 +29,17 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, animation: "none", gestureEnabled: false }} />
         <UpNextLayer />
         <TransitionLayer />
+        <Music />
       </View>
     </HostSessionProvider>
   );
+}
+
+// The background music for every screen (src/sound.ts).
+function Music() {
+  const { origin, prefs } = useHostSession();
+  useBackgroundMusic(origin, prefs.audioIsolation, true);
+  return null;
 }
 
 // The old host's swirl between screens, in the standard look only (the elderly look is calm).

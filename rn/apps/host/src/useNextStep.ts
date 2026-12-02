@@ -15,7 +15,7 @@ const HOLD_MS = { exercise: 1600, section: 2400 };
 
 export function useNextStep(): { step: NextHostStep | null; label: string; busy: boolean; error: string; go: (reset?: () => void) => Promise<void> } {
   const { t } = useI18n();
-  const { api, classItem, course, run, startExercise, progressVersion } = useHostSession();
+  const { api, classItem, course, run, startExercise, progressVersion, prefs } = useHostSession();
   const [sections, setSections] = useState<CmsSection[] | null>(null);
   const [progress, setProgress] = useState<HostProgress>(emptyHostProgress());
   const [busy, setBusy] = useState(false);
@@ -51,13 +51,15 @@ export function useNextStep(): { step: NextHostStep | null; label: string; busy:
       step.type === "section"
         ? { kind: "section" as const, title: step.section.title || "", index: step.sectionNumber, exerciseTitle: step.exercise.title || "" }
         : { kind: "exercise" as const, title: step.exercise.title || "" };
+    // With the card switched off in Settings the next exercise starts straight away.
+    const withCard = prefs.upNextCards;
     const hold = HOLD_MS[card.kind];
-    const hide = showUpNext(card);
-    const sectionTransition = { id: step.type === "section" ? step.section.id : step.exercise.id, ...card, holdMs: hold };
+    const hide = withCard ? showUpNext(card) : () => {};
+    const sectionTransition = withCard ? { id: step.type === "section" ? step.section.id : step.exercise.id, ...card, holdMs: hold } : undefined;
     try {
       // The students show the same card while the host's is up; starting waits out its time plus a
       // moment (useExerciseRun begin) before the exercise begins.
-      const screen = await startExercise({ ...step.exercise, sectionTransition } as typeof step.exercise, Number(step.section.id));
+      const screen = await startExercise((sectionTransition ? { ...step.exercise, sectionTransition } : step.exercise) as typeof step.exercise, Number(step.section.id));
       // startExercise says why it could not start (startError).
       if (!screen) {
         hide();

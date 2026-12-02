@@ -1,9 +1,9 @@
 // An MC question: Tommy reads it (options view-only), then answers open.
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { QuestionPayload, QuestionPhase } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
-import { Body, Card, useStyles } from "./kit.tsx";
+import { Body, Card, useGlass, useStyles } from "./kit.tsx";
 
 const LABELS = ["A.", "B.", "C.", "D.", "E.", "F."];
 
@@ -47,6 +47,60 @@ export function QuestionScreen({
   const meta = phase === "preview" ? t("mcq.readQuestion") : phase === "speaking" ? t("mcq.listenQuestion") : "";
   const image = imageFailed ? "" : mediaUrl(origin, question.image);
   const urgent = secondsLeft !== null && secondsLeft <= (phase === "open" ? 5 : 1);
+  const glass = useGlass();
+
+  // The standard look is the old join page's (public/style.css .player-mcq-*): the title, the purple
+  // card with the gold clock on its corner, and round 3D answer pills in the old colours.
+  if (glass)
+    return (
+      <View style={[kit.column, g.column]}>
+        <Text style={g.title} accessibilityRole="header">
+          {t("mcq.title")}
+        </Text>
+        <View style={[g.card, web({ backgroundImage: "linear-gradient(91.93deg, rgba(177,25,128,0.8) 11%, rgba(116,60,155,0.8) 97%)", backgroundColor: "transparent", boxShadow: "0 0 25px rgba(255,105,180,0.5), inset 0 0 12px rgba(255,255,255,0.5)" })]}>
+          {!!image && <Image source={{ uri: image }} style={s.image} resizeMode="contain" onError={() => setImageFailed(true)} accessibilityIgnoresInvertColors />}
+          <Text style={g.question} testID="question-text">
+            {question.text}
+          </Text>
+          {!!meta && <Text style={g.meta}>{meta}</Text>}
+          <View style={[g.ring, web({ boxShadow: "0 0 10px rgba(255,105,180,0.5)" })]} accessibilityLabel={secondsLeft === null ? heading : `${heading}, ${secondsLeft}`} testID="question-timer">
+            <Text style={[g.ringText, urgent && { color: "#E11D48" }]}>{secondsLeft === null ? "…" : secondsLeft}</Text>
+          </View>
+        </View>
+        <View style={g.options} accessibilityRole="radiogroup">
+          {options.map((option, index) => {
+            const color = PILLS[index % PILLS.length];
+            const chosen = answerIndex === index;
+            const faded = answerIndex !== null && !chosen;
+            return (
+              <Pressable
+                key={`${index}-${option}`}
+                onPress={() => onAnswer(index)}
+                disabled={!open}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: chosen, disabled: !open }}
+                testID={`option-${index}`}
+                style={({ pressed }) => [
+                  g.option,
+                  { backgroundColor: color.bg },
+                  web({ boxShadow: pressed && open ? "inset 0 -2px 2px rgba(0,0,0,0.1), 0 4px 0 rgba(0,0,0,0.2)" : "inset 0 -2px 2px rgba(0,0,0,0.1), 0 10px 0 rgba(0,0,0,0.2)" }),
+                  pressed && open && { transform: [{ translateY: 6 }] },
+                  chosen && { borderColor: "#FFFFFF", borderWidth: 5 },
+                  faded && s.faded,
+                ]}
+              >
+                <Text style={[g.optionText, { color: color.fg }]}>
+                  {elderly ? "" : `${LABELS[index] || `${index + 1}.`} `}
+                  {option}
+                  {chosen ? "  ✓" : ""}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {!!feedbackKey && <Body live>{t(feedbackKey)}</Body>}
+      </View>
+    );
 
   return (
     <View style={kit.column}>
@@ -150,3 +204,24 @@ function makeStyles(t: Tokens) {
     pressed: { transform: [{ scale: 0.98 }] },
   });
 }
+
+const web = (style: Record<string, unknown>): any => (Platform.OS === "web" ? style : null);
+// .player-btn colours, A to D.
+const PILLS = [
+  { bg: "#E838A8", fg: "#FFFFFF" },
+  { bg: "#FFE566", fg: "#4B2E83" },
+  { bg: "#5C3A9E", fg: "#FFFFFF" },
+  { bg: "#45E0E8", fg: "#1A3D42" },
+];
+const g = StyleSheet.create({
+  column: { paddingHorizontal: 18, gap: 0, marginTop: -23 },
+  title: { color: "#FFFFFF", fontSize: 27.3, fontWeight: "900", textAlign: "center", marginBottom: 56 },
+  card: { minHeight: 220, borderRadius: 40, borderWidth: 4, borderColor: "#FC7DBA", backgroundColor: "rgba(150,40,140,0.8)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24, paddingVertical: 28, gap: 10 },
+  question: { color: "#FFFFFF", fontSize: 20, fontWeight: "800", textAlign: "center", lineHeight: 27 },
+  meta: { color: "rgba(255,255,255,0.9)", fontSize: 15, fontWeight: "700", textAlign: "center" },
+  ring: { position: "absolute", top: -40, right: -40, width: 88, height: 88, borderRadius: 44, borderWidth: 12, borderColor: "#FECA57", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  ringText: { color: "#FF9F43", fontSize: 48, fontWeight: "900" },
+  options: { gap: 30, marginTop: 32 },
+  option: { minHeight: 62, borderRadius: 100, borderWidth: 3, borderColor: "rgba(255,255,255,0.5)", alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
+  optionText: { fontSize: 20, fontWeight: "900", textAlign: "center" },
+});
