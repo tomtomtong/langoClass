@@ -1,14 +1,16 @@
 // Pick the course for the class (public/host.js enterCourseStep).
 import { useCallback, useEffect, useState } from "react";
-import { Redirect, router } from "expo-router";
-import { type CourseSummary } from "@lango/core";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
+import { lobbyRows, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Grid, Heading, Screen } from "../src/kit.tsx";
+import { CoursesStage } from "../src/stage/CoursesStage.tsx";
 
 export default function Courses() {
   const { t } = useI18n();
-  const { api, user, room, classItem, course, setCourse } = useHostSession();
+  const { api, user, room, classItem, course, setCourse, prefs } = useHostSession();
   const [courses, setCourses] = useState<CourseSummary[] | null>(null);
   const [error, setError] = useState("");
 
@@ -22,8 +24,30 @@ export default function Courses() {
   if (!user) return <Redirect href="/" />;
   if (!room.roomId || !classItem) return <Redirect href="/classes" />;
 
+  const pick = (item: CourseSummary) => {
+    setCourse(item);
+    nav.replace("/sections");
+  };
+  // The standard look is the old web host's; the elderly look keeps the plain screen.
+  if (!prefs.elderly) {
+    const lobby = lobbyRows(classItem.studentList || [], room.participants);
+    return (
+      <CoursesStage
+        className={classItem.name}
+        roomCode={room.roomId}
+        courses={courses}
+        error={error}
+        activeId={course?.id}
+        online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }}
+        onPick={pick}
+        onRetry={load}
+        onBack={() => nav.replace("/waiting")}
+      />
+    );
+  }
+
   return (
-    <Screen kicker={t("course.step")} title={t("course.title")} onBack={() => router.replace("/waiting")} scene="classroom">
+    <Screen kicker={t("course.step")} title={t("course.title")} onBack={() => nav.replace("/waiting")} scene="classroom">
       {!courses && !error && <Body tone="muted">{t("course.loading")}</Body>}
       {!!error && (
         <>
@@ -39,10 +63,7 @@ export default function Courses() {
             <Card
               key={item.id}
               active={course?.id === item.id}
-              onPress={() => {
-                setCourse(item);
-                router.replace("/sections");
-              }}
+              onPress={() => pick(item)}
               testID={`course-${item.id}`}
             >
               <Heading>{item.name || t("common.course")}</Heading>

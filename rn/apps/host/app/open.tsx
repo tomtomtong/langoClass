@@ -2,7 +2,8 @@
 // Tommy reads the question, the teacher opens answers, everyone records,
 // and the board fills in as each answer is marked.
 import { useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
 import { Image, Pressable, Text, View } from "react-native";
 import { openRows, openStatusKey, openVerdictKey } from "@lango/core";
 import { useI18n } from "@lango/ui";
@@ -11,13 +12,15 @@ import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Body, Button, Card, Heading, useStyles } from "../src/kit.tsx";
 import { ExerciseFrame, WrapUpBoards, exerciseStyles, mediaUrl, useSecondsLeft } from "../src/exerciseKit.tsx";
 import type { WrapUp } from "../src/useExerciseRun.ts";
+import { OpenStage } from "../src/stage/OpenStage.tsx";
+import { WrapUpStage } from "../src/stage/Podium.tsx";
 
 export default function OpenAnswer() {
   useKeepAwake();
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
-  const { user, room, run, open, origin } = useHostSession();
+  const { user, room, run, open, origin, prefs } = useHostSession();
   const [wrap, setWrap] = useState<WrapUp | null>(null);
   // Finish closes the exercise first, then shows the boards; no redirect in between.
   const [finishing, setFinishing] = useState(false);
@@ -30,19 +33,21 @@ export default function OpenAnswer() {
 
   const stop = async () => {
     await run.end();
-    router.replace("/sections");
+    nav.replace("/sections");
   };
   const finish = async () => {
     setFinishing(true);
     run.markDone();
     const boards = await run.end();
     if (boards && (boards.exerciseLeaderboard.length || boards.semesterLeaderboard.length)) setWrap(boards);
-    else router.replace("/sections");
+    else nav.replace("/sections");
   };
 
+  if (wrap && !prefs.elderly) return <WrapUpStage wrap={wrap} onBack={() => nav.replace("/sections")} />;
+  if (!prefs.elderly) return <OpenStage onStop={stop} onFinish={finish} left={left} />;
   if (wrap) {
     return (
-      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => router.replace("/sections")} testID="back-sections" />}>
+      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => nav.replace("/sections")} testID="back-sections" />}>
         <WrapUpBoards wrap={wrap} />
       </ExerciseFrame>
     );

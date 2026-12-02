@@ -2,18 +2,22 @@
 // opens once the one before is done; inside, the host may pick any exercise.
 // MC and Fast MC start from here; the other kinds come in the next steps.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { emptyHostProgress, exerciseDone, exerciseSubtitleKey, hostModeOf, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress } from "@lango/core";
+import { emptyHostProgress, exerciseDone, exerciseSubtitleKey, hostModeOf, lobbyRows, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Chip, Grid, Heading, Screen, useStyles } from "../src/kit.tsx";
+import { SectionsStage } from "../src/stage/SectionsStage.tsx";
 
 export default function Sections() {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
-  const { api, user, room, classItem, course, startExercise, startBusy, startError, progressVersion } = useHostSession();
+  const { api, user, room, classItem, course, startExercise, startBusy, startError, progressVersion, prefs } = useHostSession();
+  // The standard look shows the exercises in a panel over the map once a section is tapped.
+  const [panelOpen, setPanelOpen] = useState(false);
   const [exerciseId, setExerciseId] = useState<number | null>(null);
   const [sections, setSections] = useState<CmsSection[] | null>(null);
   const [progress, setProgress] = useState<HostProgress>(emptyHostProgress());
@@ -59,14 +63,46 @@ export default function Sections() {
   const startChosen = async () => {
     if (!chosen || !selected) return;
     const screen = await startExercise(chosen, Number(selected.section.id));
-    if (screen) router.replace(screen as any);
+    if (screen) nav.replace(screen as any);
   };
   const doneSections = cards.filter((card) => card.complete).length;
 
+  // The standard look is the old web host's; the elderly look keeps the plain screen.
+  if (!prefs.elderly) {
+    const lobby = lobbyRows(classItem.studentList || [], room.participants);
+    return (
+      <SectionsStage
+        className={classItem.name}
+        roomCode={room.roomId}
+        online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }}
+        cards={cards}
+        loading={!sections && !error}
+        error={error}
+        selectedId={selectedId}
+        panelOpen={panelOpen && !!selected}
+        exercises={exercises}
+        chosenId={chosen ? Number(chosen.id) : null}
+        isDone={(exercise) => exerciseDone(progress, exercise.id)}
+        startBusy={startBusy}
+        startError={startError}
+        onSection={(card) => {
+          setSelectedId(Number(card.section.id));
+          setExerciseId(null);
+          setPanelOpen(true);
+        }}
+        onExercise={(exercise) => setExerciseId(Number(exercise.id))}
+        onStart={() => void startChosen()}
+        onClosePanel={() => setPanelOpen(false)}
+        onRetry={() => void load()}
+        onBack={() => nav.replace("/courses")}
+      />
+    );
+  }
+
   return (
-    <Screen kicker={`${t("section.coursePrefix")} · ${course.name}`} title={t("section.title")} onBack={() => router.replace("/courses")} wide>
+    <Screen kicker={`${t("section.coursePrefix")} · ${course.name}`} title={t("section.title")} onBack={() => nav.replace("/courses")} wide>
       <View style={s.topRow}>
-        <Chip label={`‹ ${t("common.waitingRoom")}`} onPress={() => router.replace("/waiting")} testID="to-waiting" />
+        <Chip label={`‹ ${t("common.waitingRoom")}`} onPress={() => nav.replace("/waiting")} testID="to-waiting" />
         {cards.length > 0 && (
           <Body tone="muted">
             {t("section.progressLabel")}: {doneSections} {t("section.progressOutOf")} {cards.length}
