@@ -260,6 +260,7 @@ const outline = (stroke: string) => css({ WebkitTextStroke: stroke, paintOrder: 
 // when wrong) with the right answer and the student's, and the points at the bottom.
 function GlassFastResults({ answerReview, answerHistory, leaderboard, playerId, label }: { answerReview: AnswerReview[]; answerHistory: AnswerHistoryEntry[][]; leaderboard: LeaderboardRow[]; playerId: string; label: (index: number) => string }) {
   const { t } = useI18n();
+  const { height } = useWindowDimensions();
   const mineOf = (index: number) => (answerHistory[index] || []).find((row) => row.playerId === playerId);
   const correctCount = answerReview.filter((review) => mineOf(review.questionIndex)?.correct).length;
   const score = Number(leaderboard.find((row) => sameId(row, playerId))?.score || 0);
@@ -268,7 +269,7 @@ function GlassFastResults({ answerReview, answerHistory, leaderboard, playerId, 
       <Text style={[q.title, css({ WebkitTextStroke: "3px rgba(190,81,205,0.72)", paintOrder: "stroke fill", textShadow: "2px 2px 4px rgba(0,0,0,0.3), 0 0 8px rgba(177,25,128,0.55)" })]} accessibilityRole="header">
         {t("fast.resultTitle")}
       </Text>
-      <View style={[q.panel, css({ boxShadow: "2px 4px 30px #ffb1ed", backdropFilter: "blur(28px)" })]}>
+      <View style={[q.panel, { minHeight: Math.max(560, height - 155) }, css({ boxShadow: "2px 4px 30px #ffb1ed", backdropFilter: "blur(28px)" })]}>
         <View style={q.summary}>
           <Text style={[q.summaryLabel, outline("3px rgba(255,159,67,0.86)")]}>{t("fast.correctAnswers")}</Text>
           <Text style={[q.summaryScore, outline("4px rgba(190,81,205,0.72)")]} testID="fast-correct-count">{`${correctCount} / ${answerReview.length}`}</Text>
@@ -318,7 +319,7 @@ function GlassFastResults({ answerReview, answerHistory, leaderboard, playerId, 
 const q = StyleSheet.create({
   shell: { flexGrow: 1, alignItems: "center", gap: 24, marginHorizontal: -4 },
   title: { minHeight: 55, color: "#FFFFFF", fontSize: 30, fontWeight: "900", lineHeight: 55, textAlign: "center" },
-  panel: { alignSelf: "stretch", flexGrow: 1, minHeight: 620, paddingVertical: 30, paddingHorizontal: 16, borderWidth: 6, borderColor: "rgba(162,89,255,0.6)", borderRadius: 52, alignItems: "center", gap: 14, backgroundColor: "rgba(255,255,255,0.92)" },
+  panel: { alignSelf: "stretch", flexGrow: 1, paddingVertical: 30, paddingHorizontal: 16, borderWidth: 6, borderColor: "rgba(162,89,255,0.6)", borderRadius: 52, alignItems: "center", gap: 14, backgroundColor: "rgba(255,255,255,0.92)" },
   summary: { alignItems: "center" },
   summaryLabel: { color: "#FFFFFF", fontSize: 20, fontWeight: "900", letterSpacing: 0.9 },
   summaryScore: { color: "#FFFFFF", fontSize: 32, fontWeight: "900", letterSpacing: 0.9 },

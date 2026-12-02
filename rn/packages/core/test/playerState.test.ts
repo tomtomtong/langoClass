@@ -68,6 +68,15 @@ test("time's up shows a result before the server's, then the server's replaces i
   if (state.screen.name === "results") assert.equal(state.screen.correctIndex, 1);
 });
 
+test("a phone that reloads on the results still gets the question and the right answer", () => {
+  const state = run([joined, ev("session_started", mcExercise), ev("question_results", { questionIndex: 1, totalQuestions: 2, text: "2+2?", options: ["3", "4"], correctIndex: 1, results: [], leaderboard: [] })]);
+  assert.equal(state.screen.name, "results");
+  if (state.screen.name === "results") {
+    assert.equal(state.screen.question?.text, "2+2?");
+    assert.deepEqual(state.screen.question?.options, ["3", "4"]);
+  }
+});
+
 test("a fast quiz keeps going between questions and ends on its own results", () => {
   const fast = { exercise: { id: 2, type: "fast_mc_quiz", items: [] } };
   let state = run([joined, ev("session_started", fast), ev("game_starting", { fastMode: true }), ev("question_start", { ...question, fastMode: true }), { type: "answer", index: 0 }, ev("answer_received")]);

@@ -1099,6 +1099,10 @@ function finishQuestion(state, now) {
   game.status = "results";
   const payload = {
     questionIndex: game.currentQuestionIndex,
+    totalQuestions: game.quiz.questions.length,
+    // So a phone that reloads on the results still shows the question and the right answer.
+    text: question.text,
+    options: question.options,
     correctIndex: question.correctIndex,
     answerCounts,
     results,

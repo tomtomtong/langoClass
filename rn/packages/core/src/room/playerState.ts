@@ -244,7 +244,12 @@ function onEvent(state: PlayerState, event: string, data: any): PlayerState {
         ...state,
         screen: {
           name: "results",
-          question: state.lastQuestion,
+          question:
+            state.lastQuestion && state.lastQuestion.questionIndex === payload?.questionIndex
+              ? state.lastQuestion
+              : payload?.text
+                ? { questionIndex: payload.questionIndex, totalQuestions: payload.totalQuestions ?? 0, text: payload.text, options: payload.options || [] }
+                : state.lastQuestion,
           correctIndex: Number.isInteger(payload?.correctIndex) ? payload.correctIndex : null,
           mine: mine ? { correct: !!mine.correct, points: mine.points || 0, answerIndex: mine.answerIndex ?? null } : { correct: false, points: 0, answerIndex: null },
           leaderboard: payload?.leaderboard || [],
