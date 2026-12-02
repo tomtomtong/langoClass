@@ -2,7 +2,8 @@
 // opens once the one before is done; inside, the host may pick any exercise.
 // MC and Fast MC start from here; the other kinds come in the next steps.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { emptyHostProgress, exerciseDone, exerciseSubtitleKey, hostModeOf, lobbyRows, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
@@ -62,7 +63,7 @@ export default function Sections() {
   const startChosen = async () => {
     if (!chosen || !selected) return;
     const screen = await startExercise(chosen, Number(selected.section.id));
-    if (screen) router.replace(screen as any);
+    if (screen) nav.replace(screen as any);
   };
   const doneSections = cards.filter((card) => card.complete).length;
 
@@ -93,15 +94,15 @@ export default function Sections() {
         onStart={() => void startChosen()}
         onClosePanel={() => setPanelOpen(false)}
         onRetry={() => void load()}
-        onBack={() => router.replace("/courses")}
+        onBack={() => nav.replace("/courses")}
       />
     );
   }
 
   return (
-    <Screen kicker={`${t("section.coursePrefix")} · ${course.name}`} title={t("section.title")} onBack={() => router.replace("/courses")} wide>
+    <Screen kicker={`${t("section.coursePrefix")} · ${course.name}`} title={t("section.title")} onBack={() => nav.replace("/courses")} wide>
       <View style={s.topRow}>
-        <Chip label={`‹ ${t("common.waitingRoom")}`} onPress={() => router.replace("/waiting")} testID="to-waiting" />
+        <Chip label={`‹ ${t("common.waitingRoom")}`} onPress={() => nav.replace("/waiting")} testID="to-waiting" />
         {cards.length > 0 && (
           <Body tone="muted">
             {t("section.progressLabel")}: {doneSections} {t("section.progressOutOf")} {cards.length}

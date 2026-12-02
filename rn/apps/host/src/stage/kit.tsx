@@ -13,7 +13,7 @@ import { formatRoomCode } from "@lango/core";
 import { HOST_LOCALES, useHostSession } from "../HostSession.tsx";
 import { useBackButton } from "../kit.tsx";
 import { useJoinUrl } from "../useJoinUrl.ts";
-import { Burst, useSquash } from "./Impact.tsx";
+import { Burst, Enter, Float, useSquash } from "./Impact.tsx";
 
 export const STAGE_W = 1920;
 export const STAGE_H = 1080;
@@ -78,6 +78,23 @@ export function Stage({ background, children, onBack }: { background?: Backgroun
       {background && <Image source={BACKGROUNDS[background]} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />}
       <View style={[s.stage, { left: (width - STAGE_W) / 2, top: (height - STAGE_H) / 2, transform: [{ scale }] }]}>{children}</View>
     </View>
+  );
+}
+
+// The star and two sparkles bobbing over the class and course screens (.course-decor).
+export function Decor() {
+  return (
+    <>
+      <Float style={{ position: "absolute", top: 151, right: 192, width: 90, height: 90 }} delay={400}>
+        <Image source={ART.star1} style={{ width: 90, height: 90 }} contentFit="contain" accessible={false} />
+      </Float>
+      <Float style={{ position: "absolute", top: 238, left: 154, width: 52, height: 52 }}>
+        <Image source={ART.sparkle} style={{ width: 52, height: 52 }} contentFit="contain" accessible={false} />
+      </Float>
+      <Float style={{ position: "absolute", bottom: 194, right: 269, width: 48, height: 48 }} delay={1200}>
+        <Image source={ART.sparkle} style={{ width: 48, height: 48 }} contentFit="contain" accessible={false} />
+      </Float>
+    </>
   );
 }
 
@@ -191,13 +208,17 @@ export function PillButton({
 
 // The frosted pill in the bottom-left corner that holds Back / Start (.course-toolbar, .waiting-footer-dock).
 export function Dock({ children }: { children: ReactNode }) {
-  return <View style={s.dock}>{children}</View>;
+  return (
+    <Enter style={s.dock} from={{ y: 22 }} delay={320} duration={500} ease="expo">
+      {children}
+    </Enter>
+  );
 }
 
 // A big line in the middle: "Step 1 · Pick your class" over "Select level & Class".
 export function StepTitle({ step, title, top = 203 }: { step?: string; title: string; top?: number }) {
   return (
-    <View style={[s.stepTitle, { top }]} pointerEvents="none">
+    <Enter style={[s.stepTitle, { top }]} pointerEvents="none" from={{ y: -12 }} duration={500} ease="expo">
       {!!step && (
         <T w={800} size={45} color={C.title} style={s.glow}>
           {step}
@@ -206,23 +227,25 @@ export function StepTitle({ step, title, top = 203 }: { step?: string; title: st
       <T size={75} color={C.title} style={[s.glow, { letterSpacing: -1.5, marginTop: 16 }]} accessibilityRole="header">
         {title}
       </T>
-    </View>
+    </Enter>
   );
 }
 
 // The title in the top-left corner: "Waiting Room", "Continue journey".
 export function CornerTitle({ children }: { children: string }) {
   return (
-    <T size={64} color={C.ink} style={[s.cornerTitle, s.glow]} accessibilityRole="header">
-      {children}
-    </T>
+    <Enter style={s.cornerTitle} from={{ y: -12 }} duration={500} ease="expo" pointerEvents="none">
+      <T size={64} color={C.ink} style={[s.glow, { letterSpacing: -1.28 }]} accessibilityRole="header">
+        {children}
+      </T>
+    </Enter>
   );
 }
 
 // A small white chip at the top centre: "Logged in as ALEX", "Class 5A".
 export function TopChip({ label, value }: { label: string; value: string }) {
   return (
-    <View style={s.topChipRow} pointerEvents="none">
+    <Enter style={s.topChipRow} pointerEvents="none" from={{ y: -14, scale: 0.9 }} duration={420} ease="back">
       <View style={s.topChip}>
         <T w={800} size={14} color={C.ink}>
           {label}{" "}
@@ -231,7 +254,7 @@ export function TopChip({ label, value }: { label: string; value: string }) {
           {value}
         </T>
       </View>
-    </View>
+    </Enter>
   );
 }
 
@@ -244,7 +267,7 @@ export function UtilityBar({ className, roomCode, online, onSound, soundOff }: {
   const [settings, setSettings] = useState(false);
   const [qr, setQr] = useState(false);
   return (
-    <View style={s.utility}>
+    <Enter style={s.utility} from={{ y: -18, scale: 0.94 }} duration={420}>
       {!!className && (
         <View style={s.metaPill}>
           <T w={800} size={11} color="#7C3AED" style={{ letterSpacing: 1.5 }}>
@@ -304,7 +327,7 @@ export function UtilityBar({ className, roomCode, online, onSound, soundOff }: {
       )}
       <SettingsSheet open={settings} onClose={() => setSettings(false)} />
       {!!roomCode && <QrSheet open={qr} roomCode={roomCode} onClose={() => setQr(false)} />}
-    </View>
+    </Enter>
   );
 }
 
@@ -410,11 +433,11 @@ export function Toast({ text, tone = "info" }: { text: string; tone?: "info" | "
   if (!text) return null;
   return (
     <View style={s.toastRow} pointerEvents="none">
-      <View style={[s.toast, tone === "wrong" && { borderColor: "#B92D4F" }]}>
+      <Enter key={text} from={{ y: -16, scale: 0.86 }} duration={420} ease="back" style={[s.toast, tone === "wrong" && { borderColor: "#B92D4F" }]}>
         <T w={800} size={22} color={tone === "wrong" ? "#B92D4F" : C.primary} accessibilityLiveRegion="polite">
           {text}
         </T>
-      </View>
+      </Enter>
     </View>
   );
 }
@@ -450,7 +473,7 @@ const s = StyleSheet.create({
   },
   stepTitle: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   glow: { textShadowColor: "rgba(255,255,255,0.9)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 14 },
-  cornerTitle: { position: "absolute", left: 68, top: 60, letterSpacing: -1.28 },
+  cornerTitle: { position: "absolute", left: 68, top: 60 },
   topChipRow: { position: "absolute", top: 69, left: 0, right: 0, alignItems: "center" },
   topChip: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 999, borderWidth: 1, borderColor: C.line, paddingVertical: 5, paddingHorizontal: 15, ...SHADOW },
   utility: {

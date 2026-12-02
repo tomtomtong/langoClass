@@ -9,6 +9,7 @@ import type { WrapUp } from "./useExerciseRun.ts";
 import { Image as ExpoImage } from "expo-image";
 import { useHostSession } from "./HostSession.tsx";
 import { BACKGROUNDS, PillButton, nunito } from "./stage/kit.tsx";
+import { Enter } from "./stage/Impact.tsx";
 
 export function useSecondsLeft(deadline: number | null): number | null {
   const [left, setLeft] = useState<number | null>(deadline == null ? null : secondsLeft(deadline));
@@ -118,13 +119,15 @@ function StageExerciseFrame({ meta, canStop, onStop, footer, children }: { meta:
         </Text>
       ) : null}
       <View style={[stage.body, { paddingHorizontal: padX }]}>
-        <View style={stage.panel}>{children}</View>
+        <Enter style={stage.panel} from={{ y: 18, scale: 0.97 }} delay={80} duration={560} ease="expo">
+          {children}
+        </Enter>
       </View>
       <View style={[stage.dockRow, { paddingHorizontal: padX }]}>
-        <View style={stage.dock}>
+        <Enter style={stage.dock} from={{ y: 22 }} delay={320} duration={500} ease="expo">
           {canStop && <PillButton label={t("common.dashboard")} onPress={() => setConfirm(true)} tone="ghost" back height={Math.max(44, 62 * scale)} size={Math.max(18, 26 * scale)} testID="stop" />}
           {footer ? <View style={{ width: Math.min(560, width - 2 * padX - (canStop ? 230 : 40)) }}>{footer}</View> : null}
-        </View>
+        </Enter>
       </View>
       <Confirm
         open={confirm}

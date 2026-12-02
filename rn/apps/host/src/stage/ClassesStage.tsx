@@ -4,7 +4,8 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ClassItem } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { C, Dock, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "./kit.tsx";
+import { C, Decor, Dock, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "./kit.tsx";
+import { Enter } from "./Impact.tsx";
 
 export function ClassesStage({
   teacher,
@@ -30,17 +31,18 @@ export function ClassesStage({
   const { t } = useI18n();
   return (
     <Stage background="sky">
+      <Decor />
       <TopChip label={t("class.loggedInPrefix")} value={teacher} />
       <StepTitle step={t("class.step")} title={t("class.title")} />
       <ScrollView style={s.scroll} contentContainerStyle={s.grid}>
         {!classes && !error && <T size={28} color={C.ink}>{t("class.loading")}</T>}
         {classes && !classes.length && <T size={28} color={C.ink}>{t("class.none")}</T>}
-        {classes?.map((item) => {
+        {classes?.map((item, index) => {
           const n = studentCount(item);
           const id = String(item.id);
           return (
+            <Enter key={id} from={{ y: 16, scale: 0.94 }} delay={120 + index * 70} duration={450}>
             <Pressable
-              key={id}
               onPress={() => onPick(item)}
               disabled={!!opening}
               accessibilityRole="button"
@@ -62,6 +64,7 @@ export function ClassesStage({
                 </LinearGradient>
               </View>
             </Pressable>
+            </Enter>
           );
         })}
       </ScrollView>

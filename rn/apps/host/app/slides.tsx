@@ -4,7 +4,8 @@
 // bullets and turns the page by itself a moment after the voice ends. Students watch the big screen;
 // Finish closes it.
 import { useEffect, useRef, useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
 import { AccessibilityInfo, Animated, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { SLIDE_ADVANCE_MS, slideIsCard, slidesBack, slidesForward, slidesGo, slidesNarrated, slidesOf, slidesStart, type Slide, type SlidesState } from "@lango/core";
@@ -63,7 +64,7 @@ export default function Slides() {
   const stop = async () => {
     stopSpeech();
     await run.end();
-    router.replace("/sections");
+    nav.replace("/sections");
   };
   const finish = async () => {
     stopSpeech();
@@ -71,13 +72,13 @@ export default function Slides() {
     run.markDone();
     const boards = await run.end();
     if (boards && (boards.exerciseLeaderboard.length || boards.semesterLeaderboard.length)) setWrap(boards);
-    else router.replace("/sections");
+    else nav.replace("/sections");
   };
 
-  if (wrap && !prefs.elderly) return <WrapUpStage wrap={wrap} onBack={() => router.replace("/sections")} />;
+  if (wrap && !prefs.elderly) return <WrapUpStage wrap={wrap} onBack={() => nav.replace("/sections")} />;
   if (wrap) {
     return (
-      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => router.replace("/sections")} testID="back-sections" />}>
+      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => nav.replace("/sections")} testID="back-sections" />}>
         <WrapUpBoards wrap={wrap} />
       </ExerciseFrame>
     );

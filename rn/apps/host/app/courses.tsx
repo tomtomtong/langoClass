@@ -1,6 +1,7 @@
 // Pick the course for the class (public/host.js enterCourseStep).
 import { useCallback, useEffect, useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
 import { lobbyRows, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
@@ -25,7 +26,7 @@ export default function Courses() {
 
   const pick = (item: CourseSummary) => {
     setCourse(item);
-    router.replace("/sections");
+    nav.replace("/sections");
   };
   // The standard look is the old web host's; the elderly look keeps the plain screen.
   if (!prefs.elderly) {
@@ -40,13 +41,13 @@ export default function Courses() {
         online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }}
         onPick={pick}
         onRetry={load}
-        onBack={() => router.replace("/waiting")}
+        onBack={() => nav.replace("/waiting")}
       />
     );
   }
 
   return (
-    <Screen kicker={t("course.step")} title={t("course.title")} onBack={() => router.replace("/waiting")} scene="classroom">
+    <Screen kicker={t("course.step")} title={t("course.title")} onBack={() => nav.replace("/waiting")} scene="classroom">
       {!courses && !error && <Body tone="muted">{t("course.loading")}</Body>}
       {!!error && (
         <>

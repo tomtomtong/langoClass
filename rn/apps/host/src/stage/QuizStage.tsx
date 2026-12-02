@@ -8,6 +8,7 @@ import Svg, { Circle } from "react-native-svg";
 import type { HostQuestion } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { C, Dock, PillButton, Stage, T, TommySprite } from "./kit.tsx";
+import { Enter, EnterFill } from "./Impact.tsx";
 
 // .option colours, A to D (style.css #app.lango-host .host-options .option).
 export const OPTION_COLORS = [
@@ -38,17 +39,18 @@ export function QuizFrame({ progress, children, footer, onBack }: { progress?: n
 // "Question 1", "Results": white on the picture with a purple drop.
 export function QuizTitle({ children, size = 46 }: { children: string; size?: number }) {
   return (
-    <View style={s.titleRow} pointerEvents="none">
+    <Enter style={s.titleRow} pointerEvents="none" from={{ y: -12 }} duration={500} ease="expo">
       <T size={size} color="#FFFFFF" style={s.title} accessibilityRole="header">
         {children}
       </T>
-    </View>
+    </Enter>
   );
 }
 
 export function QuestionCard({ q, image, points }: { q: HostQuestion; image: string; points: number }) {
   const { t } = useI18n();
   return (
+    <EnterFill from={{ y: 18, scale: 0.97 }} delay={60} duration={520} ease="expo">
     <LinearGradient colors={["rgba(177,25,128,0.8)", "rgba(116,60,155,0.8)"]} start={{ x: 0, y: 0.45 }} end={{ x: 1, y: 0.55 }} style={s.questionBox}>
       <T size={30} color={C.yellow} style={s.points}>
         {t("mcq.pts", { n: points })}
@@ -59,6 +61,7 @@ export function QuestionCard({ q, image, points }: { q: HostQuestion; image: str
         {q.text}
       </T>
     </LinearGradient>
+    </EnterFill>
   );
 }
 
@@ -68,13 +71,15 @@ export function AnswerPills({ options, dim }: { options: string[]; dim?: boolean
       {options.map((text, index) => {
         const look = OPTION_COLORS[index % OPTION_COLORS.length];
         return (
-          <View key={index} style={[s.optionEdge, dim && { opacity: 0.55 }]}>
+          <Enter key={index} from={{ y: 24, scale: 0.9 }} delay={200 + index * 70} duration={480} ease="back">
+          <View style={[s.optionEdge, dim && { opacity: 0.55 }]}>
             <View style={[s.option, { backgroundColor: look.bg }]}>
               <T size={26} color={look.fg} lines={2} style={[s.optionText, look.fg === "#FFFFFF" ? s.optionShadowDark : s.optionShadowLight]}>
                 {LETTERS[index]}. {text}
               </T>
             </View>
           </View>
+          </Enter>
         );
       })}
     </View>
@@ -83,22 +88,22 @@ export function AnswerPills({ options, dim }: { options: string[]; dim?: boolean
 
 export function Countdown({ seconds }: { seconds: number }) {
   return (
-    <View style={s.countdown} accessibilityLabel={`${seconds}`} testID="countdown">
+    <Enter style={s.countdown} from={{ scale: 0.3 }} delay={250} duration={480} ease="spring" testID="countdown">
       <T size={64} color={seconds <= 3 ? "#EA580C" : C.orange} style={{ textShadowColor: "rgba(0,0,0,0.3)", textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 3 }}>
         {seconds}
       </T>
-    </View>
+    </Enter>
   );
 }
 
 export function StatusLine({ children }: { children: string }) {
   return (
     <View style={s.statusRow} pointerEvents="none">
-      <View style={s.status}>
+      <Enter style={s.status} from={{ y: 14 }} delay={300} duration={420}>
         <T w={800} size={24} color={C.primary} accessibilityLiveRegion="polite">
           {children}
         </T>
-      </View>
+      </Enter>
     </View>
   );
 }
@@ -109,6 +114,7 @@ export function ResultsCards({ q, points, correctIndex, spread }: { q: HostQuest
   const total = spread.reduce((sum, row) => sum + row.count, 0);
   return (
     <>
+      <EnterFill from={{ y: 18, scale: 0.96 }} duration={480} ease="expo">
       <LinearGradient colors={["#FFFDF6", "#FFF1D6", "#FFE3EF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.resultBox}>
         <T size={32} color="#F59E0B" style={s.resultPoints}>
           {t("mcq.pts", { n: points })}
@@ -133,7 +139,8 @@ export function ResultsCards({ q, points, correctIndex, spread }: { q: HostQuest
           </T>
         </View>
       </LinearGradient>
-      <View style={s.spreadBox}>
+      </EnterFill>
+      <Enter style={s.spreadBox} from={{ x: 48, scale: 0.94 }} delay={250} duration={520} ease="back">
         <T size={24} color={C.magenta}>
           {t("mcq.answerDistribution")}
         </T>
@@ -159,7 +166,7 @@ export function ResultsCards({ q, points, correctIndex, spread }: { q: HostQuest
             })}
           </View>
         </View>
-      </View>
+      </Enter>
     </>
   );
 }
@@ -208,12 +215,12 @@ function Donut({ spread, total }: { spread: SpreadRow[]; total: number }) {
 // A cream card in the results' style, for who got it right and the boards.
 export function CreamCard({ title, children, style }: { title: string; children: ReactNode; style?: object }) {
   return (
-    <View style={[s.cream, style]}>
+    <Enter style={[s.cream, style]} from={{ x: 48, scale: 0.94 }} delay={250} duration={520} ease="back">
       <T size={30} color={C.magenta}>
         {title}
       </T>
       {children}
-    </View>
+    </Enter>
   );
 }
 
@@ -250,14 +257,14 @@ export function BoardRows({ rows, empty }: { rows: { id: string; name: string; v
 export function CheeringTommy() {
   const { t } = useI18n();
   return (
-    <View style={s.cheer} pointerEvents="none">
+    <Enter style={s.cheer} pointerEvents="none" from={{ y: 28, scale: 0.92 }} duration={620} ease="back">
       <View style={s.bubble}>
         <T w={800} size={22} color="#4A2B5C">
           {t("leaderboard.tommyCheer")}
         </T>
       </View>
       <TommySprite width={230} />
-    </View>
+    </Enter>
   );
 }
 

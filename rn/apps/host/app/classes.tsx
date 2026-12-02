@@ -1,6 +1,7 @@
 // Pick the class (public/host.js enterClassStep); picking one opens its room.
 import { useCallback, useEffect, useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
 import { Text } from "react-native";
 import { teacherDisplayName, type ClassItem } from "@lango/core";
 import { useI18n } from "@lango/ui";
@@ -37,7 +38,7 @@ export default function Classes() {
     setError("");
     try {
       await openRoom(item);
-      router.replace("/waiting");
+      nav.replace("/waiting");
     } catch (err: any) {
       setError(String(err?.message || err));
     } finally {

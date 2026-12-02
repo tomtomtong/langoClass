@@ -5,7 +5,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
 import type { CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { C, Dock, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "./kit.tsx";
+import { C, Decor, Dock, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "./kit.tsx";
+import { Enter } from "./Impact.tsx";
 
 export function CoursesStage({
   className,
@@ -31,14 +32,15 @@ export function CoursesStage({
   const { t } = useI18n();
   return (
     <Stage background="classroomBlur" onBack={onBack}>
+      <Decor />
       <TopChip label={t("course.classPrefix")} value={className} />
       <StepTitle step={t("course.step")} title={t("course.title")} />
       <ScrollView style={s.scroll} contentContainerStyle={s.grid}>
         {!courses && !error && <T size={28}>{t("course.loading")}</T>}
-        {courses?.map((course) => {
+        {courses?.map((course, index) => {
           const active = activeId != null && String(activeId) === String(course.id);
           return (
-            <View key={course.id} style={[s.card, active && s.cardActive]}>
+            <Enter key={course.id} style={[s.card, active && s.cardActive]} from={{ y: 16, scale: 0.94 }} delay={120 + index * 70} duration={450}>
               {active && (
                 <View style={s.badge}>
                   <T size={20} color="#FFFFFF">
@@ -63,7 +65,7 @@ export function CoursesStage({
                 </View>
                 <PillButton label={t("class.select")} tone="orange" onPress={() => onPick(course)} testID={`course-${course.id}`} />
               </View>
-            </View>
+            </Enter>
           );
         })}
       </ScrollView>

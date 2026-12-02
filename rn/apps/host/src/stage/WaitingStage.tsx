@@ -6,6 +6,7 @@ import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, View } 
 import { LinearGradient } from "expo-linear-gradient";
 import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n } from "@lango/ui";
+import { Enter } from "./Impact.tsx";
 import { C, CornerTitle, Dock, PillButton, QrSheet, Stage, T, TommySprite, Toast, UtilityBar, nunito } from "./kit.tsx";
 
 export function WaitingStage({
@@ -47,7 +48,7 @@ export function WaitingStage({
     <Stage background="classroomBlur" onBack={onBack}>
       <CornerTitle>{t("waiting.title")}</CornerTitle>
 
-      <View style={s.codeCard}>
+      <Enter style={s.codeCard} from={{ y: 22 }} delay={60} duration={550} ease="expo">
         <View style={s.codeMain}>
           <T w={800} size={13} color={C.primary} style={{ letterSpacing: 2 }}>
             {t("waiting.roomCode").toUpperCase()}
@@ -69,12 +70,15 @@ export function WaitingStage({
             {t("waiting.scanToJoin").toUpperCase()}
           </T>
         </View>
-      </View>
+      </Enter>
 
-      <TommySprite width={261} style={s.tommy} />
+      {/* Uncle Tommy steps in beside the countdown he is hosting (lango-gsap.js playWaitingEnter). */}
+      <Enter style={s.tommy} from={{ x: -56, y: 28, rotate: -4 }} delay={220} duration={800} ease="expo" pointerEvents="none">
+        <TommySprite width={261} />
+      </Enter>
       <Clock />
 
-      <View style={s.panel}>
+      <Enter style={s.panel} from={{ x: 48 }} delay={200} duration={700} ease="expo">
         <LinearGradient colors={["rgba(255,252,255,0.96)", "rgba(255,244,252,0.92)"]} style={s.panelInner}>
           <View style={s.panelHeader}>
             <View style={{ flex: 1, gap: 6 }}>
@@ -105,7 +109,7 @@ export function WaitingStage({
             ))}
           </ScrollView>
         </LinearGradient>
-      </View>
+      </Enter>
 
       <Toast text={notice || status} tone={statusWrong ? "wrong" : "info"} />
       <UtilityBar className={className} onSound={onMusic} soundOff={musicOff} />
@@ -191,7 +195,7 @@ function Clock() {
     Animated.spring(pulse, { toValue: 1, friction: 5, useNativeDriver: true }).start();
   }, [left, urgent, reduced, pulse]);
   return (
-    <View style={s.clockGlow}>
+    <Enter style={s.clockGlow} from={{ scale: 0.86 }} delay={100} duration={700} ease="back">
       <LinearGradient colors={["#FFE08A", "#FECA57", "#FF9F43"]} style={s.clockRing}>
         <View style={s.clockFace}>
           <T w={800} size={42} color={C.magenta} style={{ letterSpacing: 0.8 }}>
@@ -206,7 +210,7 @@ function Clock() {
           </Animated.Text>
         </View>
       </LinearGradient>
-    </View>
+    </Enter>
   );
 }
 

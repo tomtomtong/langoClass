@@ -3,7 +3,8 @@
 // results in two steps (answer and spread, then who got it right) -> the
 // round's leaderboard. Fast MC shows only "next question coming" between.
 import { useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
 import { Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { answerSpread, type HostQuestion } from "@lango/core";
 import { useI18n } from "@lango/ui";
@@ -41,7 +42,7 @@ export default function Quiz() {
   const leave = async () => {
     setConfirmStop(false);
     await run.end();
-    router.replace("/sections");
+    nav.replace("/sections");
   };
   const wide = width >= 900;
   const isLast = !!q && q.index + 1 >= q.total;
@@ -330,9 +331,9 @@ function QuizStageScreen({ leave, askStop, left, isLast }: { leave: () => void; 
   const showOptions = state.phase === "question" || (state.phase === "speaking" && q.options.length > 0);
   return (
     <QuizFrame progress={progress} onBack={askStop} footer={dashboard}>
-      <QuizTitle>{t("mcq.questionN", { n: q.index + 1 })}</QuizTitle>
-      <QuestionCard q={q} image={mediaUrl(origin, q.image)} points={q.points} />
-      {showOptions && <AnswerPills options={q.options} dim={reading} />}
+      <QuizTitle key={`t${q.index}`}>{t("mcq.questionN", { n: q.index + 1 })}</QuizTitle>
+      <QuestionCard key={`q${q.index}`} q={q} image={mediaUrl(origin, q.image)} points={q.points} />
+      {showOptions && <AnswerPills key={`a${q.index}`} options={q.options} dim={reading} />}
       {state.phase === "question" && left != null && <Countdown seconds={left} />}
       <StatusLine>
         {state.phase === "speaking"

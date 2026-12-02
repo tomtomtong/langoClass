@@ -10,6 +10,7 @@ import { useHostSession } from "../HostSession.tsx";
 import { mediaUrl } from "../exerciseKit.tsx";
 import { ExerciseStageFrame, GlassCard, LightButton, PromptButton, RingCountdown, StartFlash } from "./ExerciseStage.tsx";
 import { PillButton, T, TommySprite } from "./kit.tsx";
+import { Enter } from "./Impact.tsx";
 
 export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFinish: () => void; left: number | null }) {
   const { t } = useI18n();
@@ -47,7 +48,9 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
         }
       >
         <GlassCard style={s.emptyCard}>
-          <TommySprite width={420} style={s.emptyTommy} />
+          <Enter from={{ x: -56, y: 28, rotate: -4 }} delay={160} duration={800} ease="expo">
+            <TommySprite width={420} style={s.emptyTommy} />
+          </Enter>
           <View style={s.emptyText}>
             <T size={40} color="#FFFFFF" accessibilityLiveRegion="polite" testID="buzz-status">
               {t("buzzin.emptyHeadline")}
@@ -105,7 +108,7 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
   const verdict = latest?.analysisStatus === "done" ? latest.answerVerdict : null;
   return (
     <ExerciseStageFrame title={title} onStop={onStop} footer={footer}>
-      <GlassCard style={s.card} sparkle>
+      <GlassCard key={`card${index}`} style={s.card} sparkle>
         <T size={32} color="#FECA57" style={s.points}>
           {t("mcq.pts", { n: 300 })}
         </T>
@@ -115,17 +118,17 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
         </T>
         {stage.kind === "join" && left != null && <RingCountdown seconds={left} size={238} border={15} font={100} />}
         {!!latest && !showPrompt && (
-          <View style={s.answer}>
+          <Enter key={`${latest.playerId}:${latest.at || ""}`} style={s.answer} from={{ y: 18, scale: 0.95 }} duration={520} ease="back">
             <View style={s.answerHead}>
               <T size={32} color="#FFFFFF">
                 {latest.displayName || ""}
               </T>
               {verdict && (
-                <View style={[s.verdict, { backgroundColor: verdict === "correct" ? "#22C55E" : verdict === "partial" ? "#F59E0B" : "#E94560" }]}>
+                <Enter from={{ scale: 0.2 }} duration={460} ease="spring" style={[s.verdict, { backgroundColor: verdict === "correct" ? "#22C55E" : verdict === "partial" ? "#F59E0B" : "#E94560" }]}>
                   <T size={22} color="#FFFFFF">
                     {t(verdict === "correct" ? "buzzin.verdictCorrect" : verdict === "partial" ? "buzzin.verdictPartial" : "buzzin.verdictIncorrect")}
                   </T>
-                </View>
+                </Enter>
               )}
             </View>
             {!!latest.text && (
@@ -139,7 +142,7 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
               </T>
             )}
             {(latest.responseAudio || latest.analysisAudio) && latest.analysisStatus !== "pending" && <LightButton label={`▶ ${t("buzzin.playFeedback")}`} onPress={buzz.replay} testID="replay" />}
-          </View>
+          </Enter>
         )}
         {ended && !!p?.correctAnswer && <AnswerKey shown={buzz.answerShown} answer={p.correctAnswer} onShow={buzz.showAnswer} />}
       </GlassCard>

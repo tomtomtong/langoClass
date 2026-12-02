@@ -3,7 +3,8 @@
 // lecture page (lecture.html, with its own play, pause and replay). Students watch the big screen;
 // Finish closes it (watching earns the points, as for a video).
 import { useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
 import { Text, View } from "react-native";
 import { lecturePageUrl, lectureUrlOf } from "@lango/core";
 import { useI18n } from "@lango/ui";
@@ -32,20 +33,20 @@ export default function Lecture() {
 
   const stop = async () => {
     await run.end();
-    router.replace("/sections");
+    nav.replace("/sections");
   };
   const finish = async () => {
     setFinishing(true);
     run.markDone();
     const boards = await run.end();
     if (boards && (boards.exerciseLeaderboard.length || boards.semesterLeaderboard.length)) setWrap(boards);
-    else router.replace("/sections");
+    else nav.replace("/sections");
   };
 
-  if (wrap && !prefs.elderly) return <WrapUpStage wrap={wrap} onBack={() => router.replace("/sections")} />;
+  if (wrap && !prefs.elderly) return <WrapUpStage wrap={wrap} onBack={() => nav.replace("/sections")} />;
   if (wrap) {
     return (
-      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => router.replace("/sections")} testID="back-sections" />}>
+      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => nav.replace("/sections")} testID="back-sections" />}>
         <WrapUpBoards wrap={wrap} />
       </ExerciseFrame>
     );

@@ -9,6 +9,7 @@ import { useHostSession } from "../HostSession.tsx";
 import { mediaUrl } from "../exerciseKit.tsx";
 import { ExerciseStageFrame, GlassCard, LightButton, PromptButton, RingCountdown } from "./ExerciseStage.tsx";
 import { C, PillButton, T } from "./kit.tsx";
+import { Enter } from "./Impact.tsx";
 
 export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFinish: () => void; left: number | null }) {
   const { t } = useI18n();
@@ -31,7 +32,7 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
   return (
     <ExerciseStageFrame title={t("openAnswer.title")} titleSize={47} titleTop={62} onStop={onStop} footer={footer}>
       <ScrollView style={s.column} contentContainerStyle={s.columnInner}>
-        <GlassCard style={s.card}>
+        <GlassCard key={`card${p?.questionIndex || 0}`} style={s.card}>
           <View style={s.topRow}>
             <T size={22} color="#FFFFFF">
               {total > 1 ? t("openAnswer.questionOf", { n: (p?.questionIndex || 0) + 1, total }) : t("openAnswer.title")}
@@ -75,7 +76,7 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
           const verdict = entry.analysisStatus === "done" ? entry.answerVerdict : null;
           const color = verdict === "correct" ? "#22C55E" : verdict === "partial" ? "#F59E0B" : verdict === "incorrect" ? "#E94560" : "#C8D5E6";
           return (
-            <View key={`${entry.playerId}:${entry.at}`} style={[s.row, { borderColor: color }]} testID="open-row">
+            <Enter key={`${entry.playerId}:${entry.at}`} style={[s.row, { borderColor: color }]} from={{ x: -32, scale: 0.96 }} duration={520} ease="back" testID="open-row">
               <View style={{ flex: 1, gap: 4 }}>
                 <View style={s.rowHead}>
                   <T size={26} color={C.inkStrong}>
@@ -110,7 +111,7 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
                   </T>
                 </Pressable>
               )}
-            </View>
+            </Enter>
           );
         })}
       </ScrollView>

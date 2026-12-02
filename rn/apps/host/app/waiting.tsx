@@ -3,7 +3,8 @@
 // arrives), a five-minute "start in" clock, and background music from the
 // moment the room opens. Start goes on to the course.
 import { useEffect, useRef, useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
 import { AccessibilityInfo, Animated, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
@@ -42,11 +43,11 @@ export default function Waiting() {
   const end = async () => {
     setConfirmEnd(false);
     await endRoom();
-    router.replace("/classes");
+    nav.replace("/classes");
   };
 
   const noticeText = notice ? (notice.length === 1 ? t("waiting.joinedOne", { name: notice[0] }) : t("waiting.joinedMore", { name: notice[0], n: notice.length - 1 })) : "";
-  const start = () => router.replace(course ? "/sections" : "/courses");
+  const start = () => nav.replace(course ? "/sections" : "/courses");
 
   // The standard look is the old web host's; the elderly look keeps the plain screen.
   if (!prefs.elderly) {
@@ -67,7 +68,7 @@ export default function Waiting() {
           onMusic={music.toggleMusic}
           onBack={() => setConfirmEnd(true)}
           onStart={start}
-          onAutoclass={() => router.push("/autoclass")}
+          onAutoclass={() => nav.push("/autoclass")}
         />
         <Confirm
           open={confirmEnd}
@@ -98,7 +99,7 @@ export default function Waiting() {
             <Button label={music.muted ? t("host.autoclassMusicOff") : t("host.autoclassMusic")} onPress={music.toggleMusic} quiet testID="waiting-music" />
           </View>
           <View style={{ minWidth: 200 }}>
-            <Button label={t("host.autoclass")} onPress={() => router.push("/autoclass")} quiet testID="autoclass" />
+            <Button label={t("host.autoclass")} onPress={() => nav.push("/autoclass")} quiet testID="autoclass" />
           </View>
           <View style={{ minWidth: 220 }}>
             <Button label={`${t("common.start")} ›`} onPress={start} preferred testID="start" />

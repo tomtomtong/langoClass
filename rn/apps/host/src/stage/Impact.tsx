@@ -2,8 +2,8 @@
 // pointed to (https://sakuga-vfx.vercel.app/gallery/): the button squashes and springs back past
 // its size, and a starburst, puffs of smoke and sparks pop out of it. Written here from scratch
 // with React Native's Animated; with "reduce motion" on, nothing moves.
-import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Line, Polygon } from "react-native-svg";
 
 let reduceMotion = false;
@@ -106,3 +106,85 @@ function starPoints(cx: number, cy: number, outer: number, inner: number, spikes
   }
   return points.join(" ");
 }
+
+// An element coming on screen (the old host's GSAP entrances: lango-gsap.js playWaitingEnter,
+// course-card-pop, section-panel-slide-in): it starts moved, scaled, turned and see-through, and
+// settles in place. Give it the element's own style so it moves round its own middle.
+export type EnterFrom = { x?: number; y?: number; scale?: number; rotate?: number; opacity?: number };
+export function Enter({
+  from = { y: 22 },
+  delay = 0,
+  duration = 500,
+  ease = "out",
+  style,
+  children,
+  pointerEvents,
+  testID,
+}: {
+  from?: EnterFrom;
+  delay?: number;
+  duration?: number;
+  ease?: "out" | "back" | "expo" | "spring";
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+  pointerEvents?: "box-none" | "none" | "auto" | "box-only";
+  testID?: string;
+}) {
+  const v = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion) {
+      v.setValue(1);
+      return;
+    }
+    const easing = ease === "back" ? Easing.out(Easing.back(1.5)) : ease === "expo" ? Easing.out(Easing.exp) : ease === "spring" ? Easing.out(Easing.back(2.2)) : Easing.out(Easing.cubic);
+    const anim = Animated.timing(v, { toValue: 1, duration, delay, easing, useNativeDriver: true });
+    anim.start();
+    return () => anim.stop();
+  }, [v, delay, duration, ease]);
+  const transform: any[] = [];
+  if (from.x) transform.push({ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [from.x, 0] }) });
+  if (from.y) transform.push({ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from.y, 0] }) });
+  if (from.scale != null) transform.push({ scale: v.interpolate({ inputRange: [0, 1], outputRange: [from.scale, 1] }) });
+  if (from.rotate) transform.push({ rotate: v.interpolate({ inputRange: [0, 1], outputRange: [`${from.rotate}deg`, "0deg"] }) });
+  const opacity = v.interpolate({ inputRange: [0, 0.45, 1], outputRange: [from.opacity ?? 0, 1, 1], extrapolate: "clamp" });
+  return (
+    <Animated.View style={[style, { opacity, transform }]} pointerEvents={pointerEvents} testID={testID}>
+      {children}
+    </Animated.View>
+  );
+}
+
+// Something that bobs gently for ever (.course-decor's course-float: up 10 and turned 6deg, 4 s).
+export function Float({ style, children, delay = 0, rise = 10, turn = 6, period = 4000 }: { style?: StyleProp<ViewStyle>; children?: ReactNode; delay?: number; rise?: number; turn?: number; period?: number }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    const half = period / 2;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(v, { toValue: 1, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    const timer = setTimeout(() => loop.start(), delay);
+    return () => {
+      clearTimeout(timer);
+      loop.stop();
+    };
+  }, [v, delay, period]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[style, { transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -rise] }) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${turn}deg`] }) }] }]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+// The same, for an element placed absolutely on the stage: the wrapper covers the stage and lets
+// touches through, so the element keeps its own place.
+export function EnterFill(props: Omit<Parameters<typeof Enter>[0], "style" | "pointerEvents">) {
+  return <Enter {...props} style={FILL} pointerEvents="box-none" />;
+}
+const FILL = { position: "absolute" as const, left: 0, top: 0, right: 0, bottom: 0 };

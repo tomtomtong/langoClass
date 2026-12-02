@@ -1,8 +1,9 @@
 import { Stack } from "expo-router";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useFonts, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from "@expo-google-fonts/nunito";
-import { HostSessionProvider } from "../src/HostSession.tsx";
+import { HostSessionProvider, useHostSession } from "../src/HostSession.tsx";
+import { ScreenTransition } from "../src/stage/Transition.tsx";
 
 // The web host uses the same Google Fonts Nunito as the old page (public/host.html).
 if (Platform.OS === "web" && typeof document !== "undefined" && !document.getElementById("nunito-font")) {
@@ -22,7 +23,16 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       {/* Screens move with replace and their own Back buttons, so leaving a
           room always goes through "End this class?". */}
-      <Stack screenOptions={{ headerShown: false, animation: "none", gestureEnabled: false }} />
+      <View style={{ flex: 1 }}>
+        <Stack screenOptions={{ headerShown: false, animation: "none", gestureEnabled: false }} />
+        <TransitionLayer />
+      </View>
     </HostSessionProvider>
   );
+}
+
+// The old host's swirl between screens, in the standard look only (the elderly look is calm).
+function TransitionLayer() {
+  const { prefs } = useHostSession();
+  return <ScreenTransition enabled={!prefs.elderly} />;
 }

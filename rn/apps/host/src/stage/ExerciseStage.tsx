@@ -8,7 +8,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { useI18n } from "@lango/ui";
 import { Confirm } from "../kit.tsx";
-import { Burst, prefersReducedMotion, useSquash } from "./Impact.tsx";
+import { Burst, Enter, EnterFill, prefersReducedMotion, useSquash } from "./Impact.tsx";
 import { ART, Dock, PillButton, Stage, T, nunito } from "./kit.tsx";
 
 // Everything round an exercise: the classroom, the title, the dock with Dashboard (asks first, then
@@ -21,11 +21,11 @@ export function ExerciseStageFrame({ title, titleSize = 50, titleTop = 30, canSt
     <>
       <Stage background="classroomBlur" onBack={ask}>
         {!!title && (
-          <View style={[s.titleRow, { top: titleTop }]} pointerEvents="none">
+          <Enter key={title} style={[s.titleRow, { top: titleTop }]} pointerEvents="none" from={{ y: -10 }} duration={520}>
             <T size={titleSize} color="#FFFFFF" style={s.title} accessibilityRole="header">
               {title}
             </T>
-          </View>
+          </Enter>
         )}
         {children}
         <Dock>
@@ -50,12 +50,23 @@ export function ExerciseStageFrame({ title, titleSize = 50, titleTop = 30, canSt
 }
 
 // The purple glass card (.host-buzzin-card, .host-openanswer-card).
+// It comes up from below as it appears (lango-gsap.js playBuzzinEmptyEnter).
 export function GlassCard({ style, children, sparkle }: { style?: StyleProp<ViewStyle>; children: ReactNode; sparkle?: boolean }) {
-  return (
+  const card = (
     <LinearGradient colors={["rgba(177,25,128,0.8)", "rgba(116,60,155,0.8)"]} start={{ x: 0, y: 0.45 }} end={{ x: 1, y: 0.55 }} style={[s.glass, style]}>
       {sparkle && <Image source={ART.sparkle} style={s.sparkle} contentFit="contain" accessible={false} />}
       {children}
     </LinearGradient>
+  );
+  const placed = StyleSheet.flatten(style)?.position === "absolute";
+  return placed ? (
+    <EnterFill from={{ y: 18 }} delay={80} duration={620} ease="expo">
+      {card}
+    </EnterFill>
+  ) : (
+    <Enter from={{ y: 18 }} delay={80} duration={620} ease="expo">
+      {card}
+    </Enter>
   );
 }
 
@@ -90,6 +101,7 @@ export function PromptButton({ label, onPress, width, height, size = 60, disable
   const scale = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] });
   const edge = big ? 18 : 12;
   return (
+    <Enter from={{ y: 30, scale: 0.7 }} delay={220} duration={560} ease="back">
     <Pressable
       onPress={fire}
       onPressIn={squash.press}
@@ -114,6 +126,7 @@ export function PromptButton({ label, onPress, width, height, size = 60, disable
         </Animated.View>
       )}
     </Pressable>
+    </Enter>
   );
 }
 
@@ -156,6 +169,7 @@ export function RingCountdown({ seconds, size, border, font }: { seconds: number
     Animated.spring(pulse, { toValue: 1, friction: 4, useNativeDriver: true }).start();
   }, [seconds, pulse]);
   return (
+    <Enter from={{ scale: 0.3 }} duration={480} ease="spring">
     <Animated.View
       style={[s.ring, { width: size, height: size, borderRadius: size / 2, borderWidth: border, transform: [{ scale: pulse }] }, seconds <= 5 && { borderColor: "#FF6B6B" }]}
       testID="countdown"
@@ -165,6 +179,7 @@ export function RingCountdown({ seconds, size, border, font }: { seconds: number
         {seconds}
       </T>
     </Animated.View>
+    </Enter>
   );
 }
 

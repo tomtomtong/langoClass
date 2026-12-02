@@ -7,6 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle } from "react-native-svg";
 import { exerciseSubtitleKey, hostModeOf, normalizeExerciseType, type CmsExercise, type SectionCard } from "@lango/core";
 import { useI18n } from "@lango/ui";
+import { Enter } from "./Impact.tsx";
 import { ART, C, CornerTitle, Dock, PillButton, Stage, T, Toast, UtilityBar } from "./kit.tsx";
 
 const NODE = 280;
@@ -99,13 +100,14 @@ export function SectionsStage({
 
       <ScrollView horizontal style={s.road} contentContainerStyle={{ width: Math.max(width, 1795), height: 700 }} showsHorizontalScrollIndicator={false}>
         {cards.slice(0, -1).map((card, index) => (
-          <Image
-            key={`bridge-${card.section.id}`}
-            source={index % 2 === 0 ? ART.road1 : ART.road2}
-            style={[s.bridge, { left: FIRST_X + 135 + index * STEP_X - 63, transform: index % 2 === 0 ? [{ scaleX: -1 }] : undefined }]}
-            contentFit="contain"
-            accessible={false}
-          />
+          <Enter key={`bridge-${card.section.id}`} style={[s.bridge, { left: FIRST_X + 135 + index * STEP_X - 63 }]} from={{ opacity: 0 }} delay={260 + index * 140} duration={500} pointerEvents="none">
+            <Image
+              source={index % 2 === 0 ? ART.road1 : ART.road2}
+              style={{ width: 360, height: 243, transform: index % 2 === 0 ? [{ scaleX: -1 }] : undefined }}
+              contentFit="contain"
+              accessible={false}
+            />
+          </Enter>
         ))}
         {cards.map((card, index) => {
           const selected = Number(card.section.id) === selectedId;
@@ -124,6 +126,7 @@ export function SectionsStage({
                 (selected || pressed || focused) && { transform: [{ scale: 1.03 }, { translateY: -4 }] },
               ]}
             >
+              <Enter from={{ y: 40, scale: 0.6 }} delay={150 + index * 140} duration={600} ease="back">
               <View style={[s.nodeEdge, !card.unlocked && { backgroundColor: "#8A8F98" }]}>
                 <LinearGradient colors={card.unlocked ? ["#F6C34A", "#E38A2B", "#C96A1C"] : ["#D5D9E0", "#AEB4BE", "#8F96A1"]} locations={[0, 0.58, 1]} style={[s.nodeFace, selected && s.nodeSelected]}>
                   <T size={64} color="#FFFFFF" style={s.nodeNumber}>
@@ -136,12 +139,13 @@ export function SectionsStage({
                   )}
                 </LinearGradient>
               </View>
+              </Enter>
               {card.complete && (
-                <View style={s.doneBadge}>
+                <Enter style={s.doneBadge} from={{ scale: 0.2 }} delay={450 + index * 140} duration={460} ease="spring">
                   <T size={30} color="#FFFFFF">
                     ✓
                   </T>
-                </View>
+                </Enter>
               )}
             </Pressable>
           );
@@ -167,8 +171,10 @@ export function SectionsStage({
 
       {panelOpen && (
         <View style={StyleSheet.absoluteFill}>
-          <Pressable style={s.backdrop} onPress={onClosePanel} accessibilityLabel={t("common.cancel")} />
-          <View style={s.panel}>
+          <Enter style={s.backdrop} from={{ opacity: 0 }} duration={200}>
+            <Pressable style={{ flex: 1 }} onPress={onClosePanel} accessibilityLabel={t("common.cancel")} />
+          </Enter>
+          <Enter style={s.panel} from={{ x: 24 }} duration={280}>
             <LinearGradient colors={["rgba(255,247,254,0.96)", "rgba(239,245,255,0.96)"]} style={s.panelInner}>
               <T size={60} color="#FFFFFF" style={s.panelTitle} accessibilityRole="header">
                 {t("section.quizzes")}
@@ -180,7 +186,8 @@ export function SectionsStage({
                   const sub = exerciseSubtitleKey(exercise);
                   const points = exercisePoints(exercise);
                   return (
-                    <Pressable key={exercise.id} onPress={() => onExercise(exercise)} accessibilityRole="button" accessibilityState={{ selected: active }} testID={`exercise-${exercise.id}`}>
+                    <Enter key={exercise.id} from={{ y: 14 }} delay={80 + index * 50} duration={360}>
+                    <Pressable onPress={() => onExercise(exercise)} accessibilityRole="button" accessibilityState={{ selected: active }} testID={`exercise-${exercise.id}`}>
                       {({ pressed, focused }: any) => (
                         <LinearGradient
                           colors={active ? ["#B11980", "#743C9B"] : ["#B19CD9", "#DDA0DD"]}
@@ -212,6 +219,7 @@ export function SectionsStage({
                         </LinearGradient>
                       )}
                     </Pressable>
+                    </Enter>
                   );
                 })}
               </ScrollView>
@@ -230,7 +238,7 @@ export function SectionsStage({
                 <PillButton label={startBusy ? t("section.starting") : t("section.startExercise")} onPress={onStart} disabled={!canStart} height={79} style={{ flex: 1 }} preferred testID="start-exercise" />
               </View>
             </LinearGradient>
-          </View>
+          </Enter>
         </View>
       )}
     </Stage>
@@ -246,6 +254,7 @@ function Progress({ done, total }: { done: number; total: number }) {
   const r = (size - stroke) / 2;
   const round = 2 * Math.PI * r;
   return (
+    <Enter style={s.progressPos} from={{ y: 24, scale: 0.9 }} delay={420} duration={520} ease="back">
     <LinearGradient colors={["#B11980", "#743C9B"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={s.progress}>
       <View style={s.ring}>
         <Svg width={size} height={size} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
@@ -260,6 +269,7 @@ function Progress({ done, total }: { done: number; total: number }) {
         {done} {t("section.progressOutOf")} {total} {t("section.progressLabel")}
       </T>
     </LinearGradient>
+    </Enter>
   );
 }
 
@@ -273,7 +283,8 @@ const s = StyleSheet.create({
   nodeNumber: { textShadowColor: "rgba(120,52,8,0.35)", textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 },
   nodeTitle: { textAlign: "center", marginTop: 6 },
   doneBadge: { position: "absolute", top: 14, right: 14, width: 56, height: 56, borderRadius: 28, backgroundColor: "#22C55E", borderWidth: 4, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  progress: { position: "absolute", left: 709, top: 804, width: 502, height: 127, borderRadius: 28, borderWidth: 4, borderColor: "rgba(184,128,255,0.82)", flexDirection: "row", alignItems: "center", gap: 18, paddingHorizontal: 22 },
+  progressPos: { position: "absolute", left: 709, top: 804 },
+  progress: { width: 502, height: 127, borderRadius: 28, borderWidth: 4, borderColor: "rgba(184,128,255,0.82)", flexDirection: "row", alignItems: "center", gap: 18, paddingHorizontal: 22 },
   ring: { width: 93, height: 93, borderRadius: 47, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   progressText: { flex: 1, textShadowColor: "rgba(0,0,0,0.3)", textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 4 },
   backdrop: { position: "absolute", top: -1500, left: -1500, right: -1500, bottom: -1500, backgroundColor: "rgba(15,39,58,0.72)" },

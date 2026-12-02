@@ -1,7 +1,8 @@
 // Sign in. On a TV nobody types with a remote: it shows a QR code and the teacher signs in on a
 // phone (PairPanel). Elsewhere the username and password form, with pairing a tap away.
 import { useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { nav } from "../src/stage/Transition.tsx";
 import { Platform, View } from "react-native";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
@@ -14,7 +15,7 @@ export default function Login() {
   const { user } = useHostSession();
   const [pairing, setPairing] = useState(Platform.isTV);
   if (user) return <Redirect href="/classes" />;
-  const done = () => router.replace("/classes");
+  const done = () => nav.replace("/classes");
 
   return (
     <Screen title={t("login.title")}>
