@@ -348,7 +348,15 @@
       return tommyEl;
     }
 
+    // The results page is the host page's own screen (with its own Tommy): hide the stage so the last scene's
+    // card and corner Tommy do not sit on top of it. The next scene shows the stage again.
+    async function showResultPage(cue, payload) {
+      stageEl.hidden = true;
+      await hooks.onShowResult?.(cue, payload);
+    }
+
     function setSceneHtml(html) {
+      stageEl.hidden = false;
       stageEl.innerHTML = html;
       tommyEl = null;
       ensureTommy();
@@ -572,7 +580,7 @@
       await speak(scene.reveal);
       if (stopped) return;
       if (quizPayload) {
-        await hooks.onShowResult?.(cue, quizPayload);
+        await showResultPage(cue, quizPayload);
         if (stopped) return;
       }
     }
@@ -614,7 +622,7 @@
       await speak(scene.reveal);
       if (stopped) return;
       if (openPayload && cue.result) {
-        await hooks.onShowResult?.(cue, openPayload);
+        await showResultPage(cue, openPayload);
         if (stopped) return;
       }
     }
