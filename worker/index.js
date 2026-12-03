@@ -8,6 +8,7 @@ import { handlePairing } from "./pairing.js";
 import { serveUpload, uploadKey } from "./uploads.js";
 import { serveAutoclassPage } from "./autoclass-page.js";
 import { serveJoinPage } from "./join-page.js";
+import { serveHostPage } from "./host-page.js";
 import { handleMaterialApi } from "./material.js";
 import { handleModelRequest } from "./models.js";
 import { handleVideoRequest } from "./video.js";
@@ -58,6 +59,8 @@ const app = {
       if (rnPage) return env.ASSETS.fetch(new Request(new URL(rnPage, incoming), request));
       const joinPage = await serveJoinPage(request, env, incoming);
       if (joinPage) return joinPage;
+      const hostPage = await serveHostPage(request, env, incoming);
+      if (hostPage) return hostPage;
     }
 
     const autoclass = await serveAutoclassPage(request, env, incoming.pathname);

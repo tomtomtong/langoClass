@@ -96,8 +96,9 @@
     "binding": "ASSETS",
     "html_handling": "none",
     // /autoclass*: the internal autoclass test page, off unless AUTOCLASS=1 (worker/autoclass-page.js).
-    // /join.html, /legacy/*: the React join page or the old one (worker/join-page.js).
-    "run_worker_first": ["/api/*", "/uploads/*", "/autoclass*", "/join.html", "/legacy/*"]
+    // /join.html, /host.html, /legacy/*: the React pages or the old ones (worker/join-page.js,
+    // worker/host-page.js).
+    "run_worker_first": ["/api/*", "/uploads/*", "/autoclass*", "/join.html", "/host.html", "/legacy/*"]
   },
   "routes": [
     {
