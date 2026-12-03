@@ -718,7 +718,9 @@
   ];
   const BGM_DEFAULT_VOLUME = 0.5; // when the host page has no saved level (it used to be 0.2: too quiet to notice)
   const BGM_MUTE_KEY = "lango_autoclass_bgm_muted";
-  const bgm = { audio: null, trim: 1, level: 0, timer: null, muted: false };
+  const BGM_DUCK = 0.22; // music level while Tommy talks (about -13 dB under the waiting level)
+  const BGM_HOLD_MS = 1400; // how long it stays ducked after he stops
+  const bgm = { audio: null, trim: 1, level: 0, timer: null, muted: false, talkUntil: 0 };
 
   function hostSoundPrefs() {
     for (const key of PREF_KEYS) {
@@ -739,8 +741,13 @@
     const base = Number.isFinite(Number(prefs.bgmVolume)) && prefs.bgmVolume !== undefined ? Math.max(0, Math.min(1, Number(prefs.bgmVolume))) : BGM_DEFAULT_VOLUME;
     const playing = state.liveMode ? Boolean(state.livePlayer?.isPlaying() && !state.quiz) : !video.paused && !state.quiz;
     if (playing) return 0;
-    const talking = tutorBusy || resultBusy;
-    return base * bgm.trim * (talking ? 0.4 : 1);
+    // Tommy's voice always wins: music ducks while he talks on a results page, answers a question, or
+    // reads a poll out (its clip plays on the poll's own audio, not through the lesson video), and it
+    // stays down for a moment after the last word so it does not pump up between two lines.
+    const voice = state.quiz?.audio && !state.quiz.audio.paused && !state.quiz.audio.ended;
+    if (tutorBusy || resultBusy || voice) bgm.talkUntil = Date.now() + BGM_HOLD_MS;
+    const talking = Date.now() < bgm.talkUntil;
+    return base * bgm.trim * (talking ? BGM_DUCK : 1);
   }
 
   function bgmTick() {
@@ -748,7 +755,8 @@
     if (!audio) return;
     const target = bgmTarget();
     // A gentle fade: about a second from silence to full.
-    bgm.level += Math.max(-0.04, Math.min(0.04, target - bgm.level));
+    // down quickly when he starts (a voice must never fight the music), up slowly afterwards
+    bgm.level += Math.max(-0.08, Math.min(0.025, target - bgm.level));
     audio.volume = Math.max(0, Math.min(1, bgm.level));
     if (bgm.level < 0.002 && target === 0) {
       if (!audio.paused) audio.pause();

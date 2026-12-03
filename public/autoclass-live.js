@@ -566,7 +566,9 @@
       stageEl.classList.remove("is-answering");
       if (stopped) return;
       renderQuiz(true);
-      new Audio(CORRECT_SFX).play().catch(() => {});
+      const ding = new Audio(CORRECT_SFX);
+      ding.volume = 0.45; // a ding, not louder than Tommy
+      ding.play().catch(() => {});
       await speak(scene.reveal);
       if (stopped) return;
       if (quizPayload) {
