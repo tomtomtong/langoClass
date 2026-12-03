@@ -477,9 +477,9 @@
 
 .ls-chip {
   flex: 0 0 auto;
-  min-width: 7cqw;
+  width: 9.6cqw;
   height: 7cqw;
-  padding: 0 1.2cqw;
+  padding: 0 0.6cqw;
   display: grid;
   place-items: center;
   border-radius: 1.6cqw;
@@ -553,6 +553,99 @@
   color: #4b2a6b;
 }
 
+.ls-chip.is-long {
+  font-size: 2.5cqw;
+}
+
+/* a spring pop when a step arrives */
+.ls-step.is-in .ls-chip {
+  animation: ls-chip-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes ls-chip-pop {
+  0% {
+    transform: scale(0.3) rotate(-12deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.ls-step-emoji {
+  margin-left: 1cqw;
+  display: inline-block;
+  animation: ls-emoji-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes ls-emoji-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-0.4cqw) rotate(4deg);
+  }
+}
+
+/* "think first": a question shows where the answer will appear */
+.ls-step-think {
+  display: none;
+  font-size: 2.2cqw;
+  font-weight: 800;
+  font-style: italic;
+  color: #8a5a00;
+}
+
+.ls-step-think.is-in {
+  display: block;
+  animation: ls-think 1.6s ease-in-out infinite;
+}
+
+@keyframes ls-think {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.ls-step-think.is-in ~ .ls-step-def {
+  display: none;
+}
+
+/* the highlighter sweeps across a key word */
+.ls-mark {
+  color: inherit;
+  padding: 0 0.4cqw;
+  border-radius: 0.5cqw;
+  background-image: linear-gradient(#ffe08a, #ffe08a);
+  background-repeat: no-repeat;
+  background-position: 0 85%;
+  background-size: 0% 100%;
+  transition: background-size 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ls-mark.is-on {
+  background-size: 100% 100%;
+}
+
+/* the finished steps bounce one after the other */
+.ls-step.is-wave .ls-chip {
+  animation: ls-wave 0.7s ease-in-out var(--wave, 0ms) both;
+}
+
+@keyframes ls-wave {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-1cqw) scale(1.12);
+  }
+}
+
 /* The step Tommy is on gets a soft ring, so older learners can follow along. */
 .ls-step.is-now .ls-chip {
   box-shadow: 0 0 0 0.45cqw rgba(116, 60, 155, 0.28), 0 0.8cqw 1.8cqw rgba(80, 40, 120, 0.16);
@@ -609,8 +702,16 @@
 
   .ls-step,
   .ls-step-def,
-  .ls-step-quote {
+  .ls-step-quote,
+  .ls-mark {
     transition: none;
     filter: none;
+  }
+
+  .ls-step.is-in .ls-chip,
+  .ls-step.is-wave .ls-chip,
+  .ls-step-emoji,
+  .ls-step-think.is-in {
+    animation: none;
   }
 }

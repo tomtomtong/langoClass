@@ -382,8 +382,13 @@
       }
     }
 
-    // "build" layout (like the lecture videos): the title stays, each step stacks up as Tommy reaches it
+    // "build" layout (like the lecture videos): the title stays and each step stacks up as Tommy reaches it
     // (chip + name, then the definition, then the quoted example) and earlier steps stay on screen.
+    // Text may mark a key word with **double stars**: it gets a highlighter sweep once it shows.
+    const rich = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<mark class="ls-mark">$1</mark>');
+    const plain = (t) => String(t || "").replace(/\*\*/g, "");
+    const POP_SFX = "/assets/soundeffect/Page_nextbutton.mp3";
+
     async function playTeachBuild(scene) {
       const words = Array.isArray(scene.title) ? scene.title : [scene.title || ""];
       const hl = Number(scene.hl) || 0;
@@ -397,12 +402,14 @@
               .map((pair, i) => {
                 const tone = pair.tone || TONES[i % TONES.length];
                 const chip = pair.chip || pair.big || (pair.emoji && !isMediaUrl(pair.emoji) ? pair.emoji : String(i + 1));
+                const emoji = pair.emoji && !isMediaUrl(pair.emoji) ? pair.emoji : "";
                 return `<div class="ls-step" data-step="${i}">
-                  <span class="ls-chip is-${tone}">${esc(chip)}</span>
+                  <span class="ls-chip is-${tone}${[...String(chip)].length > 3 ? " is-long" : ""}">${esc(chip)}</span>
                   <div class="ls-step-body">
-                    <div class="ls-step-name">${esc(pair.home || "")}</div>
-                    <div class="ls-step-def">${esc(pair.def || pair.sentence || "")}</div>
-                    ${pair.quote ? `<div class="ls-step-quote">&ldquo;${esc(pair.quote)}&rdquo;</div>` : ""}
+                    <div class="ls-step-name">${esc(pair.home || "")}${emoji ? `<span class="ls-step-emoji">${esc(emoji)}</span>` : ""}</div>
+                    ${pair.think ? `<div class="ls-step-think is-in">🤔 ${esc(pair.think)}</div>` : ""}
+                    <div class="ls-step-def">${rich(pair.def || pair.sentence || "")}</div>
+                    ${pair.quote ? `<div class="ls-step-quote">&ldquo;${rich(pair.quote)}&rdquo;</div>` : ""}
                   </div>
                 </div>`;
               })
@@ -410,7 +417,17 @@
           </div>
         </div>
       `);
-      const show = (el) => el && el.classList.add("is-in");
+      const tick = () => {
+        const a = new Audio(POP_SFX);
+        a.volume = 0.25;
+        a.play().catch(() => {});
+      };
+      const show = (el) => {
+        if (!el) return;
+        el.classList.add("is-in");
+        // the highlighter sweeps in a moment after the text has shown
+        setTimeout(() => el.querySelectorAll(".ls-mark").forEach((m) => m.classList.add("is-on")), 450);
+      };
       const stepEl = (i) => stageEl.querySelector(`.ls-step[data-step="${i}"]`);
       if (scene.say) {
         await speak(scene.say);
@@ -419,20 +436,32 @@
       for (let i = 0; i < pairs.length; i++) {
         const pair = pairs[i];
         const el = stepEl(i);
+        stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => n.classList.remove("is-now"));
         show(el);
         el?.classList.add("is-now");
-        stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => n !== el && n.classList.remove("is-now"));
+        tick();
         const marks = [];
         const say = String(pair.say || "");
-        marks.push({ at: shareOf(say, pair.defCue, 0.1), fn: () => show(el?.querySelector(".ls-step-def")) });
-        if (pair.quote) marks.push({ at: shareOf(say, pair.quoteCue, 0.5), fn: () => show(el?.querySelector(".ls-step-quote")) });
+        marks.push({
+          at: shareOf(say, pair.defCue, pair.think ? 0.4 : 0.1),
+          fn: () => {
+            el?.querySelector(".ls-step-think")?.classList.remove("is-in");
+            show(el?.querySelector(".ls-step-def"));
+          },
+        });
+        if (pair.quote) marks.push({ at: shareOf(say, pair.quoteCue, 0.55), fn: () => show(el?.querySelector(".ls-step-quote")) });
         await speak(pair.say, marks);
         if (stopped) return;
         await hooks.onTutorCheck?.();
         if (stopped) return;
       }
       stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => n.classList.remove("is-now"));
-      await delay(700);
+      // a little wave over the finished steps: everything on this page, once more, before moving on
+      stageEl.querySelectorAll(".ls-step").forEach((n, i) => {
+        n.style.setProperty("--wave", `${i * 140}ms`);
+        n.classList.add("is-wave");
+      });
+      await delay(900 + pairs.length * 140);
     }
 
     async function playTeach(scene) {

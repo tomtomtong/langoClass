@@ -305,7 +305,7 @@ test("a teach scene can use the live player's build layout (chip, definition, ex
   const script = copy();
   const teach = script.scenes.find((s) => s.kind === "teach");
   teach.layout = "build";
-  Object.assign(teach.pairs[0], { chip: "P", tone: "pink", def: "Your main reason.", quote: "We should ban it.", defCue: "main", quoteCue: "ban" });
+  Object.assign(teach.pairs[0], { chip: "P", tone: "pink", def: "Your main reason.", quote: "We should ban it.", defCue: "main", quoteCue: "ban", think: "What is a Point?" });
   const kept = validateLessonScript(script);
   assert.deepEqual(kept.errors, []);
   const out = kept.script.scenes.find((s) => s.kind === "teach");
@@ -314,6 +314,7 @@ test("a teach scene can use the live player's build layout (chip, definition, ex
     { chip: out.pairs[0].chip, tone: out.pairs[0].tone, def: out.pairs[0].def, quote: out.pairs[0].quote, defCue: out.pairs[0].defCue, quoteCue: out.pairs[0].quoteCue },
     { chip: "P", tone: "pink", def: "Your main reason.", quote: "We should ban it.", defCue: "main", quoteCue: "ban" }
   );
+  assert.equal(out.pairs[0].think, "What is a Point?");
   teach.pairs[0].tone = "neon";
   assert.ok(paths(validateLessonScript(script)).includes("scenes[0].pairs[0].tone") || paths(validateLessonScript(script)).some((p) => p.endsWith(".tone")));
 });
