@@ -10,6 +10,7 @@ import { useI18n, type Tokens } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Chip, Grid, Heading, Screen, useStyles } from "../src/kit.tsx";
 import { SectionsStage } from "../src/stage/SectionsStage.tsx";
+import { takeSectionUnlock } from "../src/stage/UpNext.tsx";
 
 export default function Sections() {
   const { t } = useI18n();
@@ -23,6 +24,8 @@ export default function Sections() {
   const [progress, setProgress] = useState<HostProgress>(emptyHostProgress());
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [error, setError] = useState("");
+  // The section the class just moved into opens its lock here (useNextStep), once.
+  const [unlockingId] = useState(takeSectionUnlock);
 
   const load = useCallback(async () => {
     if (!course || !classItem) return;
@@ -78,7 +81,9 @@ export default function Sections() {
         cards={cards}
         loading={!sections && !error}
         error={error}
-        selectedId={selectedId}
+        // Like the old page, no section looks picked until the teacher opens one.
+        selectedId={panelOpen ? selectedId : null}
+        unlockingId={unlockingId}
         panelOpen={panelOpen && !!selected}
         exercises={exercises}
         chosenId={chosen ? Number(chosen.id) : null}

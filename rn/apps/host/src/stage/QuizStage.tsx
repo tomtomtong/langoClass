@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle } from "react-native-svg";
 import type { HostQuestion } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { C, Dock, GameButton, RoomBar, Stage, T, TommySprite } from "./kit.tsx";
+import { C, Dock, DrainRing, GameButton, RoomBar, Stage, T, TommySprite } from "./kit.tsx";
 import { web } from "./css.ts";
 import { Enter, EnterFill } from "./Impact.tsx";
 
@@ -51,7 +51,8 @@ export function QuizTitle({ children, results }: { children: string; results?: b
 
 // The purple glass card with the points and the question (.host-mcq-question-box); while Uncle
 // Tommy reads it, the bigger reading card with its progress bar (.host-mcq-preview-question-box).
-export function QuestionCard({ q, image, points, reading, readShare }: { q: HostQuestion; image: string; points: number; reading?: boolean; readShare?: number }) {
+// fast: Fast MC, where the card sits in the middle of the screen (style.css .fast-mode .host-mcq-main).
+export function QuestionCard({ q, image, points, reading, readShare, fast }: { q: HostQuestion; image: string; points: number; reading?: boolean; readShare?: number; fast?: boolean }) {
   const { t } = useI18n();
   return (
     <>
@@ -61,7 +62,7 @@ export function QuestionCard({ q, image, points, reading, readShare }: { q: Host
           locations={[0.11, 0.97]}
           start={{ x: 0, y: 0.48 }}
           end={{ x: 1, y: 0.52 }}
-          style={[s.questionBox, reading ? s.readingBox : null, web({ boxShadow: "0 0 37.5px rgba(255,105,180,0.5), inset 0 0 15px rgba(255,255,255,0.5)", backdropFilter: "blur(9px)" })]}
+          style={[s.questionBox, reading ? s.readingBox : fast ? s.fastBox : null, web({ boxShadow: "0 0 37.5px rgba(255,105,180,0.5), inset 0 0 15px rgba(255,255,255,0.5)", backdropFilter: "blur(9px)" })]}
         >
           <T size={38} color={reading ? "transparent" : C.yellow} style={[s.points, reading ? web({ backgroundImage: "linear-gradient(180deg, #feca57 0%, #ff9f43 100%)", WebkitBackgroundClip: "text", backgroundClip: "text" }) : null, web({ textShadow: "2.5px 2.5px 5px rgba(0,0,0,0.3), 0 3px 0 rgba(255,255,255,0.85)" })]}>
             {t("mcq.pts", { n: points })}
@@ -99,7 +100,7 @@ export function AnswerPills({ options, dim }: { options: string[]; dim?: boolean
                 web({ boxShadow: "inset 0 -3px 3px rgba(0,0,0,0.1), inset 0 0 0 4.5px rgba(255,255,255,0.5), 0 15px 0 rgba(0,0,0,0.2), 0 6px 1.5px rgba(0,0,0,0.25)" }),
               ]}
             >
-              <T size={29} color={look.fg} lines={2} style={[s.optionText, web({ textShadow: dark ? "0 3px 0 rgba(0,0,0,0.15)" : "0 1.5px 0 rgba(255,255,255,0.5)" })]}>
+              <T size={36} color={look.fg} lines={2} style={[s.optionText, web({ textShadow: dark ? "0 3px 0 rgba(0,0,0,0.15)" : "0 1.5px 0 rgba(255,255,255,0.5)" })]}>
                 {LETTERS[index]}. {text}
               </T>
             </View>
@@ -111,10 +112,12 @@ export function AnswerPills({ options, dim }: { options: string[]; dim?: boolean
 }
 
 // The gold ring with the seconds left (.host-mcq-countdown).
-export function Countdown({ seconds }: { seconds: number }) {
+// fast: Fast MC's smaller ring under the card (style.css .fast-mode .host-mcq-countdown).
+export function Countdown({ seconds, fast }: { seconds: number; fast?: boolean }) {
   return (
-    <Enter style={[s.countdown, web({ boxShadow: "0 0 15.6px rgba(255,105,180,0.5), inset 0 0 15px rgba(255,255,255,0.5)" })]} from={{ scale: 0.3 }} delay={250} duration={480} ease="spring" testID="countdown">
-      <T size={96} color={seconds <= 3 ? "#EA580C" : C.orange} style={[{ lineHeight: 96 }, web({ textShadow: "2.5px 2.5px 5px rgba(0,0,0,0.3), 0 3px 0 rgba(255,255,255,0.9)" })]}>
+    <Enter style={[s.countdown, fast && s.fastCountdown, web({ boxShadow: "0 0 15.6px rgba(255,105,180,0.5), inset 0 0 15px rgba(255,255,255,0.5)" })]} from={{ scale: 0.3 }} delay={250} duration={480} ease="spring" testID="countdown">
+      <DrainRing seconds={seconds} band={22.5} />
+      <T size={fast ? 72 : 96} color={seconds <= 3 ? "#EA580C" : C.orange} style={[{ lineHeight: fast ? 74 : 96, letterSpacing: fast ? 1.1 : 0 }, web({ textShadow: "2.5px 2.5px 5px rgba(0,0,0,0.3), 0 3px 0 rgba(255,255,255,0.9)" })]}>
         {seconds}
       </T>
     </Enter>
@@ -361,6 +364,10 @@ const s = StyleSheet.create({
   questionTitle: { lineHeight: 66, letterSpacing: 1.08, ...web({ WebkitTextStroke: "4.5px rgba(177,25,128,0.88)", paintOrder: "stroke fill", textShadow: "0 6px 0 rgba(116,60,155,0.4), 0 15px 33px rgba(15,23,42,0.28)" }) },
   resultsTitle: { lineHeight: 87, letterSpacing: 3.7, ...web({ WebkitTextStroke: "6.2px #ff6ec7", paintOrder: "stroke fill", textShadow: "0 6px 0 #743c9b, 0 10.5px 0 rgba(177,25,128,0.55), 0 0 33px rgba(255,190,235,0.65), 0 0 15px rgba(254,202,87,0.4)" }) },
   questionBox: { position: "absolute", left: 360, top: 114, width: 1200, height: 480, borderRadius: 60, borderWidth: 6, borderColor: "#FC7DBA", paddingTop: 46, paddingHorizontal: 69, alignItems: "center", justifyContent: "center", gap: 12 },
+  // The old MC box is a 1280 x 720 layout scaled 1.5 times (style.css .host-mcq-container), so its
+  // CSS sizes are 1.5 times bigger here.
+  fastBox: { top: 341 },
+  fastCountdown: { left: 889, top: 843, width: 142, height: 142, borderRadius: 71 },
   readingBox: { left: 359, top: 132, width: 1201, height: 599, paddingTop: 24 },
   points: { position: "absolute", left: 63, top: 24, letterSpacing: 0.9 },
   sparkle: { position: "absolute", left: 1140, top: -24, width: 72, height: 72, borderRadius: 36, backgroundColor: "#FDE047", opacity: 0.7 },

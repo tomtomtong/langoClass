@@ -72,7 +72,7 @@ export default function Settings() {
           </Card>
         </View>
       </Enter>
-      <UtilityBar className={classItem?.name} />
+      <UtilityBar className={classItem?.name} onSettings />
       <Dock>
         <PillButton label={t("common.back")} onPress={back} tone="ghost" back testID="settings-back" />
       </Dock>

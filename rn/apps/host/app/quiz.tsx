@@ -266,7 +266,7 @@ function QuizStageScreen({ leave, askStop, left, isLast }: { leave: () => void; 
   const { state } = quiz;
   const q = state.question;
   const finished = state.phase === "finished";
-  const dashboard = <PillButton label={t("common.dashboard")} onPress={finished ? leave : askStop} tone="ghost" back testID={finished ? "back-sections" : "stop"} />;
+  const dashboard = <PillButton label={t("common.dashboard")} onPress={finished ? leave : askStop} tone="ghost" back balanced testID={finished ? "back-sections" : "stop"} />;
   const progress = q ? (q.index + (state.phase === "results" || state.phase === "between" ? 1 : 0)) / Math.max(1, q.total) : undefined;
 
   if (state.endedReason) {
@@ -289,10 +289,31 @@ function QuizStageScreen({ leave, askStop, left, isLast }: { leave: () => void; 
   }
   if (finished && state.finished) {
     const f = state.finished;
-    const current: PodiumRow[] = state.fastMode
-      ? f.accuracyLeaderboard.map((r) => ({ id: r.id, name: r.name, score: r.correctAnswers, label: t("leaderboard.correctOfTotal", { correct: r.correctAnswers, total: f.totalQuestions }) }))
-      : toPodiumRows(f.exerciseLeaderboard);
-    return <RoundComplete current={current} overall={toPodiumRows(f.semesterLeaderboard)} onBack={leave} footer={<BoardsFooter onBack={leave} />} />;
+    if (state.fastMode) {
+      // Fast MC ends on its own "Accuracy" board (host-room-quiz.js renderFastAccuracyLeaderboard):
+      // each child's share right, most right first, with no class-total tab.
+      const total = f.totalQuestions;
+      const rows = f.accuracyLeaderboard
+        .map((r) => {
+          const correct = Math.max(0, Number(r.correctAnswers) || 0);
+          const percent = Math.max(0, Math.min(100, Number((r as { accuracyPercent?: number }).accuracyPercent) || (total ? Math.round((correct / total) * 100) : 0)));
+          return { id: r.id, name: r.name || "Student", correct, percent };
+        })
+        .sort((a, b) => b.correct - a.correct || b.percent - a.percent || a.name.localeCompare(b.name));
+      const perfect = rows.filter((row) => total && row.correct >= total).length;
+      const average = rows.length ? Math.round(rows.reduce((sum, row) => sum + row.percent, 0) / rows.length) : 0;
+      return (
+        <RoundComplete
+          title={t("fast.accuracyTitle")}
+          current={rows.map((row) => ({ id: row.id, name: row.name, score: row.percent, label: `${row.percent}%` }))}
+          chips={rows.length ? [{ value: String(perfect), label: t("fast.perfectCount") }, { value: `${average}%`, label: t("fast.classAvg") }] : undefined}
+          empty={t("fast.noResponses")}
+          onBack={leave}
+          footer={<BoardsFooter onBack={leave} />}
+        />
+      );
+    }
+    return <RoundComplete current={toPodiumRows(f.exerciseLeaderboard)} overall={toPodiumRows(f.semesterLeaderboard)} onBack={leave} footer={<BoardsFooter onBack={leave} />} />;
   }
   if (state.phase === "results" && state.results) {
     const r = state.results;
@@ -316,13 +337,15 @@ function QuizStageScreen({ leave, askStop, left, isLast }: { leave: () => void; 
   }
   // speaking, preview: Uncle Tommy reads the question on the bigger card; then the answers and the clock.
   const reading = state.phase === "speaking" || state.phase === "preview";
-  const skip = <PillButton label={t("common.next")} onPress={() => {}} next disabled testID="skip" />;
+  // Disabled while the question runs, but full colour, like the old page (style.css .host-mcq-next-btn:disabled).
+  const skip = <PillButton label={t("common.next")} onPress={() => {}} next balanced disabled style={{ opacity: 1 }} testID="skip" />;
   return (
     <QuizFrame progress={reading ? undefined : progress} onBack={askStop} footer={<>{dashboard}{skip}</>}>
       <QuizTitle key={`t${q.index}`}>{t("mcq.questionN", { n: q.index + 1 })}</QuizTitle>
-      <QuestionCard key={`q${q.index}${reading ? "r" : ""}`} q={q} image={mediaUrl(origin, q.image)} points={q.points} reading={reading} readShare={readShare(state.phase, left)} />
-      {!reading && <AnswerPills key={`a${q.index}`} options={q.options} />}
-      {state.phase === "question" && left != null && <Countdown seconds={left} />}
+      <QuestionCard key={`q${q.index}${reading ? "r" : ""}`} q={q} image={mediaUrl(origin, q.image)} points={q.points} reading={reading} readShare={readShare(state.phase, left)} fast={state.fastMode} />
+      {/* Fast MC keeps the answers on the phones only (style.css .fast-mode .host-mcq-options). */}
+      {!reading && !state.fastMode && <AnswerPills key={`a${q.index}`} options={q.options} />}
+      {state.phase === "question" && left != null && <Countdown seconds={left} fast={state.fastMode} />}
     </QuizFrame>
   );
 }

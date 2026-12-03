@@ -283,7 +283,14 @@ worker/              唔郁
   - Deploy 嗰陣冇 React build（`public/join-next/` 唔喺 git），會自動用舊頁，唔會 404。
     所以 deploy 之前喺 `rn/` 跑 `npm run build:web`。
   - 舊連結嘅參數名（`roomId`、`token`、`userId`、`nickname`、`username`、`displayName`）React 版都讀到。
-- 未做：分批（例如先長者班）；Host web。
+- **Host web 換咗**（branch `host-react-page`）：`/host.html` 轉去 `/host-next/`（`worker/host-page.js`）。
+  - React host 有自己嘅路徑（`/host-next/classes` 等），所以係 302，條 link 嘅參數照帶過去。
+  - 舊頁留喺 `/legacy/host.html`；`?legacy=1`、`?preview=…`（CMS 嘅 Host preview）照開舊頁。
+  - 要成個轉返舊頁：Worker var `HOST_PAGE=legacy`。冇 React build 都係用舊頁。
+  - 登入同舊頁、CMS、autoclass 頁共用（`lango_host_prefs`）：一邊登入或者登出，另一邊都係。
+  - 舊頁嘅 link 照用得：`?class=5&course=12`（CMS 首頁，開班，撳開始就揀咗課程）、`?course=&section=`、
+    `?theme=elderly|standard`（`/hk`）。長者外觀同舊頁共用 `lango_host_theme`。
+- 未做：分批（例如先長者班）。
 
 ### 外觀同舊頁一樣（2026-12-02，PR 83 已 deploy）
 - Host（`/host-next/`）：

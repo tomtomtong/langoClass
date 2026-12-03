@@ -8,6 +8,7 @@ import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Grid, Heading, Screen, useStyles } from "../src/kit.tsx";
 import { ClassesStage } from "../src/stage/ClassesStage.tsx";
+import { takeLinkClass } from "../src/oldHost.ts";
 
 function studentCount(item: ClassItem): number | null {
   if (item.studentCount != null && Number.isFinite(Number(item.studentCount))) return Number(item.studentCount);
@@ -30,7 +31,6 @@ export default function Classes() {
   useEffect(() => {
     if (user) load();
   }, [user, load]);
-  if (!user) return <Redirect href="/" />;
 
   const pick = async (item: ClassItem) => {
     if (opening) return;
@@ -45,6 +45,12 @@ export default function Classes() {
       setOpening("");
     }
   };
+  // /host.html?class=5 (the CMS home page) opens that class as soon as the list is in.
+  useEffect(() => {
+    const linked = classes && takeLinkClass(classes);
+    if (linked) void pick(linked);
+  }, [classes]);
+  if (!user) return <Redirect href="/" />;
 
   // The standard look is the old web host's; the elderly look keeps the plain screen.
   if (!prefs.elderly) {

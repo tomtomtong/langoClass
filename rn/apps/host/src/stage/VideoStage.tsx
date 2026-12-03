@@ -127,7 +127,7 @@ export function VideoStage({ player, tracks, trackUrl, ended, onReplay }: { play
           </T>
           <Pressable onPress={seek} onLayout={(e) => setBarWidth(e.nativeEvent.layout.width || 597)} style={s.scrub} accessibilityRole="adjustable" accessibilityLabel={`${clock(currentTime)} / ${clock(duration)}`} testID="video-scrub">
             <View style={[s.scrubFill, { width: `${share * 100}%` }]} />
-            <View style={[s.knob, { left: Math.max(0, share * barWidth - 13.5) }]} />
+            <View style={[s.knob, { left: Math.max(0, Math.min(barWidth - 51, share * barWidth - 25.5)) }]} />
           </Pressable>
           <T size={27} color="#FFFFFF" style={s.time}>
             {clock(duration)}
@@ -138,6 +138,7 @@ export function VideoStage({ player, tracks, trackUrl, ended, onReplay }: { play
               label={track?.label || "EN"}
               width={68}
               on={tracks.length > 0}
+              disabled={tracks.length < 2}
               onPress={() => {
                 wake();
                 if (tracks.length) setLang((n) => (n + 1) % tracks.length);
@@ -146,9 +147,12 @@ export function VideoStage({ player, tracks, trackUrl, ended, onReplay }: { play
             />
           )}
           <Chip
-            label={t("video.subtitles")}
+            // The old page's chip says 字幕 in every language (host.html #host-video-cc); its spoken name is translated.
+            label="字幕"
+            size={21}
             width={79}
             on={captionsOn && tracks.length > 0}
+            disabled={!tracks.length}
             onPress={() => {
               wake();
               setCaptionsOn((v) => !v);
@@ -185,10 +189,11 @@ function Circle({ onPress, label, testID, children }: { onPress: () => void; lab
   );
 }
 
-function Chip({ label, width, onPress, on = true, a11y, testID }: { label: string; width: number; onPress: () => void; on?: boolean; a11y?: string; testID: string }) {
+// .host-video-text-btn; greyed out (:disabled) when the video has nothing to switch.
+function Chip({ label, width, onPress, on = true, disabled, size = 22.5, a11y, testID }: { label: string; width: number; onPress: () => void; on?: boolean; disabled?: boolean; size?: number; a11y?: string; testID: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y || label} accessibilityState={{ selected: on }} testID={testID} style={[s.chip, { width, opacity: on ? 1 : 0.6 }]}>
-      <T size={24} color="#FFFFFF">
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y || label} accessibilityState={{ selected: on, disabled: !!disabled }} testID={testID} style={[s.chip, { width }, disabled ? { opacity: 0.42, backgroundColor: "rgba(255,255,255,0.1)" } : { opacity: on ? 1 : 0.6 }]}>
+      <T size={size} color={disabled ? "rgba(255,255,255,0.75)" : "#FFFFFF"}>
         {label}
       </T>
     </Pressable>
@@ -218,7 +223,8 @@ const s = StyleSheet.create({
   circle: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
   time: { width: 72, textAlign: "center" },
   scrub: { width: 597, height: 27, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.35)", justifyContent: "center" },
-  knob: { position: "absolute", top: 0, width: 27, height: 27, borderRadius: 14, backgroundColor: "#F472B6", borderWidth: 3, borderColor: "#FFFFFF" },
+  // ::-webkit-slider-thumb: 34px with a 4px edge, in the 1.5x bar.
+  knob: { position: "absolute", top: -12, width: 51, height: 51, borderRadius: 26, backgroundColor: "#FD7EC2", borderWidth: 6, borderColor: "rgba(255,255,255,0.78)", ...web({ backgroundImage: "linear-gradient(180deg, #ff7fca 0%, #fc7dba 100%)", boxShadow: "0 6px 0 rgba(0,0,0,0.2), 0 0 18px rgba(255,105,180,0.75)" }) },
   scrubFill: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: "#FFD84D", borderRadius: 999 },
   chip: { height: 51, borderRadius: 999, borderWidth: 3, borderColor: "rgba(255,255,255,0.55)", backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
 });

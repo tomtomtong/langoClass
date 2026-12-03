@@ -9,13 +9,17 @@ import { useHostSession } from "../src/HostSession.tsx";
 import { LoginForm } from "../src/LoginForm.tsx";
 import { PairPanel } from "../src/PairPanel.tsx";
 import { Button, Screen } from "../src/kit.tsx";
+import { LoginStage } from "../src/stage/LoginStage.tsx";
 
 export default function Login() {
   const { t } = useI18n();
-  const { user } = useHostSession();
+  const { user, prefs } = useHostSession();
   const [pairing, setPairing] = useState(Platform.isTV);
   if (user) return <Redirect href="/classes" />;
   const done = () => nav.replace("/classes");
+  // The web sign-in is the old page's (it has no phone pairing); the elderly look keeps the plain
+  // screen, and the app keeps pairing a tap away.
+  if (Platform.OS === "web" && !prefs.elderly) return <LoginStage onDone={done} />;
 
   return (
     <Screen title={t("login.title")}>

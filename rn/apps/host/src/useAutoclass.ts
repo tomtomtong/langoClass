@@ -45,7 +45,7 @@ export type Live = {
   finished?: number;
 };
 // A poll on screen: the bars are each option's share of the class.
-export type PollView = { question: string; options: string[]; counts: number[]; shares: number[]; voters: number };
+export type PollView = { question: string; options: string[]; counts: number[]; shares: number[]; voters: number; phase?: "vote" | "result"; summary?: string };
 export type ResultView = {
   // mc: a quiz; ask: a marked open question (options are its verdicts); warm: a warm-up or sharing
   // question (no marks: only the answers Tommy reads out); speak: "say it with me" (great, almost,
@@ -85,7 +85,22 @@ type AskRun = {
   finishTimer: ReturnType<typeof setTimeout> | null;
   capTimer: ReturnType<typeof setTimeout> | null;
 };
-type PollRun = { kind: "poll"; cue: Autoclass.Cue; endsAt: number; closing: boolean; voters: number; timer: ReturnType<typeof setInterval> | null; allIn: boolean };
+type PollSummaryData = { id?: string; say?: string; audioContent?: string | null };
+type PollRun = {
+  kind: "poll";
+  cue: Autoclass.Cue;
+  endsAt: number;
+  closing: boolean;
+  aborted: boolean;
+  voters: number;
+  counts: number[];
+  timer: ReturnType<typeof setInterval> | null;
+  allIn: boolean;
+  wake: (() => void) | null;
+  summary: PollSummaryData | null;
+  summaryReady: Promise<void> | null;
+  resolveSummary: (() => void) | null;
+};
 type SpellRun = {
   kind: "spell";
   cue: Autoclass.Cue;
@@ -350,7 +365,11 @@ export function useAutoclass({
     (cue: Autoclass.Cue) => {
       const run = s.quiz;
       if (!run || run.kind !== "poll" || run.cue !== cue) return;
+      run.aborted = true;
       if (run.timer) clearInterval(run.timer);
+      run.resolveSummary?.();
+      run.wake?.();
+      stopSpeech();
       if (!run.closing) emit("end_poll").catch(() => {}); // skipped
       s.quiz = null;
       s.cueIndex += 1;
@@ -364,27 +383,94 @@ export function useAutoclass({
     [emit, player]
   );
 
-  // Time is up, or everyone has voted: stop taking votes and hold the bars for a moment.
+  // Time is up, or everyone has voted: stop taking votes, then have Tommy speak out the result
+  // and elaborate before the video resumes.
   const closePoll = useCallback(
-    (cue: Autoclass.Cue) => {
+    async (cue: Autoclass.Cue) => {
       const run = s.quiz;
       if (!run || run.kind !== "poll" || run.cue !== cue || run.closing) return;
       run.closing = true;
       if (run.timer) clearInterval(run.timer);
-      emit("end_poll").catch(() => {});
-      setLive((prev) => (prev ? { ...prev, endsAt: null, phase: "voted", everyone: false } : prev));
-      // Tommy's lines for a poll are separate files: the video has no poll scene.
-      const done = Autoclass.pollOf(cue)?.doneAudio;
-      if (done) playEffect(media(done), 1);
-      setTimeout(() => finishPoll(cue), Autoclass.POLL_HOLD_MS);
+      run.summaryReady = new Promise<void>((resolve) => {
+        run.resolveSummary = resolve;
+      });
+      const tutor = lesson?.tutor;
+      const ended = await emit("end_poll", {
+        lesson: {
+          title: lesson?.title || "",
+          outline: tutor?.outline || "",
+          audience: tutor?.audience || "",
+          language: tutor?.language || "en",
+        },
+      }).catch(() => null);
+      if (run.aborted || s.quiz !== run) return;
+      const p = Autoclass.pollOf(cue)!;
+      if (ended && Array.isArray(ended.counts)) {
+        run.voters = Number(ended.voters) || run.voters;
+        run.counts = ended.counts;
+      }
+      setPoll({
+        question: p.question,
+        options: p.options,
+        counts: run.counts,
+        voters: run.voters,
+        shares: Autoclass.pollShares(run.counts, run.voters, online(), p.options.length),
+        phase: "result",
+      });
+      setLive(null);
+      const hold = (ms: number) =>
+        new Promise<void>((resolve) => {
+          const id = setTimeout(resolve, ms);
+          run.wake = () => {
+            clearTimeout(id);
+            resolve();
+          };
+        });
+      if (run.voters && ended?.summaryPending) {
+        await Promise.race([run.summaryReady, hold(12000)]);
+        if (run.aborted || s.quiz !== run) return;
+        const summary = run.summary;
+        if (summary?.say) {
+          setPoll((prev) => (prev ? { ...prev, summary: summary.say } : prev));
+          const started = Date.now();
+          if (summary.audioContent) await playUrl(`data:audio/mpeg;base64,${summary.audioContent}`);
+          if (run.aborted || s.quiz !== run) return;
+          const left = Math.max(3000, summary.say.length * 90) - (Date.now() - started);
+          if (!summary.audioContent && left > 0) await hold(left);
+          if (run.aborted || s.quiz !== run) return;
+          await hold(1200);
+          finishPoll(cue);
+          return;
+        }
+      }
+      // Fallback: Tommy's recorded thank-you line (or a short pause if none).
+      const done = p.doneAudio;
+      if (done) await playUrl(media(done));
+      if (run.aborted || s.quiz !== run) return;
+      await hold(done ? 800 : Autoclass.POLL_HOLD_MS);
+      finishPoll(cue);
     },
-    [emit, media, finishPoll]
+    [emit, lesson, media, finishPoll]
   );
 
   const runPoll = useCallback(
     (cue: Autoclass.Cue) => {
       const p = Autoclass.pollOf(cue)!;
-      const run: PollRun = { kind: "poll", cue, endsAt: Date.now() + (p.seconds || Autoclass.POLL_SECONDS) * 1000, closing: false, voters: 0, timer: null, allIn: false };
+      const run: PollRun = {
+        kind: "poll",
+        cue,
+        endsAt: Date.now() + (p.seconds || Autoclass.POLL_SECONDS) * 1000,
+        closing: false,
+        aborted: false,
+        voters: 0,
+        counts: p.options.map(() => 0),
+        timer: null,
+        allIn: false,
+        wake: null,
+        summary: null,
+        summaryReady: null,
+        resolveSummary: null,
+      };
       s.quiz = run; // a poll holds the video the same way a question does
       setStatus("question");
       setPoll({ question: p.question, options: p.options, counts: [], shares: p.options.map(() => 0), voters: 0 });
@@ -591,12 +677,21 @@ export function useAutoclass({
       if (voters > run.voters) playEffect(media(POP_SOUND), 0.4);
       run.voters = voters;
       const counts: number[] = Array.isArray(data.counts) ? data.counts : [];
+      run.counts = counts;
       setPoll({ question: p.question, options: p.options, counts, voters, shares: Autoclass.pollShares(counts, voters, online(), p.options.length) });
       setLive((prev) => (prev ? { ...prev, answered: voters, total: Math.max(online(), voters) } : prev));
       if (online() && voters >= online() && !run.allIn) {
         run.allIn = true;
         setTimeout(() => closePoll(run.cue), Autoclass.POLL_ALL_IN_MS);
       }
+    };
+    const onPollSummary = (data: PollSummaryData = {}) => {
+      const run = s.quiz;
+      if (run?.kind !== "poll" || run.summary) return;
+      const p = Autoclass.pollOf(run.cue);
+      if (!p || (data.id && data.id !== p.id)) return;
+      run.summary = data;
+      run.resolveSummary?.();
     };
     const onSpellProgress = (data: any = {}) => {
       const run = s.quiz;
@@ -628,9 +723,11 @@ export function useAutoclass({
     socket.on("openanswer_closed", onOpenClosed);
     socket.on("openanswer_highlights", onHighlights);
     socket.on("poll_votes", onPollVotes);
+    socket.on("poll_summary", onPollSummary);
     socket.on("spell_progress", onSpellProgress);
     return () => {
       socket.off("poll_votes", onPollVotes);
+      socket.off("poll_summary", onPollSummary);
       socket.off("spell_progress", onSpellProgress);
       socket.off("openanswer_update", onOpenUpdate);
       socket.off("openanswer_closed", onOpenClosed);
@@ -1156,7 +1253,10 @@ export function useAutoclass({
       if (run.capTimer) clearTimeout(run.capTimer);
       if (!run.closing) emit("close_openanswer_window").catch(() => {});
     } else if (run?.kind === "poll") {
+      run.aborted = true;
       if (run.timer) clearInterval(run.timer);
+      run.resolveSummary?.();
+      run.wake?.();
       if (!run.closing) emit("end_poll").catch(() => {});
     } else if (run?.kind === "spell") {
       if (run.timer) clearInterval(run.timer);

@@ -8,7 +8,7 @@ import { useI18n } from "@lango/ui";
 import { useHostSession } from "../HostSession.tsx";
 import { mediaUrl } from "../exerciseKit.tsx";
 import { ExerciseStageFrame, GlassCard, LightButton, PromptButton, RingCountdown } from "./ExerciseStage.tsx";
-import { C, PillButton, T } from "./kit.tsx";
+import { C, PillButton, RoomBar, T } from "./kit.tsx";
 import { Enter } from "./Impact.tsx";
 import { useSoundHold } from "../sound.ts";
 
@@ -25,9 +25,9 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
 
   const footer = done ? (
     p?.hasNextQuestion ? (
-      <PillButton label={t("openAnswer.nextQuestion")} onPress={open.nextQuestion} disabled={open.busy} next preferred width={303} testID="next" />
+      <PillButton label={t("openAnswer.nextQuestion")} onPress={open.nextQuestion} disabled={open.busy} tone="ghost" next preferred balanced testID="next" />
     ) : (
-      <PillButton label={t("openAnswer.finish")} onPress={onFinish} disabled={open.busy} next preferred testID="finish" />
+      <PillButton label={t("openAnswer.finish")} onPress={onFinish} disabled={open.busy} tone="ghost" next preferred balanced testID="finish" />
     )
   ) : null;
 
@@ -44,31 +44,32 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
             </T>
           </View>
           {!!image && <Image source={{ uri: image }} style={s.image} resizeMode="contain" accessibilityIgnoresInvertColors />}
-          <View style={s.questionRow}>
-            <T w={700} size={33} color="#FFFFFF" style={[s.center, { flex: 1, lineHeight: 42 }]} accessibilityRole="header" testID="open-topic">
-              {p?.topic || ""}
-            </T>
-            {answering && left != null && <RingCountdown seconds={left} size={120} border={12} font={64} />}
-          </View>
+          <T w={700} size={33} color="#FFFFFF" style={[s.center, { lineHeight: 42 }]} accessibilityRole="header" testID="open-topic">
+            {p?.topic || ""}
+          </T>
+          {/* host.html: the ring sits under the question, in the middle. */}
+          {answering && left != null && (
+            <View style={{ alignItems: "center" }}>
+              <RingCountdown seconds={left} size={120} border={12} font={64} />
+            </View>
+          )}
           {!!p && (
             <T size={24} color="#FFFFFF" style={s.center}>
               {t("openAnswer.answeredCount", { n: p.submittedCount || 0, total: p.totalStudents || 0 })}
             </T>
           )}
-          {answering && <LightButton label={t("openAnswer.closeAnswers")} onPress={open.closeWindow} disabled={open.busy} testID="close-answers" />}
-          {done &&
-            !!p?.correctAnswer &&
-            (open.answerShown ? (
-              <T size={28} color="#FECA57" style={s.center} testID="answer-key">
-                {t("openAnswer.answerKey", { answer: p.correctAnswer })}
-              </T>
-            ) : (
-              <LightButton label={t("buzzin.showAnswer")} onPress={open.showAnswer} testID="show-answer" />
-            ))}
+          {done && !!p?.correctAnswer && open.answerShown && (
+            <T size={28} color="#FECA57" style={s.center} testID="answer-key">
+              {t("openAnswer.answerKey", { answer: p.correctAnswer })}
+            </T>
+          )}
         </GlassCard>
+        {/* .host-openanswer-actions: the buttons sit under the card. */}
+        {answering && <LightButton label={t("openAnswer.closeAnswers")} onPress={open.closeWindow} disabled={open.busy} testID="close-answers" />}
+        {done && !!p?.correctAnswer && !open.answerShown && <LightButton label={t("buzzin.showAnswer")} onPress={open.showAnswer} testID="show-answer" />}
         {p?.phase === "ready" && (
           <View style={{ alignItems: "center" }}>
-            <PromptButton label={t("openAnswer.openAnswers")} onPress={open.openWindow} disabled={open.speaking || open.busy} idle={open.speaking} width={340} height={106} size={40} testID="open-answers" />
+            <PromptButton label={t("openAnswer.openAnswers")} onPress={open.openWindow} disabled={open.speaking || open.busy} idle={open.speaking} width={365} height={108} size={40} testID="open-answers" />
           </View>
         )}
         <T w={800} size={20} color="#FFFFFF" style={[s.center, s.status]} accessibilityLiveRegion="polite" testID="open-status">
@@ -117,6 +118,7 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
           );
         })}
       </ScrollView>
+      <RoomBar />
     </ExerciseStageFrame>
   );
 }
@@ -128,7 +130,6 @@ const s = StyleSheet.create({
   card: { paddingVertical: 28, paddingHorizontal: 36, gap: 12, borderRadius: 40, borderWidth: 4 },
   topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   image: { width: "100%", height: 200, borderRadius: 20 },
-  questionRow: { flexDirection: "row", alignItems: "center", gap: 20 },
   center: { textAlign: "center" },
   status: { textShadowColor: "rgba(116,60,155,0.6)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
   row: { flexDirection: "row", alignItems: "center", gap: 16, padding: 18, borderRadius: 28, borderWidth: 3, backgroundColor: "rgba(255,253,248,0.95)" },

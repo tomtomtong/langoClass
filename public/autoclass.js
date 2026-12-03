@@ -18,10 +18,12 @@
 
   const params = new URLSearchParams(location.search);
   const LESSON = params.get("lesson") || "animal-homes";
+  const LIVE_PARAM = /^(1|true|yes)$/i.test(params.get("live") || "");
   const AUTOSTART = /^(1|true|yes)$/i.test(params.get("autostart") || "");
   // Waiting room before an autostart class: seconds to let people scan in (?lobby=<seconds>, default 60).
   const LOBBY_SECONDS = Math.max(0, Number(params.get("lobby")) || 60);
   const CUES_URL = `/api/autoclass/lessons/${encodeURIComponent(LESSON)}/cues`;
+  const LIVE_URL = `/api/autoclass/lessons/${encodeURIComponent(LESSON)}/live`;
   const PREF_KEYS = ["lango_host_prefs", "lango_host_prefs_hk"];
   const RESULT_HOLD_MS = 1500;
   const CLOSE_WAIT_MS = 3000;
@@ -31,6 +33,10 @@
 
   const state = {
     lesson: null,
+    liveMode: false,
+    livePayload: null,
+    livePlayer: null,
+    liveDone: null,
     token: "",
     user: null,
     classes: [],
@@ -128,6 +134,7 @@
     socket.on("question_results", onQuestionResults);
     socket.on("reaction", showReaction);
     socket.on("poll_votes", onPollVotes);
+    socket.on("poll_summary", onPollSummary);
     socket.on("spell_progress", onSpellProgress);
     socket.on("ask_received", onAskReceived);
     socket.on("tutor_answer", onTutorAnswer);
@@ -357,15 +364,37 @@
 
   // ---- Setup ----
 
+  function notifyLiveDone(val) {
+    const fn = state.liveDone;
+    state.liveDone = null;
+    fn?.(val);
+  }
+
   async function init() {
     initLookChoice();
     try {
-      const res = await fetch(CUES_URL, { cache: "no-store" });
+      let useLive = LIVE_PARAM && Boolean(window.LangoAutoclassLive);
+      let res = useLive ? await fetch(LIVE_URL, { cache: "no-store" }) : await fetch(CUES_URL, { cache: "no-store" });
+      if (!useLive && res.status === 404 && window.LangoAutoclassLive) {
+        const liveRes = await fetch(LIVE_URL, { cache: "no-store" });
+        if (liveRes.ok) {
+          useLive = true;
+          res = liveRes;
+        }
+      }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.message || `No lesson "${LESSON}".`);
       }
-      state.lesson = await res.json();
+      if (useLive) {
+        state.liveMode = true;
+        state.livePayload = await res.json();
+        state.lesson = window.LangoAutoclassLive.buildSyntheticLesson(state.livePayload);
+        state.videoReady = true;
+        video.hidden = true;
+      } else {
+        state.lesson = await res.json();
+      }
       const polls = state.lesson.cues.filter((cue) => cue.poll).length;
       const speaks = state.lesson.cues.filter((cue) => cue.speak).length;
       const spells = state.lesson.cues.filter((cue) => cue.spell).length;
@@ -373,10 +402,15 @@
         `Lesson: ${state.lesson.title} · ${state.lesson.cues.length - polls - speaks - spells} questions` +
         (speaks ? ` · ${speaks} speaking` : "") +
         (spells ? ` · ${spells} spelling race${spells > 1 ? "s" : ""}` : "") +
-        (polls ? ` · ${polls} poll${polls > 1 ? "s" : ""}` : "");
-      const seeThrough = Boolean(state.lesson.videoAlpha) && playsSeeThrough();
-      initBackground(seeThrough);
-      void loadVideo(seeThrough ? state.lesson.videoAlpha : state.lesson.video);
+        (polls ? ` · ${polls} poll${polls > 1 ? "s" : ""}` : "") +
+        (state.liveMode ? " · Live JSON" : "");
+      if (state.liveMode) {
+        initBackground(true);
+      } else {
+        const seeThrough = Boolean(state.lesson.videoAlpha) && playsSeeThrough();
+        initBackground(seeThrough);
+        void loadVideo(seeThrough ? state.lesson.videoAlpha : state.lesson.video);
+      }
     } catch (err) {
       showError(err.message);
       return;
@@ -684,7 +718,9 @@
   ];
   const BGM_DEFAULT_VOLUME = 0.5; // when the host page has no saved level (it used to be 0.2: too quiet to notice)
   const BGM_MUTE_KEY = "lango_autoclass_bgm_muted";
-  const bgm = { audio: null, trim: 1, level: 0, timer: null, muted: false };
+  const BGM_DUCK = 0.22; // music level while Tommy talks (about -13 dB under the waiting level)
+  const BGM_HOLD_MS = 1400; // how long it stays ducked after he stops
+  const bgm = { audio: null, trim: 1, level: 0, timer: null, muted: false, talkUntil: 0 };
 
   function hostSoundPrefs() {
     for (const key of PREF_KEYS) {
@@ -703,10 +739,15 @@
     const prefs = hostSoundPrefs();
     if (prefs.bgmMuted || prefs.soundMuted) return 0;
     const base = Number.isFinite(Number(prefs.bgmVolume)) && prefs.bgmVolume !== undefined ? Math.max(0, Math.min(1, Number(prefs.bgmVolume))) : BGM_DEFAULT_VOLUME;
-    const playing = !video.paused && !state.quiz;
+    const playing = state.liveMode ? Boolean(state.livePlayer?.isPlaying() && !state.quiz) : !video.paused && !state.quiz;
     if (playing) return 0;
-    const talking = tutorBusy || resultBusy;
-    return base * bgm.trim * (talking ? 0.4 : 1);
+    // Tommy's voice always wins: music ducks while he talks on a results page, answers a question, or
+    // reads a poll out (its clip plays on the poll's own audio, not through the lesson video), and it
+    // stays down for a moment after the last word so it does not pump up between two lines.
+    const voice = state.quiz?.audio && !state.quiz.audio.paused && !state.quiz.audio.ended;
+    if (tutorBusy || resultBusy || voice) bgm.talkUntil = Date.now() + BGM_HOLD_MS;
+    const talking = Date.now() < bgm.talkUntil;
+    return base * bgm.trim * (talking ? BGM_DUCK : 1);
   }
 
   function bgmTick() {
@@ -714,7 +755,8 @@
     if (!audio) return;
     const target = bgmTarget();
     // A gentle fade: about a second from silence to full.
-    bgm.level += Math.max(-0.04, Math.min(0.04, target - bgm.level));
+    // down quickly when he starts (a voice must never fight the music), up slowly afterwards
+    bgm.level += Math.max(-0.08, Math.min(0.025, target - bgm.level));
     audio.volume = Math.max(0, Math.min(1, bgm.level));
     if (bgm.level < 0.002 && target === 0) {
       if (!audio.paused) audio.pause();
@@ -779,11 +821,58 @@
     el("stage").hidden = false;
     showRoomCard();
     state.cueIndex = 0;
-    video.currentTime = 0;
     startBgm();
     preloadTommyMoods();
     saveHost({ running: true, time: 0 });
     keepSavingHost();
+    if (state.liveMode && window.LangoAutoclassLive) {
+      state.livePlayer = window.LangoAutoclassLive.createLivePlayer({
+        stageEl: el("live-stage"),
+        lessonId: LESSON,
+        payload: state.livePayload,
+        hooks: {
+          onPlayState: (playing) => {
+            el("btn-pause").textContent = playing ? "Pause" : "Play";
+          },
+          onPreviewQuiz: (cue) => {
+            if (isMcCue(cue)) startPreview(cue);
+          },
+          onRunQuiz: (cue) =>
+            new Promise((resolve) => {
+              state.liveDone = resolve;
+              void runCue(cue);
+            }),
+          onRunPoll: (cue) =>
+            new Promise((resolve) => {
+              state.liveDone = resolve;
+              runPoll(cue);
+            }),
+          onRunAsk: (cue) =>
+            new Promise((resolve) => {
+              state.liveDone = resolve;
+              void runSpeak(cue);
+            }),
+          onShowResult: () => {
+            if (!state.pendingResult) return Promise.resolve();
+            return new Promise((resolve) => {
+              state.liveDone = resolve;
+              void runResult();
+            });
+          },
+          onTutorCheck: () => {
+            if (!answerWaiting()) return Promise.resolve();
+            return new Promise((resolve) => {
+              state.liveDone = resolve;
+              void runTutor();
+            });
+          },
+          onEnded: () => onVideoEnded(),
+        },
+      });
+      void state.livePlayer.start(state.lesson.cues);
+      return;
+    }
+    video.currentTime = 0;
     await video.play().catch(() => {});
     requestAnimationFrame(watchForCue);
   }
@@ -948,6 +1037,11 @@
     emit("start_next_exercise", { exercise: WATCH_EXERCISE() }).catch(() => {});
     setTimeout(() => {
       if (state.ended) return;
+      if (state.liveMode) {
+        if (!state.quiz) el("live").hidden = true;
+        notifyLiveDone(payload);
+        return;
+      }
       video.currentTime = cue.resumeAt ?? cue.at;
       video.play().catch(() => {});
       // Keep the result up through the on-video reveal, then clear the strip.
@@ -962,7 +1056,8 @@
 
   const POLL_SECONDS = 20;
   const POLL_ALL_IN_MS = 1200; // after the last student votes
-  const POLL_HOLD_MS = 4000; // the finished bars stay up this long
+  const POLL_HOLD_MS = 4000; // fallback hold when no live summary is played
+  const POLL_SUMMARY_WAIT_MS = 12000; // max wait for Tommy's spoken result + elaboration
 
   function onlineCount() {
     return state.participants.filter((p) => p.online !== false).length;
@@ -970,12 +1065,33 @@
 
   function runPoll(cue) {
     const poll = cue.poll;
-    const run = { cue, poll: true, timer: null, endsAt: Date.now() + (poll.seconds || POLL_SECONDS) * 1000, closing: false, audio: null, voters: 0 };
+    const run = {
+      cue,
+      poll: true,
+      timer: null,
+      endsAt: Date.now() + (poll.seconds || POLL_SECONDS) * 1000,
+      closing: false,
+      aborted: false,
+      audio: null,
+      wake: null,
+      voters: 0,
+      counts: poll.options.map(() => 0),
+      summary: null,
+      summaryReady: null,
+      resolveSummary: null,
+    };
     state.quiz = run; // a poll holds the video the same way a question does
     clearLost();
     el("btn-skip").textContent = "Skip poll";
     el("btn-skip").hidden = false;
+    el("poll").classList.remove("is-result");
+    el("poll-tag").textContent = "Class vote · no wrong answer";
+    el("poll-stage").hidden = true;
+    el("poll-tommy").hidden = true;
+    el("poll-tommy").pause();
     el("poll-question").textContent = poll.question;
+    el("poll-caption").hidden = true;
+    el("poll-caption").textContent = "";
     el("poll-bars").innerHTML = poll.options
       .map((text) => `<li><span>${escapeText(text)}</span><span class="poll-track"><span class="poll-fill"></span></span><span class="poll-count">0</span></li>`)
       .join("");
@@ -1005,43 +1121,137 @@
     if (online && data.voters >= online) setTimeout(() => closePoll(run.cue), POLL_ALL_IN_MS);
   }
 
+  function onPollSummary(data = {}) {
+    const run = state.quiz;
+    if (!run?.poll || data.id !== run.cue.poll.id || run.summary) return;
+    run.summary = data;
+    run.resolveSummary?.();
+  }
+
   // Each bar is that option's share of the class, so a bar only ever grows.
   function renderPollVotes({ counts = [], voters = 0 }) {
     const everyone = Math.max(onlineCount(), voters, 1);
-    [...el("poll-bars").children].forEach((row, index) => {
+    const rows = [...el("poll-bars").children];
+    rows.forEach((row, index) => {
       const count = counts[index] || 0;
       row.querySelector(".poll-fill").style.width = `${(count / everyone) * 100}%`;
       row.querySelector(".poll-count").textContent = String(count);
     });
     el("poll-voters").textContent = `${voters} of ${everyone} voted`;
-    if (state.quiz?.poll) state.quiz.voters = voters;
+    if (state.quiz?.poll) {
+      state.quiz.voters = voters;
+      state.quiz.counts = rows.map((_, i) => counts[i] || 0);
+    }
   }
 
-  // Time is up, or everyone has voted: stop taking votes and hold the bars for a moment.
-  function closePoll(cue) {
+  function markPollWinners(counts, voters) {
+    const max = Math.max(0, ...(counts || []));
+    const total = Number(voters) || (counts || []).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    [...el("poll-bars").children].forEach((row, index) => {
+      const count = counts[index] || 0;
+      row.classList.toggle("is-top", max > 0 && count === max);
+      if (total > 0) {
+        const pct = Math.round((count / total) * 100);
+        row.querySelector(".poll-count").textContent = `${count} (${pct}%)`;
+      }
+    });
+  }
+
+  function showPollResultPage(captionText) {
+    el("live").hidden = true;
+    el("poll").classList.add("is-result");
+    el("poll-tag").textContent = "Poll results";
+    el("poll-stage").hidden = false;
+    el("poll-caption").textContent = captionText;
+    el("poll-caption").hidden = !captionText;
+    const tommy = el("poll-tommy");
+    const src = state.lesson?.tutor?.tommyVideo;
+    if (src) {
+      if (tommy.getAttribute("src") !== src) tommy.src = src;
+      tommy.hidden = false;
+      tommy.currentTime = 0;
+      tommy.play().catch(() => {});
+    } else {
+      tommy.hidden = true;
+    }
+  }
+
+  // Time is up, or everyone has voted: switch to the Poll Results page, highlight the top
+  // choice(s), and have Tommy speak out the result and elaborate before the video resumes.
+  async function closePoll(cue) {
     const run = state.quiz;
     if (!run?.poll || run.cue !== cue || run.closing) return;
     run.closing = true;
     clearInterval(run.timer);
-    el("btn-skip").hidden = true;
-    emit("end_poll").catch(() => {});
-    setLive(run.voters ? "Thank you for voting!" : "No votes this time", "", true);
-    playPollAudio(run, cue.poll.doneAudio);
-    setTimeout(() => finishPoll(cue), POLL_HOLD_MS);
+    run.audio?.pause();
+    el("btn-skip").textContent = "Continue";
+    el("btn-skip").hidden = false;
+    run.summaryReady = new Promise((resolve) => (run.resolveSummary = resolve));
+    const tutor = state.lesson?.tutor || {};
+    const lesson = {
+      title: state.lesson?.title || "",
+      outline: tutor.outline || "",
+      audience: tutor.audience || "",
+      language: tutor.language || "en",
+    };
+    const ended = await emit("end_poll", { lesson }).catch(() => null);
+    if (run.aborted || state.quiz !== run) return;
+    if (ended && Array.isArray(ended.counts)) renderPollVotes(ended);
+    markPollWinners(run.counts, run.voters);
+    showPollResultPage(run.voters ? "Sharing the results…" : "No votes this time!");
+    try {
+      if (run.voters && ended?.summaryPending) {
+        await Promise.race([run.summaryReady, wait(run, POLL_SUMMARY_WAIT_MS)]);
+        if (run.aborted || state.quiz !== run) return;
+        const summary = run.summary;
+        if (summary?.say) {
+          el("poll-caption").textContent = `💬 ${summary.say}`;
+          el("poll-caption").hidden = false;
+          const started = Date.now();
+          if (summary.audioContent) await playClip(run, `data:audio/mpeg;base64,${summary.audioContent}`);
+          const left = Math.max(3000, summary.say.length * 90) - (Date.now() - started);
+          if (!summary.audioContent && left > 0) await wait(run, left);
+          await wait(run, 1200);
+          finishPoll(cue);
+          return;
+        }
+      }
+      el("poll-caption").textContent = run.voters ? "💬 Thank you for voting!" : "No votes this time — jump in on the next one!";
+      el("poll-caption").hidden = false;
+      if (cue.poll.doneAudio) await playClip(run, cue.poll.doneAudio);
+      await wait(run, cue.poll.doneAudio ? 800 : POLL_HOLD_MS);
+      finishPoll(cue);
+    } catch (err) {
+      if (err !== ABORT) finishPoll(cue);
+    }
   }
 
   function finishPoll(cue) {
     const run = state.quiz;
     if (!run?.poll || run.cue !== cue) return;
+    run.aborted = true;
     clearInterval(run.timer);
+    run.resolveSummary?.();
     if (!run.closing) emit("end_poll").catch(() => {}); // skipped
     run.audio?.pause();
+    run.wake?.();
     state.quiz = null;
     state.cueIndex += 1;
     el("btn-skip").hidden = true;
+    el("poll-tommy").pause();
+    el("poll-tommy").hidden = true;
+    el("poll-stage").hidden = true;
+    el("poll-caption").hidden = true;
+    el("poll-caption").textContent = "";
+    el("poll").classList.remove("is-result");
+    el("poll-tag").textContent = "Class vote · no wrong answer";
     el("poll").hidden = true;
     el("live").hidden = true;
     if (state.ended) return;
+    if (state.liveMode) {
+      notifyLiveDone();
+      return;
+    }
     video.currentTime = cue.resumeAt ?? cue.at;
     video.play().catch(() => {});
   }
@@ -1355,6 +1565,11 @@
     if (!state.pendingResult) phonesToWatch();
     setTimeout(() => {
       if (state.ended) return;
+      if (state.liveMode) {
+        if (!state.quiz) el("live").hidden = true;
+        notifyLiveDone(state.pendingResult?.payload || null);
+        return;
+      }
       video.currentTime = cue.resumeAt ?? cue.at;
       video.play().catch(() => {});
       setTimeout(() => {
@@ -1795,7 +2010,8 @@
         state.hands.delete(item.id);
         renderHands();
         el("btn-skip").hidden = true;
-        if (!state.ended && !video.ended) video.play().catch(() => {}); // play() on a finished video would start it over
+        if (state.liveMode) notifyLiveDone();
+        else if (!state.ended && !video.ended) video.play().catch(() => {}); // play() on a finished video would start it over
       }
     }
   }
@@ -1820,7 +2036,8 @@
     state.hands.delete(item.id);
     renderHands();
     el("btn-skip").hidden = true;
-    if (!state.ended && !video.ended) video.play().catch(() => {}); // play() on a finished video would start it over
+    if (state.liveMode) notifyLiveDone();
+    else if (!state.ended && !video.ended) video.play().catch(() => {}); // play() on a finished video would start it over
     void syncAsking();
     await wait(run, 350);
   }
@@ -2251,7 +2468,8 @@
         el("btn-skip").hidden = true;
         // A scene change: a waiting answer plays now, then the lesson goes on.
         if (!state.ended) {
-          if (answerWaiting()) void runTutor();
+          if (state.liveMode) notifyLiveDone();
+          else if (answerWaiting()) void runTutor();
           else video.play().catch(() => {});
         }
       }
@@ -2451,6 +2669,8 @@
     forgetHost();
     setEmojiOpen(false);
     skipTutor();
+    state.livePlayer?.stop();
+    notifyLiveDone(null);
     video.pause();
     try {
       await api("/api/session/end", { method: "POST", body: { roomId: state.roomId, class: state.classItem, user: state.user } });
@@ -2465,6 +2685,10 @@
 
   function togglePause() {
     if (state.quiz) return; // a question is already holding the video
+    if (state.liveMode) {
+      state.livePlayer?.togglePause();
+      return;
+    }
     if (video.paused) video.play().catch(() => {});
     else video.pause();
   }

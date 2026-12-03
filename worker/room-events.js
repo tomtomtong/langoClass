@@ -23,7 +23,7 @@ import {
 } from "./room-open-answer.js";
 
 import { REACTION_EMOJIS, sendLost, sendReaction, setEmoji, setReactions } from "./room-reactions.js";
-import { closePoll, endPoll, pollForStudent, sendPollVote, startPoll } from "./room-poll.js";
+import { applyPollSummaryJob, closePoll, endPoll, pollForStudent, sendPollVote, startPoll } from "./room-poll.js";
 import { applyTutorJob, askQuestion, setTutor, tutorForStudent } from "./room-tutor.js";
 import { applyCheerJob, requestCheer } from "./room-cheer.js";
 import { applyHighlightsJob, requestHighlights } from "./room-highlights.js";
@@ -783,6 +783,7 @@ export function applyRoomJob(state, job, outcome, now) {
   if (job.kind === "tutor-answer") return applyTutorJob(state, job, outcome, now);
   if (job.kind === "open-highlights") return applyHighlightsJob(state, job, outcome);
   if (job.kind === "result-cheer") return applyCheerJob(state, job, outcome);
+  if (job.kind === "poll-summary") return applyPollSummaryJob(state, job, outcome);
   return done(state);
 }
 

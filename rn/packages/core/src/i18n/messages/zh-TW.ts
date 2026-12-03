@@ -507,6 +507,7 @@ const messages: Record<string, string> = {
  "section.startExercise": "開始練習",
  "section.starting": "開始中…",
  "section.step": "步驟 3 · 選擇單元",
+ "section.journey": "繼續旅程",
  "section.title": "繼續你的旅程！",
  "section.transitionFirst": "第一題：{title}",
  "section.transitionKicker": "第 {n} 單元",

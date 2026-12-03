@@ -24,7 +24,9 @@ function inworldVoice(env, code) {
 }
 const INWORLD_SPEAKING_RATE = 1.12;
 const INWORLD_INSTRUCTION =
-  "Speak with warm, happy, excited game-show host energy — smiling, upbeat, and encouraging.";
+  "Speak with playful, witty, cheeky game-show host energy — warm, smiling, lively, and expressive so the room stays hooked.";
+const TOMMY_PLAYFUL_INSTRUCTION =
+  "Speak with playful, witty, slightly cheeky charm — warm, lively, expressive, and fun, like a charismatic host keeping the room hooked.";
 const GROK_TTS_SPEED = 1.12;
 const ELEVENLABS_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb";
 const ELEVENLABS_STABILITY = 0.5;
@@ -177,18 +179,18 @@ export async function speak(env, text, { language = "en", purpose = "question", 
 // plain uncle_tommy voice (not the UK one the room uses for English), at normal speed, in
 // English, Cantonese or Mandarin alike. Used where his voice must match a video he is in.
 const TOMMY_VIDEO_SPEAKING_RATE = 1.0;
-export async function speakAsTommy(env, text, { language = "en" } = {}) {
+export async function speakAsTommy(env, text, { language = "en", speakingRate = TOMMY_VIDEO_SPEAKING_RATE, voice = INWORLD_TTS_VOICE } = {}) {
   const trimmed = String(text || "").trim();
   if (!trimmed) throw new Error("No text to synthesize.");
   const code = speakLangCode(language) || "en";
   // Cantonese is always ElevenLabs, so Tommy's Cantonese answers match the Cantonese videos.
   if (code === "yue") return speakWithElevenLabs(env, trimmed, code);
   const body = {
-    voice: INWORLD_TTS_VOICE,
+    voice: voice || (code === "zh" ? INWORLD_MANDARIN_TTS_VOICE : INWORLD_TTS_VOICE),
     model: INWORLD_TTS_MODEL,
     language: BCP47[code] || "en-US",
     sampleRate: 24000,
-    speakingRate: TOMMY_VIDEO_SPEAKING_RATE,
+    speakingRate: Number(speakingRate) > 0 ? Number(speakingRate) : TOMMY_VIDEO_SPEAKING_RATE,
   };
   const key = secret(env, "INWORLD_API_KEY");
   if (key) {
@@ -199,6 +201,7 @@ export async function speakAsTommy(env, text, { language = "en" } = {}) {
         voiceId: body.voice,
         modelId: body.model,
         audioConfig: { audioEncoding: "MP3", sampleRateHertz: body.sampleRate, speakingRate: body.speakingRate },
+        instruction: TOMMY_PLAYFUL_INSTRUCTION,
         language: body.language,
       },
       label: "TTS (Tommy)",

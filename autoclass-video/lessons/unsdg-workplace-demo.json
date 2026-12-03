@@ -1,0 +1,528 @@
+{
+  "version": 1,
+  "id": "unsdg-workplace-demo",
+  "title": "UNSDGs at Work: Sustainability Made Simple",
+  "theme": "mist",
+  "eyebrow": "Sustainability Training · Demo Episode",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 1.05
+  },
+  "intro": {
+    "title": [
+      "UNSDGs",
+      "at Work",
+      "Made Simple"
+    ],
+    "hl": 0,
+    "sub": "Learn what the 17 Global Goals are, which ones matter at work, and how to use them.",
+    "emojis": [
+      "/uploads/autoclass/_media/unsdg-globe.jpg",
+      "/uploads/autoclass/_media/unsdg-clean-energy.jpg",
+      "/uploads/autoclass/_media/unsdg-green-city.jpg",
+      "/uploads/autoclass/_media/unsdg-zero-waste.jpg"
+    ],
+    "say": [
+      "Hey everyone! I'm Uncle Tommy — and relax, this is NOT another sleepy sustainability lecture! Today we're cracking open the UN Sustainable Development Goals, the UNSDGs, and seeing how your everyday choices move the needle.",
+      "By the end of this lesson, you'll know three things: what the UNSDGs are, which four goals matter most at work, and how to use them to make a smart decision — and spot greenwashing. Keep your phone in hand, I've got a few questions for you. First, let's wake up the room!"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "emoji": "👋",
+      "q": "Say hello and share your name!",
+      "ask": "Alright, mic check! Tap the microphone on your phone, give me a lively hello, and tell us your name. Don't be shy — I can hear who's still half-asleep!",
+      "reveal": "Haha, now THAT sounds like a room with energy! Let's say hi to a few familiar voices.",
+      "seconds": 15
+    },
+    {
+      "kind": "poll",
+      "q": "Which sustainability area feels closest to your daily work?",
+      "options": [
+        "⚡ Energy & carbon",
+        "♻️ Waste & recycling",
+        "🏢 Sustainable spaces",
+        "🤝 People & wellbeing"
+      ],
+      "ask": "Time to spill the beans! Which sustainability area feels closest to your daily work? Energy and carbon, waste and recycling, sustainable spaces, or people and wellbeing? Zero right or wrong answers — tap your pick on your phone!",
+      "thanks": "Ooh, interesting picks! I love seeing which part of sustainability is already living on your desk.",
+      "seconds": 20
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "What",
+        "Are",
+        "the",
+        "UNSDGs?"
+      ],
+      "hl": 3,
+      "say": "Alright, big acronym alert: UNSDGs. Sounds fancy, right? Let's start from the very beginning. Here are the only three things you need to remember.",
+      "pairs": [
+        {
+          "emoji": "🌍",
+          "home": "17 Global Goals",
+          "sentence": "Shared goals from the United Nations for people and planet.",
+          "say": "First, there are 17 global goals agreed by the United Nations — think of them as planet Earth's shared 2030 to-do list for people, prosperity, and the environment.",
+          "image": "/uploads/autoclass/_media/unsdg-globe.jpg",
+          "big": "17",
+          "chip": "17",
+          "tone": "pink",
+          "def": "Shared goals from the **United Nations** for people and planet.",
+          "defCue": "there are 17",
+          "quote": "Planet Earth's **2030** to-do list.",
+          "quoteCue": "think of them as"
+        },
+        {
+          "emoji": "🏢",
+          "home": "Pick What Fits",
+          "sentence": "Choose the goals that fit your organisation.",
+          "say": "Second, don't panic — no company tries to juggle all 17 at once! Smart organisations zoom in where they matter most, like clean energy, sustainable cities, responsible consumption, and climate action.",
+          "image": "/uploads/autoclass/_media/unsdg-green-city.jpg",
+          "big": "SDGs",
+          "chip": "Pick",
+          "tone": "purple",
+          "def": "Choose the goals that **fit** your organisation.",
+          "defCue": "Smart organisations zoom in",
+          "quote": "Clean energy, sustainable cities, responsible consumption, climate action.",
+          "quoteCue": "like clean energy"
+        },
+        {
+          "emoji": "💡",
+          "home": "Every Team",
+          "sentence": "Not a solo mission for the ESG team.",
+          "say": "Third, sustainability is definitely NOT a solo mission for the ESG team. Big corporate targets only happen when everyday habits across every single team back them up!",
+          "image": "/uploads/autoclass/_media/unsdg-team-habits.jpg",
+          "big": "ESG",
+          "chip": "ESG",
+          "tone": "teal",
+          "def": "Not a solo mission for the **ESG team**.",
+          "defCue": "definitely NOT",
+          "quote": "Big targets need everyday habits from every team.",
+          "quoteCue": "Big corporate targets"
+        }
+      ],
+      "layout": "build"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Work",
+        "Goals:",
+        "Energy",
+        "&",
+        "Cities"
+      ],
+      "hl": 2,
+      "say": "Now let's zoom in. Smart companies don't chase all 17 goals — they pick the ones that fit. Here are four that show up in your office every single day, two now and two next. For each one, I'll tell you what it means, then show you a real example.",
+      "pairs": [
+        {
+          "emoji": "⚡",
+          "home": "SDG 7 & 13",
+          "sentence": "SDG 7 clean energy · SDG 13 climate action.",
+          "say": "First, SDG 7 and 13. SDG 7 means affordable, clean energy, and SDG 13 means taking climate action. At work, that looks like switching off empty meeting-room lights, screens, and gear. Tiny habit, until you multiply it across a whole building!",
+          "image": "/uploads/autoclass/_media/unsdg-clean-energy.jpg",
+          "big": "7 & 13",
+          "chip": "7·13",
+          "tone": "pink",
+          "def": "**SDG 7** clean energy · **SDG 13** climate action.",
+          "defCue": "SDG 7 means",
+          "quote": "**Switch off** empty meeting-room lights, screens and gear.",
+          "quoteCue": "At work"
+        },
+        {
+          "emoji": "🏙️",
+          "home": "SDG 11",
+          "sentence": "Safe, resilient, healthy places to live and work.",
+          "say": "Second, SDG 11: sustainable cities and communities. It's about safe, resilient, healthy places to live and work. At work, think green buildings, good air, and safe, accessible shared spaces.",
+          "image": "/uploads/autoclass/_media/unsdg-green-city.jpg",
+          "big": "11",
+          "chip": "11",
+          "tone": "purple",
+          "def": "**Safe**, resilient, healthy places to live and work.",
+          "defCue": "It's about",
+          "quote": "**Green buildings**, good air, accessible shared spaces.",
+          "quoteCue": "At work"
+        }
+      ],
+      "layout": "build"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Work",
+        "Goals:",
+        "Waste",
+        "&",
+        "People"
+      ],
+      "hl": 2,
+      "say": "Now for the other two goals. Same idea: what it means, then what it looks like at work.",
+      "pairs": [
+        {
+          "emoji": "♻️",
+          "home": "SDG 12",
+          "sentence": "Use resources wisely, create less waste.",
+          "say": "Third, SDG 12: responsible consumption. It means using resources wisely and creating less waste. At work, that's going paperless, recycling properly, and ditching single-use plastics at events.",
+          "image": "/uploads/autoclass/_media/unsdg-zero-waste.jpg",
+          "big": "12",
+          "chip": "12",
+          "tone": "teal",
+          "def": "Use resources **wisely**, create **less waste**.",
+          "defCue": "It means",
+          "quote": "Go **paperless**, recycle properly, skip single-use plastics.",
+          "quoteCue": "At work"
+        },
+        {
+          "emoji": "🤝",
+          "home": "SDG 3 & 8",
+          "sentence": "SDG 3 good health · SDG 8 decent work.",
+          "say": "Fourth, plot twist: sustainability isn't just trees and solar panels! SDG 3 is good health and wellbeing, and SDG 8 is decent work. At work, that means safe, healthy, respectful, genuinely inclusive teams.",
+          "image": "/uploads/autoclass/_media/unsdg-people-dei.jpg",
+          "big": "3 & 8",
+          "chip": "3·8",
+          "tone": "gold",
+          "def": "**SDG 3** good health · **SDG 8** decent work.",
+          "defCue": "SDG 3 is",
+          "quote": "Safe, healthy, respectful and **inclusive** teams.",
+          "quoteCue": "At work"
+        }
+      ],
+      "layout": "build"
+    },
+    {
+      "kind": "quiz",
+      "q": "Which UNSDG focuses on sustainable cities and buildings?",
+      "options": [
+        "SDG 7: Clean Energy",
+        "SDG 11: Cities",
+        "SDG 12: Consumption"
+      ],
+      "correct": 1,
+      "line": "SDG 11: Sustainable Cities and Communities.",
+      "ask": "Pop quiz time — let's see who was actually listening! Which UNSDG focuses on making cities and buildings safe, resilient, and sustainable? A, SDG 7, Clean Energy. B, SDG 11, Cities. Or C, SDG 12, Consumption. Lock it in on your phone!",
+      "reveal": "Boom — it's B, SDG 11, Sustainable Cities and Communities! Green buildings, safe public spaces, and climate-ready neighbourhoods all live right here.",
+      "timeLimit": 25,
+      "image": "/uploads/autoclass/_media/unsdg-green-city.jpg",
+      "wrongLines": {
+        "SDG 7: Clean Energy": [
+          "Ooh, close! SDG 7 is all about Clean Energy — cities and buildings belong to SDG 11.",
+          "Nice try! SDG 7 powers the lights, while SDG 11 builds the sustainable cities."
+        ],
+        "SDG 12: Consumption": [
+          "Almost! SDG 12 is our waste-busting goal. For cities and buildings, you want SDG 11.",
+          "Cheeky guess! SDG 12 tackles consumption and waste, whereas SDG 11 is Sustainable Cities and Communities."
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Worked",
+        "Example:",
+        "Briefing"
+      ],
+      "hl": 0,
+      "say": "Now let's put it all together, step by step. Imagine you're organising a briefing for fifty colleagues. How do the goals help you decide? Follow along with me.",
+      "pairs": [
+        {
+          "emoji": "📋",
+          "home": "The Situation",
+          "sentence": "A 50-person briefing: handouts, drinks, snacks.",
+          "say": "Step one: the situation. You're running a fifty-person briefing next week. You need handouts, drinks, and snacks. Normally, you'd print fifty packs and grab plenty of extra catering.",
+          "image": "/uploads/autoclass/_media/unsdg-team-habits.jpg",
+          "big": "50",
+          "chip": "1",
+          "tone": "pink",
+          "def": "A **50-person** briefing: handouts, drinks, snacks.",
+          "defCue": "You're running"
+        },
+        {
+          "emoji": "🔎",
+          "home": "Pick the Goal",
+          "sentence": "Cups, paper and food → SDG 12.",
+          "say": "Step two: pick the goal that fits. Quick think! Handouts, cups, and food: which goal is that about? ... Yes! That's SDG 12, responsible consumption, because it's all about what we use and throw away.",
+          "image": "/uploads/autoclass/_media/unsdg-zero-waste.jpg",
+          "big": "12",
+          "chip": "2",
+          "tone": "purple",
+          "def": "Cups, paper and food → **SDG 12**.",
+          "defCue": "Yes! That's SDG 12",
+          "think": "Which goal is this about?"
+        },
+        {
+          "emoji": "✅",
+          "home": "Choose the Action",
+          "sentence": "QR handouts, reusable cups, right-sized food.",
+          "say": "Step three: choose an action. Send a QR code for digital handouts, bring reusable cups, and order food to match the headcount, not a guess.",
+          "image": "/uploads/autoclass/_media/unsdg-clean-energy.jpg",
+          "big": "QR",
+          "chip": "3",
+          "tone": "teal",
+          "def": "**QR** handouts, reusable cups, right-sized food.",
+          "defCue": "Send a QR"
+        },
+        {
+          "emoji": "📈",
+          "home": "Check the Result",
+          "sentence": "Less waste, and you can count it.",
+          "say": "Step four: check the result. You've cut paper, plastic, and food waste — and you can count it, like fifty fewer printed packs. Goal, action, result. That's how a global goal becomes a Tuesday-afternoon decision!",
+          "image": "/uploads/autoclass/_media/unsdg-real-data.jpg",
+          "big": "0 waste",
+          "chip": "4",
+          "tone": "gold",
+          "def": "Less waste, and you can **count** it.",
+          "defCue": "You've cut"
+        }
+      ],
+      "layout": "build"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Spot",
+        "Greenwashing"
+      ],
+      "hl": 1,
+      "say": "One more skill before our last quiz. When everyone talks about sustainability, some claims are just shiny packaging. Let's learn to spot them.",
+      "pairs": [
+        {
+          "emoji": "🎭",
+          "home": "What It Is",
+          "sentence": "Sounding greener than you really are.",
+          "say": "First, what is greenwashing? It's when an organisation sounds greener than it really is — big green claims with nothing to back them up.",
+          "image": "/uploads/autoclass/_media/unsdg-real-data.jpg",
+          "big": "Fake",
+          "chip": "Fake",
+          "tone": "pink",
+          "def": "Sounding **greener** than you really are.",
+          "defCue": "It's when",
+          "quote": "Big green claims with **nothing** to back them up.",
+          "quoteCue": "big green claims"
+        },
+        {
+          "emoji": "🚩",
+          "home": "Red Flags",
+          "sentence": "Vague words and no numbers.",
+          "say": "Second, the red flags. Can you spot them? Look out for vague words like eco-friendly with no numbers, or only sharing the good news and hiding the rest. If you can't measure it, be suspicious!",
+          "image": "/uploads/autoclass/_media/unsdg-real-data.jpg",
+          "big": "???",
+          "chip": "🚩",
+          "tone": "purple",
+          "def": "Vague words and **no numbers**.",
+          "defCue": "Look out for",
+          "quote": "Eco-friendly with **no data**, or only good news.",
+          "quoteCue": "or only sharing",
+          "think": "Can you spot the red flags?"
+        },
+        {
+          "emoji": "📊",
+          "home": "The Fix",
+          "sentence": "Back every claim with clear, honest data.",
+          "say": "Third, the fix. So how do we fix it? Back every claim with clear, honest data. Say 'we cut paper use by thirty percent', not 'we love the planet'. Numbers build trust.",
+          "image": "/uploads/autoclass/_media/unsdg-real-data.jpg",
+          "big": "Data",
+          "chip": "Data",
+          "tone": "teal",
+          "def": "Back every claim with clear, honest **data**.",
+          "defCue": "Back every claim",
+          "quote": "We cut paper use by **thirty percent**.",
+          "quoteCue": "Say 'we cut",
+          "think": "So how do we fix it?"
+        }
+      ],
+      "layout": "build"
+    },
+    {
+      "kind": "quiz",
+      "q": "What is the best way to avoid greenwashing at work?",
+      "options": [
+        "Claims without numbers",
+        "Only positive news",
+        "Real, clear data"
+      ],
+      "correct": 2,
+      "line": "Back sustainability claims with clear data.",
+      "ask": "Final quiz — don't fall for my trap! What's the best way to avoid greenwashing when talking about sustainability? A, big claims without numbers. B, only share positive news. Or C, real, clear data. Show me what you've got!",
+      "reveal": "Spot on — C, real, clear data! Fancy green buzzwords fool nobody these days. Honest numbers and measurable progress win real trust every time.",
+      "timeLimit": 25,
+      "image": "/uploads/autoclass/_media/unsdg-real-data.jpg",
+      "wrongLines": {
+        "Claims without numbers": [
+          "Big claims with zero numbers? That's textbook greenwashing! Always back your story with real data.",
+          "Whoa, easy trap! Slogans without proof lose trust fast — clear, verifiable data is the real hero."
+        ],
+        "Only positive news": [
+          "Cherry-picking only the shiny highlights raises eyebrows fast. Honest, transparent data builds real credibility.",
+          "Sneaky option, right? True transparency shares measurable progress openly — not just the highlight reel."
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Remember",
+        "These",
+        "3",
+        "Things"
+      ],
+      "hl": 2,
+      "say": "Let's wrap up with the three things I promised you at the start.",
+      "pairs": [
+        {
+          "emoji": "🌍",
+          "home": "17 Goals",
+          "sentence": "The UNSDGs: shared goals for 2030.",
+          "say": "One: the UNSDGs are seventeen shared goals for people and planet by twenty thirty.",
+          "image": "/uploads/autoclass/_media/unsdg-globe.jpg",
+          "big": "17",
+          "chip": "17",
+          "tone": "pink",
+          "def": "The UNSDGs: shared goals for **2030**.",
+          "defCue": "the UNSDGs are"
+        },
+        {
+          "emoji": "🏢",
+          "home": "Pick What Fits",
+          "sentence": "Energy, cities, consumption, climate, people.",
+          "say": "Two: pick the goals that fit your work — energy, cities, consumption, climate, and people.",
+          "image": "/uploads/autoclass/_media/unsdg-green-city.jpg",
+          "big": "SDGs",
+          "chip": "Pick",
+          "tone": "purple",
+          "def": "Energy, cities, consumption, climate, **people**.",
+          "defCue": "pick the goals"
+        },
+        {
+          "emoji": "📊",
+          "home": "Act and Prove It",
+          "sentence": "Small habits, backed by real data.",
+          "say": "Three: turn goals into small habits, and back them with real data. That's how you avoid greenwashing!",
+          "image": "/uploads/autoclass/_media/unsdg-team-habits.jpg",
+          "big": "Data",
+          "chip": "Data",
+          "tone": "teal",
+          "def": "Small **habits**, backed by real data.",
+          "defCue": "turn goals"
+        }
+      ],
+      "layout": "build"
+    },
+    {
+      "kind": "ask",
+      "open": true,
+      "emoji": "🌱",
+      "q": "What sustainable habit could your team start this week?",
+      "ask": "Your turn to shine! Tap the microphone and pitch one small, realistic sustainable habit your team could start this week. Impress me — every clever idea counts!",
+      "reveal": "Love those ideas! See? No capes required — tiny habits across every team are how big change actually starts.",
+      "seconds": 30
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🌍",
+        "UNSDGs",
+        "17 goals for",
+        "2030",
+        "/uploads/autoclass/_media/unsdg-globe.jpg"
+      ],
+      [
+        "⚡",
+        "SDG 7 & 13",
+        "cut energy &",
+        "carbon",
+        "/uploads/autoclass/_media/unsdg-clean-energy.jpg"
+      ],
+      [
+        "🏙️",
+        "SDG 11",
+        "build sustainable",
+        "spaces",
+        "/uploads/autoclass/_media/unsdg-green-city.jpg"
+      ],
+      [
+        "♻️",
+        "SDG 12",
+        "reduce &",
+        "reuse",
+        "/uploads/autoclass/_media/unsdg-zero-waste.jpg"
+      ]
+    ],
+    "say": "What a fun session, everyone! You officially survived Uncle Tommy's UNSDG crash course — you know what the goals are, which ones matter at work, and how to turn them into real decisions. Your UNSDG Ready badge is all yours. In the next lesson, we'll see how to measure your team's progress with simple ESG numbers. See you there!",
+    "bye": "Let's build a greener workplace!",
+    "badge": "UNSDG Ready · Demo"
+  },
+  "analysis": {
+    "leadIn": [
+      "Drumroll please — let's see how the room scored!",
+      "Moment of truth! Let's peek at everyone's answers.",
+      "Alright, fingers off the buzzer — let's see what you picked!"
+    ],
+    "allRight": [
+      "Whoa — one hundred percent! Are you sure you didn't peek at my answer sheet?",
+      "Clean sweep! Every single person nailed it. Uncle Tommy is seriously impressed!",
+      "Flawless victory! Okay, next time I'm bringing tougher questions."
+    ],
+    "mostRight": [
+      "Ooh, sharp crowd! Most of you nailed that one.",
+      "Looking very smart in here — the majority got it right!",
+      "Nicely played! Almost the whole room spotted the right call."
+    ],
+    "mixed": [
+      "Ooh, a juicy split in the room! That's how you know it's a great question.",
+      "Right down the middle — half of you nailed it, and now everyone's in on the secret!",
+      "Mixed votes! I love a good debate — glad we unpacked this one together."
+    ],
+    "mostWrong": [
+      "Haha, gotcha! That was a sneaky one — plenty of people trip on this in real life too.",
+      "Ooh, tricky curveball! Better to catch it here with me than in the real world.",
+      "Tough round! Don't sweat it — now that answer is locked in for good."
+    ],
+    "noneRight": [
+      "Plot twist — I stumped the whole room! Which means everyone just learned something super useful.",
+      "Okay, I admit it, that one was spicy! Now the whole room has the cheat code.",
+      "Zero on that one, and zero worries — that's literally why we play!"
+    ],
+    "noAnswers": [
+      "Whoa, crickets! No votes slipped in this round — wake those thumbs up for the next one!",
+      "Quiet round! Grab your phone and jump in when the next question pops up.",
+      "Nobody tapped in time — no problem, let's bring the energy on the next one!"
+    ],
+    "singleRight": [
+      "Boom — right on the money!",
+      "Nailed it! Smooth move.",
+      "Spot on! Look at you go."
+    ],
+    "singleWrong": [
+      "Ooh, so close! Now you've got the trick up your sleeve for next time.",
+      "Almost had it! No worries — that's a super handy takeaway to keep.",
+      "Cheeky curveball got you! Now it's crystal clear."
+    ],
+    "someSilent": [
+      "A few folks got caught by the buzzer — no stress, jump in fast on the next round!",
+      "Some people were still thinking it over — tap early next time before the clock sneaks up!",
+      "A couple of late timers there — plenty more chances to shine coming right up."
+    ]
+  },
+  "tutor": {
+    "enabled": true,
+    "maxAnswers": 3,
+    "language": "en",
+    "sttLanguage": "en",
+    "audience": "corporate employees and new joiners in Hong Kong learning about workplace sustainability and UNSDGs",
+    "outline": "This demo training introduces the 17 United Nations Sustainable Development Goals (UNSDGs), adopted in 2015 as a global blueprint to achieve a better and more sustainable future by 2030. ESG (Environmental, Social, Governance) is how a company measures and manages its sustainability performance, while the UNSDGs are the shared global goals that corporate ESG strategies align with. Priority workplace goals covered include SDG 3 (Good Health and Well-being), SDG 7 (Affordable and Clean Energy), SDG 8 (Decent Work and Economic Growth), SDG 11 (Sustainable Cities and Communities — green buildings, safe spaces, urban resilience), SDG 12 (Responsible Consumption and Production — cutting paper, single-use plastics, and food waste), and SDG 13 (Climate Action — reducing carbon emissions and preparing for climate risks). Avoiding greenwashing means backing sustainability claims with transparent, verifiable data rather than vague slogans or cherry-picked highlights.",
+    "leadIns": [
+      "Ooh, a hand is up! Hit me with your question.",
+      "Aha, someone's curious! Let's hear what you've got.",
+      "Love a good question — let's take it right now!"
+    ],
+    "leadOuts": [
+      "Awesome question — thanks for keeping me on my toes! Back to the show.",
+      "Hope that nailed it for you! Let's keep rolling.",
+      "Great curiosity — love that energy! Onward we go."
+    ]
+  }
+}

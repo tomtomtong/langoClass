@@ -7,6 +7,7 @@ import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Grid, Heading, Screen } from "../src/kit.tsx";
 import { CoursesStage } from "../src/stage/CoursesStage.tsx";
+import { takeLinkCourse } from "../src/oldHost.ts";
 
 export default function Courses() {
   const { t } = useI18n();
@@ -21,13 +22,18 @@ export default function Courses() {
     api.courses(classItem.id).then(setCourses, (err) => setError(String(err?.message || err)));
   }, [api, classItem]);
   useEffect(load, [load]);
-  if (!user) return <Redirect href="/" />;
-  if (!room.roomId || !classItem) return <Redirect href="/classes" />;
 
   const pick = (item: CourseSummary) => {
     setCourse(item);
     nav.replace("/sections");
   };
+  // /host.html?course=12 picks that course when the teacher starts the class.
+  useEffect(() => {
+    const linked = courses && takeLinkCourse(courses);
+    if (linked) pick(linked);
+  }, [courses]);
+  if (!user) return <Redirect href="/" />;
+  if (!room.roomId || !classItem) return <Redirect href="/classes" />;
   // The standard look is the old web host's; the elderly look keeps the plain screen.
   if (!prefs.elderly) {
     const lobby = lobbyRows(classItem.studentList || [], room.participants);

@@ -1,0 +1,734 @@
+/* Live JSON Player for Autoclass (public/autoclass-live.js).
+   Renders lesson JSON scenes directly in the browser with native transparency so #bg-layer
+   (background picker & blur) works without baking a 73 MB -alpha.webm video. */
+
+.live-stage {
+  position: absolute;
+  inset: 0;
+  padding: 3.4cqw 6.8cqw 10.6cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.live-stage[hidden] {
+  display: none;
+}
+
+.ls-scene {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  animation: ls-fade-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes ls-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.2cqw);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ls-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7cqw;
+  align-self: flex-start;
+  padding: 0.45cqw 1.4cqw;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 1.45cqw;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  max-width: 58cqw;
+}
+
+.ls-eyebrow.is-purple {
+  background: var(--purple-deep);
+  color: #fff;
+}
+
+.ls-eyebrow.is-teal {
+  background: var(--teal);
+  color: #fff;
+}
+
+/* ---- Intro ---- */
+.ls-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  gap: 3.6cqw;
+  align-items: center;
+  padding-top: 2.2cqw;
+}
+
+.ls-intro-title {
+  margin: 1.4cqw 0 1.2cqw;
+  font-size: 5.4cqw;
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.ls-intro-title span {
+  display: block;
+}
+
+.ls-intro-title span.is-hl {
+  color: var(--purple-deep);
+}
+
+.ls-intro-sub {
+  margin: 0;
+  font-size: 2.1cqw;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--muted);
+  max-width: 44cqw;
+}
+
+.ls-intro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4cqw;
+  padding-right: 4cqw;
+}
+
+.ls-tile {
+  aspect-ratio: 4 / 3;
+  border-radius: 1.8cqw;
+  background: var(--cream);
+  box-shadow: 0 1cqw 2.4cqw rgba(80, 40, 120, 0.12);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 4.8cqw;
+}
+
+.ls-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ---- Teach ---- */
+.ls-teach {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2cqw;
+  padding-right: 12cqw;
+}
+
+.ls-teach-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+  max-width: 62cqw;
+}
+
+.ls-teach-title {
+  margin: 0;
+  font-size: 3.8cqw;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.ls-teach-title .is-hl {
+  color: var(--purple-deep);
+}
+
+.ls-dots {
+  display: flex;
+  gap: 0.7cqw;
+  align-items: center;
+}
+
+.ls-dot {
+  width: 0.9cqw;
+  height: 0.9cqw;
+  border-radius: 999px;
+  background: rgba(116, 60, 155, 0.22);
+  transition: width 0.25s, background 0.25s;
+}
+
+.ls-dot.is-active {
+  width: 2.6cqw;
+  background: var(--purple-deep);
+}
+
+.ls-pair-card {
+  display: grid;
+  grid-template-columns: 26cqw minmax(0, 1fr);
+  gap: 2.8cqw;
+  align-items: center;
+  padding: 2.2cqw 2.6cqw;
+  border-radius: 2.2cqw;
+  background: var(--cream);
+  box-shadow: 0 1.4cqw 3.4cqw rgba(80, 40, 120, 0.13);
+  animation: ls-fade-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.ls-pair-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 1.6cqw;
+  background: rgba(116, 60, 155, 0.08);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 6cqw;
+}
+
+.ls-pair-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ls-pair-big {
+  position: absolute;
+  left: 1cqw;
+  top: 1cqw;
+  padding: 0.35cqw 1cqw;
+  border-radius: 999px;
+  background: var(--purple-deep);
+  color: #fff;
+  font-size: 1.5cqw;
+  font-weight: 900;
+}
+
+.ls-pair-home {
+  margin: 0 0 0.8cqw;
+  font-size: 3.1cqw;
+  font-weight: 900;
+  color: var(--purple-deep);
+  line-height: 1.12;
+}
+
+.ls-pair-sentence {
+  margin: 0;
+  font-size: 2.2cqw;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+/* ---- Quiz ---- */
+.ls-quiz {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1.8cqw;
+  padding-top: 0.6cqw;
+}
+
+.ls-quiz-q {
+  margin: 1.6cqw 0 0;
+  font-size: 3.1cqw;
+  font-weight: 900;
+  line-height: 1.16;
+  max-width: 58cqw; /* keeps a long question clear of the room code (a row of two pills) in the top right */
+  color: var(--ink);
+}
+
+.ls-quiz-body {
+  display: grid;
+  grid-template-columns: 28cqw minmax(0, 1fr);
+  gap: 2.8cqw;
+  align-items: center;
+}
+
+.ls-quiz-body.no-media {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ls-quiz-media {
+  aspect-ratio: 4 / 3;
+  border-radius: 2cqw;
+  background: var(--cream);
+  box-shadow: 0 1cqw 2.6cqw rgba(80, 40, 120, 0.12);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 6.5cqw;
+}
+
+.ls-quiz-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ls-opts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1.2cqw;
+}
+
+.ls-opt {
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  padding: 1.3cqw 1.8cqw;
+  border-radius: 1.5cqw;
+  background: var(--cream);
+  box-shadow: 0 0.7cqw 1.8cqw rgba(80, 40, 120, 0.1);
+  font-size: 2.15cqw;
+  font-weight: 800;
+  color: var(--ink);
+  transition: transform 0.25s, background 0.25s, opacity 0.25s;
+}
+
+.ls-opt-letter {
+  width: 3.4cqw;
+  height: 3.4cqw;
+  border-radius: 50%;
+  background: var(--purple-deep);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 1.8cqw;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.ls-opt.is-correct {
+  background: #e6f7f1;
+  box-shadow: 0 0 0 0.3cqw var(--teal), 0 1cqw 2.4cqw rgba(16, 132, 108, 0.18);
+  color: var(--teal);
+  transform: scale(1.015);
+}
+
+.ls-opt.is-correct .ls-opt-letter {
+  background: var(--teal);
+}
+
+.ls-opt.is-dim {
+  opacity: 0.45;
+}
+
+.ls-quiz-line {
+  margin: 0.4cqw 0 0;
+  padding: 1cqw 1.6cqw;
+  border-radius: 1.2cqw;
+  background: #e6f7f1;
+  color: var(--teal);
+  font-size: 1.85cqw;
+  font-weight: 900;
+}
+
+/* ---- Ask (warm-up / open sharing / marked) ---- */
+.ls-ask {
+  align-items: center;
+  justify-content: center;
+}
+
+.ls-ask-card {
+  width: min(72cqw, 100%);
+  padding: 3.4cqw 4cqw;
+  border-radius: 2.6cqw;
+  background: var(--cream);
+  box-shadow: 0 1.4cqw 3.4cqw rgba(80, 40, 120, 0.14);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4cqw;
+}
+
+.ls-ask-emoji {
+  font-size: 5.4cqw;
+  line-height: 1;
+}
+
+.ls-ask-q {
+  margin: 0;
+  font-size: 3.4cqw;
+  font-weight: 900;
+  line-height: 1.18;
+  color: var(--ink);
+}
+
+/* ---- Outro ---- */
+.ls-outro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.8cqw;
+  padding-right: 12cqw;
+}
+
+.ls-outro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4cqw;
+}
+
+.ls-outro-card {
+  display: grid;
+  grid-template-columns: 7.4cqw minmax(0, 1fr);
+  gap: 1.4cqw;
+  align-items: center;
+  padding: 1.2cqw 1.5cqw;
+  border-radius: 1.6cqw;
+  background: var(--cream);
+  box-shadow: 0 0.8cqw 2cqw rgba(80, 40, 120, 0.1);
+}
+
+.ls-outro-thumb {
+  width: 7.4cqw;
+  height: 5.6cqw;
+  border-radius: 1cqw;
+  background: rgba(116, 60, 155, 0.08);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 3cqw;
+}
+
+.ls-outro-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ls-outro-card strong {
+  display: block;
+  font-size: 1.85cqw;
+  font-weight: 900;
+  color: var(--purple-deep);
+}
+
+.ls-outro-card span {
+  display: block;
+  font-size: 1.55cqw;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.ls-outro-bye {
+  margin: 0;
+  font-size: 2.5cqw;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+/* ---- Teach, "build" layout: the title stays and the steps stack up as Tommy reaches them ---- */
+.ls-build {
+  justify-content: flex-start;
+  gap: 2.4cqw;
+  padding-top: 0.4cqw;
+  padding-right: 15cqw;
+}
+
+.ls-build-title {
+  margin: 0;
+  font-size: 4.6cqw;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.ls-build-title .is-hl {
+  color: var(--purple-deep);
+}
+
+.ls-build-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+}
+
+/* four steps need a little less air to fit the page */
+.ls-build-steps.is-four {
+  gap: 1.8cqw;
+}
+
+.ls-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.8cqw;
+  /* before Tommy reaches it a step shows as a faint agenda row (chip and name), so the page is never empty */
+  opacity: 0.28;
+  filter: grayscale(0.6);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ls-step.is-in {
+  opacity: 1;
+  filter: none;
+}
+
+.ls-chip {
+  flex: 0 0 auto;
+  width: 9.6cqw;
+  height: 7cqw;
+  padding: 0 0.6cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 1.6cqw;
+  font-size: 3.4cqw;
+  font-weight: 900;
+  color: #fff;
+  box-shadow: 0 0.8cqw 1.8cqw rgba(80, 40, 120, 0.16);
+}
+
+.ls-chip.is-pink {
+  background: #a7307f;
+}
+
+.ls-chip.is-purple {
+  background: #6a3a93;
+}
+
+.ls-chip.is-teal {
+  background: #2f9c96;
+}
+
+.ls-chip.is-gold {
+  background: #f2b92f;
+  color: #3b2a00;
+}
+
+.ls-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7cqw;
+  min-width: 0;
+  transition: opacity 0.4s;
+}
+
+.ls-step-name {
+  font-size: 3cqw;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.ls-step-def,
+.ls-step-quote {
+  opacity: 0;
+  transform: translateY(1cqw);
+  filter: blur(0.4cqw);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ls-step-def.is-in,
+.ls-step-quote.is-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.ls-step-def {
+  font-size: 2.3cqw;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #3a3442;
+}
+
+.ls-step-quote {
+  margin-top: 0.3cqw;
+  padding-left: 1.3cqw;
+  border-left: 0.4cqw solid #e6dcef;
+  font-size: 2.1cqw;
+  font-weight: 800;
+  line-height: 1.28;
+  color: #4b2a6b;
+}
+
+.ls-chip.is-long {
+  font-size: 2.5cqw;
+}
+
+/* a spring pop when a step arrives */
+.ls-step.is-in .ls-chip {
+  animation: ls-chip-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes ls-chip-pop {
+  0% {
+    transform: scale(0.3) rotate(-12deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.ls-step-emoji {
+  margin-left: 1cqw;
+  display: inline-block;
+  animation: ls-emoji-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes ls-emoji-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-0.4cqw) rotate(4deg);
+  }
+}
+
+/* "think first": a question shows where the answer will appear */
+.ls-step-think {
+  display: none;
+  font-size: 2.2cqw;
+  font-weight: 800;
+  font-style: italic;
+  color: #8a5a00;
+}
+
+.ls-step-think.is-in {
+  display: block;
+  animation: ls-think 1.6s ease-in-out infinite;
+}
+
+@keyframes ls-think {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* the question belongs to the step, so it stays out of the faint agenda row until Tommy gets there */
+.ls-step:not(.is-in) .ls-step-think {
+  display: none;
+}
+
+.ls-step-think.is-in ~ .ls-step-def {
+  display: none;
+}
+
+/* the highlighter sweeps across a key word */
+.ls-mark {
+  color: inherit;
+  padding: 0 0.4cqw;
+  border-radius: 0.5cqw;
+  background-image: linear-gradient(#ffe08a, #ffe08a);
+  background-repeat: no-repeat;
+  background-position: 0 85%;
+  background-size: 0% 100%;
+  transition: background-size 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ls-mark.is-on {
+  background-size: 100% 100%;
+}
+
+/* the finished steps bounce one after the other */
+.ls-step.is-wave .ls-chip {
+  animation: ls-wave 0.7s ease-in-out var(--wave, 0ms) both;
+}
+
+@keyframes ls-wave {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-1cqw) scale(1.12);
+  }
+}
+
+/* The step Tommy is on gets a soft ring, so older learners can follow along. */
+.ls-step.is-now .ls-chip {
+  box-shadow: 0 0 0 0.45cqw rgba(116, 60, 155, 0.28), 0 0.8cqw 1.8cqw rgba(80, 40, 120, 0.16);
+}
+
+/* Intro and outro: a big Uncle Tommy (the lecture videos' title and closing cards). */
+.live-stage.is-hero .ls-tommy {
+  width: 30cqw;
+  height: 30cqw;
+  right: 4cqw;
+  bottom: 9cqw;
+}
+
+/* full-length Tommy (a talking video with a see-through background) stands on the bottom of the picture */
+.live-stage.is-hero .ls-tommy-full {
+  width: auto;
+  height: 46cqw;
+  right: 6cqw;
+  bottom: 1cqw;
+}
+
+.live-stage.is-hero .ls-intro,
+.live-stage.is-hero .ls-outro {
+  padding-right: 28cqw;
+}
+
+.live-stage.is-hero .ls-intro {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.live-stage.is-hero .ls-intro-grid {
+  display: none;
+}
+
+.live-stage.is-hero .ls-outro-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---- Uncle Tommy in the corner ---- */
+.ls-tommy {
+  position: absolute;
+  right: 2.2cqw;
+  bottom: 1.8cqw;
+  width: 18cqw;
+  height: 18cqw;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.live-stage.is-answering .ls-tommy {
+  opacity: 0;
+  transform: translateY(2cqw);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-scene,
+  .ls-pair-card {
+    animation: none;
+  }
+
+  .ls-step,
+  .ls-step-def,
+  .ls-step-quote,
+  .ls-mark {
+    transition: none;
+    filter: none;
+  }
+
+  .ls-step.is-in .ls-chip,
+  .ls-step.is-wave .ls-chip,
+  .ls-step-emoji,
+  .ls-step-think.is-in {
+    animation: none;
+  }
+}

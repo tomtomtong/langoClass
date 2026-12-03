@@ -2,8 +2,7 @@
 // class and room that are open, the language and the elderly look.
 // The room socket lives here so it survives moving between screens.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Platform } from "react-native";
-import { autoclassLessonOf, createHostApi, createI18n, hostModeOf, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
+import { OLD_PREFS_KEY, OLD_THEME_KEY, autoclassLessonOf, createHostApi, createI18n, hostModeOf, localeFromOldPrefs, teacherFromOldPrefs, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
 import en from "@lango/core/i18n/en";
 import yue from "@lango/core/i18n/yue";
 import zhTW from "@lango/core/i18n/zh-TW";
@@ -11,6 +10,7 @@ import zhCN from "@lango/core/i18n/zh-CN";
 import elderlyMessages from "@lango/core/i18n/hk-elderly";
 import { I18nProvider, ThemeProvider, defaultOrigin } from "@lango/ui";
 import { loadJson, removeKey, saveJson } from "./storage";
+import { linkElderly, readOld, shareElderly, shareLogin } from "./oldHost.ts";
 import { useHostRoom, type HostRoom } from "./useHostRoom.ts";
 import { useHostQuiz, type HostQuiz } from "./useHostQuiz.ts";
 import { useHostBuzz, type HostBuzz } from "./useHostBuzz.ts";
@@ -42,10 +42,12 @@ function deviceLocale(): string {
   }
 }
 
-// ?variant=hk-elderly on the web host, like the old host page.
-function elderlyFromLink(): boolean {
-  if (Platform.OS !== "web" || typeof window === "undefined") return false;
-  return new URLSearchParams(window.location.search).get("variant") === "hk-elderly";
+// On the web the old host page's sign-in is this one (src/oldHost.ts): signed in or out there is
+// signed in or out here. The app keeps its own.
+function savedTeacher(): Teacher | null {
+  const old = readOld(OLD_PREFS_KEY);
+  if (old) return teacherFromOldPrefs(old);
+  return loadJson<Teacher | null>(AUTH_KEY, null);
 }
 
 type HostSessionValue = {
@@ -79,12 +81,13 @@ const HostSessionContext = createContext<HostSessionValue | null>(null);
 
 export function HostSessionProvider({ children }: { children: ReactNode }) {
   const origin = defaultOrigin();
-  const [user, setUser] = useState<Teacher | null>(() => loadJson<Teacher | null>(AUTH_KEY, null));
+  const [user, setUser] = useState<Teacher | null>(savedTeacher);
   const [prefs, setPrefsState] = useState<Prefs>(() => {
     const saved = loadJson<Partial<Prefs>>(PREFS_KEY, {});
     return {
-      locale: saved.locale || deviceLocale(),
-      elderly: elderlyFromLink() || !!saved.elderly,
+      locale: saved.locale || localeFromOldPrefs(readOld(OLD_PREFS_KEY)) || deviceLocale(),
+      // ?theme=elderly|standard (old /hk links), else this page's setting, else the old page's.
+      elderly: linkElderly ?? (saved.elderly ?? readOld(OLD_THEME_KEY) === "elderly"),
       username: saved.username || "",
       schoolCode: saved.schoolCode || "",
       audioIsolation: saved.audioIsolation !== false,
@@ -108,12 +111,19 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     setPrefsState((prev) => {
       const next = { ...prev, ...patch };
       saveJson(PREFS_KEY, next);
+      if (patch.elderly !== undefined) shareElderly(next.elderly);
       return next;
     });
   }, []);
 
+  // A link's look stays, like on the old page.
+  useEffect(() => {
+    if (linkElderly !== null) setPrefs({ elderly: linkElderly });
+  }, []);
+
   const signIn = useCallback((next: Teacher) => {
     saveJson(AUTH_KEY, next);
+    shareLogin(next);
     setUser(next);
   }, []);
 
@@ -186,6 +196,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await endRoom();
     removeKey(AUTH_KEY);
+    shareLogin(null);
     setUser(null);
     setClassItem(null);
     setCourse(null);
@@ -197,6 +208,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     api.classes().catch((err) => {
       if (err?.status === 401 || err?.status === 403) {
         removeKey(AUTH_KEY);
+        shareLogin(null);
         setUser(null);
       }
     });

@@ -155,3 +155,16 @@ const s = StyleSheet.create({
   kicker: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 5, marginBottom: 10, shadowColor: "#743C9B", shadowOpacity: 0.35, shadowRadius: 0, shadowOffset: { width: 0, height: 4 } },
   center: { textAlign: "center" },
 });
+
+// "Next section" on the standard look lands on the journey map, like the old big screen
+// (host.js showHostMapUnlock): the section the class moves into opens its lock there. The map
+// takes the id when it shows.
+let pendingUnlock: number | null = null;
+export function markSectionUnlock(id: number | null) {
+  pendingUnlock = id;
+}
+export function takeSectionUnlock(): number | null {
+  const id = pendingUnlock;
+  pendingUnlock = null;
+  return id;
+}

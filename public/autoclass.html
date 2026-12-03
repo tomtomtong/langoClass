@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/uncle-tommy-sprite.css" />
   <link rel="stylesheet" href="/host-leaderboard.css" />
   <link rel="stylesheet" href="/autoclass.css" />
+  <link rel="stylesheet" href="/autoclass-live.css" />
 </head>
 <body>
   <section id="setup" class="setup">
@@ -117,14 +118,23 @@
     <div id="frame" class="frame">
       <div id="bg-layer" class="bg-layer" aria-hidden="true"></div>
       <video id="lesson-video" playsinline preload="auto"></video>
+      <div id="live-stage" class="live-stage" hidden></div>
 
       <div id="poll" class="poll" hidden>
         <div class="poll-head">
-          <span class="poll-tag">Class vote · no wrong answer</span>
+          <span id="poll-tag" class="poll-tag">Class vote · no wrong answer</span>
           <span id="poll-voters" class="poll-voters" aria-live="polite"></span>
         </div>
-        <h2 id="poll-question"></h2>
-        <ol id="poll-bars" class="poll-bars"></ol>
+        <div class="poll-body">
+          <div class="poll-main">
+            <h2 id="poll-question"></h2>
+            <ol id="poll-bars" class="poll-bars"></ol>
+          </div>
+          <aside id="poll-stage" class="poll-stage" hidden>
+            <p id="poll-caption" class="poll-caption" aria-live="polite" hidden></p>
+            <video id="poll-tommy" class="poll-tommy" muted loop playsinline hidden></video>
+          </aside>
+        </div>
       </div>
 
       <!-- Warm-up: a name pops up here as each student speaks. -->
@@ -272,6 +282,7 @@
   <script src="/exercise-utils.js"></script>
   <script src="/autoclass-analysis.js"></script>
   <script src="/autoclass-group-code.js"></script>
+  <script src="/autoclass-live.js"></script>
   <script src="/autoclass.js"></script>
 </body>
 </html>

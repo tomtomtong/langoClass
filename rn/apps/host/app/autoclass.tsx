@@ -435,26 +435,40 @@ function TutorCard({ view }: { view: TutorView }) {
   );
 }
 
-// A poll over the paused video: each bar is that option's share of the class, so it only grows.
+// A poll over the paused video: voting page while open, then a dedicated results page while
+// Uncle Tommy speaks out and elaborates on the outcome.
 function PollBoard({ poll }: { poll: PollView }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
+  const isResult = poll.phase === "result";
+  const max = Math.max(0, ...poll.counts);
+  const total = poll.voters || poll.counts.reduce((sum, n) => sum + (n || 0), 0);
   return (
     <View style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: tokens.space.lg, gap: tokens.space.md, justifyContent: "center" }} testID="poll">
-      <Text style={[s.status, { color: tokens.color.primary }]}>{t("host.autoclassPollTag")}</Text>
+      <Text style={[s.status, { color: tokens.color.primary }]}>{isResult ? "Poll results" : t("host.autoclassPollTag")}</Text>
       <Heading>{poll.question}</Heading>
-      {poll.options.map((text, index) => (
-        <View key={index} style={s.barRow}>
-          <Text style={s.barLabel} numberOfLines={2}>
-            {text}
-          </Text>
-          <View style={s.barTrack}>
-            <View style={[s.barFill, { width: `${(poll.shares[index] || 0) * 100}%`, backgroundColor: tokens.color.primary }]} />
+      {poll.options.map((text, index) => {
+        const count = poll.counts[index] || 0;
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        const isTop = isResult && max > 0 && count === max;
+        return (
+          <View key={index} style={[s.barRow, isTop && { backgroundColor: "rgba(254, 202, 87, 0.22)", borderRadius: tokens.radius.md, paddingHorizontal: tokens.space.xs }]}>
+            <Text style={s.barLabel} numberOfLines={2}>
+              {text}
+            </Text>
+            <View style={s.barTrack}>
+              <View style={[s.barFill, { width: `${(poll.shares[index] || 0) * 100}%`, backgroundColor: tokens.color.primary }]} />
+            </View>
+            <Text style={s.barCount}>{isResult && total > 0 ? `${count} (${pct}%)` : count}</Text>
           </View>
-          <Text style={s.barCount}>{poll.counts[index] || 0}</Text>
+        );
+      })}
+      {isResult && (
+        <View style={{ marginTop: tokens.space.sm, padding: tokens.space.md, borderRadius: tokens.radius.md, backgroundColor: tokens.color.page }}>
+          <Text style={{ color: tokens.color.ink, fontSize: 18, fontWeight: "700" }}>{poll.summary ? `💬 ${poll.summary}` : "Sharing the results…"}</Text>
         </View>
-      ))}
+      )}
     </View>
   );
 }

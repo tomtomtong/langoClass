@@ -26,6 +26,12 @@ as `warnings` when a lesson is saved (`PUT /api/autoclass/lessons/:id`). A warni
   up and Tommy reading a few answers by name. Only questions with a real answer are marked.
 - **Multiple-choice questions** show on the phones, view only, while Tommy reads them
   (`previewAt` in the cue); the options can be tapped only once answers open.
+- **Polls have a voting page and a dedicated results page where Tommy speaks out and elaborates.**
+  When voting closes, the screen switches to the Poll Results page (bars + percentages on the left,
+  Uncle Tommy and his speech bubble on the right, no bottom voting strip), and Tommy announces how
+  the class voted (highlighting the top choice or a tie, without blaming anyone) and elaborates
+  briefly in 1–2 playful, warm sentences connecting the result back to the lesson before the video
+  resumes. If nobody voted or live voice is unavailable, it falls back to the scripted closing line.
 
 ## Results
 
@@ -40,9 +46,10 @@ as `warnings` when a lesson is saved (`PUT /api/autoclass/lessons/:id`). A warni
 
 ## Tommy's words
 
-- Short, plain Cantonese (or the lesson's language), spoken to grown-ups as grown-ups: never call
-  them children (小朋友).
-- Never blame, never name anyone for a mistake or for staying silent.
+- Short, plain Cantonese (or the lesson's language), with a **playful, witty, slightly cheeky charm**
+  (`調皮`) that keeps people smiling and hooked — never stiff or lecture-like.
+- Spoken to grown-ups as grown-ups with respect: never call them children (小朋友).
+- Never blame, never mock, never name anyone for a mistake or for staying silent.
 - Banks of lines hold 3 to 5 variants per situation; more is better for a course taught over
   several weeks.
 

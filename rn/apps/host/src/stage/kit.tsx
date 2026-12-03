@@ -25,6 +25,7 @@ export const BACKGROUNDS = {
   sky: require("../../assets/scene/sky.webp"),
   classroom: require("../../assets/scene/classroom.webp"),
   classroomBlur: require("../../assets/scene/classroom-blur.webp"),
+  login: require("../../assets/login/bg.webp"),
 };
 export type Background = keyof typeof BACKGROUNDS;
 
@@ -72,13 +73,15 @@ export function T({ w = 900, size, color = C.ink, style, children, lines, ...res
 }
 
 // The 1920 x 1080 stage, scaled to fit and centred; the picture behind fills the whole window.
-export function Stage({ background, children, onBack }: { background?: Background; children: ReactNode; onBack?: (() => void) | null }) {
+// backdrop: drawn over the picture and under the stage, filling the window (the sign-in video).
+export function Stage({ background, backdrop, children, onBack }: { background?: Background; backdrop?: ReactNode; children: ReactNode; onBack?: (() => void) | null }) {
   const { width, height } = useWindowDimensions();
   useBackButton(onBack);
   const scale = Math.min(width / STAGE_W, height / STAGE_H);
   return (
     <View style={s.window}>
       {background && <Image source={BACKGROUNDS[background]} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />}
+      {backdrop}
       <View style={[s.stage, { left: (width - STAGE_W) / 2, top: (height - STAGE_H) / 2, transform: [{ scale }] }]}>{children}</View>
     </View>
   );
@@ -193,6 +196,7 @@ export function PillButton({
   testID,
   preferred,
   style,
+  balanced,
 }: {
   label: string;
   onPress: () => void;
@@ -206,6 +210,9 @@ export function PillButton({
   testID?: string;
   preferred?: boolean;
   style?: StyleProp<ViewStyle>;
+  // The exercise footers (host-leaderboard.css "button.host-buzzin-footer-btn" grid) keep a 36px
+  // slot on both sides of the label, arrow or not, so the label sits in the middle.
+  balanced?: boolean;
 }) {
   const look = TONES[tone];
   const tv = preferred ? ({ hasTVPreferredFocus: true } as object) : {};
@@ -234,6 +241,7 @@ export function PillButton({
               style={[s.face, { minHeight: height }, WEB ? ({ boxShadow: pressed ? look.pressedShadow : look.shadow } as any) : tone === "ghost" ? s.ghostFace : s.shineFace]}
             >
               {/* The arrow slots only when there is an arrow, so a short button ("Cancel") keeps its label. */}
+              {balanced && !back && <View style={s.slot} />}
               {back && (
               <View style={s.slot}>
                 {(
@@ -247,6 +255,7 @@ export function PillButton({
                 {label}
               </Text>
               {next && <View style={[s.slot, { alignItems: "flex-end" }]}><Arrow size={22} flip color={tone === "ghost" || tone === "gold" ? look.text : "#fff"} /></View>}
+              {balanced && !next && <View style={s.slot} />}
             </LinearGradient>
           </View>
           <Burst bursts={bursts} color={look.burst} size={Math.max(160, height * 3)} />
@@ -339,7 +348,7 @@ export function StepTitle({ step, title, top = 172 }: { step?: string; title: st
   return (
     <Enter style={[s.stepTitle, { top }]} pointerEvents="none" from={{ y: -12 }} duration={500} ease="expo">
       {!!step && (
-        <T w={800} size={45} color={C.title} style={[s.glow, { lineHeight: 50 }]}>
+        <T w={800} size={45} color={C.title} style={[s.glow, { lineHeight: 50, textTransform: "capitalize" }]}>
           {step}
         </T>
       )}
@@ -351,10 +360,11 @@ export function StepTitle({ step, title, top = 172 }: { step?: string; title: st
 }
 
 // The title in the top-left corner: "Waiting Room", "Continue journey".
-export function CornerTitle({ children }: { children: string }) {
+// journey: the sections' smaller title (style.css .course-panel-header::before, 54px).
+export function CornerTitle({ children, journey }: { children: string; journey?: boolean }) {
   return (
-    <Enter style={s.cornerTitle} from={{ y: -12 }} duration={500} ease="expo" pointerEvents="none">
-      <T size={64} color={C.ink} style={[s.glow, { letterSpacing: -1.28, lineHeight: 61 }]} accessibilityRole="header">
+    <Enter style={[s.cornerTitle, journey && { left: 30, top: 30 }]} from={{ y: -12 }} duration={500} ease="expo" pointerEvents="none">
+      <T size={journey ? 54 : 64} color={journey ? C.title : C.ink} style={[s.glow, journey ? { letterSpacing: 1.35, lineHeight: 60 } : { letterSpacing: -1.28, lineHeight: 61 }]} accessibilityRole="header">
         {children}
       </T>
     </Enter>
@@ -379,10 +389,11 @@ export function TopChip({ label, value }: { label: string; value: string }) {
 
 // The dock in the top-right corner (.host-utility-dock): class, room code, who is online, and the
 // Settings and Sound buttons.
-export function UtilityBar({ className, roomCode, online }: { className?: string; roomCode?: string; online?: { joined: number; total: number } }) {
+export function UtilityBar({ className, roomCode, online, onSettings = false }: { className?: string; roomCode?: string; online?: { joined: number; total: number }; onSettings?: boolean }) {
   const { t } = useI18n();
-  // Without the room code the buttons carry their names, as on the old page.
-  const named = !roomCode && !online;
+  // Without the room code the buttons carry their names, as on the old page. On Settings itself
+  // the old dock drops the Settings button and keeps a plain round Sound button.
+  const named = !roomCode && !online && !onSettings;
   const [qr, setQr] = useState(false);
   const [menu, setMenu] = useState(false);
   const sound = useSound();
@@ -426,6 +437,7 @@ export function UtilityBar({ className, roomCode, online }: { className?: string
           </T>
         </View>
       )}
+      {!onSettings && (
       <RoundButton colors={["#C4B5FD", "#8B5CF6"]} label={t("settings.btnLabel")} named={named} onPress={() => nav.push("/settings")} testID="settings">
         <Svg width={20} height={20} viewBox="0 0 24 24">
           <Path
@@ -434,6 +446,7 @@ export function UtilityBar({ className, roomCode, online }: { className?: string
           />
         </Svg>
       </RoundButton>
+      )}
       {(
         <RoundButton colors={["#FECA57", "#FF9F43"]} label={soundOff ? t("sound.settingsMuted") : t("sound.btnLabel")} named={named} onPress={() => setMenu((v) => !v)} testID="sound">
           <Svg width={22} height={18} viewBox="0 0 28 24">
@@ -490,18 +503,19 @@ function SoundRow({ label, on, volume, onToggle, onVolume, testID }: { label: st
   const set = (x: number) => onVolume(Math.round(Math.max(0, Math.min(1, x / width)) * 100));
   return (
     <View style={s.soundRow}>
-      <Pressable onPress={onToggle} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} testID={testID} style={s.soundTop}>
-        <T w={700} size={15} color={C.ink} style={{ flex: 1 }}>
+      {/* .host-sound-menu-item (greyed while muted) with the red Muted / green On badge. */}
+      <Pressable onPress={onToggle} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} testID={testID} style={[s.soundTop, s.soundItem, !on && s.soundItemMuted]}>
+        <T w={700} size={15} color="#1F2937" style={{ flex: 1 }}>
           {label}
         </T>
-        <View style={[s.soundState, { backgroundColor: on ? "#DCFCE7" : "#E2E8F0" }]}>
-          <T w={800} size={12} color={on ? "#15803D" : "#475569"}>
+        <LinearGradient colors={on ? ["#34D399", "#10B981"] : ["#F87171", "#EF4444"]} style={[s.soundState, web({ boxShadow: "inset 0 0 0 2px rgba(255,255,255,0.45)" })]}>
+          <T w={800} size={12} color="#FFFFFF">
             {on ? t("sound.on") : t("sound.muted")}
           </T>
-        </View>
+        </LinearGradient>
       </Pressable>
-      <View style={s.soundTop}>
-        <T w={700} size={12} color="#64748B" style={{ width: 40 }}>
+      <View style={[s.soundTop, { paddingHorizontal: 10 }]}>
+        <T w={700} size={12} color="#64748B" style={{ width: 58, textTransform: "uppercase", letterSpacing: 0.24 }} lines={1}>
           {t("sound.volume")}
         </T>
         <View
@@ -591,10 +605,13 @@ export function Toast({ text, tone = "info" }: { text: string; tone?: "info" | "
 const SHADOW = { shadowColor: "#344356", shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 4 };
 
 const s = StyleSheet.create({
-  soundMenu: { position: "absolute", top: 72, right: 6, width: 238, padding: 8, gap: 8, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.96)", zIndex: 50 },
-  soundRow: { height: 81, borderRadius: 14, backgroundColor: "rgba(236,72,153,0.06)", paddingHorizontal: 14, justifyContent: "center", gap: 12 },
+  // .host-sound-menu: 248 wide with a purple edge, under the dock.
+  soundMenu: { position: "absolute", top: 65, right: 0, width: 248, padding: 10, gap: 8, borderRadius: 18, borderWidth: 3, borderColor: "rgba(162,89,255,0.45)", backgroundColor: "rgba(255,255,255,0.96)", zIndex: 50 },
+  soundRow: { borderRadius: 14, backgroundColor: "rgba(236,72,153,0.06)", padding: 4, gap: 6 },
+  soundItem: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12 },
+  soundItemMuted: { backgroundColor: "rgba(148,163,184,0.12)" },
   soundTop: { flexDirection: "row", alignItems: "center", gap: 8 },
-  soundState: { width: 52, height: 22, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  soundState: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   slider: { flex: 1, height: 18, justifyContent: "center" },
   sliderTrack: { position: "absolute", left: 0, right: 0, height: 8, borderRadius: 4, backgroundColor: "#E2E8F0" },
   sliderFill: { position: "absolute", left: 0, height: 8, borderRadius: 4, backgroundColor: "#FF9F43" },
@@ -660,3 +677,40 @@ const s = StyleSheet.create({
   toastRow: { position: "absolute", top: 120, left: 0, right: 0, alignItems: "center" },
   toast: { backgroundColor: "rgba(255,253,248,0.96)", borderRadius: 999, borderWidth: 2, borderColor: C.primary, paddingHorizontal: 28, paddingVertical: 10, ...SHADOW },
 });
+
+// The old countdown rings drain as the time runs out (style.css "::after" with --cd-p,
+// lango-gsap.js startCountdownRing): a pale track sweeps clockwise over the gold band. Put it
+// inside the ring with the ring's border width as `band`; the first number seen is the whole time.
+// Web only, like the old page's mask; the app keeps the plain ring.
+export function DrainRing({ seconds, band, track = "#F7E6BD" }: { seconds: number; band: number; track?: string }) {
+  const total = useRef(Math.max(1, seconds));
+  if (seconds > total.current) total.current = seconds;
+  const changedAt = useRef(Date.now());
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    changedAt.current = Date.now();
+  }, [seconds]);
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof requestAnimationFrame === "undefined") return;
+    let frame = 0;
+    const tick = () => {
+      setNow(Date.now());
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  if (Platform.OS !== "web") return null;
+  const smooth = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : Math.min(1, (now - changedAt.current) / 1000);
+  const p = Math.max(0, Math.min(1, (seconds - smooth) / total.current));
+  const mask = `radial-gradient(farthest-side, transparent calc(100% - ${band}px), #000 0)`;
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        { position: "absolute", top: -band, left: -band, right: -band, bottom: -band, borderRadius: 9999 },
+        web({ background: `conic-gradient(from 0deg, transparent ${p * 360}deg, ${track} 0)`, WebkitMask: mask, mask }),
+      ]}
+    />
+  );
+}

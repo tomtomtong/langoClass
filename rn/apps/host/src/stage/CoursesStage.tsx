@@ -60,7 +60,7 @@ export function CoursesStage({
                     {course.name || t("common.course")}
                   </T>
                   <T w={800} size={20} color={C.inkStrong} lines={2} style={s.center}>
-                    {course.description || (course.exerciseCount === 1 ? t("course.exerciseCountOne", { n: 1 }) : t("course.exerciseCount", { n: course.exerciseCount }))}
+                    {course.description || t("course.chooseHint")}
                   </T>
                 </View>
                 <PillButton label={t("class.select")} tone="orange" onPress={() => onPick(course)} testID={`course-${course.id}`} />
@@ -77,7 +77,8 @@ export function CoursesStage({
           </View>
         </>
       )}
-      <UtilityBar className={className} roomCode={roomCode} online={online} />
+      {/* The old course step shows the class only, with Settings and Sound named. */}
+      <UtilityBar className={className} />
       <Dock>
         <PillButton label={t("common.dashboard")} onPress={onBack} tone="ghost" back testID="back" />
       </Dock>
@@ -86,10 +87,12 @@ export function CoursesStage({
 }
 
 const s = StyleSheet.create({
-  scroll: { position: "absolute", top: 404, left: 63, right: 63, bottom: 130 },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 45, paddingTop: 20, paddingBottom: 40 },
+  // public/style.css .course-grid: three 500px cards across x 30 to 1861, spread to the edges.
+  scroll: { position: "absolute", top: 394, left: 30, right: 59, bottom: 130 },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 45, paddingBottom: 40 },
   card: {
     width: 500,
+    height: 500,
     padding: 8,
     borderRadius: 32,
     borderWidth: 2,
@@ -103,9 +106,9 @@ const s = StyleSheet.create({
   },
   cardActive: { borderColor: C.primary, shadowColor: C.primary, shadowOpacity: 0.25 },
   badge: { position: "absolute", top: -12, right: 18, zIndex: 2, backgroundColor: "#FF7EB6", borderRadius: 999, paddingHorizontal: 16, paddingVertical: 4 },
-  inner: { backgroundColor: C.surface, borderRadius: 22, paddingBottom: 18, gap: 14 },
-  thumb: { height: 200, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  body: { minHeight: 110, paddingHorizontal: 18, gap: 6, justifyContent: "center" },
+  inner: { flex: 1, backgroundColor: C.surface, borderRadius: 22, paddingBottom: 12, gap: 14 },
+  thumb: { height: 220, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  body: { flex: 1, paddingHorizontal: 18, gap: 6, justifyContent: "flex-start", paddingTop: 4 },
   center: { textAlign: "center" },
   retry: { position: "absolute", top: 200, left: 830 },
 });

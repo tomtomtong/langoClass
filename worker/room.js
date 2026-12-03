@@ -4,6 +4,7 @@ import { parseTutorReply, tutorDropped, tutorJobFor, tutorLanguage, tutorPrompt 
 import { clearRoomGroup, hostCheck, joinCheck, roomGroupCode, setRoomGroup } from "./room-group.js";
 import { TUTOR_AUDIO_PREFIX } from "./group.js";
 import { highlightsPrompt, parseHighlights } from "./room-highlights.js";
+import { parsePollSummary, pollSummaryPrompt } from "./room-poll.js";
 import { completeText, evaluatePronunciation, speak, speakAsTommy, speechReady, textModelReady, transcribe } from "./ai.js";
 import { withSettings } from "./app-settings.js";
 import { buzzFeedbackPrompt, parseBuzzFeedback } from "./buzz-feedback.js";
@@ -279,6 +280,7 @@ export class RoomDurableObject extends DurableObject {
       if (job.kind === "tutor-answer") return await this.#tutorAnswer(env, job);
       if (job.kind === "open-highlights") return await this.#highlights(env, job);
       if (job.kind === "result-cheer") return await this.#cheer(env, job);
+      if (job.kind === "poll-summary") return await this.#pollSummary(env, job);
       if (job.kind === "buzz-analyze" || job.kind === "open-analyze") {
         const reply = await completeText(
           env,
@@ -455,6 +457,23 @@ export class RoomDurableObject extends DurableObject {
     } catch (error) {
       logJobError(job, error, "speech");
       return { ok: true };
+    }
+  }
+
+  // After a poll closes, Uncle Tommy speaks out the result and elaborates briefly (room-poll.js).
+  // If voice fails, the page still shows the spoken line as a caption.
+  async #pollSummary(env, job) {
+    const say = parsePollSummary(
+      await completeText(env, [{ role: "user", content: pollSummaryPrompt(job) }], 240, { title: "Lango Autoclass" }),
+      job
+    );
+    if (!say) return { ok: true, say: "" };
+    try {
+      const speech = await speakAsTommy(env, say, { language: job.language });
+      return { ok: true, say, audioId: this.#saveAudio(speech.audioContent) };
+    } catch (error) {
+      logJobError(job, error, "speech");
+      return { ok: true, say };
     }
   }
 
