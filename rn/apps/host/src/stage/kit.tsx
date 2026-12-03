@@ -25,6 +25,7 @@ export const BACKGROUNDS = {
   sky: require("../../assets/scene/sky.webp"),
   classroom: require("../../assets/scene/classroom.webp"),
   classroomBlur: require("../../assets/scene/classroom-blur.webp"),
+  login: require("../../assets/login/bg.webp"),
 };
 export type Background = keyof typeof BACKGROUNDS;
 
@@ -72,13 +73,15 @@ export function T({ w = 900, size, color = C.ink, style, children, lines, ...res
 }
 
 // The 1920 x 1080 stage, scaled to fit and centred; the picture behind fills the whole window.
-export function Stage({ background, children, onBack }: { background?: Background; children: ReactNode; onBack?: (() => void) | null }) {
+// backdrop: drawn over the picture and under the stage, filling the window (the sign-in video).
+export function Stage({ background, backdrop, children, onBack }: { background?: Background; backdrop?: ReactNode; children: ReactNode; onBack?: (() => void) | null }) {
   const { width, height } = useWindowDimensions();
   useBackButton(onBack);
   const scale = Math.min(width / STAGE_W, height / STAGE_H);
   return (
     <View style={s.window}>
       {background && <Image source={BACKGROUNDS[background]} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />}
+      {backdrop}
       <View style={[s.stage, { left: (width - STAGE_W) / 2, top: (height - STAGE_H) / 2, transform: [{ scale }] }]}>{children}</View>
     </View>
   );
