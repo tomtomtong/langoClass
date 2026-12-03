@@ -33,9 +33,9 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
   const ended = stage.kind === "answered" || stage.kind === "empty";
 
   const next = p?.hasNextQuestion ? (
-    <PillButton label={t("openAnswer.nextQuestion")} onPress={buzz.nextQuestion} disabled={buzz.busy} next preferred width={200} testID="next" />
+    <PillButton label={t("openAnswer.nextQuestion")} onPress={buzz.nextQuestion} disabled={buzz.busy} next preferred balanced testID="next" />
   ) : (
-    <PillButton label={t("openAnswer.finish")} onPress={onFinish} disabled={buzz.busy} next preferred testID="finish" />
+    <PillButton label={t("common.next")} onPress={onFinish} disabled={buzz.busy} next preferred balanced testID="finish" />
   );
 
   if (stage.kind === "empty") {
@@ -47,7 +47,7 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
         onStop={onStop}
         footer={
           <>
-            <PillButton label={t("buzzin.random")} onPress={buzz.luckyDraw} disabled={buzz.busy} tone="ghost" testID="lucky-draw" />
+            <PillButton label={t("buzzin.random")} onPress={buzz.luckyDraw} disabled={buzz.busy} tone="ghost" balanced testID="lucky-draw" />
             {next}
           </>
         }
@@ -109,7 +109,7 @@ export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFi
     );
   else if (stage.kind === "answered") footer = next;
   // While the question is up the old page's "Next" goes back to the exercises (host.js btn-host-buzzin-done).
-  else footer = <PillButton label={t("common.next")} onPress={onStop} next width={200} testID="buzz-done" />;
+  else footer = <PillButton label={t("common.next")} onPress={onStop} next balanced testID="buzz-done" />;
 
   const showPrompt = stage.kind === "ready" || stage.kind === "join" || stage.kind === "reading";
   const verdict = latest?.analysisStatus === "done" ? latest.answerVerdict : null;

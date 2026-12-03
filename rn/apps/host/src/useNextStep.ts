@@ -4,11 +4,11 @@
 // to start the exercise with that card for the students, and moves to its screen once the students
 // have had the card for its time.
 import { useEffect, useRef, useState } from "react";
-import { emptyHostProgress, hostModeOf, nextHostStep, type CmsSection, type HostProgress, type NextHostStep } from "@lango/core";
+import { emptyHostProgress, exerciseDone, hostModeOf, nextHostStep, sectionExercises, type CmsSection, type HostProgress, type NextHostStep } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "./HostSession.tsx";
 import { nav } from "./stage/Transition.tsx";
-import { showUpNext } from "./stage/UpNext.tsx";
+import { markSectionUnlock, showUpNext } from "./stage/UpNext.tsx";
 
 // How long the card stays up (host.js EXERCISE_TRANSITION_HOLD_MS, showSectionTransitionCard's default).
 const HOLD_MS = { exercise: 1600, section: 2400 };
@@ -54,7 +54,15 @@ export function useNextStep(): { step: NextHostStep | null; label: string; busy:
     // With the card switched off in Settings the next exercise starts straight away.
     const withCard = prefs.upNextCards;
     const hold = HOLD_MS[card.kind];
-    const hide = withCard ? showUpNext(card) : () => {};
+    // A new section: the standard look shows the journey map (its lock opening when nothing in it
+    // is done yet) while the students have the card (host.js hostTransition: showHostMapUnlock).
+    const toMap = step.type === "section" && !prefs.elderly;
+    if (toMap) {
+      const fresh = !sectionExercises(step.section).some((exercise) => exerciseDone(progress, exercise.id));
+      markSectionUnlock(fresh ? Number(step.section.id) : null);
+      nav.replace("/sections" as any, () => reset?.());
+    }
+    const hide = withCard && !toMap ? showUpNext(card) : () => {};
     const sectionTransition = withCard ? { id: step.type === "section" ? step.section.id : step.exercise.id, ...card, holdMs: hold } : undefined;
     try {
       // The students show the same card while the host's is up; starting waits out its time plus a

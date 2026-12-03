@@ -17,7 +17,7 @@ import { WrapUpStage } from "../src/stage/Podium.tsx";
 import type { WrapUp } from "../src/useExerciseRun.ts";
 import { ExerciseStageFrame } from "../src/stage/ExerciseStage.tsx";
 import { VideoStage } from "../src/stage/VideoStage.tsx";
-import { GameButton, PillButton, Toast } from "../src/stage/kit.tsx";
+import { PillButton, Toast } from "../src/stage/kit.tsx";
 import { useNextStep } from "../src/useNextStep.ts";
 import { useSoundHold } from "../src/sound.ts";
 
@@ -105,9 +105,9 @@ export default function Video() {
         footer={
           <>
             {next.step ? (
-              <GameButton tone="purple" label={next.label} onPress={() => void goNext()} disabled={next.busy || finishing} next testID="next-exercise" />
+              <PillButton label={next.label} onPress={() => void goNext()} disabled={next.busy || finishing} tone="purple" next balanced testID="next-exercise" />
             ) : (
-              <PillButton label={t("openAnswer.finish")} onPress={finish} tone="purple" next testID="finish" />
+              <PillButton label={t("openAnswer.finish")} onPress={finish} tone="purple" next balanced testID="finish" />
             )}
             {!!next.error && <Toast text={next.error} tone="wrong" />}
           </>

@@ -9,7 +9,7 @@ import { Image } from "expo-image";
 import { useI18n } from "@lango/ui";
 import { Confirm } from "../kit.tsx";
 import { Burst, Enter, EnterFill, prefersReducedMotion, useSquash } from "./Impact.tsx";
-import { ART, Dock, PillButton, Stage, T, nunito } from "./kit.tsx";
+import { ART, Dock, DrainRing, PillButton, Stage, T, nunito } from "./kit.tsx";
 
 // Everything round an exercise: the classroom, the title, the dock with Dashboard (asks first, then
 // stops the exercise) and the screen's own buttons.
@@ -29,7 +29,7 @@ export function ExerciseStageFrame({ title, titleSize = 50, titleTop = 30, canSt
         )}
         {children}
         <Dock left={dockLeft}>
-          {canStop && <PillButton label={t("common.dashboard")} onPress={() => setConfirm(true)} tone="ghost" back testID="stop" />}
+          {canStop && <PillButton label={t("common.dashboard")} onPress={() => setConfirm(true)} tone="ghost" back balanced testID="stop" />}
           {footer}
         </Dock>
       </Stage>
@@ -175,6 +175,7 @@ export function RingCountdown({ seconds, size, border, font }: { seconds: number
       testID="countdown"
       accessibilityLiveRegion="polite"
     >
+      <DrainRing seconds={seconds} band={border} />
       <T size={font} color={seconds <= 5 ? "#E94560" : "#FF9F43"}>
         {seconds}
       </T>
@@ -216,7 +217,7 @@ const s = StyleSheet.create({
   promptEdge: { backgroundColor: "#A85C23" },
   promptFace: { borderColor: "rgba(255,255,255,0.45)", alignItems: "center", justifyContent: "center", paddingHorizontal: 30 },
   promptLabel: { color: "#FFFFFF", letterSpacing: 1, textShadowColor: "rgba(168,92,35,0.55)", textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0 },
-  light: { minWidth: 218, height: 56, borderRadius: 40, borderWidth: 4, borderColor: "rgba(255,255,255,0.6)", backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
+  light: { height: 56, borderRadius: 40, borderWidth: 4, borderColor: "rgba(255,255,255,0.6)", backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
   ring: { backgroundColor: "#FFFFFF", borderColor: "#FECA57", alignItems: "center", justifyContent: "center", shadowColor: "#FF69B4", shadowOpacity: 0.5, shadowRadius: 12 },
   flashWrap: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   flash: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, backgroundColor: "rgba(255,240,200,0.9)" },

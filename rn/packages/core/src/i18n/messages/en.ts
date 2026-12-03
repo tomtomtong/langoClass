@@ -509,6 +509,7 @@ const messages: Record<string, string> = {
  "section.startExercise": "Start exercise",
  "section.starting": "Starting…",
  "section.step": "Step 3 · Pick your section",
+ "section.journey": "Continue journey",
  "section.title": "Continue Your Journey!",
  "section.transitionFirst": "First up: {title}",
  "section.transitionKicker": "Section {n}",

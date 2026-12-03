@@ -1,8 +1,8 @@
 // The waiting room in the old host's look (public/host.html #screen-waiting): the room code and
 // QR code in a small card, Uncle Tommy beside a big "Start In" clock, and the class as round
 // avatars that light up as each student joins.
-import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n } from "@lango/ui";
@@ -122,15 +122,32 @@ export function WaitingStage({
   );
 }
 
-// The colours of the avatar bubbles, one after another (public/host.js renderParticipants).
-const BUBBLES: [string, string][] = [
-  ["#F7A8A4", "#D99A3A"],
-  ["#A7C7FF", "#6C8CE8"],
-  ["#B9E8A2", "#4FAE6A"],
-  ["#F6B8E6", "#B05FC4"],
-  ["#FFD98A", "#E8962E"],
-  ["#9FE3E0", "#2E9C9A"],
-];
+// Each student's bubble colour comes from their name, like the old page (public/host.js
+// waitingAvatarHue), so a child keeps the same colour on every screen and visit.
+function avatarHue(name: string): number {
+  let hash = 0;
+  for (const character of name) hash = (hash * 31 + (character.codePointAt(0) || 0)) % 360;
+  return hash;
+}
+
+// The old bubble (style.css #app.lango-host .waiting-student-avatar): a white highlight top left
+// fading into the name's colour, a little darker and turned at the edge.
+function Bubble({ name, joined, children }: { name: string; joined: boolean; children: ReactNode }) {
+  const hue = avatarHue(name);
+  const light = `hsl(${hue}, 72%, 72%)`;
+  const deep = `hsl(${(hue + 34) % 360}, 68%, 54%)`;
+  const look = [s.avatar, joined ? s.avatarHere : s.avatarAway, web({ boxShadow: joined ? HERE_SHADOW : AWAY_SHADOW, filter: joined ? undefined : "saturate(0.55) brightness(1.05)" })];
+  if (Platform.OS === "web") {
+    return <View style={[look, web({ backgroundImage: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.82), ${light} 42%, ${deep})` })]}>{children}</View>;
+  }
+  return (
+    <LinearGradient colors={["#FFFFFF", light, deep]} locations={[0, 0.42, 1]} start={{ x: 0.3, y: 0.2 }} end={{ x: 0.8, y: 1 }} style={look}>
+      {children}
+    </LinearGradient>
+  );
+}
+const HERE_SHADOW = "0 0 0 4px rgba(45,212,191,0.22), inset 0 -6px 10px rgba(15,23,42,0.1), inset 0 4px 8px rgba(255,255,255,0.4), 0 10px 16px rgba(15,118,110,0.14)";
+const AWAY_SHADOW = "inset 0 -6px 10px rgba(15,23,42,0.12), inset 0 4px 8px rgba(255,255,255,0.35), 0 8px 14px rgba(116,60,155,0.12)";
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -157,16 +174,16 @@ function Student({ row, index, pop }: { row: LobbyRow; index: number; pop: boole
     scale.setValue(0.4);
     Animated.spring(scale, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }).start();
   }, [pop, row.joined, reduced, scale]);
-  const colors = BUBBLES[index % BUBBLES.length];
   return (
     <Animated.View style={[s.student, !row.joined && { opacity: 0.42 }, { transform: [{ scale }] }]} accessibilityLabel={row.name} testID={pop ? "waiting-pop" : undefined}>
       <LinearGradient colors={row.joined ? ["rgba(255,255,255,0.95)", "rgba(255,240,250,0.8)"] : ["rgba(248,250,252,0.72)", "rgba(241,245,249,0.35)"]} style={s.studentShell}>
-        <LinearGradient colors={colors} start={{ x: 0.3, y: 0.2 }} end={{ x: 0.8, y: 1 }} style={[s.avatar, !row.joined && s.avatarAway, !row.joined && web({ filter: "saturate(0.55) brightness(1.05)" })]}>
+        <Bubble name={row.name} joined={row.joined}>
+          <LinearGradient colors={["rgba(255,255,255,0.85)", "rgba(255,255,255,0)"]} style={s.shine} pointerEvents="none" />
           <T size={35.84} color="#FFFFFF" style={{ textShadowColor: "rgba(50,20,80,0.28)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 5 }}>
             {initials(row.name)}
           </T>
-          <View style={[s.presence, { backgroundColor: row.joined ? "#22C55E" : "#CBD5E1" }]} />
-        </LinearGradient>
+          <LinearGradient colors={row.joined ? ["#34D399", "#10B981"] : ["#CBD5E1", "#CBD5E1"]} style={[s.presence, web({ boxShadow: row.joined ? "0 0 0 3px rgba(16,185,129,0.18), 0 2px 6px rgba(15,23,42,0.16)" : "0 2px 6px rgba(15,23,42,0.16)" })]} />
+        </Bubble>
         <T w={700} size={22} color={row.joined ? C.inkStrong : "#64748B"} lines={2} style={{ textAlign: "center", lineHeight: 26, width: 110 }}>
           {row.name}
         </T>
@@ -255,7 +272,9 @@ const s = StyleSheet.create({
   students: { flexDirection: "row", flexWrap: "wrap", gap: 27, paddingBottom: 20 },
   student: { width: 126 },
   studentShell: { borderRadius: 28, paddingTop: 10, paddingHorizontal: 8, alignItems: "center", gap: 10, height: 197 },
-  avatar: { width: 110, height: 110, borderRadius: 55, alignItems: "center", justifyContent: "center", borderWidth: 4, borderColor: "#FFFFFF" },
+  avatar: { width: 110, height: 110, borderRadius: 55, alignItems: "center", justifyContent: "center", borderWidth: 4 },
+  avatarHere: { borderColor: "#2DD4BF" },
   avatarAway: { borderStyle: "dashed", borderColor: "rgba(148,163,184,0.45)", opacity: 0.88 },
+  shine: { position: "absolute", left: "14%", top: "12%", width: "42%", height: "28%", borderRadius: 999 },
   presence: { position: "absolute", right: 0, bottom: 0, width: 25, height: 25, borderRadius: 13, borderWidth: 3, borderColor: "#FFFFFF" },
 });

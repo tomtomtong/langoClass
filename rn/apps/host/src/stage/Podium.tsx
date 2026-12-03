@@ -11,7 +11,7 @@ import type { LeaderboardRow } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { Burst, prefersReducedMotion } from "./Impact.tsx";
 import Svg, { Defs, LinearGradient as SvgGradient, Polygon, Stop } from "react-native-svg";
-import { Dock, PillButton, Stage, T, Toast, TommySprite } from "./kit.tsx";
+import { Dock, PillButton, RoomBar, Stage, T, Toast, TommySprite } from "./kit.tsx";
 import { useHostSession } from "../HostSession.tsx";
 import { useNextStep } from "../useNextStep.ts";
 
@@ -27,28 +27,59 @@ export function RoundComplete({
   footer,
   title,
   onBack,
+  chips,
+  empty,
 }: {
   current: PodiumRow[];
   overall?: PodiumRow[];
   footer: ReactNode;
   title?: string;
   onBack?: (() => void) | null;
+  // Fast MC's "N perfect" and "N% class avg" beside the room bar (host-fast-result.css .host-fast-result-pulse).
+  chips?: { value: string; label: string }[];
+  empty?: string;
 }) {
   const { t } = useI18n();
   const hasOverall = !!overall && overall.length > 0;
-  // A round with no board of its own (Everyone Answers) opens on the class total.
-  const [view, setView] = useState<"current" | "overall">(!current.length && hasOverall ? "overall" : "current");
+  // Like the old board (common.js setHostView), it always opens on this round, even an empty one.
+  const [view, setView] = useState<"current" | "overall">("current");
   const rows = view === "overall" && overall ? overall : current;
+  // The fast board brings its own chips; the others show "N players scored" and "N class pts"
+  // for the tab on show (common.js classPulseHtml).
+  const fast = !!empty;
+  const pulse = fast
+    ? chips
+    : rows.length
+      ? [
+          { value: String(rows.filter((row) => Number(row.score) > 0).length || rows.length), label: t("leaderboard.playersScored") },
+          { value: rows.reduce((sum, row) => sum + Math.max(0, Number(row.score) || 0), 0).toLocaleString(), label: t("leaderboard.classPts") },
+        ]
+      : undefined;
   return (
     <Stage background="classroom" onBack={onBack}>
       <LinearGradient colors={["rgba(90,20,70,0.2)", "rgba(55,12,55,0.45)"]} style={s.fill} pointerEvents="none" />
       <View style={s.spot} pointerEvents="none" />
-      <T size={37} color="#FFFFFF" style={s.title} accessibilityRole="header">
-        {title || t("leaderboard.exerciseResults")}
+      <T size={46} color="#FFFFFF" style={s.title} accessibilityRole="header">
+        {title || t(view === "overall" ? "leaderboard.overallResults" : "leaderboard.exerciseResults")}
       </T>
-      <View style={s.board}>{rows.length ? <Arena key={view} rows={rows} /> : <T size={26} color="#FFFFFF" style={s.empty}>{t("leaderboard.noScores")}</T>}</View>
+      <View style={s.board}>{rows.length ? <Arena key={view} rows={rows} /> : <T size={empty ? 20 : 26} color="#FFFFFF" style={[s.empty, !!empty && s.fastEmpty]}>{empty || t("leaderboard.noScores")}</T>}</View>
       <Cheer />
+      {!!pulse?.length && (
+        <View style={[s.chips, !fast && { gap: 8 }]}>
+          {pulse.map((chip) => (
+            <View key={chip.label} style={[s.chip, !fast && { gap: 7 }, web({ boxShadow: fast ? undefined : "0 4px 0 rgba(140,40,110,0.14)" })]}>
+              <T size={fast ? 16 : 24} color="#5B1848">
+                {chip.value}
+              </T>
+              <T w={800} size={fast ? 11 : 16} color="#5B1848" style={{ opacity: fast ? 0.72 : 0.85 }}>
+                {chip.label}
+              </T>
+            </View>
+          ))}
+        </View>
+      )}
       <Dock>{footer}</Dock>
+      <RoomBar />
       {hasOverall && (
         <View style={s.tabs}>
           {(["current", "overall"] as const).map((key) => {
@@ -252,11 +283,15 @@ function initial(name: string): string {
 }
 
 const s = StyleSheet.create({
+  chips: { position: "absolute", top: 34, right: 520, flexDirection: "row", gap: 6, zIndex: 8 },
+  chip: { minHeight: 44, paddingHorizontal: 12, borderRadius: 999, borderWidth: 2, borderColor: "rgba(255,255,255,0.55)", backgroundColor: "rgba(255,245,252,0.95)", flexDirection: "row", alignItems: "center", gap: 6 },
   fill: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
   spot: { position: "absolute", left: 960 - 560, top: 194 - 560, width: 1120, height: 1120, borderRadius: 560, backgroundColor: "rgba(255,160,220,0.16)" },
-  title: { position: "absolute", left: 36, top: 32, letterSpacing: -0.37, lineHeight: 37, ...web({ WebkitTextStroke: "2.76px rgba(177,25,128,0.88)", paintOrder: "stroke fill", textShadow: "0 4px 0 rgba(116,60,155,0.4), 0 10px 22px rgba(15,23,42,0.28)" }) },
+  // .host-leaderboard__title and .host-fast-result-title: clamp(32px, 3.6vw, 48px), 46 on a 1280 screen.
+  title: { position: "absolute", left: 36, top: 27, letterSpacing: -0.46, lineHeight: 46, ...web({ WebkitTextStroke: "3.45px rgba(177,25,128,0.88)", paintOrder: "stroke fill", textShadow: "0 4px 0 rgba(116,60,155,0.4), 0 10px 22px rgba(15,23,42,0.28)" }) },
   board: { position: "absolute", left: 344, top: 96, width: 1232, height: 864 },
   empty: { position: "absolute", top: 400, left: 0, right: 0, textAlign: "center" },
+  fastEmpty: { top: 0, lineHeight: 80 },
   spotlight: { height: 518, justifyContent: "flex-end", paddingLeft: 185, paddingRight: 74, paddingTop: 8 },
   podium: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 14 },
   person: { alignItems: "center", gap: 6, marginBottom: 8 },
