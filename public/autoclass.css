@@ -637,6 +637,7 @@ select {
 .tutor {
   position: absolute;
   inset: 0;
+  z-index: 2; /* above the live lesson stage (z-index 1), or its rows show through the answer card */
   pointer-events: none;
 }
 
