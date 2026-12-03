@@ -6,6 +6,7 @@
 (() => {
   const LETTERS = ["A", "B", "C", "D"];
   const BEAT_GAP_MS = 350;
+  const FULL_TOMMY = "/assets/tommy/tommy-full-talking.webm";
   const CORRECT_SFX = "/assets/soundeffect/correct.mp3";
 
   const esc = (s) =>
@@ -353,6 +354,21 @@
       ensureTommy();
     }
 
+    // Intro and outro show Tommy full length (the corner video is only head and shoulders).
+    function useFullBodyTommy() {
+      const v = document.createElement("video");
+      v.className = "ls-tommy ls-tommy-full";
+      v.src = FULL_TOMMY;
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.autoplay = true;
+      v.play().catch(() => {});
+      if (tommyEl && stageEl.contains(tommyEl)) tommyEl.replaceWith(v);
+      else stageEl.appendChild(v);
+      tommyEl = v;
+    }
+
     function mediaMarkup(src, fallbackEmoji = "✨") {
       if (isMediaUrl(src)) return `<img src="${esc(src)}" alt="" />`;
       return `<span>${esc(src || fallbackEmoji)}</span>`;
@@ -376,6 +392,7 @@
           </div>
         </div>
       `);
+      useFullBodyTommy();
       for (const line of intro.say || []) {
         await speak(line);
         if (stopped) return;
@@ -620,6 +637,7 @@
           ${outro.bye ? `<p class="ls-outro-bye">${esc(outro.bye)}</p>` : ""}
         </div>
       `);
+      useFullBodyTommy();
       await speak(outro.say);
       if (stopped) return;
       await delay(1000);

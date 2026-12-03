@@ -659,6 +659,14 @@
   bottom: 9cqw;
 }
 
+/* full-length Tommy (a talking video with a see-through background) stands on the bottom of the picture */
+.live-stage.is-hero .ls-tommy-full {
+  width: auto;
+  height: 46cqw;
+  right: 6cqw;
+  bottom: 1cqw;
+}
+
 .live-stage.is-hero .ls-intro,
 .live-stage.is-hero .ls-outro {
   padding-right: 28cqw;
