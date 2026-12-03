@@ -615,6 +615,11 @@
   }
 }
 
+/* the question belongs to the step, so it stays out of the faint agenda row until Tommy gets there */
+.ls-step:not(.is-in) .ls-step-think {
+  display: none;
+}
+
 .ls-step-think.is-in ~ .ls-step-def {
   display: none;
 }
