@@ -38,6 +38,8 @@ import { storeUpload } from "./course-files.js";
 import { SAFE_NAME } from "./autoclass-job.js";
 import { putStream } from "./video-job.js";
 import { describeAndSave, describePending, indexPicture, isLibraryPicture, scanLibrary, searchPictures } from "./autoclass-media.js";
+import { speakAsTommy } from "./ai.js";
+import { MANDARIN_VOICE, isMandarin, voiceKey } from "../video-container/voice.mjs";
 import {
   estimateRender,
   grantTokens,
@@ -71,7 +73,7 @@ export function autoclassRoute(method, pathname) {
     if (sub === "grant") return method === "POST" ? { kind: "tokens-grant", teacherId: decodeSafe(teacherId) } : { kind: "method" };
     return method === "GET" ? { kind: "tokens-ledger", teacherId: decodeSafe(teacherId) } : { kind: "method" };
   }
-  m = path.match(/^\/api\/autoclass\/lessons\/([^/]+)(?:\/(render|cues|cleanup|takedown|estimate|template))?$/);
+  m = path.match(/^\/api\/autoclass\/lessons\/([^/]+)(?:\/(render|cues|live|voice|cleanup|takedown|estimate|template))?$/);
   if (m) {
     const [, id, sub] = m;
     if (sub === "estimate") return method === "GET" ? { kind: "estimate", id } : { kind: "method" };
@@ -81,6 +83,8 @@ export function autoclassRoute(method, pathname) {
     if (sub === "render" && method === "POST") return { kind: "render", id };
     if (sub === "cleanup" && method === "POST") return { kind: "cleanup", id };
     if (sub === "cues" && (method === "GET" || method === "HEAD")) return { kind: "cues", id };
+    if (sub === "live" && (method === "GET" || method === "HEAD")) return { kind: "live", id };
+    if (sub === "voice" && method === "POST") return { kind: "voice", id };
     return { kind: "method" };
   }
   m = path.match(/^\/api\/autoclass\/lessons\/([^/]+)\/local-render\/([A-Za-z0-9_-]{8,80})\/(files\/.+|publish)$/);
@@ -106,6 +110,8 @@ export async function handleAutoclassApi(request, env, url) {
   if (route.id != null && !isLessonId(route.id)) return json({ message: "Lesson ids are 1–60 lowercase letters, digits or dashes." }, 400);
 
   if (route.kind === "cues") return publishedCues(env, route.id);
+  if (route.kind === "live") return liveLessonPayload(env, route.id);
+  if (route.kind === "voice") return synthesizeLessonVoice(request, env, route.id);
 
   // An admin's own actions: every lesson, and taking one down (or putting it back). Lessons need no
   // approval: teachers' tokens pay for renders (docs/autoclass-cms-design.md), and an admin takes a
@@ -362,6 +368,71 @@ async function publishedCues(env, id) {
   return new Response(object.body, {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" },
   });
+}
+
+// Live JSON playback payload: returns the validated lesson script + R2 voice cache map so the
+// browser can play the lesson directly from JSON without rendering an MP4/WebM video.
+async function liveLessonPayload(env, id) {
+  const lesson = await readLesson(env, id);
+  if (!lesson?.script) return json({ message: `Lesson "${id}" was not found.` }, 404);
+  if (lesson.takenDown) return json({ message: `Lesson "${id}" was taken down.` }, 404);
+  const checked = validateLessonScript(lesson.script);
+  if (!checked.ok) return json({ message: "The lesson script has problems.", errors: checked.errors }, 400);
+  const script = checked.script;
+  const language = script.voice?.language || "en-US";
+  const rate = script.voice?.speakingRate || 1;
+  const voiceId = isMandarin(language) ? MANDARIN_VOICE : undefined;
+  const lines = [...new Set(spokenLines(script).map((s) => String(s || "").trim()).filter(Boolean))];
+  const voices = {};
+  const batchSize = 16;
+  for (let i = 0; i < lines.length; i += batchSize) {
+    const batch = lines.slice(i, i + batchSize);
+    await Promise.all(
+      batch.map(async (text) => {
+        const key = voiceKey(text, language, rate, voiceId);
+        const hit = env.UPLOADS ? await env.UPLOADS.head(`${VOICE_CACHE_PREFIX}/${key}.mp3`) : null;
+        voices[text] = { key, url: `/${VOICE_CACHE_PREFIX}/${key}.mp3`, cached: Boolean(hit) };
+      })
+    );
+  }
+  const renderId = lesson?.published?.renderId;
+  const tommyVideo = renderId ? `${renderFolder(id, renderId).url}/tommy-talking.webm` : null;
+  return new Response(
+    JSON.stringify({ ok: true, id, script, voices, tommyVideo }),
+    { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" } }
+  );
+}
+
+// Synthesizes a single spoken line belonging to a lesson script on demand and stores it in the
+// shared R2 voice cache (/uploads/autoclass/_voice/<key>.mp3) so subsequent plays are instant.
+async function synthesizeLessonVoice(request, env, id) {
+  const lesson = await readLesson(env, id);
+  if (!lesson?.script) return json({ message: `Lesson "${id}" was not found.` }, 404);
+  if (lesson.takenDown) return json({ message: `Lesson "${id}" was taken down.` }, 404);
+  const body = (await readJson(request)) || {};
+  const text = String(body.text || "").trim();
+  if (!text) return json({ message: "text is required." }, 400);
+  const checked = validateLessonScript(lesson.script);
+  if (!checked.ok) return json({ message: "The lesson script has problems." }, 400);
+  const script = checked.script;
+  const allowed = new Set(spokenLines(script).map((s) => String(s || "").trim()).filter(Boolean));
+  if (!allowed.has(text)) return json({ message: "Line does not belong to this lesson." }, 403);
+  const language = script.voice?.language || "en-US";
+  const rate = script.voice?.speakingRate || 1;
+  const voiceId = isMandarin(language) ? MANDARIN_VOICE : undefined;
+  const key = voiceKey(text, language, rate, voiceId);
+  const r2Key = `${VOICE_CACHE_PREFIX}/${key}.mp3`;
+  const url = `/${r2Key}`;
+  if (env.UPLOADS && (await env.UPLOADS.head(r2Key))) {
+    return json({ ok: true, key, url, cached: true });
+  }
+  const speech = await speakAsTommy(env, text, { language, speakingRate: rate, voice: voiceId });
+  if (env.UPLOADS && speech?.audioContent) {
+    const raw = Uint8Array.from(atob(speech.audioContent), (c) => c.charCodeAt(0));
+    await env.UPLOADS.put(r2Key, raw, { httpMetadata: { contentType: "audio/mpeg", cacheControl: "public, max-age=31536000, immutable" } });
+    return json({ ok: true, key, url, cached: false });
+  }
+  return json({ ok: true, key, url: speech?.audioContent ? `data:audio/mpeg;base64,${speech.audioContent}` : "", cached: false });
 }
 
 // An admin's token pages: the default allowance, each teacher's allowance, grants and history.

@@ -179,18 +179,18 @@ export async function speak(env, text, { language = "en", purpose = "question", 
 // plain uncle_tommy voice (not the UK one the room uses for English), at normal speed, in
 // English, Cantonese or Mandarin alike. Used where his voice must match a video he is in.
 const TOMMY_VIDEO_SPEAKING_RATE = 1.0;
-export async function speakAsTommy(env, text, { language = "en" } = {}) {
+export async function speakAsTommy(env, text, { language = "en", speakingRate = TOMMY_VIDEO_SPEAKING_RATE, voice = INWORLD_TTS_VOICE } = {}) {
   const trimmed = String(text || "").trim();
   if (!trimmed) throw new Error("No text to synthesize.");
   const code = speakLangCode(language) || "en";
   // Cantonese is always ElevenLabs, so Tommy's Cantonese answers match the Cantonese videos.
   if (code === "yue") return speakWithElevenLabs(env, trimmed, code);
   const body = {
-    voice: INWORLD_TTS_VOICE,
+    voice: voice || (code === "zh" ? INWORLD_MANDARIN_TTS_VOICE : INWORLD_TTS_VOICE),
     model: INWORLD_TTS_MODEL,
     language: BCP47[code] || "en-US",
     sampleRate: 24000,
-    speakingRate: TOMMY_VIDEO_SPEAKING_RATE,
+    speakingRate: Number(speakingRate) > 0 ? Number(speakingRate) : TOMMY_VIDEO_SPEAKING_RATE,
   };
   const key = secret(env, "INWORLD_API_KEY");
   if (key) {

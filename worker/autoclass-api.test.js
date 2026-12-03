@@ -275,3 +275,43 @@ test("a render made on the teacher's computer is uploaded file by file and then 
   const url = new URL(`/api/autoclass/lessons/animal-homes/local-render/otherrender1/publish`, "https://class.lango.ai");
   assert.equal((await handleAutoclassApi(new Request(url, { method: "POST", headers: { authorization: `Bearer ${token}` } }), env, url)).status, 400);
 });
+
+test("live JSON playback returns script + voice map and caches on-demand lesson lines", async () => {
+  const { call } = await setup();
+  assert.equal((await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: { script } })).status, 201);
+
+  const live = await call("/api/autoclass/lessons/animal-homes/live", { auth: false });
+  assert.equal(live.status, 200);
+  assert.equal(live.body.id, "animal-homes");
+  assert.equal(live.body.script.title, script.title);
+  const firstLine = script.intro.say[0];
+  assert.equal(live.body.voices[firstLine].cached, false);
+
+  // Arbitrary lines not in the lesson are refused.
+  const foreign = await call("/api/autoclass/lessons/animal-homes/voice", { method: "POST", auth: false, json: { text: "Not in this lesson" } });
+  assert.equal(foreign.status, 403);
+
+  // Valid lesson line synthesizes once and caches in R2.
+  const origFetch = globalThis.fetch;
+  let ttsCalls = 0;
+  globalThis.fetch = async (u) => {
+    if (String(u).includes("/api/router/tts")) {
+      ttsCalls += 1;
+      return new Response(JSON.stringify({ audio: "data:audio/mpeg;base64,SUQz" }));
+    }
+    return origFetch(u);
+  };
+  try {
+    const first = await call("/api/autoclass/lessons/animal-homes/voice", { method: "POST", auth: false, json: { text: firstLine } });
+    assert.equal(first.status, 200);
+    assert.equal(first.body.cached, false);
+    assert.equal(ttsCalls, 1);
+
+    const second = await call("/api/autoclass/lessons/animal-homes/voice", { method: "POST", auth: false, json: { text: firstLine } });
+    assert.equal(second.status, 200);
+    assert.equal(second.body.cached, true);
+    assert.equal(ttsCalls, 1);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

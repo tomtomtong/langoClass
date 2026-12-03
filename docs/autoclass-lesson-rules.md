@@ -26,10 +26,12 @@ as `warnings` when a lesson is saved (`PUT /api/autoclass/lessons/:id`). A warni
   up and Tommy reading a few answers by name. Only questions with a real answer are marked.
 - **Multiple-choice questions** show on the phones, view only, while Tommy reads them
   (`previewAt` in the cue); the options can be tapped only once answers open.
-- **Polls speak out the result and elaborate.** When voting closes, Tommy announces how the class
-  voted (highlighting the top choice or a tie, without blaming anyone) and elaborates briefly in
-  1–2 warm sentences connecting the result back to the lesson before the video resumes. If nobody
-  voted or live voice is unavailable, it falls back to the scripted closing line.
+- **Polls have a voting page and a dedicated results page where Tommy speaks out and elaborates.**
+  When voting closes, the screen switches to the Poll Results page (bars + percentages on the left,
+  Uncle Tommy and his speech bubble on the right, no bottom voting strip), and Tommy announces how
+  the class voted (highlighting the top choice or a tie, without blaming anyone) and elaborates
+  briefly in 1–2 playful, warm sentences connecting the result back to the lesson before the video
+  resumes. If nobody voted or live voice is unavailable, it falls back to the scripted closing line.
 
 ## Results
 

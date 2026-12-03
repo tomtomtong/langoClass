@@ -45,7 +45,7 @@ export type Live = {
   finished?: number;
 };
 // A poll on screen: the bars are each option's share of the class.
-export type PollView = { question: string; options: string[]; counts: number[]; shares: number[]; voters: number; summary?: string };
+export type PollView = { question: string; options: string[]; counts: number[]; shares: number[]; voters: number; phase?: "vote" | "result"; summary?: string };
 export type ResultView = {
   // mc: a quiz; ask: a marked open question (options are its verdicts); warm: a warm-up or sharing
   // question (no marks: only the answers Tommy reads out); speak: "say it with me" (great, almost,
@@ -408,9 +408,16 @@ export function useAutoclass({
       if (ended && Array.isArray(ended.counts)) {
         run.voters = Number(ended.voters) || run.voters;
         run.counts = ended.counts;
-        setPoll({ question: p.question, options: p.options, counts: ended.counts, voters: run.voters, shares: Autoclass.pollShares(ended.counts, run.voters, online(), p.options.length) });
       }
-      setLive((prev) => (prev ? { ...prev, endsAt: null, phase: "voted", everyone: false } : prev));
+      setPoll({
+        question: p.question,
+        options: p.options,
+        counts: run.counts,
+        voters: run.voters,
+        shares: Autoclass.pollShares(run.counts, run.voters, online(), p.options.length),
+        phase: "result",
+      });
+      setLive(null);
       const hold = (ms: number) =>
         new Promise<void>((resolve) => {
           const id = setTimeout(resolve, ms);

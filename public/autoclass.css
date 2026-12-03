@@ -269,8 +269,11 @@ select {
   cursor: pointer;
 }
 
-/* A poll covers the paused video: the question, and one bar for each option that grows as
-   the phones vote. It leaves the top-right to .controls/.roomcard and the bottom strip to .live. */
+/* A poll covers the paused video:
+   Page 1 (voting): the question and live-growing bars, leaving the top-right to .controls/.roomcard
+   and the bottom strip to .live.
+   Page 2 (.is-result): hides .live and switches to a 2-column results page with the final bars
+   on the left and Uncle Tommy speaking out + elaborating on the right. */
 .poll {
   position: absolute;
   inset: 0;
@@ -279,6 +282,10 @@ select {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+}
+
+.poll.is-result {
+  padding: 3.2cqw 6.2cqw 4.2cqw;
 }
 
 .poll-head {
@@ -297,11 +304,43 @@ select {
   white-space: nowrap;
 }
 
+.poll.is-result .poll-tag {
+  background: var(--purple-deep);
+  color: #fff;
+}
+
 .poll-voters {
   color: var(--muted);
   font-size: 1.6cqw;
   font-weight: 800;
   white-space: nowrap;
+}
+
+.poll-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.poll.is-result .poll-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+  align-items: end;
+  gap: 3.2cqw;
+  margin-top: 2.8cqw;
+}
+
+.poll-main {
+  min-width: 0;
+}
+
+.poll.is-result .poll-main {
+  align-self: center;
+  padding: 2.4cqw 2.8cqw;
+  border-radius: 2cqw;
+  background: var(--cream);
+  box-shadow: 0 1.2cqw 3cqw rgba(80, 40, 120, 0.1);
 }
 
 .poll h2 {
@@ -310,6 +349,12 @@ select {
   font-weight: 900;
   line-height: 1.15;
   letter-spacing: -0.01em;
+}
+
+.poll.is-result h2 {
+  margin: 0 0 1.8cqw;
+  font-size: 2.55cqw;
+  line-height: 1.18;
 }
 
 .poll-bars {
@@ -330,11 +375,26 @@ select {
   line-height: 1.15;
 }
 
+.poll.is-result .poll-bars {
+  gap: 1.25cqw;
+}
+
+.poll.is-result .poll-bars li {
+  grid-template-columns: 16.5cqw 1fr 7.8cqw;
+  gap: 1.2cqw;
+  font-size: 1.65cqw;
+}
+
 .poll-track {
   height: 3.6cqw;
   border-radius: 1cqw;
   background: rgba(116, 60, 155, 0.1);
   overflow: hidden;
+}
+
+.poll.is-result .poll-track {
+  height: 2.9cqw;
+  border-radius: 0.85cqw;
 }
 
 .poll-fill {
@@ -362,6 +422,7 @@ select {
   text-align: right;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .poll-bars li.is-top {
@@ -372,16 +433,53 @@ select {
   box-shadow: 0 0 0 0.25cqw var(--purple);
 }
 
+.poll-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.4cqw;
+  min-width: 0;
+}
+
+.poll-stage[hidden] {
+  display: none;
+}
+
 .poll-caption {
-  margin: 1.6cqw 0 0;
-  padding: 1.2cqw 1.8cqw;
-  border-radius: 1.4cqw;
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 1.6cqw 2cqw;
+  border-radius: 1.6cqw;
   background: var(--cream);
-  box-shadow: 0 0.8cqw 2cqw rgba(80, 40, 120, 0.12);
+  box-shadow: 0 1cqw 2.4cqw rgba(80, 40, 120, 0.14);
   color: var(--ink);
-  font-size: 1.8cqw;
+  font-size: 1.75cqw;
   font-weight: 800;
-  line-height: 1.32;
+  line-height: 1.38;
+}
+
+.poll-caption::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -0.9cqw;
+  width: 1.8cqw;
+  height: 1.8cqw;
+  background: var(--cream);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.poll-tommy {
+  width: 20cqw;
+  max-height: 21cqw;
+  object-fit: contain;
+  display: block;
+}
+
+.poll-tommy[hidden] {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
