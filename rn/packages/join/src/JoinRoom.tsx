@@ -2,7 +2,7 @@
 // side of a class, from the room code to the end of class.
 // No router and no native module beyond what Lango 3.0 already ships.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createI18n, lookLocale, normalizePin, type Seat } from "@lango/core";
+import { createI18n, lookLocale, lookupStudentRoom, normalizePin, pinOf, type Seat } from "@lango/core";
 import en from "@lango/core/i18n/en";
 import yue from "@lango/core/i18n/yue";
 import zhTW from "@lango/core/i18n/zh-TW";
@@ -95,8 +95,50 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       live = false;
     };
   }, [store]);
+  // Lango 3.0 opens /join.html?studentId=… with no room code: find the student's open class
+  // (join.js initStudentIdJoin), and keep looking every 15s while there is none.
+  const sid = studentId.trim();
+  const findsRoom = !!sid && !pinOf(initialPin);
+  const [lookup, setLookup] = useState<{ status: "idle" | "finding" | "none" | "error"; attempt: number }>({
+    status: findsRoom ? "finding" : "idle",
+    attempt: 0,
+  });
+  const findAgain = (show: boolean) => setLookup((prev) => ({ status: show ? "finding" : prev.status, attempt: prev.attempt + 1 }));
+  const searching = lookup.status !== "idle";
+  const storedTried = useRef(false);
   useEffect(() => {
-    if (autoJoined.current || stored === undefined) return;
+    if (!findsRoom || !searching || stored === undefined) return;
+    const controller = new AbortController();
+    const settle = (status: "none" | "error") => {
+      if (controller.signal.aborted) return;
+      // A reload after the class: back into the seat this device last had.
+      if (!storedTried.current && stored && stored.userId.toLowerCase() === sid.toLowerCase()) {
+        storedTried.current = true;
+        autoJoined.current = true;
+        setLookup((prev) => ({ ...prev, status: "idle" }));
+        room.join(stored.roomId, initialName.trim() || stored.displayName, stored.userId);
+      } else setLookup((prev) => ({ ...prev, status }));
+    };
+    lookupStudentRoom(origin, sid, { signal: controller.signal }).then(
+      (found) => {
+        if (controller.signal.aborted) return;
+        if (!found) return settle("none");
+        autoJoined.current = true;
+        setLookup((prev) => ({ ...prev, status: "idle" }));
+        room.join(found.roomId, found.displayName || initialName, found.userId);
+      },
+      () => settle("error")
+    );
+    return () => controller.abort();
+  }, [findsRoom, searching, lookup.attempt, stored, sid, origin, room.join]);
+  useEffect(() => {
+    if (lookup.status !== "none" && lookup.status !== "error") return;
+    const timer = setTimeout(() => findAgain(false), 15000);
+    return () => clearTimeout(timer);
+  }, [lookup]);
+
+  useEffect(() => {
+    if (findsRoom || autoJoined.current || stored === undefined) return;
     const pin = normalizePin(initialPin);
     const sameRoom = !!stored && (!pin || stored.roomId === pin);
     if (studentId && pin.length === 6) {
@@ -132,6 +174,16 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   let body;
   switch (screen.name) {
     case "join":
+      if (searching) {
+        body = (
+          <StatusScreen
+            titleKey="join.classTitle"
+            statusKey={lookup.status === "finding" ? "join.findingClass" : lookup.status === "none" ? "join.noClassOpen" : "join.connectFail"}
+            action={lookup.status === "finding" ? undefined : { labelKey: "join.retry", onPress: () => findAgain(true) }}
+          />
+        );
+        break;
+      }
       body = (
         <JoinForm
           initialPin={state.seat?.roomId || initialPin}
@@ -206,7 +258,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
     case "ended":
       body = (
         <>
-          <StatusScreen titleKey="join.endedTitle" statusKey={screen.statusKey} action={{ labelKey: "join.rejoin", onPress: room.leave }} />
+          <StatusScreen titleKey="join.endedTitle" statusKey={screen.statusKey} action={{ labelKey: "join.rejoin", onPress: () => { room.leave(); if (findsRoom) findAgain(true); } }} />
           {!studentId && !!appDownloadUrl && <GetAppCard url={appDownloadUrl} />}
         </>
       );
