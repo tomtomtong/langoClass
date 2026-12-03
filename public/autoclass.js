@@ -128,6 +128,7 @@
     socket.on("question_results", onQuestionResults);
     socket.on("reaction", showReaction);
     socket.on("poll_votes", onPollVotes);
+    socket.on("poll_summary", onPollSummary);
     socket.on("spell_progress", onSpellProgress);
     socket.on("ask_received", onAskReceived);
     socket.on("tutor_answer", onTutorAnswer);
@@ -962,7 +963,8 @@
 
   const POLL_SECONDS = 20;
   const POLL_ALL_IN_MS = 1200; // after the last student votes
-  const POLL_HOLD_MS = 4000; // the finished bars stay up this long
+  const POLL_HOLD_MS = 4000; // fallback hold when no live summary is played
+  const POLL_SUMMARY_WAIT_MS = 12000; // max wait for Tommy's spoken result + elaboration
 
   function onlineCount() {
     return state.participants.filter((p) => p.online !== false).length;
@@ -970,12 +972,28 @@
 
   function runPoll(cue) {
     const poll = cue.poll;
-    const run = { cue, poll: true, timer: null, endsAt: Date.now() + (poll.seconds || POLL_SECONDS) * 1000, closing: false, audio: null, voters: 0 };
+    const run = {
+      cue,
+      poll: true,
+      timer: null,
+      endsAt: Date.now() + (poll.seconds || POLL_SECONDS) * 1000,
+      closing: false,
+      aborted: false,
+      audio: null,
+      wake: null,
+      voters: 0,
+      counts: poll.options.map(() => 0),
+      summary: null,
+      summaryReady: null,
+      resolveSummary: null,
+    };
     state.quiz = run; // a poll holds the video the same way a question does
     clearLost();
     el("btn-skip").textContent = "Skip poll";
     el("btn-skip").hidden = false;
     el("poll-question").textContent = poll.question;
+    el("poll-caption").hidden = true;
+    el("poll-caption").textContent = "";
     el("poll-bars").innerHTML = poll.options
       .map((text) => `<li><span>${escapeText(text)}</span><span class="poll-track"><span class="poll-fill"></span></span><span class="poll-count">0</span></li>`)
       .join("");
@@ -1005,40 +1023,101 @@
     if (online && data.voters >= online) setTimeout(() => closePoll(run.cue), POLL_ALL_IN_MS);
   }
 
+  function onPollSummary(data = {}) {
+    const run = state.quiz;
+    if (!run?.poll || data.id !== run.cue.poll.id || run.summary) return;
+    run.summary = data;
+    run.resolveSummary?.();
+  }
+
   // Each bar is that option's share of the class, so a bar only ever grows.
   function renderPollVotes({ counts = [], voters = 0 }) {
     const everyone = Math.max(onlineCount(), voters, 1);
-    [...el("poll-bars").children].forEach((row, index) => {
+    const rows = [...el("poll-bars").children];
+    rows.forEach((row, index) => {
       const count = counts[index] || 0;
       row.querySelector(".poll-fill").style.width = `${(count / everyone) * 100}%`;
       row.querySelector(".poll-count").textContent = String(count);
     });
     el("poll-voters").textContent = `${voters} of ${everyone} voted`;
-    if (state.quiz?.poll) state.quiz.voters = voters;
+    if (state.quiz?.poll) {
+      state.quiz.voters = voters;
+      state.quiz.counts = rows.map((_, i) => counts[i] || 0);
+    }
   }
 
-  // Time is up, or everyone has voted: stop taking votes and hold the bars for a moment.
-  function closePoll(cue) {
+  function markPollWinners(counts) {
+    const max = Math.max(0, ...(counts || []));
+    if (!max) return;
+    [...el("poll-bars").children].forEach((row, index) => {
+      row.classList.toggle("is-top", (counts[index] || 0) === max);
+    });
+  }
+
+  // Time is up, or everyone has voted: stop taking votes, highlight the top choice(s), and have
+  // Tommy speak out the result and elaborate before the video resumes.
+  async function closePoll(cue) {
     const run = state.quiz;
     if (!run?.poll || run.cue !== cue || run.closing) return;
     run.closing = true;
     clearInterval(run.timer);
-    el("btn-skip").hidden = true;
-    emit("end_poll").catch(() => {});
-    setLive(run.voters ? "Thank you for voting!" : "No votes this time", "", true);
-    playPollAudio(run, cue.poll.doneAudio);
-    setTimeout(() => finishPoll(cue), POLL_HOLD_MS);
+    run.audio?.pause();
+    el("btn-skip").textContent = "Continue";
+    el("btn-skip").hidden = false;
+    run.summaryReady = new Promise((resolve) => (run.resolveSummary = resolve));
+    const tutor = state.lesson?.tutor || {};
+    const lesson = {
+      title: state.lesson?.title || "",
+      outline: tutor.outline || "",
+      audience: tutor.audience || "",
+      language: tutor.language || "en",
+    };
+    const ended = await emit("end_poll", { lesson }).catch(() => null);
+    if (run.aborted || state.quiz !== run) return;
+    if (ended && Array.isArray(ended.counts)) renderPollVotes(ended);
+    markPollWinners(run.counts);
+    try {
+      if (run.voters && ended?.summaryPending) {
+        setLive("Sharing the results…", "", true);
+        await Promise.race([run.summaryReady, wait(run, POLL_SUMMARY_WAIT_MS)]);
+        if (run.aborted || state.quiz !== run) return;
+        const summary = run.summary;
+        if (summary?.say) {
+          el("poll-caption").textContent = `💬 ${summary.say}`;
+          el("poll-caption").hidden = false;
+          setLive("Poll results", "", true);
+          const started = Date.now();
+          if (summary.audioContent) await playClip(run, `data:audio/mpeg;base64,${summary.audioContent}`);
+          const left = Math.max(3000, summary.say.length * 90) - (Date.now() - started);
+          if (!summary.audioContent && left > 0) await wait(run, left);
+          await wait(run, 1200);
+          finishPoll(cue);
+          return;
+        }
+      }
+      setLive(run.voters ? "Thank you for voting!" : "No votes this time", "", true);
+      if (cue.poll.doneAudio) await playClip(run, cue.poll.doneAudio);
+      await wait(run, cue.poll.doneAudio ? 800 : POLL_HOLD_MS);
+      finishPoll(cue);
+    } catch (err) {
+      if (err !== ABORT) finishPoll(cue);
+    }
   }
 
   function finishPoll(cue) {
     const run = state.quiz;
     if (!run?.poll || run.cue !== cue) return;
+    run.aborted = true;
     clearInterval(run.timer);
+    run.resolveSummary?.();
     if (!run.closing) emit("end_poll").catch(() => {}); // skipped
     run.audio?.pause();
+    run.wake?.();
     state.quiz = null;
     state.cueIndex += 1;
     el("btn-skip").hidden = true;
+    el("poll-caption").hidden = true;
+    el("poll-caption").textContent = "";
     el("poll").hidden = true;
     el("live").hidden = true;
     if (state.ended) return;

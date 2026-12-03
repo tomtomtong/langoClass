@@ -270,42 +270,45 @@ select {
 }
 
 /* A poll covers the paused video: the question, and one bar for each option that grows as
-   the phones vote. It leaves the bottom strip to .live, like the video does. */
+   the phones vote. It leaves the top-right to .controls/.roomcard and the bottom strip to .live. */
 .poll {
   position: absolute;
   inset: 0;
-  padding: 5.4cqw 7.8cqw 11cqw;
+  padding: 3.2cqw 7.8cqw 10.4cqw;
   background: var(--page);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .poll-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 1.6cqw;
+  max-width: 56cqw;
 }
 
 .poll-tag {
-  padding: 0.5cqw 1.5cqw;
+  padding: 0.45cqw 1.4cqw;
   border-radius: 999px;
   background: var(--gold);
-  font-size: 1.5cqw;
+  font-size: 1.45cqw;
   font-weight: 900;
+  white-space: nowrap;
 }
 
 .poll-voters {
   color: var(--muted);
-  font-size: 1.7cqw;
+  font-size: 1.6cqw;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .poll h2 {
-  margin: 1.8cqw 0 2.8cqw;
-  font-size: 4.2cqw;
+  margin: 3.2cqw 0 1.8cqw;
+  font-size: 3.4cqw;
   font-weight: 900;
-  line-height: 1.1;
+  line-height: 1.15;
   letter-spacing: -0.01em;
 }
 
@@ -314,21 +317,22 @@ select {
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 1.5cqw;
+  gap: 1.1cqw;
 }
 
 .poll-bars li {
   display: grid;
-  grid-template-columns: 20cqw 1fr 4.4cqw;
+  grid-template-columns: 24cqw 1fr 4.4cqw;
   align-items: center;
   gap: 1.6cqw;
-  font-size: 2.7cqw;
+  font-size: 2.1cqw;
   font-weight: 800;
+  line-height: 1.15;
 }
 
 .poll-track {
-  height: 4.8cqw;
-  border-radius: 1.3cqw;
+  height: 3.6cqw;
+  border-radius: 1cqw;
   background: rgba(116, 60, 155, 0.1);
   overflow: hidden;
 }
@@ -358,6 +362,26 @@ select {
   text-align: right;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
+}
+
+.poll-bars li.is-top {
+  color: var(--purple-deep);
+}
+
+.poll-bars li.is-top .poll-track {
+  box-shadow: 0 0 0 0.25cqw var(--purple);
+}
+
+.poll-caption {
+  margin: 1.6cqw 0 0;
+  padding: 1.2cqw 1.8cqw;
+  border-radius: 1.4cqw;
+  background: var(--cream);
+  box-shadow: 0 0.8cqw 2cqw rgba(80, 40, 120, 0.12);
+  color: var(--ink);
+  font-size: 1.8cqw;
+  font-weight: 800;
+  line-height: 1.32;
 }
 
 @media (prefers-reduced-motion: reduce) {

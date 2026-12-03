@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRoomState } from "./room-state.js";
-import { applyRoomEvent } from "./room-events.js";
+import { applyRoomEvent, applyRoomJob } from "./room-events.js";
+import { fallbackPollSummary, parsePollSummary, pollSummaryPrompt } from "./room-poll.js";
 
 const host = { socketId: "host-1", role: "host", now: 2000, pick: () => 0 };
 const ada = { socketId: "s-1", role: "session_player", playerId: "ada", now: 3000, pick: () => 0 };
@@ -123,4 +124,70 @@ test("a poll gives no points and starts no game", () => {
   const ended = applyRoomEvent(state, { event: "end_poll", data: {} }, host);
   assert.equal(ended.state.game, null);
   assert.equal((ended.state.pendingScores || []).length, 0);
+});
+
+test("ending a poll with lesson context and votes queues a poll-summary job to speak out and elaborate", () => {
+  const hostWithModel = { ...host, caps: { text: true, speech: true } };
+  let state = withPoll();
+  state = applyRoomEvent(state, { event: "send_poll_vote", data: { id: "p1", index: 1 } }, ada).state;
+  state = applyRoomEvent(state, { event: "send_poll_vote", data: { id: "p1", index: 1 } }, bo).state;
+  const ended = applyRoomEvent(
+    state,
+    {
+      event: "end_poll",
+      data: {
+        lesson: {
+          title: "UNSDGs at Work",
+          outline: "Daily habits drive SDG 7, 11, 12, and 13.",
+          audience: "corporate employees in Hong Kong",
+          language: "en",
+        },
+      },
+    },
+    hostWithModel
+  );
+  assert.deepEqual(ended.ack, { ok: true, id: "p1", counts: [0, 2, 0], voters: 2, summaryPending: true });
+  assert.equal(ended.jobs.length, 1);
+  const [job] = ended.jobs;
+  assert.equal(job.kind, "poll-summary");
+  assert.equal(job.pollId, "p1");
+  assert.deepEqual(job.counts, [0, 2, 0]);
+  assert.equal(job.voters, 2);
+  assert.equal(job.language, "en");
+
+  const prompt = pollSummaryPrompt(job);
+  assert.match(prompt, /UNSDGs at Work/);
+  assert.match(prompt, /corporate employees in Hong Kong/);
+  assert.match(prompt, /speak out the poll result/i);
+  assert.match(prompt, /Elaborate/i);
+
+  const applied = applyRoomJob(ended.state, job, { ok: true, say: "Bee came out on top! Bees keep ecosystems thriving.", audioId: "a9" }, 5000);
+  assert.deepEqual(applied.broadcasts, [{
+    event: "poll_summary",
+    hostOnly: true,
+    data: { id: "p1", say: "Bee came out on top! Bees keep ecosystems thriving.", audioContent: "audio:a9" },
+  }]);
+});
+
+test("no poll-summary job is queued when nobody voted or text model is unavailable", () => {
+  const hostWithModel = { ...host, caps: { text: true, speech: true } };
+  const noVotes = applyRoomEvent(withPoll(), { event: "end_poll", data: { lesson: { title: "Demo", language: "en" } } }, hostWithModel);
+  assert.equal(noVotes.ack.summaryPending, undefined);
+  assert.equal(noVotes.jobs?.length || 0, 0);
+
+  const voted = applyRoomEvent(withPoll(), { event: "send_poll_vote", data: { id: "p1", index: 0 } }, ada).state;
+  const noModel = applyRoomEvent(voted, { event: "end_poll", data: { lesson: { title: "Demo", language: "en" } } }, { ...host, caps: { text: false } });
+  assert.equal(noModel.ack.summaryPending, undefined);
+  assert.equal(noModel.jobs?.length || 0, 0);
+});
+
+test("parsePollSummary extracts clean spoken text and falls back gracefully on bad output", () => {
+  const job = { options: ["⚡ Energy", "♻️ Waste"], counts: [3, 1], voters: 4, language: "en" };
+  assert.equal(
+    parsePollSummary('Sure! {"say": "**Energy** took the lead! ⚡ Let us explore how small office habits save power."}', job),
+    "Energy took the lead! Let us explore how small office habits save power."
+  );
+  const fb = parsePollSummary("not json", job);
+  assert.match(fb, /Energy/);
+  assert.match(fallbackPollSummary({ ...job, counts: [2, 2], language: "yue" }), /Energy.*Waste/);
 });

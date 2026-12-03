@@ -455,6 +455,11 @@ function PollBoard({ poll }: { poll: PollView }) {
           <Text style={s.barCount}>{poll.counts[index] || 0}</Text>
         </View>
       ))}
+      {!!poll.summary && (
+        <View style={{ marginTop: tokens.space.sm, padding: tokens.space.md, borderRadius: tokens.radius.md, backgroundColor: tokens.color.page }}>
+          <Text style={{ color: tokens.color.ink, fontSize: 18, fontWeight: "700" }}>{`💬 ${poll.summary}`}</Text>
+        </View>
+      )}
     </View>
   );
 }
