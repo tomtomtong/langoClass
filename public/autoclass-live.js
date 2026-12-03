@@ -414,7 +414,7 @@
       setSceneHtml(`
         <div class="ls-scene ls-build">
           <h2 class="ls-build-title">${words.map((w, i) => `<span class="${i === hl ? "is-hl" : ""}">${esc(w)}</span>`).join(" ")}</h2>
-          <div class="ls-build-steps">
+          <div class="ls-build-steps${pairs.length > 3 ? " is-four" : ""}">
             ${pairs
               .map((pair, i) => {
                 const tone = pair.tone || TONES[i % TONES.length];

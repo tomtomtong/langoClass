@@ -435,7 +435,7 @@
 /* ---- Teach, "build" layout: the title stays and the steps stack up as Tommy reaches them ---- */
 .ls-build {
   justify-content: flex-start;
-  gap: 1.4cqw;
+  gap: 2.4cqw;
   padding-top: 0.4cqw;
   padding-right: 15cqw;
 }
@@ -456,7 +456,12 @@
 .ls-build-steps {
   display: flex;
   flex-direction: column;
-  gap: 1.3cqw;
+  gap: 3cqw;
+}
+
+/* four steps need a little less air to fit the page */
+.ls-build-steps.is-four {
+  gap: 1.8cqw;
 }
 
 .ls-step {
@@ -508,7 +513,7 @@
 .ls-step-body {
   display: flex;
   flex-direction: column;
-  gap: 0.4cqw;
+  gap: 0.7cqw;
   min-width: 0;
   transition: opacity 0.4s;
 }
