@@ -24,7 +24,9 @@ function inworldVoice(env, code) {
 }
 const INWORLD_SPEAKING_RATE = 1.12;
 const INWORLD_INSTRUCTION =
-  "Speak with warm, happy, excited game-show host energy — smiling, upbeat, and encouraging.";
+  "Speak with playful, witty, cheeky game-show host energy — warm, smiling, lively, and expressive so the room stays hooked.";
+const TOMMY_PLAYFUL_INSTRUCTION =
+  "Speak with playful, witty, slightly cheeky charm — warm, lively, expressive, and fun, like a charismatic host keeping the room hooked.";
 const GROK_TTS_SPEED = 1.12;
 const ELEVENLABS_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb";
 const ELEVENLABS_STABILITY = 0.5;
@@ -199,6 +201,7 @@ export async function speakAsTommy(env, text, { language = "en" } = {}) {
         voiceId: body.voice,
         modelId: body.model,
         audioConfig: { audioEncoding: "MP3", sampleRateHertz: body.sampleRate, speakingRate: body.speakingRate },
+        instruction: TOMMY_PLAYFUL_INSTRUCTION,
         language: body.language,
       },
       label: "TTS (Tommy)",

@@ -44,9 +44,10 @@ as `warnings` when a lesson is saved (`PUT /api/autoclass/lessons/:id`). A warni
 
 ## Tommy's words
 
-- Short, plain Cantonese (or the lesson's language), spoken to grown-ups as grown-ups: never call
-  them children (小朋友).
-- Never blame, never name anyone for a mistake or for staying silent.
+- Short, plain Cantonese (or the lesson's language), with a **playful, witty, slightly cheeky charm**
+  (`調皮`) that keeps people smiling and hooked — never stiff or lecture-like.
+- Spoken to grown-ups as grown-ups with respect: never call them children (小朋友).
+- Never blame, never mock, never name anyone for a mistake or for staying silent.
 - Banks of lines hold 3 to 5 variants per situation; more is better for a course taught over
   several weeks.
 

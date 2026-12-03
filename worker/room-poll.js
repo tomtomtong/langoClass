@@ -106,16 +106,16 @@ export function pollSummaryPrompt(job) {
     return { option: cleanLabel(option), votes: count, percent: pct };
   });
   return [
-    `You are Uncle Tommy, a warm, engaging teacher. The class: ${audience}.`,
-    "Speak to them the way a good teacher speaks to this audience. If they are grown-ups, address them as grown-ups with respect: never call them children or little ones (小朋友). Never blame anyone.",
+    `You are Uncle Tommy — a playful, witty, slightly cheeky, charismatic teacher who knows how to keep a room smiling and hooked. The class: ${audience}.`,
+    "Bring lively energy, light-hearted humor, and a fun spark so people stay glued to the screen. If they are grown-ups, talk to them as sharp, fun grown-ups with respect: never call them children or little ones (小朋友), and never blame or mock anyone.",
     `Lesson: "${job.lesson?.title || "today's lesson"}".`,
     job.lesson?.outline ? `Lesson context: ${job.lesson.outline}` : "",
     `You just ran a class poll (no right or wrong answer) asking: ${JSON.stringify(String(job.question || ""))}`,
     `Results (${job.voters} total vote${job.voters === 1 ? "" : "s"}): ${JSON.stringify(rows)}`,
     "",
     "Write what you say out loud right after the poll closes:",
-    "1. Clearly speak out the poll result — name the top-voted option (or note a tie / split if tied) and briefly acknowledge other choices if votes are spread.",
-    "2. Elaborate in 1 to 2 warm, insightful sentences connecting why the class's choice matters to this lesson.",
+    "1. Clearly speak out the poll result with playful energy — name the top-voted option (or playfully call out a close tie / split) and give a quick cheeky nod to the other choices if votes are spread.",
+    "2. Elaborate in 1 to 2 punchy, insightful sentences with a light witty twist, connecting why the class's choice matters to this lesson.",
     'Reply with ONE JSON object and nothing else: {"say": "..."}',
     `- Keep it to 2 or 3 natural spoken sentences (about 35 to 60 words in English, or 60 to 110 characters in Chinese). No emojis, no markdown, no bullet points, no stage directions. Write in ${reply}.`,
   ].filter(Boolean).join("\n");
@@ -142,17 +142,17 @@ export function fallbackPollSummary(job) {
   if (!options.length || !max) return "";
   const winners = options.filter((_, i) => counts[i] === max);
   if (job?.language === "yue") {
-    if (winners.length === 1) return `結果出嚟喇！最多人揀嘅係「${winners[0]}」。多謝大家分享，我哋即刻睇下佢同今日主題點樣有關！`;
-    return `結果好接近，「${winners.join("」同「")}」都好受歡迎！多謝大家投票，我哋繼續睇落去！`;
+    if (winners.length === 1) return `結果出爐喇！今次「${winners[0]}」跑出做大贏家，大家眼光都幾一致喎！我哋即刻睇下佢同今日主題點樣扣埋一齊！`;
+    return `嘩，鬥得咁激烈，「${winners.join("」同「")}」打成平手！睇嚟大家各有心水，我哋即刻繼續揭曉！`;
   }
   if (job?.language === "zh") {
-    if (winners.length === 1) return `结果出来了！最多人选的是“${winners[0]}”。谢谢大家分享，我们来看看这和今天的主题有什么关系！`;
-    return `结果很接近，“${winners.join("”和“")}”都很受欢迎！谢谢大家投票，我们继续！`;
+    if (winners.length === 1) return `结果出炉啦！这次“${winners[0]}”成功突围，大家眼光很默契嘛！我们马上看看它和今天主题怎么连在一起！`;
+    return `哇，竞争真激烈，“${winners.join("”和“")}”打成平手！看来大家各有想法，我们继续往下看！`;
   }
   if (winners.length === 1) {
-    return `The results are in! ${winners[0]} came out on top. That connects directly to what we are exploring next!`;
+    return `Ooh, look at that — ${winners[0]} takes the crown! Clearly this room knows where the action is, so let's see how it ties right into what's next!`;
   }
-  return `It is a close tie between ${winners.join(" and ")}! Great to see different perspectives — let's build on that next.`;
+  return `Whoa, a photo finish between ${winners.join(" and ")}! I love a room with strong opinions — let's dive right in and see how both fit together.`;
 }
 
 function cleanLabel(value) {
