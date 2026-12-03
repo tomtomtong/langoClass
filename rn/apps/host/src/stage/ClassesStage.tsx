@@ -51,10 +51,10 @@ export function ClassesStage({
               style={({ pressed, focused }: any) => [s.card, activeId === id && s.cardActive, (pressed || focused) && s.cardPressed, !!opening && opening !== id && { opacity: 0.6 }]}
             >
               <View style={s.inner}>
-                <T size={28} color={C.ink} lines={1}>
+                <T size={29.6} color={C.ink} lines={1} style={{ lineHeight: 33 }}>
                   {item.name}
                 </T>
-                <T w={800} size={18} color={C.inkStrong}>
+                <T w={800} size={17.6} color={C.inkStrong} style={{ lineHeight: 25 }}>
                   {opening === id ? t("class.creating") : n == null ? String(item.level || "") : n === 1 ? t("class.studentCountOne") : t("class.studentCount", { n })}
                 </T>
                 <LinearGradient colors={["#A1268E", "#743C9B"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={s.select}>
@@ -85,10 +85,10 @@ export function ClassesStage({
 }
 
 const s = StyleSheet.create({
-  scroll: { position: "absolute", top: 404, left: 63, right: 63, height: 531 },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 12, paddingVertical: 20, paddingHorizontal: 300 },
+  scroll: { position: "absolute", top: 374, left: 63, right: 63, height: 561 },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 22, paddingVertical: 20, paddingHorizontal: 200 },
   card: {
-    width: 261,
+    width: 285,
     padding: 8,
     borderRadius: 28,
     borderWidth: 2,
@@ -102,7 +102,7 @@ const s = StyleSheet.create({
   },
   cardActive: { borderColor: C.primary, borderWidth: 3 },
   cardPressed: { transform: [{ translateY: -4 }, { scale: 1.02 }], borderColor: "#2D73B5" },
-  inner: { backgroundColor: C.surface, borderRadius: 20, paddingTop: 22, paddingHorizontal: 18, paddingBottom: 18, alignItems: "center", gap: 6 },
-  select: { alignSelf: "stretch", marginTop: 6, height: 44, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "rgba(255,255,255,0.35)" },
+  inner: { backgroundColor: C.surface, borderRadius: 20, height: 200, paddingTop: 41, paddingHorizontal: 18, alignItems: "center", gap: 6 },
+  select: { alignSelf: "stretch", marginTop: 5, height: 47, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "rgba(255,255,255,0.35)" },
   error: { position: "absolute", top: 300, left: 0, right: 0 },
 });

@@ -8,7 +8,7 @@ import { useI18n, type Tokens } from "@lango/ui";
 import type { PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
 import type { MicCardRoom } from "../activities/useMicCard.ts";
 import { RecordButton } from "./RecordButton.tsx";
-import { Body, Button, Title, useStyles } from "./kit.tsx";
+import { BarButton, Body, Button, ListenBar, Title, useStyles } from "./kit.tsx";
 
 function Sheet({ children, label }: { children: ReactNode; label: string }) {
   const { tokens } = useStyles();
@@ -137,12 +137,13 @@ export function SpellPanel({ room }: { room: SpellRoom }) {
 }
 
 // One round button, away from the screen edge; the emoji tray opens above it.
-export function ReactionsButton({ room }: { room: ReactionsRoom }) {
+// `aboveBar`: the bar is at the bottom (standard look), so the button sits just above it.
+export function ReactionsButton({ room, aboveBar = 0 }: { room: ReactionsRoom; aboveBar?: number }) {
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
   if (!room.shown) return null;
   return (
-    <View style={s.reactions} pointerEvents="box-none">
+    <View style={[s.reactions, aboveBar > 0 && { bottom: aboveBar + 14 }]} pointerEvents="box-none">
       {room.open && (
         <View style={s.tray} accessibilityRole="toolbar">
           {room.emojis.map((emoji) => (
@@ -163,6 +164,17 @@ export function TutorAsk({ room }: { room: TutorRoom }) {
   const { t } = useI18n();
   if (!room.shown) return null;
   return <Button label={`✋ ${t("join.askButton")}`} onPress={room.openPanel} disabled={room.locked} testID="ask-tommy" />;
+}
+
+// On the standard look "Ask Uncle Tommy" lives in the bar at the bottom, as on the old page (join-bar.js).
+export function TutorBar({ room }: { room: TutorRoom }) {
+  const { t } = useI18n();
+  if (!room.shown) return null;
+  return (
+    <ListenBar hint={t(room.locked ? "join.barWaitHint" : "join.barAskHint")}>
+      <BarButton label={room.locked ? t("join.barWait") : `✋ ${t("join.askButton")}`} onPress={room.openPanel} disabled={room.locked} testID="ask-tommy" />
+    </ListenBar>
+  );
 }
 
 export function TutorPanel({ room }: { room: TutorRoom }) {

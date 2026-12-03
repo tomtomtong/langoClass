@@ -10,10 +10,12 @@ import { mediaUrl } from "../exerciseKit.tsx";
 import { ExerciseStageFrame, GlassCard, LightButton, PromptButton, RingCountdown } from "./ExerciseStage.tsx";
 import { C, PillButton, T } from "./kit.tsx";
 import { Enter } from "./Impact.tsx";
+import { useSoundHold } from "../sound.ts";
 
 export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFinish: () => void; left: number | null }) {
   const { t } = useI18n();
   const { open, origin } = useHostSession();
+  useSoundHold("duck", !!open.speaking);
   const p = open.payload;
   const answering = p?.phase === "answering";
   const done = p?.phase === "done";
@@ -30,7 +32,7 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
   ) : null;
 
   return (
-    <ExerciseStageFrame title={t("openAnswer.title")} titleSize={47} titleTop={62} onStop={onStop} footer={footer}>
+    <ExerciseStageFrame title={t("openAnswer.title")} titleSize={50} titleTop={76} onStop={onStop} footer={footer}>
       <ScrollView style={s.column} contentContainerStyle={s.columnInner}>
         <GlassCard key={`card${p?.questionIndex || 0}`} style={s.card}>
           <View style={s.topRow}>
@@ -43,7 +45,7 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
           </View>
           {!!image && <Image source={{ uri: image }} style={s.image} resizeMode="contain" accessibilityIgnoresInvertColors />}
           <View style={s.questionRow}>
-            <T w={700} size={31} color="#FFFFFF" style={[s.center, { flex: 1 }]} accessibilityRole="header" testID="open-topic">
+            <T w={700} size={33} color="#FFFFFF" style={[s.center, { flex: 1, lineHeight: 42 }]} accessibilityRole="header" testID="open-topic">
               {p?.topic || ""}
             </T>
             {answering && left != null && <RingCountdown seconds={left} size={120} border={12} font={64} />}
@@ -66,7 +68,7 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
         </GlassCard>
         {p?.phase === "ready" && (
           <View style={{ alignItems: "center" }}>
-            <PromptButton label={t("openAnswer.openAnswers")} onPress={open.openWindow} disabled={open.speaking || open.busy} idle={open.speaking} width={365} height={96} size={40} testID="open-answers" />
+            <PromptButton label={t("openAnswer.openAnswers")} onPress={open.openWindow} disabled={open.speaking || open.busy} idle={open.speaking} width={340} height={106} size={40} testID="open-answers" />
           </View>
         )}
         <T w={800} size={20} color="#FFFFFF" style={[s.center, s.status]} accessibilityLiveRegion="polite" testID="open-status">
@@ -121,8 +123,9 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
 
 const s = StyleSheet.create({
   column: { position: "absolute", left: 480, width: 960, top: 140, bottom: 130 },
-  columnInner: { paddingHorizontal: 50, paddingTop: 11, paddingBottom: 30, gap: 22 },
-  card: { paddingVertical: 28, paddingHorizontal: 36, gap: 16 },
+  columnInner: { paddingHorizontal: 50, paddingTop: 18, paddingBottom: 30, gap: 18 },
+  // Not in the old page's 1.5x box (.host-openanswer-card): its own edge.
+  card: { paddingVertical: 28, paddingHorizontal: 36, gap: 12, borderRadius: 40, borderWidth: 4 },
   topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   image: { width: "100%", height: 200, borderRadius: 20 },
   questionRow: { flexDirection: "row", alignItems: "center", gap: 20 },

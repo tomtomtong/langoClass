@@ -285,6 +285,30 @@ worker/              唔郁
   - 舊連結嘅參數名（`roomId`、`token`、`userId`、`nickname`、`username`、`displayName`）React 版都讀到。
 - 未做：分批（例如先長者班）；Host web。
 
+### 外觀同舊頁一樣（2026-12-02，PR 83 已 deploy）
+- Host（`/host-next/`）：
+  - 影片播放器跟舊版：字幕用 WebVTT，可以揀語言同開關，可以調速度。
+  - 新增設定頁同聲音選單。
+  - 每頁都有背景音樂，影片同 Tommy 講嘢時降低音量；按掣、登入、開始都有音效。
+  - 地圖、清單、班表、等候室、Buzz In、全班作答、MC 嘅大細同位置跟足舊 host。
+- 學生頁，普通（相做底）外觀：
+  - Nunito 字體。
+  - MC：題目卡加金色鐘，底部 bar 顯示「先聽題目」。
+  - 結果卡。
+  - 搶答：白卡；「搶答！」掣未開放時係灰色；倒數 pill；輪到你時寫「某某，到你啦！」。
+  - 全班作答：錄音掣放喺底部 bar。
+  - 「你的成績」有兩個 tab。
+  - 快問快答逐題結果、等候室。
+  - 長者同 mist 外觀冇變。
+- 跟住（branch `join-leftovers`）：
+  - 睇大屏時「問 Tommy」掣喺底部 bar，同舊頁一樣；反應掣喺 bar 上面。
+  - 結果頁重新載入之後，照有題目同正確答案：`question_results` 加咗 `text` 同 `options`，要 deploy Worker。
+  - 快問快答結果頁喺 browser 試過。
+- 只係 web：
+  - 聲音、背景音樂同 Lottie。
+  - Native 要用 `expo-audio` 同 `lottie-react-native`。
+- 冇做：舊頁 tab 同卡嘅彩虹流動邊框。
+
 ### Phase 5 — CMS 同小頁（之後）
 - `cms.js` 12.7k 行，按功能切去 `web/`（Vite React），可以長期同舊頁並存。
 - 預覽功能重用 `packages/ui`（react-native-web 喺 DOM app 入面渲染）。

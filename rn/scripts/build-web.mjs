@@ -11,7 +11,10 @@ const publicDir = path.resolve(rn, "../public");
 const env = { ...process.env };
 delete env.EXPO_PUBLIC_LANGO_ORIGIN;
 
+// `node scripts/build-web.mjs host` builds only the host (or `join-web` only the join page).
+const only = process.argv[2];
 for (const [app, prefix] of [["host", "host-next"], ["join-web", "join-next"]]) {
+  if (only && only !== app) continue;
   const dir = path.join(rn, "apps", app);
   const out = path.join(dir, "dist");
   fs.rmSync(out, { recursive: true, force: true });

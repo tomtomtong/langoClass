@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { Image, Platform, StyleSheet } from "react-native";
 import { formatRoomCode, normalizePin } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { Body, Button, Card, Field, Title } from "./kit.tsx";
+import { Body, Button, Card, Field, Title, useGlass } from "./kit.tsx";
 
 const RANDOM_NAME_PARTS = {
   zh: {
@@ -29,13 +30,16 @@ export function JoinForm({
   errorKey,
   error,
   onJoin,
+  origin = "",
 }: {
   initialPin: string;
   initialName: string;
   errorKey?: string;
   error?: string;
   onJoin: (pin: string, name: string) => void;
+  origin?: string;
 }) {
+  const glass = useGlass();
   const { t, locale } = useI18n();
   const [pin, setPin] = useState(normalizePin(initialPin));
   // Scanned the QR code with no name: suggest one; the student can keep it or type their own.
@@ -51,8 +55,17 @@ export function JoinForm({
   };
   const message = localError || error || (errorKey ? t(errorKey) : "") || (suggested && name === suggested ? t("join.nameSuggested") : "");
 
+  // The Lango Class parrot over the card's top edge, as on the old join page (#screen-join::before).
+  const logo = glass && !!origin ? (
+    <Image
+      source={{ uri: `${origin.replace(/\/+$/, "")}/assets/login/${Platform.OS === "web" ? "langoclass_logo.svg" : "logo.png"}` }}
+      style={styles.logo}
+      resizeMode="contain"
+      accessibilityLabel="Lango Class"
+    />
+  ) : undefined;
   return (
-    <Card>
+    <Card top={logo}>
       <Title>{t("join.classTitle")}</Title>
       <Body tone="muted">{t("join.enterNameToJoin")}</Body>
       <Field
@@ -66,6 +79,7 @@ export function JoinForm({
         autoComplete="one-time-code"
         returnKeyType="next"
         testID="join-room-code"
+        style={glass ? styles.code : undefined}
       />
       <Field
         label={t("join.nickname")}
@@ -83,3 +97,8 @@ export function JoinForm({
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  logo: { position: "absolute", top: -92, left: "50%", marginLeft: -115, width: 230, height: 230 },
+  code: { textAlign: "center", letterSpacing: 3 },
+});
