@@ -432,6 +432,157 @@
   color: var(--ink);
 }
 
+/* ---- Teach, "build" layout: the title stays and the steps stack up as Tommy reaches them ---- */
+.ls-build {
+  justify-content: flex-start;
+  gap: 1.4cqw;
+  padding-top: 0.4cqw;
+  padding-right: 15cqw;
+}
+
+.ls-build-title {
+  margin: 0;
+  font-size: 4.6cqw;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.ls-build-title .is-hl {
+  color: var(--purple-deep);
+}
+
+.ls-build-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 1.3cqw;
+}
+
+.ls-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.8cqw;
+  opacity: 0;
+  transform: translateY(1.4cqw);
+  filter: blur(0.5cqw);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ls-step.is-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.ls-chip {
+  flex: 0 0 auto;
+  min-width: 7cqw;
+  height: 7cqw;
+  padding: 0 1.2cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 1.6cqw;
+  font-size: 3.4cqw;
+  font-weight: 900;
+  color: #fff;
+  box-shadow: 0 0.8cqw 1.8cqw rgba(80, 40, 120, 0.16);
+}
+
+.ls-chip.is-pink {
+  background: #a7307f;
+}
+
+.ls-chip.is-purple {
+  background: #6a3a93;
+}
+
+.ls-chip.is-teal {
+  background: #2f9c96;
+}
+
+.ls-chip.is-gold {
+  background: #f2b92f;
+  color: #3b2a00;
+}
+
+.ls-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4cqw;
+  min-width: 0;
+  transition: opacity 0.4s;
+}
+
+.ls-step-name {
+  font-size: 3cqw;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.ls-step-def,
+.ls-step-quote {
+  opacity: 0;
+  transform: translateY(1cqw);
+  filter: blur(0.4cqw);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ls-step-def.is-in,
+.ls-step-quote.is-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.ls-step-def {
+  font-size: 2.3cqw;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #3a3442;
+}
+
+.ls-step-quote {
+  margin-top: 0.3cqw;
+  padding-left: 1.3cqw;
+  border-left: 0.4cqw solid #e6dcef;
+  font-size: 2.1cqw;
+  font-weight: 800;
+  line-height: 1.28;
+  color: #4b2a6b;
+}
+
+/* The step Tommy is on gets a soft ring, so older learners can follow along. */
+.ls-step.is-now .ls-chip {
+  box-shadow: 0 0 0 0.45cqw rgba(116, 60, 155, 0.28), 0 0.8cqw 1.8cqw rgba(80, 40, 120, 0.16);
+}
+
+/* Intro and outro: a big Uncle Tommy (the lecture videos' title and closing cards). */
+.live-stage.is-hero .ls-tommy {
+  width: 30cqw;
+  height: 30cqw;
+  right: 4cqw;
+  bottom: 9cqw;
+}
+
+.live-stage.is-hero .ls-intro,
+.live-stage.is-hero .ls-outro {
+  padding-right: 28cqw;
+}
+
+.live-stage.is-hero .ls-intro {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.live-stage.is-hero .ls-intro-grid {
+  display: none;
+}
+
+.live-stage.is-hero .ls-outro-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* ---- Uncle Tommy in the corner ---- */
 .ls-tommy {
   position: absolute;
@@ -454,5 +605,12 @@
   .ls-scene,
   .ls-pair-card {
     animation: none;
+  }
+
+  .ls-step,
+  .ls-step-def,
+  .ls-step-quote {
+    transition: none;
+    filter: none;
   }
 }

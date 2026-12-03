@@ -218,6 +218,7 @@
       }
       if (tommyEl && tommyEl.tagName === "VIDEO") tommyEl.pause();
       stageEl.hidden = true;
+      stageEl.classList.remove("is-hero");
       stageEl.innerHTML = "";
     }
 
@@ -279,20 +280,33 @@
       }
     }
 
-    async function speak(text) {
+    // Says a line. `marks` = [{ at: 0..1, fn }]: each fn runs once when the voice reaches that share of the line,
+    // so a slide can build up while Tommy talks (the voice has no word timings, so the share is an estimate).
+    async function speak(text, marks = []) {
       const clean = String(text || "").trim();
       if (!clean || stopped) return;
       await waitIfPaused();
       if (stopped) return;
       prefetchAhead(clean);
       const url = await ensureVoiceUrl(clean);
-      if (!url || stopped) return;
+      if (!url || stopped) {
+        marks.forEach((m) => m.fn());
+        return;
+      }
       await waitIfPaused();
       if (stopped) return;
       await new Promise((resolve) => {
         const audio = new Audio(url);
         currentAudio = audio;
+        const pending = [...marks].sort((a, b) => a.at - b.at);
+        const fire = () => {
+          const d = audio.duration;
+          while (pending.length && (!d || audio.currentTime / d >= pending[0].at)) pending.shift().fn();
+        };
+        const timer = marks.length ? setInterval(fire, 80) : 0;
         const done = () => {
+          clearInterval(timer);
+          pending.splice(0).forEach((m) => m.fn());
           if (currentAudio === audio) currentAudio = null;
           resolve();
         };
@@ -301,6 +315,13 @@
         audio.play().catch(done);
       });
       if (!stopped) await delay(BEAT_GAP_MS);
+    }
+
+    // Where in a line a phrase starts, as 0..1 (the phrase's position in the text; a bit early so it lands as he says it).
+    function shareOf(line, phrase, fallback) {
+      const at = phrase ? String(line).indexOf(phrase) : -1;
+      if (at < 0) return fallback;
+      return Math.max(0, at / Math.max(1, String(line).length) - 0.03);
     }
 
     function ensureTommy() {
@@ -338,6 +359,7 @@
     }
 
     async function playIntro() {
+      stageEl.classList.add("is-hero");
       const intro = script.intro || {};
       const lines = Array.isArray(intro.title) ? intro.title : [script.title || ""];
       const hl = Number(intro.hl) || 0;
@@ -360,7 +382,61 @@
       }
     }
 
+    // "build" layout (like the lecture videos): the title stays, each step stacks up as Tommy reaches it
+    // (chip + name, then the definition, then the quoted example) and earlier steps stay on screen.
+    async function playTeachBuild(scene) {
+      const words = Array.isArray(scene.title) ? scene.title : [scene.title || ""];
+      const hl = Number(scene.hl) || 0;
+      const pairs = scene.pairs || [];
+      const TONES = ["pink", "purple", "teal", "gold"];
+      setSceneHtml(`
+        <div class="ls-scene ls-build">
+          <h2 class="ls-build-title">${words.map((w, i) => `<span class="${i === hl ? "is-hl" : ""}">${esc(w)}</span>`).join(" ")}</h2>
+          <div class="ls-build-steps">
+            ${pairs
+              .map((pair, i) => {
+                const tone = pair.tone || TONES[i % TONES.length];
+                const chip = pair.chip || pair.big || (pair.emoji && !isMediaUrl(pair.emoji) ? pair.emoji : String(i + 1));
+                return `<div class="ls-step" data-step="${i}">
+                  <span class="ls-chip is-${tone}">${esc(chip)}</span>
+                  <div class="ls-step-body">
+                    <div class="ls-step-name">${esc(pair.home || "")}</div>
+                    <div class="ls-step-def">${esc(pair.def || pair.sentence || "")}</div>
+                    ${pair.quote ? `<div class="ls-step-quote">&ldquo;${esc(pair.quote)}&rdquo;</div>` : ""}
+                  </div>
+                </div>`;
+              })
+              .join("")}
+          </div>
+        </div>
+      `);
+      const show = (el) => el && el.classList.add("is-in");
+      const stepEl = (i) => stageEl.querySelector(`.ls-step[data-step="${i}"]`);
+      if (scene.say) {
+        await speak(scene.say);
+        if (stopped) return;
+      }
+      for (let i = 0; i < pairs.length; i++) {
+        const pair = pairs[i];
+        const el = stepEl(i);
+        show(el);
+        el?.classList.add("is-now");
+        stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => n !== el && n.classList.remove("is-now"));
+        const marks = [];
+        const say = String(pair.say || "");
+        marks.push({ at: shareOf(say, pair.defCue, 0.1), fn: () => show(el?.querySelector(".ls-step-def")) });
+        if (pair.quote) marks.push({ at: shareOf(say, pair.quoteCue, 0.5), fn: () => show(el?.querySelector(".ls-step-quote")) });
+        await speak(pair.say, marks);
+        if (stopped) return;
+        await hooks.onTutorCheck?.();
+        if (stopped) return;
+      }
+      stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => n.classList.remove("is-now"));
+      await delay(700);
+    }
+
     async function playTeach(scene) {
+      if (scene.layout === "build") return playTeachBuild(scene);
       const words = Array.isArray(scene.title) ? scene.title : [scene.title || ""];
       const hl = Number(scene.hl) || 0;
       const pairs = scene.pairs || [];
@@ -460,9 +536,14 @@
       if (stopped) return;
       cue.poll.askAudio = askUrl || cue.poll.askAudio;
       cue.poll.doneAudio = thanksUrl || cue.poll.doneAudio;
-      stageEl.classList.add("is-answering");
-      await hooks.onRunPoll?.(cue);
-      stageEl.classList.remove("is-answering");
+      // The poll overlay is its own page: hide the stage so the previous scene (e.g. the warm-up card)
+      // does not sit on top of the voting and results pages.
+      stageEl.hidden = true;
+      try {
+        await hooks.onRunPoll?.(cue);
+      } finally {
+        stageEl.hidden = false;
+      }
     }
 
     async function playAsk(scene, cue) {
@@ -491,6 +572,7 @@
     }
 
     async function playOutro() {
+      stageEl.classList.add("is-hero");
       const outro = script.outro || {};
       const rows = outro.rows || [];
       setSceneHtml(`
@@ -522,6 +604,7 @@
       // Warm first 3 lines immediately
       for (let i = 0; i < Math.min(orderedLines.length, 3); i++) void ensureVoiceUrl(orderedLines[i]);
       await playIntro();
+      stageEl.classList.remove("is-hero");
       if (stopped) return;
       let cuePtr = 0;
       for (const scene of script.scenes || []) {

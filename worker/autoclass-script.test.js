@@ -300,3 +300,33 @@ test("lessonWarnings suggests a sharing question when the answer key says anythi
   assert.equal(checked.ok, true);
   assert.ok(lessonWarnings(checked.script).some((w) => /open: true/.test(w)));
 });
+
+test("a teach scene can use the live player's build layout (chip, definition, example and their cues)", () => {
+  const script = copy();
+  const teach = script.scenes.find((s) => s.kind === "teach");
+  teach.layout = "build";
+  Object.assign(teach.pairs[0], { chip: "P", tone: "pink", def: "Your main reason.", quote: "We should ban it.", defCue: "main", quoteCue: "ban" });
+  const kept = validateLessonScript(script);
+  assert.deepEqual(kept.errors, []);
+  const out = kept.script.scenes.find((s) => s.kind === "teach");
+  assert.equal(out.layout, "build");
+  assert.deepEqual(
+    { chip: out.pairs[0].chip, tone: out.pairs[0].tone, def: out.pairs[0].def, quote: out.pairs[0].quote, defCue: out.pairs[0].defCue, quoteCue: out.pairs[0].quoteCue },
+    { chip: "P", tone: "pink", def: "Your main reason.", quote: "We should ban it.", defCue: "main", quoteCue: "ban" }
+  );
+  teach.pairs[0].tone = "neon";
+  assert.ok(paths(validateLessonScript(script)).includes("scenes[0].pairs[0].tone") || paths(validateLessonScript(script)).some((p) => p.endsWith(".tone")));
+});
+
+test("the real unsdg-workplace-demo lesson is valid, keeps its build steps and has no warnings", () => {
+  const real = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/unsdg-workplace-demo.json", import.meta.url), "utf8"));
+  const result = validateLessonScript(real);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(lessonWarnings(result.script), []);
+  for (const scene of result.script.scenes.filter((s) => s.layout === "build")) {
+    for (const pair of scene.pairs) {
+      assert.ok(pair.chip && pair.def, `${pair.home} has a chip and a definition`);
+      for (const cue of [pair.defCue, pair.quoteCue].filter(Boolean)) assert.ok(pair.say.includes(cue), `${pair.home}: "${cue}" is in what Tommy says`);
+    }
+  }
+});
