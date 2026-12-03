@@ -1576,12 +1576,12 @@ button.rc-chip {
 }
 
 .roomcard.is-collapsed .roomcard-qr,
-.frame:has(#poll:not([hidden]), #result:not([hidden])) .roomcard .roomcard-qr {
+.frame:has(#poll:not([hidden]), #result:not([hidden]), .live-stage:not([hidden]) .ls-quiz, .live-stage:not([hidden]) .ls-ask) .roomcard .roomcard-qr {
   display: none;
 }
 
 .roomcard.is-collapsed .roomcard-chips,
-.frame:has(#poll:not([hidden]), #result:not([hidden])) .roomcard .roomcard-chips {
+.frame:has(#poll:not([hidden]), #result:not([hidden]), .live-stage:not([hidden]) .ls-quiz, .live-stage:not([hidden]) .ls-ask) .roomcard .roomcard-chips {
   flex-direction: row;
   gap: 0.8cqw;
 }

@@ -242,7 +242,7 @@
   font-size: 3.1cqw;
   font-weight: 900;
   line-height: 1.16;
-  max-width: 68cqw;
+  max-width: 58cqw; /* keeps a long question clear of the room code (a row of two pills) in the top right */
   color: var(--ink);
 }
 
