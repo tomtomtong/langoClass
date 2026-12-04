@@ -4,22 +4,40 @@
 // a "virtual video" walks through. The timeline has the same shape as a video's: each scene takes
 // SCENE units of time; a question pauses at its cue's `at`, plays on from `resumeAt` into the reveal
 // and holds at `result.at` for the results page; a poll's teaching scenes sit between its `at` and
-// `resumeAt`. So the host's question, poll, results and tutor code runs unchanged.
-// Scenes the web player leaves out (speak, spell, fact) are left out here too.
+// `resumeAt`. So the host's question, poll, results and tutor code runs unchanged: "say it with me"
+// (speak) and spelling races (spell) pause at their cue like a question, fun facts (fact) just play.
 import type { Cue, Lesson } from "./lesson.ts";
 import type { Line } from "./analysis.ts";
 
 export const SCENE = 100;
 const LETTERS = ["A", "B", "C", "D"];
 
-export type LiveVoice = { key?: string; url: string; cached?: boolean };
+// A line's recording: one `url`, or `parts` for a line in several voices (<zh>…</zh>), said in turn.
+export type LiveVoice = { key?: string; url?: string; cached?: boolean; parts?: { key?: string; url: string; cached?: boolean }[] };
 export type LivePayload = { id: string; script: any; voices?: Record<string, LiveVoice>; tommyVideo?: string | null };
 
 export type LiveStep = { chip: string; tone: string; name: string; emoji: string; think: string; def: string; quote: string; shown: number };
+// "Say it with me" under a teaching pair: `lead` then the word in bold (or the chant alone).
+export type LiveSayWith = { lead: string; word: string; end: string };
 export type LiveView =
   | { kind: "intro"; eyebrow: string; title: string[]; hl: number; sub: string; tiles: string[] }
-  | { kind: "teach"; title: string[]; hl: number; dots: number; active: number; pair: { media: string; big: string; home: string; sentence: string } | null }
-  | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number }
+  | { kind: "teach"; title: string[]; hl: number; dots: number; active: number; pair: { media: string; big: string; home: string; sentence: string } | null; sayWith?: LiveSayWith }
+  | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number; sayWith?: LiveSayWith }
+  | { kind: "speak"; tag: string; emoji: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
+  | { kind: "spell"; tag: string; hint: string; words: { emoji: string; word: string }[]; answering: boolean; revealed: boolean }
+  | {
+      kind: "fact";
+      badge: string;
+      media: string;
+      hook: string;
+      bubble: string;
+      why: { tag: string; text: string };
+      doIt: { tag: string; text: string } | null;
+      card: { tag: string; text: string };
+      kids: boolean;
+      // 0 the question, 1 the answer, 2 why, 3 try it, 4 the card
+      step: number;
+    }
   | { kind: "quiz"; q: string; media: string; options: { letter: string; text: string }[]; correct: number; revealed: boolean; line: string }
   | { kind: "ask"; badge: string; emoji: string; q: string }
   | { kind: "explain"; eyebrow: string; option: string; media: string; lines: string[]; shown: number }
@@ -55,10 +73,24 @@ function shareOf(line: string, phrase: unknown, fallback: number): number {
   return Math.max(0, at / Math.max(1, String(line).length) - 0.03);
 }
 
+// The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
+const LABELS = {
+  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" },
+  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
+};
+// A fact card's hand-drawn scenes are drawn only in a rendered video: live, the animal stands in.
+const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
+
 export function liveLesson(payload: LivePayload): LiveLesson {
   const script = payload.script || {};
   const voices = payload.voices || {};
-  const voiceUrl = (text: unknown) => (text ? voices[String(text).trim()]?.url || null : null);
+  const voiceUrl = (text: unknown) => {
+    const v = text ? voices[String(text).trim()] : null;
+    return v?.url || v?.parts?.[0]?.url || null;
+  };
+  const L = /^(yue|zh-hk)/i.test(String(script.voice?.language || "")) ? LABELS.yue : LABELS.en;
+  const sayWithOf = (pair: any): LiveSayWith | undefined =>
+    pair.chant ? { lead: untag(pair.chant), word: "", end: "" } : pair.repeat ? { lead: L.sayWith[0], word: String(pair.home || ""), end: L.sayWith[1] } : undefined;
   const bank = (b: Record<string, unknown> = {}): Record<string, Line[]> => {
     const out: Record<string, Line[]> = {};
     for (const [key, texts] of Object.entries(b)) {
@@ -91,6 +123,9 @@ export function liveLesson(payload: LivePayload): LiveLesson {
   let q = 0;
   let asks = 0;
   let polls = 0;
+  let speaks = 0;
+  let spells = 0;
+  let facts = 0;
   (script.scenes || []).forEach((scene: any, index: number) => {
     const base = (index + 1) * SCENE;
     if (scene.kind === "teach" && scene.layout === "build") {
@@ -121,8 +156,14 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         beats.push({ t, view: view(i, [...shown]), sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
         say(t + 1, line, { marks });
         shown[i] = pair.quote ? 3 : 2;
-        breaks.push(t + 2);
-        beats.push({ t: t + 2, wait: 350 }); // a quiet moment: a student's question can be answered here
+        const sayWith = sayWithOf(pair);
+        if (sayWith) {
+          beats.push({ t: t + 3, view: { ...view(i, [...shown]), sayWith } as LiveView });
+          say(t + 4, pair.chant || pair.repeat);
+          beats.push({ t: t + 5, view: view(i, [...shown]), wait: 1400 }); // a beat for the class to say it back
+        }
+        breaks.push(t + 6);
+        beats.push({ t: t + 6, wait: 350 }); // a quiet moment: a student's question can be answered here
       });
       beats.push({ t: base + 90, view: view(-1, shown), wait: 900 });
     } else if (scene.kind === "teach") {
@@ -139,8 +180,14 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         const t = base + 10 + i * 10;
         beats.push({ t, view: card(i) });
         say(t + 1, pair.say);
-        breaks.push(t + 2);
-        beats.push({ t: t + 2, wait: 350 }); // a quiet moment: a student's question can be answered here
+        const sayWith = sayWithOf(pair);
+        if (sayWith) {
+          beats.push({ t: t + 3, view: { ...card(i), sayWith } as LiveView });
+          say(t + 4, pair.chant || pair.repeat);
+          beats.push({ t: t + 5, view: card(i), wait: 1400 }); // a beat for the class to say it back
+        }
+        breaks.push(t + 6);
+        beats.push({ t: t + 6, wait: 350 }); // a quiet moment: a student's question can be answered here
       });
     } else if (scene.kind === "quiz") {
       q += 1;
@@ -191,6 +238,89 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       beats.push({ t: base + 50, stop: true });
       say(base + 51, scene.reveal);
       beats.push({ t: base + 90, wait: 400 });
+    } else if (scene.kind === "speak") {
+      speaks += 1;
+      const id = `say${speaks}`;
+      cues.push({
+        at: base + 50,
+        resumeAt: base + 50,
+        speak: { sentence: scene.sentence, seconds: scene.seconds || 15 },
+        result: { at: base + 90, key: id, wrong: {} },
+        exercise: {
+          id: `autoclass-${script.id}-${id}`,
+          type: "openanswer",
+          practice: true,
+          title: `${script.title} · Say it with me`,
+          items: [{ topic: scene.sentence, correctAnswer: scene.sentence, sttLanguage: scene.language || "en", timeLimit: scene.seconds || 15 }],
+        } as any,
+      });
+      const view = (answering: boolean, lit: boolean, done: boolean): LiveView => ({
+        kind: "speak",
+        tag: L.speakTag,
+        emoji: String(scene.emoji || "🎤"),
+        words: untag(scene.sentence).split(" "),
+        hint: L.speakHint,
+        answering,
+        lit,
+        done: done ? L.wellDone : "",
+      });
+      beats.push({ t: base + 1, view: view(false, false, false) });
+      say(base + 2, scene.ask);
+      beats.push({ t: base + 49, view: view(true, false, false) });
+      beats.push({ t: base + 50, stop: true });
+      beats.push({ t: base + 51, view: view(false, false, false) });
+      say(base + 52, scene.again, { marks: [{ at: 0.3, view: view(false, true, false) }, { at: 0.8, view: view(false, true, true) }] });
+      beats.push({ t: base + 90, wait: 400 });
+    } else if (scene.kind === "spell") {
+      spells += 1;
+      const id = `spell${spells}`;
+      const words = (scene.words || []).map((w: any) => ({ emoji: String(w.emoji || ""), word: String(w.word || "") }));
+      cues.push({
+        at: base + 50,
+        resumeAt: base + 50,
+        spell: { id: `autoclass-${script.id}-${id}`, seconds: scene.seconds || 60, words: (scene.words || []).map(({ word, emoji, hint }: any) => ({ word, emoji, hint })) },
+        result: { at: base + 90, key: id, wrong: {} },
+        exercise: { id: `autoclass-${script.id}-${id}`, type: "spellrace", title: `${script.title} · Spelling race` } as any,
+      });
+      const view = (answering: boolean, revealed: boolean): LiveView => ({ kind: "spell", tag: L.spellTag, hint: L.spellHint, words, answering, revealed });
+      beats.push({ t: base + 1, view: view(false, false) });
+      say(base + 2, scene.ask);
+      beats.push({ t: base + 49, view: view(true, false) });
+      beats.push({ t: base + 50, stop: true });
+      beats.push({ t: base + 51, view: view(false, true), sfx: "/assets/soundeffect/correct.mp3" });
+      say(base + 52, scene.reveal);
+      beats.push({ t: base + 60, wait: 800 });
+      beats.push({ t: base + 90, wait: 400 });
+    } else if (scene.kind === "fact") {
+      facts += 1;
+      const art = scene.art || {};
+      const view = (step: number): LiveView => ({
+        kind: "fact",
+        badge: L.factTag(facts),
+        media: String(art.image || SCENE_EMOJI[art.scene] || "🔍"),
+        hook: String(scene.hook || ""),
+        bubble: String(scene.bubble || ""),
+        why: { tag: L.whyTag, text: String(scene.why || "") },
+        doIt: scene.doIt ? { tag: L.doTag, text: String(scene.doIt) } : null,
+        card: { tag: L.cardTag, text: String(scene.card || "") },
+        kids: scene.detectives !== false,
+        step,
+      });
+      beats.push({ t: base + 1, view: view(0) });
+      say(base + 2, scene.hookSay);
+      beats.push({ t: base + 3, wait: 1700 }); // a beat for the class to guess
+      beats.push({ t: base + 4, view: view(1) });
+      say(base + 5, scene.say);
+      beats.push({ t: base + 6, view: view(2) });
+      say(base + 7, scene.whySay);
+      if (scene.doSay) {
+        beats.push({ t: base + 8, view: view(3) });
+        say(base + 9, scene.doSay);
+        beats.push({ t: base + 10, wait: 1800 }); // time to do it
+      }
+      breaks.push(base + 11);
+      beats.push({ t: base + 11, wait: 350 });
+      beats.push({ t: base + 12, view: view(4), wait: 2600 });
     } else if (scene.kind === "poll") {
       polls += 1;
       const explain: any[] = Array.isArray(scene.explain) ? scene.explain : [];

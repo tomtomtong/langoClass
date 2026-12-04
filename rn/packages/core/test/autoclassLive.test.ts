@@ -47,3 +47,27 @@ test("liveLesson uses cached voices", () => {
   const live = Autoclass.liveLesson({ id: script.id, script, voices: { [first]: { url: "/v/1.mp3", cached: true } } });
   assert.equal(live.lines[0], first);
 });
+
+test("liveLesson plays speak, spell and fact scenes, and says repeats", () => {
+  const byId = (id: string) => lessons.find((l) => l.id === id);
+  const mandarin = Autoclass.liveLesson({ id: "m", script: byId("mandarin-1-hello"), voices: {} });
+  assert.ok(mandarin.lesson.cues.some((c) => c.speak), "speak cue");
+  assert.ok(mandarin.beats.some((b) => b.view && b.view.kind === "speak"));
+  assert.ok(mandarin.beats.some((b) => b.view && "sayWith" in b.view && b.view.sayWith), "say it with me");
+  assert.ok(mandarin.lines.some((l) => l.includes("<zh>")), "a repeat line is said");
+  const trivia = Autoclass.liveLesson({ id: "k", script: byId("kids-trivia-1-animals"), voices: {} });
+  const steps = trivia.beats.filter((b) => b.view && b.view.kind === "fact").map((b) => (b.view as any).step);
+  assert.deepEqual([...new Set(steps)].sort(), [0, 1, 2, 3, 4]);
+  const spellScript = { ...byId("animal-homes"), scenes: [{ kind: "spell", ask: "Spell!", reveal: "Done!", seconds: 30, words: [{ emoji: "🐱", word: "cat" }, { emoji: "🐶", word: "dog" }, { emoji: "🐟", word: "fish" }] }] };
+  const spell = Autoclass.liveLesson({ id: "s", script: spellScript, voices: {} });
+  const cue = spell.lesson.cues[0];
+  assert.equal((cue.spell as any).words.length, 3);
+  assert.ok(spell.beats.some((b) => b.stop && b.t === cue.at));
+});
+
+test("liveLesson takes the first part of a line in several voices for the results pages", () => {
+  const script = lessons.find((l) => l.id === "animal-homes");
+  const line = (Object.values(script.analysis) as string[][])[0][0];
+  const live = Autoclass.liveLesson({ id: "a", script, voices: { [line]: { parts: [{ url: "/a.mp3" }, { url: "/b.mp3" }], cached: true } } });
+  assert.ok(Object.values(live.lesson.analysis!).flat().some((l: any) => l.audio === "/a.mp3"));
+});

@@ -854,6 +854,16 @@
               state.liveDone = resolve;
               void runSpeak(cue);
             }),
+          onRunSpeak: (cue) =>
+            new Promise((resolve) => {
+              state.liveDone = resolve;
+              void runSpeak(cue);
+            }),
+          onRunSpell: (cue) =>
+            new Promise((resolve) => {
+              state.liveDone = resolve;
+              void runSpell(cue);
+            }),
           onShowResult: () => {
             if (!state.pendingResult) return Promise.resolve();
             return new Promise((resolve) => {
@@ -1436,6 +1446,11 @@
       : null;
     setTimeout(() => {
       if (state.ended) return;
+      if (state.liveMode) {
+        if (!state.quiz) el("live").hidden = true;
+        notifyLiveDone(state.pendingResult?.payload || null);
+        return;
+      }
       video.currentTime = cue.resumeAt ?? cue.at;
       video.play().catch(() => {});
       setTimeout(() => {

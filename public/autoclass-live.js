@@ -1,12 +1,13 @@
 // Live JSON Player for Autoclass (no MP4/WebM video rendering required).
 // Plays a validated lesson JSON script directly in #live-stage using cached R2 voice MP3s
 // (/uploads/autoclass/_voice/<key>.mp3), synthesizing any missing line on demand via
-// POST /api/autoclass/lessons/:id/voice, and delegating interactive scenes (quiz, poll, ask)
+// POST /api/autoclass/lessons/:id/voice, and delegating interactive scenes (quiz, poll, ask, speak, spell)
 // to the host page's existing room engine (public/autoclass.js).
 (() => {
   const LETTERS = ["A", "B", "C", "D"];
   const BEAT_GAP_MS = 350;
   const FULL_TOMMY = "/assets/tommy/tommy-full-talking.webm";
+  const TOMMY_LOOP = "/assets/tommy/tommy-happy.webm";
   const CORRECT_SFX = "/assets/soundeffect/correct.mp3";
 
   const esc = (s) =>
@@ -28,7 +29,11 @@
     for (const s of script.scenes || []) {
       if (s.kind === "teach") {
         push(s.say);
-        for (const p of s.pairs || []) push(p.say);
+        for (const p of s.pairs || []) push([p.say, p.chant || p.repeat]);
+      } else if (s.kind === "fact") {
+        push([s.hookSay, s.say, s.whySay, s.doSay]);
+      } else if (s.kind === "spell") {
+        push([s.ask, s.reveal]);
       } else if (s.kind === "quiz") {
         push(s.ask);
         push(s.reveal);
@@ -51,7 +56,10 @@
   function buildSyntheticLesson(payload) {
     const script = payload.script;
     const voices = payload.voices || {};
-    const voiceUrl = (text) => (text && voices[String(text).trim()]?.url) || null;
+    const voiceUrl = (text) => {
+      const v = text ? voices[String(text).trim()] : null;
+      return v?.url || v?.parts?.[0]?.url || null;
+    };
     const mapBank = (bank = {}) => {
       const out = {};
       for (const [key, list] of Object.entries(bank)) {
@@ -64,8 +72,40 @@
     let pollIdx = 0;
     let qIdx = 0;
     let askIdx = 0;
+    let speakIdx = 0;
+    let spellIdx = 0;
     (script.scenes || []).forEach((s, i) => {
-      if (s.kind === "poll") {
+      if (s.kind === "speak") {
+        speakIdx += 1;
+        const id = `say${speakIdx}`;
+        cues.push({
+          at: i,
+          resumeAt: i,
+          speak: { sentence: s.sentence, seconds: s.seconds || 15 },
+          result: { at: i, key: id, wrong: {} },
+          exercise: {
+            id: `autoclass-${script.id}-${id}`,
+            type: "openanswer",
+            practice: true,
+            title: `${script.title} · Say it with me`,
+            items: [{ topic: s.sentence, correctAnswer: s.sentence, sttLanguage: s.language || "en", timeLimit: s.seconds || 15 }],
+          },
+        });
+      } else if (s.kind === "spell") {
+        spellIdx += 1;
+        const id = `spell${spellIdx}`;
+        cues.push({
+          at: i,
+          resumeAt: i,
+          spell: {
+            id: `autoclass-${script.id}-${id}`,
+            seconds: s.seconds || 60,
+            words: (s.words || []).map(({ word, emoji, hint }) => ({ word, emoji, hint })),
+          },
+          result: { at: i, key: id, wrong: {} },
+          exercise: { id: `autoclass-${script.id}-${id}`, type: "spellrace", title: `${script.title} · Spelling race` },
+        });
+      } else if (s.kind === "poll") {
         pollIdx += 1;
         cues.push({
           at: i,
@@ -245,11 +285,14 @@
       });
     }
 
-    async function ensureVoiceUrl(text) {
+    // The recordings of a line, in order: one, or one per voice for a line with <zh>…</zh> tags.
+    const urlsOf = (entry) => (entry?.parts ? entry.parts.map((p) => p.url).filter(Boolean) : entry?.url ? [entry.url] : []);
+
+    async function ensureVoiceUrls(text) {
       const clean = String(text || "").trim();
-      if (!clean) return "";
+      if (!clean) return [];
       const entry = voiceMap[clean];
-      if (entry?.cached && entry.url) return entry.url;
+      if (entry?.cached && urlsOf(entry).length) return urlsOf(entry);
       if (inflightVoice.has(clean)) return inflightVoice.get(clean);
       const promise = (async () => {
         try {
@@ -259,19 +302,24 @@
             body: JSON.stringify({ text: clean }),
           });
           const data = await res.json().catch(() => ({}));
-          if (res.ok && data.url) {
-            voiceMap[clean] = { key: data.key || "", url: data.url, cached: true };
-            return data.url;
+          if (res.ok && urlsOf(data).length) {
+            voiceMap[clean] = data.parts ? { parts: data.parts, cached: true } : { key: data.key || "", url: data.url, cached: true };
+            return urlsOf(data);
           }
         } catch (err) {
           console.warn("autoclass-live: voice fetch failed", err);
         }
-        return entry?.url || "";
+        return urlsOf(entry);
       })();
       inflightVoice.set(clean, promise);
-      const url = await promise;
+      const urls = await promise;
       inflightVoice.delete(clean);
-      return url;
+      return urls;
+    }
+
+    // One recording, for the room engine's own players (the poll's lines): the first piece.
+    async function ensureVoiceUrl(text) {
+      return (await ensureVoiceUrls(text))[0] || "";
     }
 
     function prefetchAhead(fromText) {
@@ -290,32 +338,38 @@
       await waitIfPaused();
       if (stopped) return;
       prefetchAhead(clean);
-      const url = await ensureVoiceUrl(clean);
-      if (!url || stopped) {
+      const urls = await ensureVoiceUrls(clean);
+      if (!urls.length || stopped) {
         marks.forEach((m) => m.fn());
         return;
       }
       await waitIfPaused();
       if (stopped) return;
-      await new Promise((resolve) => {
-        const audio = new Audio(url);
-        currentAudio = audio;
-        const pending = [...marks].sort((a, b) => a.at - b.at);
-        const fire = () => {
-          const d = audio.duration;
-          while (pending.length && (!d || audio.currentTime / d >= pending[0].at)) pending.shift().fn();
-        };
-        const timer = marks.length ? setInterval(fire, 80) : 0;
-        const done = () => {
-          clearInterval(timer);
-          pending.splice(0).forEach((m) => m.fn());
-          if (currentAudio === audio) currentAudio = null;
-          resolve();
-        };
-        audio.addEventListener("ended", done, { once: true });
-        audio.addEventListener("error", done, { once: true });
-        audio.play().catch(done);
-      });
+      const pending = [...marks].sort((a, b) => a.at - b.at);
+      // A line in several pieces: the share of the line is the piece's place plus how far into it.
+      for (const [k, url] of urls.entries()) {
+        if (stopped) return;
+        await new Promise((resolve) => {
+          const audio = new Audio(url);
+          currentAudio = audio;
+          const fire = () => {
+            const d = audio.duration;
+            const share = (k + (d ? audio.currentTime / d : 1)) / urls.length;
+            while (pending.length && share >= pending[0].at) pending.shift().fn();
+          };
+          const timer = pending.length ? setInterval(fire, 80) : 0;
+          const done = () => {
+            clearInterval(timer);
+            fire();
+            if (currentAudio === audio) currentAudio = null;
+            resolve();
+          };
+          audio.addEventListener("ended", done, { once: true });
+          audio.addEventListener("error", done, { once: true });
+          audio.play().catch(done);
+        });
+      }
+      pending.splice(0).forEach((m) => m.fn());
       if (!stopped) await delay(BEAT_GAP_MS);
     }
 
@@ -328,23 +382,16 @@
 
     function ensureTommy() {
       if (tommyEl && stageEl.contains(tommyEl)) return tommyEl;
-      if (payload.tommyVideo) {
-        const v = document.createElement("video");
-        v.className = "ls-tommy";
-        v.src = payload.tommyVideo;
-        v.muted = true;
-        v.loop = true;
-        v.playsInline = true;
-        v.autoplay = true;
-        v.play().catch(() => {});
-        tommyEl = v;
-      } else {
-        const img = document.createElement("img");
-        img.className = "ls-tommy";
-        img.src = "/assets/tommy/tommy-happy.webp";
-        img.alt = "";
-        tommyEl = img;
-      }
+      // The lesson's own corner video from an old render, else the shared loop (lessons are no longer rendered).
+      const v = document.createElement("video");
+      v.className = "ls-tommy";
+      v.src = payload.tommyVideo || TOMMY_LOOP;
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.autoplay = true;
+      v.play().catch(() => {});
+      tommyEl = v;
       stageEl.appendChild(tommyEl);
       return tommyEl;
     }
@@ -376,6 +423,31 @@
       if (tommyEl && stageEl.contains(tommyEl)) tommyEl.replaceWith(v);
       else stageEl.appendChild(v);
       tommyEl = v;
+    }
+
+    // The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
+    const yue = /^(yue|zh-hk)/i.test(String(script.voice?.language || ""));
+    const L = yue
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", factTag: (n) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", factTag: (n) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+    // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
+    const SCENE_EMOJI = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
+    const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
+
+    // "Say it with me" after a teaching pair: the word (or the chant) on screen, Tommy says it, and a beat
+    // for the class to say it back.
+    async function sayWithMe(pair) {
+      const line = pair.chant || pair.repeat;
+      if (!line) return;
+      const box = document.createElement("div");
+      box.className = "ls-saywith";
+      box.innerHTML = pair.chant ? esc(untag(pair.chant)) : L.sayWithMe(pair.home || "");
+      stageEl.querySelector(".ls-scene")?.appendChild(box);
+      requestAnimationFrame(() => box.classList.add("is-in"));
+      await speak(line);
+      if (stopped) return;
+      await delay(1400);
+      box.remove();
     }
 
     function mediaMarkup(src, fallbackEmoji = "✨") {
@@ -478,6 +550,8 @@
         if (pair.quote) marks.push({ at: shareOf(say, pair.quoteCue, 0.55), fn: () => show(el?.querySelector(".ls-step-quote")) });
         await speak(pair.say, marks);
         if (stopped) return;
+        await sayWithMe(pair);
+        if (stopped) return;
         await hooks.onTutorCheck?.();
         if (stopped) return;
       }
@@ -534,6 +608,8 @@
         renderCard(i);
         await speak(pairs[i].say);
         if (stopped) return;
+        await sayWithMe(pairs[i]);
+        if (stopped) return;
         await hooks.onTutorCheck?.();
         if (stopped) return;
       }
@@ -586,8 +662,6 @@
       }
     }
 
-    // The lines a rendered lesson takes from the video's labels (video-container/autoclass/lesson.mjs).
-    const yue = /^(yue|zh-hk)/i.test(String(script.voice?.language || ""));
     const untag = (t) => String(t || "").replace(/<\/?(zh|yue)>/g, "");
     const pollWin = (option) => (yue ? `最多人揀「${option}」！我哋就講下佢。` : `Most of you picked ${option}! Let's talk about it.`);
     const pollTie = yue ? "打和喎！咁兩樣都講埋佢。" : "It's a tie! So we'll do both.";
@@ -676,6 +750,122 @@
       }
     }
 
+    // "Say it with me": the sentence on screen, Tommy asks, every phone records it (the room engine's
+    // speak round), then Tommy says it again with the words lighting up, and how the class did.
+    async function playSpeak(scene, cue) {
+      setSceneHtml(`
+        <div class="ls-scene ls-speak">
+          <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
+          <div class="ls-speak-emoji">${esc(scene.emoji || "🎤")}</div>
+          <h2 class="ls-speak-line">${esc(untag(scene.sentence)).split(" ").map((w) => `<span class="ls-word">${w}</span>`).join(" ")}</h2>
+          <p class="ls-hint">${esc(L.speakHint)}</p>
+          <p class="ls-done">${esc(L.wellDone)}</p>
+        </div>
+      `);
+      const scn = stageEl.querySelector(".ls-speak");
+      await speak(scene.ask);
+      if (stopped) return;
+      scn?.classList.add("is-answering");
+      stageEl.classList.add("is-answering");
+      const payload = await hooks.onRunSpeak?.(cue);
+      stageEl.classList.remove("is-answering");
+      scn?.classList.remove("is-answering");
+      if (stopped) return;
+      await speak(scene.again, [
+        { at: 0.3, fn: () => scn?.classList.add("is-lit") },
+        { at: 0.8, fn: () => scn?.classList.add("is-done") },
+      ]);
+      if (stopped) return;
+      if (payload) await showResultPage(cue, payload);
+    }
+
+    // A spelling race: each word's picture with a blank per letter; the phones spell (the room engine's
+    // race), then the words are written in while Tommy says `reveal`, and how the class did.
+    async function playSpell(scene, cue) {
+      const words = scene.words || [];
+      const size = words.length <= 4 ? "is-lg" : words.length <= 8 ? "is-md" : "is-sm";
+      setSceneHtml(`
+        <div class="ls-scene ls-spell">
+          <span class="ls-eyebrow is-gold">${esc(L.spellTag)}</span>
+          <div class="ls-spell-grid ${size}">
+            ${words
+              .map(
+                (w) => `<div class="ls-spell-card">
+                  <div class="ls-spell-emoji">${mediaMarkup(w.emoji, "🔤")}</div>
+                  <div class="ls-spell-word"><span class="ls-spell-blank">${"_".repeat(String(w.word).length).split("").join(" ")}</span><span class="ls-spell-answer">${esc(w.word)}</span></div>
+                </div>`
+              )
+              .join("")}
+          </div>
+          <p class="ls-hint">${esc(L.spellHint)}</p>
+        </div>
+      `);
+      const scn = stageEl.querySelector(".ls-spell");
+      await speak(scene.ask);
+      if (stopped) return;
+      scn?.classList.add("is-answering");
+      stageEl.classList.add("is-answering");
+      const payload = await hooks.onRunSpell?.(cue);
+      stageEl.classList.remove("is-answering");
+      scn?.classList.remove("is-answering");
+      if (stopped) return;
+      scn?.classList.add("is-revealed");
+      const ding = new Audio(CORRECT_SFX);
+      ding.volume = 0.45;
+      ding.play().catch(() => {});
+      await speak(scene.reveal);
+      if (stopped) return;
+      await delay(800);
+      if (payload) await showResultPage(cue, payload);
+    }
+
+    // A fun fact: the picture veiled with a "?" and the question; a beat to guess; the answer in a
+    // speech bubble; why; something to try; and the card to keep.
+    async function playFact(scene, n) {
+      const art = scene.art || {};
+      const pic = art.image
+        ? `<img class="ls-fact-pic" src="${esc(art.image)}" alt="" />`
+        : `<span class="ls-fact-emoji">${esc(SCENE_EMOJI[art.scene] || "🔍")}</span>`;
+      const kids = scene.detectives === false ? "" : DETECTIVES.map((src, i) => `<img class="ls-fact-kid is-k${i + 1}" src="${src}" alt="" />`).join("");
+      setSceneHtml(`
+        <div class="ls-scene ls-fact">
+          <div class="ls-fact-art">${pic}</div>
+          <div class="ls-fact-veil"><span class="ls-fact-q">?</span><h2 class="ls-fact-hook">${esc(scene.hook)}</h2></div>
+          <span class="ls-eyebrow is-gold ls-fact-badge">${esc(L.factTag(n))}</span>
+          ${kids}
+          <div class="ls-fact-bubble">${esc(scene.bubble)}</div>
+          <div class="ls-fact-bars">
+            <div class="ls-fact-bar is-why"><b>${esc(L.whyTag)}</b> ${esc(scene.why)}</div>
+            ${scene.doIt ? `<div class="ls-fact-bar is-do"><b>${esc(L.doTag)}</b> ${esc(scene.doIt)}</div>` : ""}
+          </div>
+          <div class="ls-fact-card"><small>${esc(L.cardTag)}</small>${esc(scene.card)}</div>
+        </div>
+      `);
+      const scn = stageEl.querySelector(".ls-fact");
+      const on = (cls) => scn?.classList.add(cls);
+      await speak(scene.hookSay);
+      if (stopped) return;
+      await delay(1700); // a beat for the class to guess
+      if (stopped) return;
+      on("is-revealed");
+      await speak(scene.say);
+      if (stopped) return;
+      on("is-why");
+      await speak(scene.whySay);
+      if (stopped) return;
+      if (scene.doSay) {
+        on("is-do");
+        await speak(scene.doSay);
+        if (stopped) return;
+        await delay(1800); // time to do it
+        if (stopped) return;
+      }
+      await hooks.onTutorCheck?.();
+      if (stopped) return;
+      on("is-card");
+      await delay(2600);
+    }
+
     async function playOutro() {
       stageEl.classList.add("is-hero");
       const outro = script.outro || {};
@@ -713,6 +903,7 @@
       stageEl.classList.remove("is-hero");
       if (stopped) return;
       let cuePtr = 0;
+      let facts = 0;
       for (const scene of script.scenes || []) {
         if (stopped) return;
         await hooks.onTutorCheck?.();
@@ -728,6 +919,15 @@
         } else if (scene.kind === "ask") {
           const cue = cues[cuePtr++];
           await playAsk(scene, cue);
+        } else if (scene.kind === "speak") {
+          const cue = cues[cuePtr++];
+          await playSpeak(scene, cue);
+        } else if (scene.kind === "spell") {
+          const cue = cues[cuePtr++];
+          await playSpell(scene, cue);
+        } else if (scene.kind === "fact") {
+          facts += 1;
+          await playFact(scene, facts);
         }
       }
       if (stopped) return;
