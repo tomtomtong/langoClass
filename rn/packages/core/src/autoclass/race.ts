@@ -7,7 +7,10 @@
 // all), 1 (some) or 2 (tried, none yet), so the results page and Tommy's lines work as for a quiz.
 import type { Cue } from "./lesson.ts";
 
-export type Poll = { id: string; question: string; options: string[]; seconds?: number; askAudio?: string; doneAudio?: string };
+// `explain` (a lesson whose polls teach): one teaching scene per option in the video, from `at` to
+// `end`, and Tommy's line for when it comes top. `tieText`/`tieAudio` are said on a tie.
+export type PollExplain = { at: number; end: number; winText?: string; winAudio?: string };
+export type Poll = { id: string; question: string; options: string[]; seconds?: number; askAudio?: string; doneAudio?: string; explain?: PollExplain[]; tieText?: string; tieAudio?: string };
 export type SpellWord = { word: string; emoji?: string; hint?: string };
 export type Spell = { id: string; seconds?: number; words: SpellWord[] };
 export type SpellPlayer = { id: string; name: string; score?: number; solved: number; tried?: boolean };
@@ -28,6 +31,13 @@ export function pollOf(cue: Cue | null | undefined): Poll | null {
 export function spellOf(cue: Cue | null | undefined): Spell | null {
   const spell = cue?.spell as Spell | undefined;
   return spell && typeof spell === "object" && Array.isArray(spell.words) ? spell : null;
+}
+
+// The option(s) that came top, whose teaching scenes play: one, or the first two on a tie.
+export function pollPicks(counts: number[]): number[] {
+  const max = Math.max(0, ...counts);
+  if (max <= 0) return [];
+  return counts.map((count, i) => (count === max ? i : -1)).filter((i) => i >= 0).slice(0, 2);
 }
 
 // Each bar is that option's share of the class, so a bar only ever grows.

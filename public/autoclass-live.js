@@ -38,6 +38,7 @@
       } else if (s.kind === "poll") {
         push(s.ask);
         push(s.thanks);
+        (s.explain || []).forEach((item) => push(item.say));
       } else if (s.kind === "speak") {
         push(s.ask);
         push(s.again);
@@ -585,6 +586,12 @@
       }
     }
 
+    // The lines a rendered lesson takes from the video's labels (video-container/autoclass/lesson.mjs).
+    const yue = /^(yue|zh-hk)/i.test(String(script.voice?.language || ""));
+    const untag = (t) => String(t || "").replace(/<\/?(zh|yue)>/g, "");
+    const pollWin = (option) => (yue ? `最多人揀「${option}」！我哋就講下佢。` : `Most of you picked ${option}! Let's talk about it.`);
+    const pollTie = yue ? "打和喎！咁兩樣都講埋佢。" : "It's a tie! So we'll do both.";
+
     async function playPoll(scene, cue) {
       // Ensure ask/thanks audio are cached before opening the 2-page Poll overlay.
       const askUrl = await ensureVoiceUrl(scene.ask);
@@ -592,14 +599,56 @@
       if (stopped) return;
       cue.poll.askAudio = askUrl || cue.poll.askAudio;
       cue.poll.doneAudio = thanksUrl || cue.poll.doneAudio;
+      if (Array.isArray(scene.explain)) {
+        const tie = scene.tie || pollTie;
+        cue.poll.tieText = untag(tie);
+        cue.poll.tieAudio = await ensureVoiceUrl(tie);
+        cue.poll.explain = [];
+        for (const [i, item] of scene.explain.entries()) {
+          const win = item.win || pollWin(scene.options[i]);
+          cue.poll.explain.push({ winText: untag(win), winAudio: await ensureVoiceUrl(win) });
+        }
+        if (stopped) return;
+      }
       // The poll overlay is its own page: hide the stage so the previous scene (e.g. the warm-up card)
       // does not sit on top of the voting and results pages.
       stageEl.hidden = true;
+      let picks = [];
       try {
-        await hooks.onRunPoll?.(cue);
+        picks = (await hooks.onRunPoll?.(cue)) || [];
       } finally {
         stageEl.hidden = false;
       }
+      for (const index of picks) {
+        if (stopped || !scene.explain?.[index]) return;
+        await playPollExplain(scene, index);
+      }
+    }
+
+    // The teaching scene for the option the class picked: its picture, and Tommy's lines landing one
+    // by one as he says them.
+    async function playPollExplain(scene, index) {
+      const item = scene.explain[index];
+      setSceneHtml(`
+        <div class="ls-scene ls-explain">
+          <span class="ls-eyebrow is-purple">${esc(yue ? "大家揀咗" : "You picked")}</span>
+          <h2 class="ls-explain-title">${esc(scene.options[index])}</h2>
+          <div class="ls-explain-body">
+            <div class="ls-explain-pic">${mediaMarkup(item.image || item.emoji, "💡")}</div>
+            <div class="ls-explain-lines">
+              ${item.say.map((line) => `<p class="ls-explain-line">${esc(untag(line))}</p>`).join("")}
+            </div>
+          </div>
+        </div>
+      `);
+      const rows = [...stageEl.querySelectorAll(".ls-explain-line")];
+      for (const [k, line] of item.say.entries()) {
+        rows[k]?.classList.add("is-in");
+        await speak(line);
+        if (stopped) return;
+        await delay(BEAT_GAP_MS);
+      }
+      await delay(600);
     }
 
     async function playAsk(scene, cue) {

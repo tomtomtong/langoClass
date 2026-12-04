@@ -1194,10 +1194,16 @@
       audience: tutor.audience || "",
       language: tutor.language || "en",
     };
-    const ended = await emit("end_poll", { lesson }).catch(() => null);
+    // A poll with teaching scenes (`explain`) needs no live AI comment: Tommy teaches the pick.
+    const explain = cue.poll.explain;
+    const ended = await emit("end_poll", explain?.length ? {} : { lesson }).catch(() => null);
     if (run.aborted || state.quiz !== run) return;
     if (ended && Array.isArray(ended.counts)) renderPollVotes(ended);
     markPollWinners(run.counts, run.voters);
+    if (explain?.length && run.voters) {
+      await teachPollPick(run, cue).catch((err) => err !== ABORT && finishPoll(cue));
+      return;
+    }
     showPollResultPage(run.voters ? "Sharing the results…" : "No votes this time!");
     try {
       if (run.voters && ended?.summaryPending) {
@@ -1226,6 +1232,55 @@
     }
   }
 
+  // The option(s) that came top: one, or the first two on a tie.
+  function pollPicks(counts) {
+    const max = Math.max(0, ...counts);
+    const top = counts.map((count, i) => (max > 0 && count === max ? i : -1)).filter((i) => i >= 0);
+    return top.slice(0, 2);
+  }
+
+  // The results page with Tommy's line on the top choice (or the tie), then the teaching scene of
+  // each pick: the video plays from its start to its end, and finishPoll jumps past the others.
+  // In live mode the live player draws the scenes instead (finishPoll hands it the picks).
+  async function teachPollPick(run, cue) {
+    const explain = cue.poll.explain;
+    const picks = pollPicks(run.counts || []);
+    if (!picks.length) return finishPoll(cue);
+    const tie = picks.length > 1;
+    showPollResultPage(`💬 ${tie ? cue.poll.tieText || "" : explain[picks[0]].winText || ""}`);
+    await playClip(run, tie ? cue.poll.tieAudio : explain[picks[0]].winAudio);
+    await wait(run, 700);
+    run.picks = picks;
+    if (state.liveMode) return finishPoll(cue);
+    el("poll-tommy").pause();
+    el("poll").hidden = true;
+    for (const index of picks) await playVideoPart(run, explain[index]);
+    finishPoll(cue);
+  }
+
+  // Plays the video from `at` and resolves when it reaches `end` (the frame loop stops it there).
+  function playVideoPart(run, { at, end }) {
+    video.currentTime = at;
+    video.play().catch(() => {});
+    return new Promise((resolve) => {
+      const check = () => {
+        if (run.aborted) return resolve(); // skipped: finishPoll moves the video on
+        if (video.currentTime >= end - 0.04 || video.ended) {
+          video.pause();
+          resolve();
+          return;
+        }
+        requestAnimationFrame(check);
+      };
+      run.wake = () => {
+        run.aborted = true;
+      };
+      requestAnimationFrame(check);
+    }).then(() => {
+      if (run.aborted) throw ABORT;
+    });
+  }
+
   function finishPoll(cue) {
     const run = state.quiz;
     if (!run?.poll || run.cue !== cue) return;
@@ -1249,7 +1304,7 @@
     el("live").hidden = true;
     if (state.ended) return;
     if (state.liveMode) {
-      notifyLiveDone();
+      notifyLiveDone(run.picks || []);
       return;
     }
     video.currentTime = cue.resumeAt ?? cue.at;
