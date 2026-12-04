@@ -1,13 +1,12 @@
 // The autoclass studio: a teacher makes their own self-running Uncle Tommy lessons
 // (docs/autoclass-cms-design.md, step 4). Scripts are checked and saved by the Worker
-// (worker/autoclass-api.js, lib/autoclass-script.mjs); rendering costs the teacher's tokens
-// (worker/autoclass-tokens.js); pictures come from the library (worker/autoclass-media.js).
+// (worker/autoclass-api.js, lib/autoclass-script.mjs) and play straight from the script on the
+// autoclass page (no video to make); pictures come from the library (worker/autoclass-media.js).
 // The rules the lessons follow are in docs/autoclass-lesson-rules.md.
 (() => {
   const $ = (sel) => document.querySelector(sel);
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const DRAFT_KEY = (id) => `lango_studio_draft:${id}`;
-  const POLL_MS = 15000;
 
   // ── Words ──────────────────────────────────────────────────────────────────────────────────
   const EN = {
@@ -16,7 +15,7 @@
     "studio.signinTitle": "Sign in first",
     "studio.signinBody": "Open the CMS and sign in, then come back here.",
     "studio.openCms": "Open the CMS",
-    "studio.listHint": "Uncle Tommy teaches these on his own. Make one, check it, then have it made (about 20 minutes). Add a finished lesson to a course section from the course editor.",
+    "studio.listHint": "Uncle Tommy teaches these on his own. Make one, check it and save it: it is ready to play at once. Add a finished lesson to a course section from the course editor.",
     "studio.new": "New lesson",
     "studio.newTitle": "A new lesson",
     "studio.create": "Create",
@@ -132,8 +131,8 @@
     "studio.checkFirst": "Save to check the lesson.",
     "studio.checkOk": "Nothing to fix. 👍",
     "studio.understood": "I understand",
-    "studio.makeTitle": "Make the lesson",
-    "studio.needSave": "Save first, then make it.",
+    "studio.makeTitle": "Play the lesson",
+    "studio.needSave": "Save first, then play it.",
     "studio.needFix": "Fix the parts in red first.",
     "studio.needAck": "Read each point under Check and tick I understand.",
     "studio.cost": "Making it costs {n} tokens",
@@ -141,7 +140,6 @@
     "studio.have": "You have {n} tokens.",
     "studio.notEnough": "Not enough tokens. Ask a Lango admin for more, or wait for {date}.",
     "studio.make": "Make it ({n} tokens)",
-    "studio.making": "Being made… about 20 minutes. You can close this page.",
     "studio.progress": "{done} of {all} lines voiced",
     "studio.ready": "Ready for class.",
     "studio.readyOld": "Classes still get the last version you made. Make it again to use your changes.",
@@ -170,7 +168,7 @@
     "studio.signinTitle": "請先登入",
     "studio.signinBody": "打開 CMS 登入咗，再返嚟呢度。",
     "studio.openCms": "打開 CMS",
-    "studio.listHint": "呢啲課堂由 Tommy 叔叔自己教。整好、檢查好，就可以製作（大約 20 分鐘）。整好之後，喺課程編輯度將佢加入一個單元。",
+    "studio.listHint": "呢啲課堂由 Tommy 叔叔自己教。整好、檢查好、儲存，即刻就可以播。之後喺課程編輯度將佢加入一個單元。",
     "studio.new": "開新課堂",
     "studio.newTitle": "開一堂新課",
     "studio.create": "建立",
@@ -286,8 +284,8 @@
     "studio.checkFirst": "儲存之後會檢查課堂。",
     "studio.checkOk": "冇嘢要改。👍",
     "studio.understood": "我明白",
-    "studio.makeTitle": "製作課堂",
-    "studio.needSave": "先儲存，再製作。",
+    "studio.makeTitle": "播放課堂",
+    "studio.needSave": "先儲存，再播。",
     "studio.needFix": "先改好紅色嘅地方。",
     "studio.needAck": "逐條睇過「檢查」嘅提示，㩒「我明白」。",
     "studio.cost": "製作要用 {n} 個 token",
@@ -295,7 +293,6 @@
     "studio.have": "你有 {n} 個 token。",
     "studio.notEnough": "token 唔夠。可以搵 Lango 管理員加，或者等 {date}。",
     "studio.make": "製作（{n} 個 token）",
-    "studio.making": "製作緊…大約 20 分鐘。可以閂咗呢頁先。",
     "studio.progress": "{all} 句配好咗 {done} 句",
     "studio.ready": "可以上堂。",
     "studio.readyOld": "上堂仲係用緊上次製作嘅版本。再製作一次就會用新改動。",
@@ -331,7 +328,7 @@
     "studio.pickTitle": "選圖",
     "studio.uploading": "上載中…",
     "studio.signinBody": "請先打開 CMS 登入，再回到這裡。",
-    "studio.listHint": "這些課堂由 Tommy 叔叔自己教。寫好、檢查好，就可以製作（大約 20 分鐘）。製作好之後，在課程編輯器把它加入一個單元。",
+    "studio.listHint": "這些課堂由 Tommy 叔叔自己教。寫好、檢查好、儲存，馬上就可以播放。之後在課程編輯器把它加入一個單元。",
     "studio.empty": "還沒有課堂。按「開新課堂」做第一堂。",
     "studio.start.starter": "一個簡短範例（暖身、一段教學、一道題目）",
     "studio.cost.yue": "廣東話配音比較貴：一堂大約要 60–150 個 token。",
@@ -371,7 +368,6 @@
     "studio.needAck": "逐條看過「檢查」的提示，並勾選「我明白」。",
     "studio.costDetail": "{lines} 句之中有 {cached} 句已經有配音，不用花 token。",
     "studio.notEnough": "token 不夠。可以請 Lango 管理員增加，或等到 {date}。",
-    "studio.making": "製作中…大約 20 分鐘。可以先關掉這頁。",
     "studio.progress": "{all} 句已配好 {done} 句",
     "studio.readyOld": "上課時仍然使用上次製作的版本。再製作一次就會用上新的改動。",
     "studio.failed": "無法製作：{message}。token 已經退回。",
@@ -684,10 +680,9 @@
 
   // ── The list ───────────────────────────────────────────────────────────────────────────────
   function statusOf(lesson) {
+    // A saved lesson plays straight from its script: there is nothing to make (no video renders).
     if (lesson.takenDown) return ["down", t("studio.st.down")];
-    if (lesson.rendering) return ["busy", t("studio.st.busy")];
-    if (lesson.published) return ["live", t(lesson.published.current ? "studio.st.live" : "studio.st.old")];
-    return ["", t("studio.st.draft")];
+    return ["live", t("studio.st.live")];
   }
   function languageName(code) {
     const lang = LANGS.find((l) => l.code === code);
@@ -718,7 +713,7 @@
     box.innerHTML = state.lessons
       .map((l) => {
         const [cls, label] = statusOf(l);
-        const play = l.published && !l.takenDown ? `<a class="btn ghost small" target="_blank" rel="noopener" href="/autoclass.html?lesson=${encodeURIComponent(l.id)}&group=off">${esc(t("studio.play"))}</a>` : "";
+        const play = !l.takenDown ? `<a class="btn ghost small" target="_blank" rel="noopener" href="/autoclass.html?lesson=${encodeURIComponent(l.id)}&group=off">${esc(t("studio.play"))}</a>` : "";
         return `<div class="paper studio-lesson">
           <div><h3>${esc(l.title || l.id)}</h3><p class="hint">${esc(languageName(l.language))} · ${esc(t("studio.scenes", { n: l.scenes }))} · <span class="studio-status ${cls}">${esc(label)}</span></p></div>
           <div class="studio-row">${play}<a class="btn small" href="#edit=${encodeURIComponent(l.id)}">${esc(t("studio.edit"))}</a></div>
@@ -801,7 +796,6 @@
     renderRender();
     // Check the saved script straight away, so the warnings show without a change.
     if (!state.dirty) save({ quiet: true });
-    if (isRendering()) startPoll();
   }
 
   function readDraft(id) {
@@ -1088,33 +1082,18 @@
     return t("studio.sec.settings");
   }
 
-  // ── Making it (render) ─────────────────────────────────────────────────────────────────────
-  const isRendering = () => ["queued", "planning", "voicing", "rendering", "starting"].includes(state.lesson?.render?.status);
-
+  // ── Ready for class ────────────────────────────────────────────────────────────────────────
+  // The lesson plays from its saved script (the live JSON player), so once it is saved and checked
+  // it is ready for class: no video to make, no tokens.
   async function renderRender() {
     const box = $("#render-box");
     const lesson = state.lesson;
     if (!lesson) return;
     const parts = [];
-    if (lesson.takenDown) parts.push(`<p class="error">${esc(t("studio.takenDown", { reason: lesson.takenDown.reason || "—" }))}</p>`);
-    const render = lesson.render;
-    if (isRendering()) {
-      const done = Number(render.segmentsDone) || 0;
-      const all = Number(render.segmentCount) || 0;
-      parts.push(`<p>${esc(t("studio.making"))}</p>`);
-      if (all) parts.push(`<div class="studio-progress"><span style="width:${Math.round((100 * done) / all)}%"></span></div><p class="hint">${esc(t("studio.progress", { done, all }))}</p>`);
+    if (lesson.takenDown) {
+      parts.push(`<p class="error">${esc(t("studio.takenDown", { reason: lesson.takenDown.reason || "—" }))}</p>`);
       box.innerHTML = parts.join("");
       return;
-    }
-    if (render?.status === "failed") parts.push(`<p class="error">${esc(t("studio.failed", { message: render.error || "—" }))}</p>`);
-    if (lesson.published && !lesson.takenDown) {
-      parts.push(`<p><strong>${esc(t("studio.ready"))}</strong> <a class="btn ghost small" target="_blank" rel="noopener" href="/autoclass.html?lesson=${encodeURIComponent(lesson.id)}&group=off">${esc(t("studio.playIt"))}</a></p>`);
-      if (!lesson.published.current) parts.push(`<p class="hint">${esc(t("studio.readyOld"))}</p>`);
-      parts.push(`<p class="hint">${esc(t("studio.howToUse"))}</p>`);
-      if (lesson.published.current && !state.dirty) {
-        box.innerHTML = parts.join("");
-        return;
-      }
     }
     const blocker = state.dirty || state.errors == null ? "studio.needSave" : state.errors.length ? "studio.needFix" : (state.warnings || []).some((w) => !state.acks.has(w)) ? "studio.needAck" : "";
     if (blocker) {
@@ -1122,58 +1101,11 @@
       box.innerHTML = parts.join("");
       return;
     }
-    if (!state.estimate) {
-      box.innerHTML = parts.join("") + `<p class="hint">…</p>`;
-      try {
-        const data = await api(`/api/autoclass/lessons/${encodeURIComponent(state.id)}/estimate`);
-        state.estimate = data.estimate;
-        state.account = data.account;
-        $("#studio-tokens").textContent = t("studio.tokens", { n: data.account.balance });
-      } catch (err) {
-        box.innerHTML = parts.join("") + `<p class="error">${esc(err.message)}</p>`;
-        return;
-      }
-    }
-    const { tokens, lines, cachedLines } = state.estimate;
-    const balance = state.account?.balance ?? 0;
-    parts.push(`<p class="studio-cost">${esc(t("studio.cost", { n: tokens }))}</p><p class="hint">${esc(t("studio.costDetail", { cached: cachedLines, lines }))}</p><p class="hint">${esc(t("studio.have", { n: balance }))}</p>`);
-    if (balance < tokens) parts.push(`<p class="error">${esc(t("studio.notEnough", { date: state.account?.nextRefill || "" }))}</p>`);
-    else parts.push(`<button type="button" class="btn primary" id="btn-make">${esc(t("studio.make", { n: tokens }))}</button>`);
+    parts.push(`<p><strong>${esc(t("studio.ready"))}</strong> <a class="btn ghost small" target="_blank" rel="noopener" href="/autoclass.html?lesson=${encodeURIComponent(lesson.id)}&group=off">${esc(t("studio.playIt"))}</a></p>`);
+    parts.push(`<p class="hint">${esc(t("studio.howToUse"))}</p>`);
     box.innerHTML = parts.join("");
   }
 
-  async function make() {
-    const btn = $("#btn-make");
-    if (btn) btn.disabled = true;
-    try {
-      const data = await api(`/api/autoclass/lessons/${encodeURIComponent(state.id)}/render`, { method: "POST", body: { maxTokens: state.estimate.tokens } });
-      if (data.account) $("#studio-tokens").textContent = t("studio.tokens", { n: data.account.balance });
-      state.lesson = (await api(`/api/autoclass/lessons/${encodeURIComponent(state.id)}`)).lesson;
-      state.estimate = null;
-      renderRender();
-      startPoll();
-    } catch (err) {
-      setError(err.message);
-      state.estimate = null;
-      renderRender();
-    }
-  }
-
-  function startPoll() {
-    stopPoll();
-    state.poll = setInterval(async () => {
-      try {
-        state.lesson = (await api(`/api/autoclass/lessons/${encodeURIComponent(state.id)}`)).lesson;
-      } catch {
-        return;
-      }
-      if (!isRendering()) {
-        stopPoll();
-        loadTokens();
-      }
-      renderRender();
-    }, POLL_MS);
-  }
   function stopPoll() {
     clearInterval(state.poll);
     state.poll = null;
@@ -1271,7 +1203,6 @@
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       el?.focus?.();
     });
-    $("#render-box").addEventListener("click", (e) => e.target.id === "btn-make" && make());
 
     $("#picker-q").addEventListener("input", () => {
       clearTimeout(searchTimer);

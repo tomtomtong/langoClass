@@ -18,7 +18,9 @@
 
   const params = new URLSearchParams(location.search);
   const LESSON = params.get("lesson") || "animal-homes";
-  const LIVE_PARAM = /^(1|true|yes)$/i.test(params.get("live") || "");
+  // Lessons play from their script (the live JSON player); rendered videos are no longer made.
+  // `?live=0` still plays an old rendered video, if the lesson has one.
+  const LIVE_PARAM = !/^(0|false|no)$/i.test(params.get("live") || "");
   const AUTOSTART = /^(1|true|yes)$/i.test(params.get("autostart") || "");
   // Waiting room before an autostart class: seconds to let people scan in (?lobby=<seconds>, default 60).
   const LOBBY_SECONDS = Math.max(0, Number(params.get("lobby")) || 60);

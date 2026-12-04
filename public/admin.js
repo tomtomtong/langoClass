@@ -527,8 +527,8 @@
     $("#lessons-body").innerHTML = rows.length
       ? rows
           .map((l) => {
-            const status = l.takenDown ? `<strong class="error">Taken down</strong>${l.takenDown.reason ? `<br><span class="hint">${esc(l.takenDown.reason)}</span>` : ""}` : l.published ? (l.published.current ? "Live" : "Live (older render)") : '<span class="hint">Not rendered yet</span>';
-            const play = l.published && !l.takenDown ? ` <a class="btn small ghost" href="/autoclass.html?lesson=${encodeURIComponent(l.id)}&group=off" target="_blank" rel="noopener">Play</a>` : "";
+            const status = l.takenDown ? `<strong class="error">Taken down</strong>${l.takenDown.reason ? `<br><span class="hint">${esc(l.takenDown.reason)}</span>` : ""}` : "Live";
+            const play = !l.takenDown ? ` <a class="btn small ghost" href="/autoclass.html?lesson=${encodeURIComponent(l.id)}&group=off" target="_blank" rel="noopener">Play</a>` : "";
             const act = l.takenDown
               ? `<button type="button" class="btn small" data-takedown="${esc(l.id)}" data-down="0">Put back</button>`
               : `<button type="button" class="btn small cms-danger" data-takedown="${esc(l.id)}" data-down="1">Take down</button>`;

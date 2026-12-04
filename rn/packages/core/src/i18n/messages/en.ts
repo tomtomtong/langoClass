@@ -184,6 +184,8 @@ const messages: Record<string, string> = {
  "host.autoclassGroupFailed": "Not linked: {error}",
  "host.autoclassGroupRetry": "Try again",
  "host.autoclassStart": "Start the lesson",
+ "host.autoclassPause": "Pause",
+ "host.autoclassResume": "Play",
  "host.autoclassLoading": "Loading the lesson…",
  "host.autoclassCounts": "{questions} questions",
  "host.autoclassEveryone": "Everyone has answered!",

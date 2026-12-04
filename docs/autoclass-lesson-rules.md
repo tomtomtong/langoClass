@@ -8,6 +8,13 @@ of being cheered matter more than speed or cleverness.
 `lessonWarnings()` in `lib/autoclass-script.mjs` checks the ones a script can break and returns them
 as `warnings` when a lesson is saved (`PUT /api/autoclass/lessons/:id`). A warning never blocks a save.
 
+**Lessons play from their script, not from a video.** The saved lesson (in D1, not the
+`autoclass-video/lessons/` folder: change a lesson there, then save it to the site) is played by the
+live JSON player (`public/autoclass-live.js`, and the React host's autoclass), which draws each scene
+and voices Tommy's lines from the voice cache, making any missing line on demand. Nothing is rendered
+any more; `?live=0` on the autoclass page still plays an old rendered video. A new lesson feature goes
+into the live player.
+
 ## Lesson flow
 
 - **Start with a warm-up.** An `ask` scene with `warmup: true`: everyone says good morning and their
@@ -89,7 +96,7 @@ in `job.mjs`):
 
 - The background is switchable (colours, or a photo that is blurred so it never competes); the
   default blur is light and there is a blur slider.
-- Background music plays only while the lesson video is paused: in the waiting room from the moment
+- Background music plays only while the lesson is not talking or playing a clip: in the waiting room from the moment
   the room opens, then silent while Tommy and the song clips play, lower while Tommy talks on a
   results page. The Music button is on the waiting-room card too, so it can be muted before class.
 

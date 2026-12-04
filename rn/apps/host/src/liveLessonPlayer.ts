@@ -1,0 +1,254 @@
+// The "virtual video" for a lesson played from its script (Autoclass.liveLesson): it walks the
+// lesson's beats the way a video plays, with the parts of a video player useAutoclass uses
+// (currentTime, playing, play, pause, playToEnd and playingChange), so the questions, polls, results
+// pages and Tommy's answers work as they do over a rendered video. What the stage should show is
+// `view` (LiveScene draws it); Tommy's lines come from the voice cache, and a line not voiced yet is
+// made on demand (POST /api/autoclass/lessons/<id>/voice), as on the web page (autoclass-live.js).
+//
+// Time only moves when a beat is done: a line cut off by a pause (a student's question, Pause) is
+// said again from the start. A `stop` beat holds the time until useAutoclass moves it.
+import { useEffect, useMemo, useState } from "react";
+import { Autoclass } from "@lango/core";
+import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
+
+type Listener = (payload: any) => void;
+const BEAT_GAP_MS = 350;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export class LiveLessonPlayer {
+  playing = false;
+  view: Autoclass.LiveView | null = null;
+  private time = 0;
+  private beats: Autoclass.LiveBeat[] = [];
+  private lines: string[] = [];
+  private voices: Record<string, Autoclass.LiveVoice> = {};
+  private pending = new Map<string, Promise<string>>();
+  private origin = "";
+  private lessonId = "";
+  private gen = 0;
+  private running = false;
+  private audio: HTMLAudioElement | null = null;
+  private listeners = new Map<string, Set<Listener>>();
+
+  load(origin: string, payload: Autoclass.LivePayload, live: Autoclass.LiveLesson) {
+    this.origin = origin;
+    this.lessonId = payload.id;
+    this.voices = { ...(payload.voices || {}) };
+    this.beats = live.beats;
+    this.lines = live.lines;
+    this.gen += 1;
+    this.time = 0;
+    this.setView(live.beats.find((b) => b.view)?.view ?? null); // the intro, before Start
+  }
+
+  get currentTime() {
+    return this.time;
+  }
+  set currentTime(t: number) {
+    this.time = t;
+    this.cancel();
+    if (this.playing) this.kick();
+  }
+
+  play() {
+    const was = this.playing;
+    this.playing = true;
+    if (!was) this.emit("playingChange", { isPlaying: true });
+    this.kick();
+  }
+
+  pause() {
+    this.cancel();
+    if (!this.playing) return;
+    this.playing = false;
+    this.emit("playingChange", { isPlaying: false });
+  }
+
+  addListener(event: string, fn: Listener) {
+    if (!this.listeners.has(event)) this.listeners.set(event, new Set());
+    this.listeners.get(event)!.add(fn);
+    return { remove: () => this.listeners.get(event)?.delete(fn) };
+  }
+
+  // The URL of Tommy saying `text`: from the voice cache, else made now.
+  voiceUrl(text?: string | null): Promise<string> {
+    const clean = String(text || "").trim();
+    if (!clean) return Promise.resolve("");
+    const known = this.voices[clean];
+    if (known?.cached && known.url) return Promise.resolve(Autoclass.lessonMediaUrl(this.origin, known.url));
+    const inflight = this.pending.get(clean);
+    if (inflight) return inflight;
+    const made = (async () => {
+      try {
+        const res = await fetch(`${this.origin.replace(/\/$/, "")}/api/autoclass/lessons/${encodeURIComponent(this.lessonId)}/voice`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text: clean }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.url) {
+          this.voices[clean] = { key: data.key || "", url: data.url, cached: true };
+          return Autoclass.lessonMediaUrl(this.origin, data.url);
+        }
+      } catch {
+        // no voice: the line is shown, not said
+      }
+      return known?.url ? Autoclass.lessonMediaUrl(this.origin, known.url) : "";
+    })();
+    this.pending.set(clean, made);
+    void made.finally(() => this.pending.delete(clean));
+    return made;
+  }
+
+  private emit(event: string, payload?: any) {
+    this.listeners.get(event)?.forEach((fn) => fn(payload));
+  }
+
+  private setView(view: Autoclass.LiveView | null) {
+    this.view = view;
+    this.emit("view", view);
+  }
+
+  private cancel() {
+    this.gen += 1;
+    this.audio?.pause();
+    this.audio = null;
+  }
+
+  private kick() {
+    if (this.running) {
+      // A run in progress ends at its next check (its generation is old) and starts a new one.
+      return;
+    }
+    void this.run();
+  }
+
+  private async run() {
+    this.running = true;
+    try {
+      // Runs until the lesson stops at a cue, ends, or is paused; a seek starts it over.
+      for (;;) {
+        const gen = this.gen;
+        const live = () => gen === this.gen && this.playing;
+        if (!this.playing) return;
+        const beat = this.beats.find((b) => b.t > this.time);
+        if (!beat) return;
+        // A beat with no line is at its time while it plays (a held results point, a quiet moment);
+        // a line moves the time only once said, so one cut off is said again.
+        if (!beat.say) this.time = beat.t;
+        const done = await this.beat(beat, live);
+        if (gen !== this.gen) continue; // seeked or paused meanwhile: look again
+        if (!done) return;
+        this.time = beat.t;
+        if (beat.end) {
+          this.playing = false;
+          this.emit("playingChange", { isPlaying: false });
+          this.emit("playToEnd");
+          return;
+        }
+        if (beat.stop) return; // held here until useAutoclass moves the time
+      }
+    } finally {
+      this.running = false;
+      // A seek or play that came while this run was winding down.
+      if (this.playing && this.beats.some((b) => b.t > this.time) && !this.heldAtStop()) void this.run();
+    }
+  }
+
+  private heldAtStop() {
+    return this.beats.some((b) => b.stop && b.t === this.time);
+  }
+
+  // Plays one beat; false if it was cut off.
+  private async beat(beat: Autoclass.LiveBeat, live: () => boolean): Promise<boolean> {
+    if (beat.view !== undefined) this.setView(beat.view);
+    if (beat.sfx) playEffect(Autoclass.lessonMediaUrl(this.origin, beat.sfx), 0.35);
+    if (beat.readyPoll) await this.readyPoll(beat.readyPoll);
+    if (!live()) return false;
+    if (beat.say) {
+      if (!(await this.say(beat.say, beat.marks || [], live))) return false;
+      await sleep(BEAT_GAP_MS);
+    }
+    if (beat.wait) await sleep(beat.wait);
+    return live();
+  }
+
+  private async say(text: string, marks: { at: number; view: Autoclass.LiveView }[], live: () => boolean): Promise<boolean> {
+    this.prefetch(text);
+    const url = await this.voiceUrl(text);
+    if (!live()) return false;
+    const pending = [...marks].sort((a, b) => a.at - b.at);
+    const fire = (share: number) => {
+      while (pending.length && share >= pending[0].at) this.setView(pending.shift()!.view);
+    };
+    if (!url) {
+      fire(1);
+      await sleep(Math.min(6000, 1500 + text.length * 60)); // time to read it
+      return live();
+    }
+    if (typeof Audio === "undefined") {
+      await playUrl(url, 1, fire);
+      fire(1);
+      return live();
+    }
+    await new Promise<void>((resolve) => {
+      const audio = new Audio(url);
+      this.audio = audio;
+      const end = () => {
+        if (this.audio === audio) this.audio = null;
+        resolve();
+      };
+      audio.ontimeupdate = () => audio.duration && fire(audio.currentTime / audio.duration);
+      audio.onended = end;
+      audio.onerror = end;
+      audio.onpause = end; // cut off by a pause or a seek
+      audio.play().catch(end);
+    });
+    if (!live()) return false;
+    fire(1);
+    return true;
+  }
+
+  private prefetch(text: string) {
+    const at = this.lines.indexOf(text);
+    if (at < 0) return;
+    for (const line of this.lines.slice(at + 1, at + 4)) void this.voiceUrl(line);
+  }
+
+  // The poll's lines on its own pages, ready before it opens.
+  private async readyPoll(cue: Autoclass.Cue) {
+    const poll = cue.poll as any;
+    if (!poll) return;
+    const lessonUrl = (url: string) => url || undefined;
+    poll.askAudio = poll.askAudio ? Autoclass.lessonMediaUrl(this.origin, poll.askAudio) : poll.askAudio;
+    poll.doneAudio = poll.doneAudio ? Autoclass.lessonMediaUrl(this.origin, poll.doneAudio) : poll.doneAudio;
+    if (Array.isArray(poll.explain) && poll.explain.length) {
+      poll.tieAudio = lessonUrl(await this.voiceUrl(poll.tieLine));
+      for (const part of poll.explain) part.winAudio = lessonUrl(await this.voiceUrl(part.winLine));
+    }
+  }
+
+  stop() {
+    this.pause();
+    stopSpeech();
+    this.setView(null);
+  }
+}
+
+export function useLiveLessonPlayer() {
+  const player = useMemo(() => new LiveLessonPlayer(), []);
+  useEffect(() => () => player.stop(), [player]);
+  return player;
+}
+
+// What the stage shows now.
+export function useLiveView(player: LiveLessonPlayer) {
+  const [view, setView] = useState(player.view);
+  useEffect(() => {
+    const sub = player.addListener("view", setView);
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
+  return view;
+}
