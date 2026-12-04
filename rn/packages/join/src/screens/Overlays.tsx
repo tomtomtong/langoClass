@@ -74,7 +74,7 @@ export function AppliancePanel({ room }: { room: ApplianceRoom }) {
         <View style={[s.fill, { width: `${Math.min(100, Math.round((run.done / total) * 100))}%` }]} />
       </View>
       <View style={{ height: 230, borderRadius: tokens.radius.md, overflow: "hidden", backgroundColor: "#ECE8E0" }}>
-        {createElement("iframe", { ref: room.setFrame, src: `/figures/${run.figure}.html?embed=view`, title: run.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
+        {createElement("iframe", { key: `${run.id}@${run.startedAt}`, ref: room.setFrame, src: `/figures/${run.figure}.html?embed=view`, title: run.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
       </View>
       {run.steps.map((step, index) => {
         const done = index < run.done;
