@@ -22,7 +22,7 @@ export class LiveLessonPlayer {
   private beats: Autoclass.LiveBeat[] = [];
   private lines: string[] = [];
   private voices: Record<string, Autoclass.LiveVoice> = {};
-  private pending = new Map<string, Promise<string>>();
+  private pending = new Map<string, Promise<string[]>>();
   private origin = "";
   private lessonId = "";
   private gen = 0;
@@ -70,12 +70,15 @@ export class LiveLessonPlayer {
     return { remove: () => this.listeners.get(event)?.delete(fn) };
   }
 
-  // The URL of Tommy saying `text`: from the voice cache, else made now.
-  voiceUrl(text?: string | null): Promise<string> {
+  // The recordings of Tommy saying `text`, in order (several for a line in more than one voice):
+  // from the voice cache, else made now.
+  voiceUrls(text?: string | null): Promise<string[]> {
     const clean = String(text || "").trim();
-    if (!clean) return Promise.resolve("");
+    if (!clean) return Promise.resolve([]);
+    const urlsOf = (v?: Autoclass.LiveVoice | null) =>
+      (v?.parts ? v.parts.map((p) => p.url) : v?.url ? [v.url] : []).filter(Boolean).map((u) => Autoclass.lessonMediaUrl(this.origin, u));
     const known = this.voices[clean];
-    if (known?.cached && known.url) return Promise.resolve(Autoclass.lessonMediaUrl(this.origin, known.url));
+    if (known?.cached && urlsOf(known).length) return Promise.resolve(urlsOf(known));
     const inflight = this.pending.get(clean);
     if (inflight) return inflight;
     const made = (async () => {
@@ -86,18 +89,23 @@ export class LiveLessonPlayer {
           body: JSON.stringify({ text: clean }),
         });
         const data = await res.json().catch(() => ({}));
-        if (res.ok && data.url) {
-          this.voices[clean] = { key: data.key || "", url: data.url, cached: true };
-          return Autoclass.lessonMediaUrl(this.origin, data.url);
+        if (res.ok && urlsOf(data).length) {
+          this.voices[clean] = data.parts ? { parts: data.parts, cached: true } : { key: data.key || "", url: data.url, cached: true };
+          return urlsOf(data);
         }
       } catch {
         // no voice: the line is shown, not said
       }
-      return known?.url ? Autoclass.lessonMediaUrl(this.origin, known.url) : "";
+      return urlsOf(known);
     })();
     this.pending.set(clean, made);
     void made.finally(() => this.pending.delete(clean));
     return made;
+  }
+
+  // One recording, for the results pages' own players (a poll's lines): the first piece.
+  async voiceUrl(text?: string | null): Promise<string> {
+    return (await this.voiceUrls(text))[0] || "";
   }
 
   private emit(event: string, payload?: any) {
@@ -175,36 +183,39 @@ export class LiveLessonPlayer {
 
   private async say(text: string, marks: { at: number; view: Autoclass.LiveView }[], live: () => boolean): Promise<boolean> {
     this.prefetch(text);
-    const url = await this.voiceUrl(text);
+    const urls = await this.voiceUrls(text);
     if (!live()) return false;
     const pending = [...marks].sort((a, b) => a.at - b.at);
     const fire = (share: number) => {
       while (pending.length && share >= pending[0].at) this.setView(pending.shift()!.view);
     };
-    if (!url) {
+    if (!urls.length) {
       fire(1);
       await sleep(Math.min(6000, 1500 + text.length * 60)); // time to read it
       return live();
     }
-    if (typeof Audio === "undefined") {
-      await playUrl(url, 1, fire);
-      fire(1);
-      return live();
+    // A line in several pieces: the share of the line is the piece's place plus how far into it.
+    for (const [k, url] of urls.entries()) {
+      const piece = (share: number) => fire((k + share) / urls.length);
+      if (typeof Audio === "undefined") {
+        await playUrl(url, 1, piece);
+      } else {
+        await new Promise<void>((resolve) => {
+          const audio = new Audio(url);
+          this.audio = audio;
+          const end = () => {
+            if (this.audio === audio) this.audio = null;
+            resolve();
+          };
+          audio.ontimeupdate = () => audio.duration && piece(audio.currentTime / audio.duration);
+          audio.onended = end;
+          audio.onerror = end;
+          audio.onpause = end; // cut off by a pause or a seek
+          audio.play().catch(end);
+        });
+      }
+      if (!live()) return false;
     }
-    await new Promise<void>((resolve) => {
-      const audio = new Audio(url);
-      this.audio = audio;
-      const end = () => {
-        if (this.audio === audio) this.audio = null;
-        resolve();
-      };
-      audio.ontimeupdate = () => audio.duration && fire(audio.currentTime / audio.duration);
-      audio.onended = end;
-      audio.onerror = end;
-      audio.onpause = end; // cut off by a pause or a seek
-      audio.play().catch(end);
-    });
-    if (!live()) return false;
     fire(1);
     return true;
   }
