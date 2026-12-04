@@ -13,7 +13,7 @@ import { formatRoomCode, lobbyRows } from "@lango/core";
 import { useHostSession } from "../HostSession.tsx";
 import { useBackButton } from "../kit.tsx";
 import { useJoinUrl } from "../useJoinUrl.ts";
-import { Burst, Enter, Float, useSquash } from "./Impact.tsx";
+import { Burst, Enter, Float, Wedges, useImpactFrame, useSquash, type ImpactKind } from "./Impact.tsx";
 import { nav } from "./Transition.tsx";
 import { playEffect, setSound, useSound } from "../sound.ts";
 import { web } from "./css.ts";
@@ -119,6 +119,8 @@ export function Arrow({ size = 21, color = "#fff", flip }: { size?: number; colo
 type Tone = "purple" | "orange" | "ghost" | "gold";
 // The old page's button faces and edges (host-lango3-theme.css .host-btn, .course-pick-select,
 // .class-back-btn, .host-leaderboard__next), as CSS shadows on the web.
+// The ink of the impact frame and the wedges (the burst outline, Impact.tsx).
+const INK = "#2A1F5C";
 const TONES: Record<Tone, { colors: [string, string]; horizontal: boolean; edge: string; depth: number; text: string; textShadow?: string; burst: string; shadow: string; pressedShadow: string }> = {
   purple: {
     colors: ["#A1268E", "#743C9B"],
@@ -166,13 +168,16 @@ const WEB = Platform.OS === "web";
 
 // The burst plays first and the press lands a moment later, so the effect is seen even when the
 // press leaves the screen; a second tap in that moment is ignored.
-function useFire(onPress: () => void) {
+// The hit: the burst and the impact frame play, the button tips over, and the press goes through
+// once they have been seen.
+function useFire(onPress: () => void, hit?: () => void) {
   const [bursts, setBursts] = useState(0);
   const busy = useRef(false);
   const fire = () => {
     if (busy.current) return;
     busy.current = true;
     setBursts((n) => n + 1);
+    hit?.();
     setTimeout(() => {
       busy.current = false;
       onPress();
@@ -216,8 +221,12 @@ export function PillButton({
 }) {
   const look = TONES[tone];
   const tv = preferred ? ({ hasTVPreferredFocus: true } as object) : {};
-  const squash = useSquash();
-  const { bursts, fire } = useFire(withSound(onPress, back, next));
+  // The white ghost buttons are the quiet ones: a small give and three corner wedges, no burst.
+  const kind: ImpactKind = tone === "ghost" ? "secondary" : "primary";
+  const squash = useSquash(kind);
+  const frame = useImpactFrame();
+  const { bursts, fire } = useFire(withSound(onPress, back, next), kind === "primary" ? () => (frame.flash(), squash.kick()) : undefined);
+  const inv = frame.inverted;
   return (
     <Pressable
       {...tv}
@@ -235,7 +244,7 @@ export function PillButton({
         <Animated.View style={squash.style}>
           <View style={[s.edge, WEB ? { transform: [{ translateY: pressed ? look.depth / 2 : 0 }] } : { backgroundColor: look.edge, paddingBottom: pressed ? look.depth / 2 : look.depth, marginTop: pressed ? look.depth / 2 : 0 }, focused && s.focusRing]}>
             <LinearGradient
-              colors={look.colors}
+              colors={inv ? [INK, INK] : look.colors}
               start={look.horizontal ? { x: 0, y: 0.5 } : { x: 0.5, y: 0 }}
               end={look.horizontal ? { x: 1, y: 0.5 } : { x: 0.5, y: 1 }}
               style={[s.face, { minHeight: height }, WEB ? ({ boxShadow: pressed ? look.pressedShadow : look.shadow } as any) : tone === "ghost" ? s.ghostFace : s.shineFace]}
@@ -251,14 +260,15 @@ export function PillButton({
                 )}
               </View>
               )}
-              <Text style={[nunito(900), s.label, { fontSize: size, color: look.text }, look.textShadow ? { textShadowColor: look.textShadow, textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 } : null]} numberOfLines={1}>
+              <Text style={[nunito(900), s.label, { fontSize: size, color: inv ? "#FFFFFF" : look.text }, look.textShadow && !inv ? { textShadowColor: look.textShadow, textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 } : null]} numberOfLines={1}>
                 {label}
               </Text>
               {next && <View style={[s.slot, { alignItems: "flex-end" }]}><Arrow size={22} flip color={tone === "ghost" || tone === "gold" ? look.text : "#fff"} /></View>}
               {balanced && !next && <View style={s.slot} />}
             </LinearGradient>
           </View>
-          <Burst bursts={bursts} color={look.burst} size={Math.max(160, height * 3)} />
+          <Wedges shown={pressed && !disabled} kind={kind} />
+          {kind === "primary" && <Burst bursts={bursts} color={look.burst} size={Math.max(160, height * 3)} />}
         </Animated.View>
       )}
     </Pressable>
@@ -297,14 +307,16 @@ export function GameButton({ tone, label, onPress, back, next, disabled, testID,
   const look = GAME[tone];
   const tv = preferred ? ({ hasTVPreferredFocus: true } as object) : {};
   const squash = useSquash();
-  const { bursts, fire } = useFire(withSound(onPress, back, next));
+  const frame = useImpactFrame();
+  const { bursts, fire } = useFire(withSound(onPress, back, next), () => (frame.flash(), squash.kick()));
+  const inv = frame.inverted;
   return (
     <Pressable {...tv} onPress={fire} onPressIn={squash.press} onPressOut={squash.release} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} testID={testID} style={{ opacity: disabled ? 0.5 : tone === "orange" ? 0.95 : 1 }}>
       {({ pressed, focused }: any) => (
         <Animated.View style={squash.style}>
           <LinearGradient
-            colors={look.colors as unknown as [string, string, ...string[]]}
-            locations={look.locations as unknown as [number, number, ...number[]]}
+            colors={inv ? [INK, INK] : (look.colors as unknown as [string, string, ...string[]])}
+            locations={inv ? [0, 1] : (look.locations as unknown as [number, number, ...number[]])}
             style={[s.game, back ? { paddingLeft: 22, paddingRight: 41 } : { paddingLeft: 66, paddingRight: 22 }, { transform: [{ translateY: pressed ? 6 : 0 }] }, WEB ? ({ boxShadow: pressed ? look.pressed : look.shadow } as any) : { borderBottomWidth: 8, borderBottomColor: look.edge }, focused && s.focusRing]}
           >
             {back && (
@@ -317,6 +329,7 @@ export function GameButton({ tone, label, onPress, back, next, disabled, testID,
             </Text>
             {next && <Arrow size={22} flip />}
           </LinearGradient>
+          <Wedges shown={pressed && !disabled} />
           <Burst bursts={bursts} color={tone === "orange" ? "#FFE08A" : "#E9B8FF"} size={210} />
         </Animated.View>
       )}
