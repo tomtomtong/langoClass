@@ -64,9 +64,10 @@ export function useImpactFrame() {
   return { inverted, flash };
 }
 
-// Speed wedges on the press: a fan of ink wedges over the top edge (primary), or three small ones
-// off the top-right corner (secondary). They pop in and are gone again after a blink, so a held
-// button does not cover what is above it.
+// Speed wedges on the press, drawn inside the button face (it clips them) so they never cover
+// what is round the button, such as the clock card above the waiting-room dock: a fan coming down
+// from the top edge (primary), or three small ones in the right end (secondary). They pop in and
+// are gone again after a blink.
 export function Wedges({ shown, kind = "primary", ink = "#2A1F5C" }: { shown: boolean; kind?: ImpactKind; ink?: string }) {
   const t = useRef(new Animated.Value(0)).current;
   const [on, setOn] = useState(false);
@@ -88,9 +89,9 @@ export function Wedges({ shown, kind = "primary", ink = "#2A1F5C" }: { shown: bo
   if (!on) return null;
   const scale = t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
   const wedges = kind === "primary" ? FAN : CORNER;
-  const box = kind === "primary" ? { left: "6%" as const, right: "6%" as const, top: -34, height: 28 } : { right: -24, top: -28, width: 36, height: 32 };
+  const box = kind === "primary" ? { left: "12%" as const, right: "12%" as const, top: 0, height: "46%" as const } : { right: 12, top: 0, width: 24, height: "62%" as const };
   return (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", opacity: t, transform: [{ scale }] }, box]}>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0, 0.85] }), transform: [{ scale }] }, box]}>
       <Svg width="100%" height="100%" viewBox={kind === "primary" ? "0 0 100 26" : "0 0 34 30"} preserveAspectRatio="none">
         {wedges.map((points, i) => (
           <Polygon key={i} points={points} fill={ink} />
