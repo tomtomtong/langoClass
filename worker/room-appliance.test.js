@@ -35,6 +35,7 @@ test("the host starts a play-along: everyone is told the steps, the host gets pr
   const [stateEvent, progress] = out.broadcasts;
   assert.equal(stateEvent.event, "appliance_state");
   assert.deepEqual(stateEvent.data.steps, RUN.steps);
+  assert.equal(typeof stateEvent.data.startedAt, "number"); // tells a new run from an old one with the same id
   assert.equal(stateEvent.data.figure, "washer");
   assert.equal(progress.event, "appliance_progress");
   assert.equal(progress.hostOnly, true);
