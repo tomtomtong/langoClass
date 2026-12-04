@@ -27,6 +27,7 @@ import { applyPollSummaryJob, closePoll, endPoll, pollForStudent, sendPollVote, 
 import { applyTutorJob, askQuestion, setTutor, tutorForStudent } from "./room-tutor.js";
 import { applyCheerJob, requestCheer } from "./room-cheer.js";
 import { applyHighlightsJob, requestHighlights } from "./room-highlights.js";
+import { applianceForStudent, closeAppliance, endAppliance, sendApplianceStep, startAppliance } from "./room-appliance.js";
 import { closeSpellRace, endSpellRace, resultsOf as spellResultsOf, sendSpell, spellForStudent, startSpellRace } from "./room-spell.js";
 
 export { openAnswerSubmitCheck } from "./room-open-answer.js";
@@ -131,6 +132,12 @@ export function applyRoomEvent(state, message, ctx) {
       return sendSpell(state, data, ctx);
     case "end_spellrace":
       return endSpellRace(state, data, ctx);
+    case "start_appliance":
+      return startAppliance(state, data, ctx);
+    case "send_appliance_step":
+      return sendApplianceStep(state, data, ctx);
+    case "end_appliance":
+      return endAppliance(state, data, ctx);
     case "set_tutor":
       return setTutor(state, data, ctx);
     case "ask_question":
@@ -269,6 +276,7 @@ function joinSession(state, data, ctx) {
       reactionEmojiOpen: !!state.session.reactions && !!state.session.emojiOpen,
       poll: pollForStudent(state, playerId),
       spell: spellForStudent(state, playerId, ctx.now),
+      appliance: applianceForStudent(state, playerId, ctx.now),
       tutor: tutorForStudent(state, playerId, ctx.now),
       ...preload(state),
     },
@@ -322,6 +330,7 @@ function startNextExercise(state, data, ctx) {
     broadcasts: [
       ...closePoll(state),
       ...closeSpellRace(state, ctx.now),
+      ...closeAppliance(state),
       { event: "room_quiz_cleared", data: {} },
       { event: "session_started", data: preload(state) },
       lobby(state),
@@ -476,7 +485,7 @@ function endExercise(state, data, ctx) {
   else if (kind === "buzzin") queueBuzzScores(state, finished, ctx.now);
   else if (kind === "openanswer") queueOpenAnswerScores(state, finished, ctx.now);
   const spellBoard = state.session.spell ? spellResultsOf(state, state.session.spell).players.map(({ id, name, score }) => ({ id, name, score })) : null;
-  const spellClosed = closeSpellRace(state, ctx.now);
+  const spellClosed = [...closeSpellRace(state, ctx.now), ...closeAppliance(state)];
   const leaderboard = buzzBoard || spellBoard || (state.game ? leaderboardOf(state.game) : []);
   state.game = null;
   state.buzz = null;

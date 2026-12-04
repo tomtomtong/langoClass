@@ -40,6 +40,7 @@ import { putStream } from "./video-job.js";
 import { describeAndSave, describePending, indexPicture, isLibraryPicture, scanLibrary, searchPictures } from "./autoclass-media.js";
 import { speakAsTommy } from "./ai.js";
 import { MANDARIN_VOICE, isMandarin, voiceKey } from "../video-container/voice.mjs";
+import { hasVoiceTags, splitVoiceSegments } from "../video-container/autoclass/voice-segments.mjs";
 import {
   estimateRender,
   grantTokens,
@@ -370,8 +371,20 @@ async function publishedCues(env, id) {
   });
 }
 
+// The pieces a spoken line is voiced in: one, or (with <zh>…</zh> / <yue>…</yue> tags) one per voice,
+// each cached on its own under the key the renderer uses (video-container/autoclass/job.mjs makeVoice),
+// so a Mandarin word in a Cantonese line is read by the Mandarin voice. The players say them in turn.
+function voicePieces(text, language, rate) {
+  const parts = hasVoiceTags(text) ? splitVoiceSegments(text, language) : [{ language, text }];
+  return parts.map((part) => {
+    const key = voiceKey(part.text, part.language, rate, isMandarin(part.language) ? MANDARIN_VOICE : undefined);
+    return { ...part, key, r2Key: `${VOICE_CACHE_PREFIX}/${key}.mp3`, url: `/${VOICE_CACHE_PREFIX}/${key}.mp3` };
+  });
+}
+
 // Live JSON playback payload: returns the validated lesson script + R2 voice cache map so the
-// browser can play the lesson directly from JSON without rendering an MP4/WebM video.
+// browser can play the lesson directly from JSON without rendering an MP4/WebM video. A line in
+// more than one voice has `parts` (each { key, url, cached }) instead of one `url`.
 async function liveLessonPayload(env, id) {
   const lesson = await readLesson(env, id);
   if (!lesson?.script) return json({ message: `Lesson "${id}" was not found.` }, 404);
@@ -381,7 +394,6 @@ async function liveLessonPayload(env, id) {
   const script = checked.script;
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
-  const voiceId = isMandarin(language) ? MANDARIN_VOICE : undefined;
   const lines = [...new Set(spokenLines(script).map((s) => String(s || "").trim()).filter(Boolean))];
   const voices = {};
   const batchSize = 16;
@@ -389,9 +401,14 @@ async function liveLessonPayload(env, id) {
     const batch = lines.slice(i, i + batchSize);
     await Promise.all(
       batch.map(async (text) => {
-        const key = voiceKey(text, language, rate, voiceId);
-        const hit = env.UPLOADS ? await env.UPLOADS.head(`${VOICE_CACHE_PREFIX}/${key}.mp3`) : null;
-        voices[text] = { key, url: `/${VOICE_CACHE_PREFIX}/${key}.mp3`, cached: Boolean(hit) };
+        const pieces = await Promise.all(
+          voicePieces(text, language, rate).map(async (piece) => ({
+            key: piece.key,
+            url: piece.url,
+            cached: Boolean(env.UPLOADS ? await env.UPLOADS.head(piece.r2Key) : null),
+          }))
+        );
+        voices[text] = pieces.length === 1 ? pieces[0] : { parts: pieces, cached: pieces.every((p) => p.cached) };
       })
     );
   }
@@ -403,8 +420,9 @@ async function liveLessonPayload(env, id) {
   );
 }
 
-// Synthesizes a single spoken line belonging to a lesson script on demand and stores it in the
-// shared R2 voice cache (/uploads/autoclass/_voice/<key>.mp3) so subsequent plays are instant.
+// Synthesizes a spoken line belonging to a lesson script on demand and stores it in the shared R2
+// voice cache (/uploads/autoclass/_voice/<key>.mp3) so later plays are instant. A line in more than
+// one voice is voiced piece by piece and answered with `parts` ([{ key, url, cached }]).
 async function synthesizeLessonVoice(request, env, id) {
   const lesson = await readLesson(env, id);
   if (!lesson?.script) return json({ message: `Lesson "${id}" was not found.` }, 404);
@@ -419,20 +437,21 @@ async function synthesizeLessonVoice(request, env, id) {
   if (!allowed.has(text)) return json({ message: "Line does not belong to this lesson." }, 403);
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
-  const voiceId = isMandarin(language) ? MANDARIN_VOICE : undefined;
-  const key = voiceKey(text, language, rate, voiceId);
-  const r2Key = `${VOICE_CACHE_PREFIX}/${key}.mp3`;
-  const url = `/${r2Key}`;
-  if (env.UPLOADS && (await env.UPLOADS.head(r2Key))) {
-    return json({ ok: true, key, url, cached: true });
-  }
-  const speech = await speakAsTommy(env, text, { language, speakingRate: rate, voice: voiceId });
-  if (env.UPLOADS && speech?.audioContent) {
-    const raw = Uint8Array.from(atob(speech.audioContent), (c) => c.charCodeAt(0));
-    await env.UPLOADS.put(r2Key, raw, { httpMetadata: { contentType: "audio/mpeg", cacheControl: "public, max-age=31536000, immutable" } });
-    return json({ ok: true, key, url, cached: false });
-  }
-  return json({ ok: true, key, url: speech?.audioContent ? `data:audio/mpeg;base64,${speech.audioContent}` : "", cached: false });
+  const parts = await Promise.all(
+    voicePieces(text, language, rate).map(async (piece) => {
+      if (env.UPLOADS && (await env.UPLOADS.head(piece.r2Key))) return { key: piece.key, url: piece.url, cached: true };
+      const voice = isMandarin(piece.language) ? MANDARIN_VOICE : undefined;
+      const speech = await speakAsTommy(env, piece.text, { language: piece.language, speakingRate: rate, voice });
+      if (env.UPLOADS && speech?.audioContent) {
+        const raw = Uint8Array.from(atob(speech.audioContent), (c) => c.charCodeAt(0));
+        await env.UPLOADS.put(piece.r2Key, raw, { httpMetadata: { contentType: "audio/mpeg", cacheControl: "public, max-age=31536000, immutable" } });
+        return { key: piece.key, url: piece.url, cached: false };
+      }
+      return { key: piece.key, url: speech?.audioContent ? `data:audio/mpeg;base64,${speech.audioContent}` : "", cached: false };
+    })
+  );
+  if (parts.length === 1) return json({ ok: true, ...parts[0] });
+  return json({ ok: true, parts, url: "", cached: parts.every((p) => p.cached) });
 }
 
 // An admin's token pages: the default allowance, each teacher's allowance, grants and history.

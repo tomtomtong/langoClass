@@ -3,14 +3,16 @@
 // and the recap, like public/autoclass-live.js draws them. Everything is sized from the stage's own
 // width (u = 1% of it), so it reads the same on a laptop and a projector, with big type for the
 // older learners (docs/autoclass-lesson-rules.md).
-import { useState } from "react";
+import { createElement, useState } from "react";
 import { Image, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Autoclass } from "@lango/core";
 import { useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
+import { setApplianceFrame } from "./applianceFrame.ts";
 
 const C = { cream: "#FFFDF8", ink: "#1F1A24", purple: "#A1268E", deep: "#743C9B", muted: "#526579", gold: "#F9B545", correct: "#007F78", dim: "rgba(31,26,36,0.35)" };
 const TONES: Record<string, string> = { pink: "#E84C8A", purple: "#743C9B", teal: "#0F8C8C", gold: "#C98A12" };
 const isUrl = (s: string) => /^(\/|https?:)/.test(s);
+const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
 
 export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin: string }) {
   const view = useLiveView(player);
@@ -48,6 +50,23 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
         </Text>
       ))}
     </Text>
+  );
+
+  // "Say it with me" under a teaching pair.
+  const sayWith = (w?: Autoclass.LiveSayWith) =>
+    w ? (
+      <View style={{ alignSelf: "flex-start", backgroundColor: C.deep, borderRadius: 1.6 * u, paddingHorizontal: 2.2 * u, paddingVertical: 1.1 * u }} testID="live-say-with">
+        <Text style={{ color: "#fff", fontSize: 2.8 * u, fontWeight: "800" }}>
+          {w.lead}
+          {!!w.word && <Text style={{ color: C.gold }}>{w.word}</Text>}
+          {w.end}
+        </Text>
+      </View>
+    ) : null;
+  const hintPill = (text: string, shown: boolean) => (
+    <View style={{ alignSelf: "center", backgroundColor: C.deep, borderRadius: 99, paddingHorizontal: 2.2 * u, paddingVertical: 0.9 * u, opacity: shown ? 1 : 0 }}>
+      <Text style={{ color: "#fff", fontSize: 2.2 * u, fontWeight: "900" }}>{text}</Text>
+    </View>
   );
 
   if (view.kind === "intro")
@@ -89,6 +108,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
             </View>
           </View>
         )}
+        {sayWith(view.sayWith)}
       </View>
     );
 
@@ -115,6 +135,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
             ) : null
           )}
         </View>
+        {sayWith(view.sayWith)}
       </View>
     );
 
@@ -178,6 +199,105 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
         </View>
       </View>
     );
+
+  if (view.kind === "speak")
+    return (
+      <View style={[pad, { alignItems: "center", paddingRight: 16 * u }]}>
+        <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, C.correct)}</View>
+        <Text style={{ fontSize: 9 * u, lineHeight: 10.5 * u }}>{view.emoji}</Text>
+        <Text style={{ fontSize: 5.4 * u, fontWeight: "900", color: view.lit ? C.deep : C.ink, textAlign: "center" }} accessibilityRole="header">
+          {view.words.join(" ")}
+        </Text>
+        {hintPill(view.hint, view.answering)}
+        <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.correct, opacity: view.done ? 1 : 0 }}>{view.done || " "}</Text>
+      </View>
+    );
+
+  if (view.kind === "spell") {
+    const many = view.words.length > 4;
+    return (
+      <View style={pad}>
+        {eyebrow(view.tag, C.gold)}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 1.6 * u }}>
+          {view.words.map((w, i) => (
+            <View key={i} style={[card, { width: many ? 17 * u : 20 * u, alignItems: "center", gap: 0.8 * u, paddingVertical: 1.4 * u }]}>
+              {media(w.emoji, many ? 9 * u : 13 * u)}
+              <Text style={{ fontSize: (many ? 2.6 : 3.2) * u, fontWeight: "900", letterSpacing: 0.2 * u, color: view.revealed ? C.deep : C.ink }}>
+                {view.revealed ? w.word : "_".repeat(w.word.length).split("").join(" ")}
+              </Text>
+            </View>
+          ))}
+        </View>
+        {hintPill(view.hint, view.answering)}
+      </View>
+    );
+  }
+
+  if (view.kind === "appliance") {
+    // The play-along machine: a page (public/figures) in a frame, view only, driven by the class.
+    return (
+      <View style={pad}>
+        {eyebrow(view.tag, C.gold)}
+        <View style={[card, { flex: 1, overflow: "hidden", borderRadius: 2.4 * u }]}>
+          {createElement("iframe", { ref: setApplianceFrame, src: `/figures/${view.figure}.html?embed=view`, title: view.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
+        </View>
+        {hintPill(view.hint, view.answering)}
+      </View>
+    );
+  }
+
+  if (view.kind === "fact") {
+    const box: ViewStyle = { position: "absolute", top: 4 * u, left: 5 * u, right: 22 * u, bottom: 16 * u, borderRadius: 2.4 * u, overflow: "hidden" };
+    const bar = (b: { tag: string; text: string }, tone: string) => (
+      <View style={[card, { paddingHorizontal: 1.8 * u, paddingVertical: 1 * u }]}>
+        <Text style={{ fontSize: 2.3 * u, fontWeight: "800", color: C.ink }}>
+          <Text style={{ color: tone }}>{b.tag} </Text>
+          {b.text}
+        </Text>
+      </View>
+    );
+    return (
+      <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+        <View style={[box, card, { alignItems: "center", justifyContent: "center" }]}>
+          {isUrl(view.media) ? (
+            <Image source={{ uri: Autoclass.lessonMediaUrl(origin, view.media) }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+          ) : (
+            <Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>
+          )}
+        </View>
+        {view.step === 0 && (
+          <View style={[box, { backgroundColor: "rgba(43,29,58,0.75)", alignItems: "center", justifyContent: "center", gap: 1.2 * u }]}>
+            <Text style={{ fontSize: 12 * u, lineHeight: 13 * u, fontWeight: "900", color: C.gold }}>?</Text>
+            <Text style={{ fontSize: 4.2 * u, fontWeight: "900", color: "#fff", textAlign: "center", paddingHorizontal: 3 * u }} accessibilityRole="header">
+              {view.hook}
+            </Text>
+          </View>
+        )}
+        <View style={{ position: "absolute", top: 5.4 * u, left: 6.4 * u }}>{eyebrow(view.badge, C.gold)}</View>
+        {view.kids &&
+          DETECTIVES.map((src, i) => (
+            <Image key={src} source={{ uri: Autoclass.lessonMediaUrl(origin, src) }} style={{ position: "absolute", bottom: 16 * u, left: (6 + i * 10) * u, width: 11 * u, height: 14 * u }} resizeMode="contain" />
+          ))}
+        {view.step >= 1 && (
+          <View style={{ position: "absolute", top: 6 * u, right: 24 * u, maxWidth: 34 * u, backgroundColor: "#fff", borderRadius: 2.4 * u, paddingHorizontal: 2.2 * u, paddingVertical: 1.4 * u, opacity: view.step === 4 ? 0.4 : 1 }}>
+            <Text style={{ fontSize: 3.2 * u, fontWeight: "900", color: C.deep }}>{view.bubble}</Text>
+          </View>
+        )}
+        <View style={{ position: "absolute", left: 5 * u, right: 22 * u, bottom: 3 * u, gap: 0.8 * u, opacity: view.step === 4 ? 0.4 : 1 }}>
+          {view.step >= 2 && bar(view.why, C.deep)}
+          {view.step >= 3 && view.doIt && bar(view.doIt, C.correct)}
+        </View>
+        {view.step === 4 && (
+          <View style={{ position: "absolute", top: 0, left: 0, right: 17 * u, bottom: 12 * u, alignItems: "center", justifyContent: "center" }}>
+            <View style={{ backgroundColor: C.gold, borderRadius: 2 * u, paddingHorizontal: 3.4 * u, paddingVertical: 2 * u, alignItems: "center", gap: 0.6 * u, transform: [{ rotate: "-3deg" }] }}>
+              <Text style={{ fontSize: 1.6 * u, fontWeight: "900", color: C.deep, letterSpacing: 0.1 * u }}>{view.card.tag}</Text>
+              <Text style={{ fontSize: 3.6 * u, fontWeight: "900", color: C.ink }}>{view.card.text}</Text>
+            </View>
+          </View>
+        )}
+      </View>
+    );
+  }
 
   // outro
   return (

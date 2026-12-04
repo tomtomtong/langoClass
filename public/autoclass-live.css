@@ -818,3 +818,374 @@
     transition: none;
   }
 }
+
+/* ---- Shared bits for the new scenes ---- */
+.ls-eyebrow.is-gold {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.ls-hint {
+  margin: 0;
+  align-self: center;
+  padding: 0.9cqw 2.2cqw;
+  border-radius: 999px;
+  background: var(--purple-deep);
+  color: #fff;
+  font-size: 2.2cqw;
+  font-weight: 900;
+  opacity: 0;
+  transform: translateY(1cqw);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.is-answering > .ls-hint {
+  opacity: 1;
+  transform: none;
+}
+
+/* "Say it with me" under a teaching pair */
+.ls-saywith {
+  align-self: flex-start;
+  margin-top: 1.6cqw;
+  padding: 1.1cqw 2.2cqw;
+  border-radius: 1.6cqw;
+  background: var(--purple-deep);
+  color: #fff;
+  font-size: 2.8cqw;
+  font-weight: 800;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.ls-saywith b {
+  color: var(--gold);
+}
+
+.ls-saywith.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- Speak: say it with me ---- */
+.ls-speak {
+  align-items: center;
+  gap: 1.6cqw;
+  text-align: center;
+  padding-right: 14cqw;
+}
+
+.ls-speak .ls-eyebrow {
+  align-self: center;
+}
+
+.ls-speak-emoji {
+  font-size: 9cqw;
+  line-height: 1;
+  animation: ls-explain-pop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both 0.15s;
+}
+
+.ls-speak-line {
+  margin: 0;
+  font-size: 5.4cqw;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.ls-word {
+  display: inline-block;
+  transition: color 0.25s ease;
+}
+
+.ls-speak.is-lit .ls-word {
+  color: var(--purple-deep);
+}
+
+.ls-speak.is-lit .ls-word:nth-child(2) { transition-delay: 0.15s; }
+.ls-speak.is-lit .ls-word:nth-child(3) { transition-delay: 0.3s; }
+.ls-speak.is-lit .ls-word:nth-child(4) { transition-delay: 0.45s; }
+.ls-speak.is-lit .ls-word:nth-child(n + 5) { transition-delay: 0.6s; }
+
+.ls-done {
+  margin: 0;
+  font-size: 2.8cqw;
+  font-weight: 900;
+  color: var(--teal);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.ls-speak.is-done .ls-done {
+  opacity: 1;
+}
+
+/* ---- Spell: spelling race ---- */
+.ls-spell {
+  gap: 1.8cqw;
+  padding-right: 14cqw;
+}
+
+.ls-spell-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.6cqw;
+}
+
+.ls-spell-grid.is-lg {
+  grid-template-columns: repeat(auto-fit, minmax(14cqw, 1fr));
+}
+
+.ls-spell-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.8cqw;
+  padding: 1.4cqw 1cqw 1.6cqw;
+  border-radius: 1.8cqw;
+  background: var(--cream);
+  box-shadow: 0 0.8cqw 2cqw rgba(80, 40, 120, 0.12);
+  animation: ls-explain-pop 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+.ls-spell-card:nth-child(2) { animation-delay: 0.12s; }
+.ls-spell-card:nth-child(3) { animation-delay: 0.24s; }
+.ls-spell-card:nth-child(4) { animation-delay: 0.36s; }
+.ls-spell-card:nth-child(n + 5) { animation-delay: 0.48s; }
+
+.ls-spell-emoji {
+  font-size: 7cqw;
+  line-height: 1;
+}
+
+.ls-spell-emoji img {
+  width: 9cqw;
+  height: 9cqw;
+  object-fit: cover;
+  border-radius: 1.2cqw;
+}
+
+.is-md .ls-spell-emoji { font-size: 5cqw; }
+.is-sm .ls-spell-emoji { font-size: 3.8cqw; }
+
+.ls-spell-word {
+  display: grid;
+  font-size: 3.2cqw;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.is-sm .ls-spell-word { font-size: 2.4cqw; }
+
+.ls-spell-blank,
+.ls-spell-answer {
+  grid-area: 1 / 1;
+  text-align: center;
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+
+.ls-spell-answer {
+  color: var(--purple-deep);
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.ls-spell.is-revealed .ls-spell-blank {
+  opacity: 0;
+}
+
+.ls-spell.is-revealed .ls-spell-answer {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- Fact: a fun fact card ---- */
+.ls-fact {
+  position: relative;
+  padding-right: 0;
+}
+
+.ls-fact-art {
+  position: absolute;
+  inset: 0 18cqw 11cqw 0;
+  display: grid;
+  place-items: center;
+  border-radius: 2.4cqw;
+  background: var(--cream);
+  box-shadow: 0 1.4cqw 3.4cqw rgba(80, 40, 120, 0.14);
+  overflow: hidden;
+}
+
+.ls-fact-pic {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: ls-fact-drift 14s linear both;
+}
+
+@keyframes ls-fact-drift {
+  to {
+    transform: scale(1.07);
+  }
+}
+
+.ls-fact-emoji {
+  font-size: 18cqw;
+  line-height: 1;
+}
+
+.ls-fact-veil {
+  position: absolute;
+  inset: 0 18cqw 11cqw 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.2cqw;
+  border-radius: 2.4cqw;
+  background: rgba(43, 29, 58, 0.72);
+  color: #fff;
+  text-align: center;
+  transition: opacity 0.4s ease;
+}
+
+.ls-fact-q {
+  font-size: 12cqw;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--gold);
+  animation: ls-fact-wobble 1s ease-in-out infinite alternate;
+}
+
+@keyframes ls-fact-wobble {
+  from { transform: rotate(-8deg) scale(0.96); }
+  to { transform: rotate(6deg) scale(1.06); }
+}
+
+.ls-fact-hook {
+  margin: 0;
+  padding: 0 3cqw;
+  font-size: 4.2cqw;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.ls-fact-badge {
+  position: absolute;
+  top: 1.4cqw;
+  left: 1.4cqw;
+}
+
+.ls-fact-kid {
+  position: absolute;
+  bottom: 11cqw;
+  width: 11cqw;
+  animation: ls-explain-pop 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both 0.4s;
+}
+
+.ls-fact-kid.is-k1 { left: 1cqw; }
+.ls-fact-kid.is-k2 { left: 11cqw; animation-delay: 0.52s; }
+
+.ls-fact-bubble {
+  position: absolute;
+  top: 3cqw;
+  right: 20cqw;
+  max-width: 34cqw;
+  padding: 1.4cqw 2.2cqw;
+  border-radius: 2.4cqw 2.4cqw 0.6cqw 2.4cqw;
+  background: #fff;
+  box-shadow: 0 1cqw 2.4cqw rgba(80, 40, 120, 0.18);
+  font-size: 3.2cqw;
+  font-weight: 900;
+  color: var(--purple-deep);
+  opacity: 0;
+  transform: scale(0.4) translateY(2cqw);
+  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+
+.ls-fact-bars {
+  position: absolute;
+  left: 0;
+  right: 18cqw;
+  bottom: 0;
+  display: grid;
+  gap: 0.8cqw;
+}
+
+.ls-fact-bar {
+  padding: 1cqw 1.8cqw;
+  border-radius: 1.4cqw;
+  background: var(--cream);
+  box-shadow: 0 0.6cqw 1.6cqw rgba(80, 40, 120, 0.14);
+  font-size: 2.3cqw;
+  font-weight: 800;
+  color: var(--ink);
+  display: none;
+}
+
+.ls-fact-bar b {
+  margin-right: 0.8cqw;
+  color: var(--purple-deep);
+}
+
+.ls-fact-bar.is-do b {
+  color: var(--teal);
+}
+
+.ls-fact-card {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  display: grid;
+  gap: 0.6cqw;
+  padding: 2cqw 3.4cqw;
+  border-radius: 2cqw;
+  background: var(--gold);
+  box-shadow: 0 1.6cqw 4cqw rgba(80, 40, 120, 0.3);
+  font-size: 3.6cqw;
+  font-weight: 900;
+  color: var(--ink);
+  text-align: center;
+  opacity: 0;
+  transform: translate(-60%, -50%) rotate(-6deg) scale(0.5);
+  transition: opacity 0.3s ease, transform 0.55s cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+
+.ls-fact-card small {
+  font-size: 1.6cqw;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--purple-deep);
+}
+
+.ls-fact.is-revealed .ls-fact-veil { opacity: 0; }
+.ls-fact.is-revealed .ls-fact-bubble { opacity: 1; transform: none; }
+.ls-fact.is-why .ls-fact-bar.is-why,
+.ls-fact.is-do .ls-fact-bar.is-do { display: block; animation: ls-fade-in 0.35s ease both; }
+.ls-fact.is-card .ls-fact-card { opacity: 1; transform: translate(-60%, -50%) rotate(-3deg); }
+.ls-fact.is-card .ls-fact-bubble,
+.ls-fact.is-card .ls-fact-bars { opacity: 0.35; }
+
+/* ---- Appliance: a play-along machine (public/figures/*.html in an iframe) ---- */
+.ls-appliance {
+  gap: 1.2cqw;
+  padding-right: 14cqw;
+  min-height: 0;
+}
+
+.ls-machine-frame {
+  flex: 1;
+  min-height: 0;
+  border-radius: 2.4cqw;
+  overflow: hidden;
+  background: #ece8e0;
+  box-shadow: 0 1cqw 3cqw rgba(35, 30, 22, 0.18);
+}
+
+.ls-figure {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}

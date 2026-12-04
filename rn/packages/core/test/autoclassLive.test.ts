@@ -47,3 +47,47 @@ test("liveLesson uses cached voices", () => {
   const live = Autoclass.liveLesson({ id: script.id, script, voices: { [first]: { url: "/v/1.mp3", cached: true } } });
   assert.equal(live.lines[0], first);
 });
+
+test("liveLesson plays speak, spell and fact scenes, and says repeats", () => {
+  const byId = (id: string) => lessons.find((l) => l.id === id);
+  const mandarin = Autoclass.liveLesson({ id: "m", script: byId("mandarin-1-hello"), voices: {} });
+  assert.ok(mandarin.lesson.cues.some((c) => c.speak), "speak cue");
+  assert.ok(mandarin.beats.some((b) => b.view && b.view.kind === "speak"));
+  assert.ok(mandarin.beats.some((b) => b.view && "sayWith" in b.view && b.view.sayWith), "say it with me");
+  assert.ok(mandarin.lines.some((l) => l.includes("<zh>")), "a repeat line is said");
+  const trivia = Autoclass.liveLesson({ id: "k", script: byId("kids-trivia-1-animals"), voices: {} });
+  const steps = trivia.beats.filter((b) => b.view && b.view.kind === "fact").map((b) => (b.view as any).step);
+  assert.deepEqual([...new Set(steps)].sort(), [0, 1, 2, 3, 4]);
+  const spellScript = { ...byId("animal-homes"), scenes: [{ kind: "spell", ask: "Spell!", reveal: "Done!", seconds: 30, words: [{ emoji: "🐱", word: "cat" }, { emoji: "🐶", word: "dog" }, { emoji: "🐟", word: "fish" }] }] };
+  const spell = Autoclass.liveLesson({ id: "s", script: spellScript, voices: {} });
+  const cue = spell.lesson.cues[0];
+  assert.equal((cue.spell as any).words.length, 3);
+  assert.ok(spell.beats.some((b) => b.stop && b.t === cue.at));
+});
+
+test("liveLesson takes the first part of a line in several voices for the results pages", () => {
+  const script = lessons.find((l) => l.id === "animal-homes");
+  const line = (Object.values(script.analysis) as string[][])[0][0];
+  const live = Autoclass.liveLesson({ id: "a", script, voices: { [line]: { parts: [{ url: "/a.mp3" }, { url: "/b.mp3" }], cached: true } } });
+  assert.ok(Object.values(live.lesson.analysis!).flat().some((l: any) => l.audio === "/a.mp3"));
+});
+
+test("liveLesson plays an appliance scene: a cue with the steps, a machine view, its lines said", () => {
+  const base = lessons.find((l) => l.id === "animal-homes");
+  const script = {
+    ...base,
+    scenes: [{ kind: "appliance", figure: "washer", title: "Use the washing machine", ask: "Let's wash!", reveal: "Clean!", seconds: 90, steps: [{ id: "load", text: "Put clothes in", say: "Clothes first." }, { id: "soap", text: "Add soap" }, { id: "start", text: "Start" }] }],
+  };
+  const live = Autoclass.liveLesson({ id: "w", script, voices: {} });
+  const cue = live.lesson.cues[0];
+  assert.equal(Autoclass.cueKind(cue), "appliance");
+  const machine = cue.appliance as any;
+  assert.equal(machine.figure, "washer");
+  assert.equal(machine.seconds, 90);
+  assert.deepEqual(machine.steps.map((s: any) => s.id), ["load", "soap", "start"]);
+  assert.ok(live.beats.some((b) => b.stop && b.t === cue.at), "stops at the cue while the class works");
+  const views = live.beats.map((b) => b.view).filter(Boolean) as any[];
+  assert.ok(views.some((v) => v.kind === "appliance" && v.answering), "machine view while answering");
+  assert.ok(views.some((v) => v.kind === "appliance" && v.revealed), "machine view while Tommy reveals");
+  assert.ok(live.lines.includes("Let's wash!") && live.lines.includes("Clean!"));
+});

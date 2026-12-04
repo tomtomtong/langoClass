@@ -15,14 +15,14 @@ import { useRecorder as useDefaultRecorder } from "./audio/recorder";
 import type { UseRecorder } from "./audio/types.ts";
 import { useBuzzIn } from "./activities/useBuzzIn.ts";
 import { useOpenAnswer } from "./activities/useOpenAnswer.ts";
-import { usePoll, useReactions, useSpell, useTutor } from "./activities/useOverlays.ts";
+import { useAppliance, usePoll, useReactions, useSpell, useTutor } from "./activities/useOverlays.ts";
 import { useMicCard } from "./activities/useMicCard.ts";
 import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
 // No extension: Metro picks useKeepAwake.native.ts on iOS and Android.
 import { useKeepAwake } from "./device/useKeepAwake";
 import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
 import { OpenAnswerBar, OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
-import { MicCard, PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorBar, TutorPanel } from "./screens/Overlays.tsx";
+import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorBar, TutorPanel } from "./screens/Overlays.tsx";
 import { UpNextCard } from "./screens/UpNextCard.tsx";
 import { ListenBar, Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
@@ -64,6 +64,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   const openAnswer = useOpenAnswer(room.session, state, recorder, room.serverClock);
   const poll = usePoll(room.session, state);
   const spell = useSpell(room.session, state);
+  const appliance = useAppliance(room.session, state);
   const reactions = useReactions(room.session, state);
   const tutor = useTutor(room.session, state, recorder);
   const mic = useMicCard(recorder, state);
@@ -279,6 +280,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
               <ReactionsButton room={reactions} aboveBar={backdrop && screen.name === "watch" && tutor.shown ? 186 : 0} />
               <TutorPanel room={tutor} />
               <SpellPanel room={spell} />
+              <AppliancePanel room={appliance} />
               <PollPanel room={poll} />
               <MicCard room={mic} />
               <UpNextCard info={room.upNext} origin={origin} />

@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Washing machine</title></head><body>
+<script src="core.js"></script>
+<script>
+/* Washing machine (front loader) for an autoclass lesson. Original model, drawn with the Colorfigures engine.
+   x = depth 62 (front face at x = W), y = width 62, z = height 88. Drum axis is along x at (y = 31, z = 34).
+
+   How a front loader really works (each button is one real step):
+   1 LOAD    open the door, put clothes in the drum (from the basket on the floor)
+   2 SOAP    pull the drawer, pour detergent into the main compartment, push it shut
+   3 CLOSE   shut the door; the door lock clicks in (it stays locked until the end)
+   4 PROGRAM turn the dial: QUICK / NORMAL / HEAVY (sets how long the wash lasts)
+   5 START   inlet valve opens: water runs through the drawer (flushing the soap) into the tub, the drum tumbles
+             back and forth, the pump drains the water, the drum spins fast to wring the clothes, the lock opens.
+   6 TAKE OUT open the door and take the clean clothes out.
+
+   Parts. Case: shell, front panel, door (hinged at the left), detergent drawer, plinth.
+   Structure: tub (hung on two suspension springs from the top), drum (inside the tub, ribs lift the clothes),
+   drum shaft through the tub back, pulley on the shaft.  Mechanism: motor under the tub, belt to the pulley.
+   Water: inlet valve at the back top, hose to the drawer, hose from the drawer to the tub, drain pump at the front
+   bottom, drain hose to the back.  Controls: control board behind the front panel, door lock at the door's free edge,
+   wires board to motor. */
+const W = 62, D = 62, H = 88, YC = D/2, ZC = 34, RD = 19, RT = 22;
+const OUT = rrUV(0, 0, D, H, 5);
+const HY = D - 9;                                           // hinge line (y) of the door, at the screen-left edge
+const PROGS = [{ name:'QUICK', wash:2600 }, { name:'NORMAL', wash:4600 }, { name:'HEAVY', wash:7000 }];
+const FILL = 2200, DRAIN = 1700, SPINT = 2600;
+const DOORM = { l:'#f3f5f5', m:'#d4dadc', d:'#9aa3a6' };
+const TUBM = { l:'#d9dee0', m:'#b4bcc0', d:'#7e888c' }, DRUMM = { l:'#e9ecec', m:'#c6ccce', d:'#8f989b' };
+const WATERM = { l:'#8fc9f0', m:'#68aee0', d:'#3f84b8' };
+const HOSEM = { l:'#5b6a73', m:'#3f4b52', d:'#262e33' };
+const BOTM = { l:'#7fb4f0', m:'#5f95d6', d:'#2e4d84' }, CAPM = { l:'#fff4d6', m:'#e6dcbd', d:'#bfb390' };
+const BASKM = { l:'#76a0e2', m:'#5a82c6', d:'#1c2948' };
+const CLOTH = [
+  { m:{ l:'#ef6a4c', m:'#cf5038', d:'#4a2219' }, dy:-7, dz:-11, r:5.2 },
+  { m:{ l:'#f4b829', m:'#d49c1f', d:'#4e4a18' }, dy:1, dz:-12, r:5.4 },
+  { m:{ l:'#93d3b0', m:'#71b693', d:'#1f4034' }, dy:8, dz:-10.5, r:4.8 },
+  { m:{ l:'#f3a6bb', m:'#d8869c', d:'#4b2430' }, dy:-3, dz:-6, r:4.6 },
+  { m:{ l:'#fbfaf3', m:'#e3e0d2', d:'#bdb8a6' }, dy:5, dz:-5.5, r:4.4 },
+];
+const BK = { x0:W + 8, x1:W + 32, y0:6, y1:28 };
+const BASKET_AT = [W + 20, 17, 12], DOOR_AT = [W + 7, YC, 36];
+const REST = [12, 50, H], POUR = [W - 17.6, 48, 94.3];
+
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const mw = w => `style="stroke-width:${w.toFixed(2)}"`;
+const FL = (u, v, dx = .3) => [W + dx, D - u, H - v];       // front panel, local (u right, v down) on x = W + dx
+const loc = (pts, dx) => pts.map(([u, v]) => FL(u, v, dx));
+const lrr = (u, v, w, h, r = 0, dx = .3) => loc(r > 0 ? rrUV(u, v, u + w, v + h, Math.min(r, w/2, h/2), 4) : rectUV(u, v, u + w, v + h), dx);
+const lcirc = (cu, cv, r, dx = .3, n = 20) => loc(ellUV(cu, cv, r, r, n), dx);
+const bxOf = pts => [[0,1,2].map(i => Math.min(...pts.map(p => p[i]))), [0,1,2].map(i => Math.max(...pts.map(p => p[i])))];
+const tWire = (pts, col, w = .5) => { const d = pd(pts, false), [a, b] = [P(...pts[0]), P(...pts[pts.length - 1])], bb = bxOf(pts);
+  return { box: [bb[0].map(v => v - .8), bb[1].map(v => v + .8)], svg: `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${f(2*w + 1)}" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${f(2*w)}" stroke-linejoin="round" stroke-linecap="round"/>`
+    + [a, b].map(([X, Y]) => `<circle cx="${f(X)}" cy="${f(Y)}" r="1.1" fill="${INK}"/>`).join('') }; };
+
+/* ---------- laundry (drum) positions: sit at the bottom, slosh in the wash, pinned to the wall in the spin ---------- */
+function clothPos(i, st){
+  const c = CLOTH[i];
+  if (st.phase === 'spin'){ const a = st.ang*Math.PI/180 + i*2*Math.PI/5; return [14.5*Math.cos(a), 14.5*Math.sin(a), 4.6]; }
+  const psi = st.phase === 'wash' ? .75*Math.sin(st.ang*Math.PI/180) : 0, cs = Math.cos(psi), sn = Math.sin(psi);
+  return [c.dy*cs - c.dz*sn, c.dy*sn + c.dz*cs, c.r];
+}
+function waterLevelZ(st){ return ZC - 17 + st.water*13.5; }
+function segment(lv, r = 16){          // circular segment below height lv, in (y, z)
+  const s = Math.max(-1, Math.min(1, (lv - ZC)/r)), a = Math.asin(s)*180/Math.PI;
+  return arcUV(YC, ZC, r, 180 - a, 360 + a, 22);
+}
+
+/* ---------- the front: what is seen through the opening ---------- */
+function openingSvg(st){
+  const dx = .34, pl = PX(W + dx);
+  let s = shape(lcirc(31, 54, 20, dx, 30), '#56656f', 1.2) + fill(pd(lcirc(31, 54, 17, dx + .01, 30)), '#1f2629') + ink(pd(lcirc(31, 54, 17, dx + .01, 30)), 1.2);
+  s += fill(pd(lcirc(31, 54, 15.6, dx + .02, 30)), '#323b40');
+  // drum holes ring, turns with the drum
+  let h = ''; for (let i = 0; i < 12; i++){ const a = (st.ang + i*30)*Math.PI/180; h += pd(on(pl, ellUV(YC + 10.5*Math.cos(a), ZC + 10.5*Math.sin(a), 1, 1, 6))); }
+  s += `<path d="${h}" fill="#566168"/>`;
+  let inner = '';
+  const has = st.bundle >= .8, vis_ = has ? clamp01((st.bundle - .8)/.2) : 0;
+  if (has) for (let i = 0; i < CLOTH.length; i++){ const [dy, dz, r] = clothPos(i, st), rr = r*(.5 + .5*vis_);
+    inner += shape(on(pl, ellUV(YC + dy, ZC + dz, rr*1.15, rr, 14)), toneI([1,0,0], CLOTH[i].m), 1); }
+  if (st.water > .02) inner += fill(pd(on(pl, segment(waterLevelZ(st)))), '#5da4dc', 'opacity=".62"') + ink(pd(on(pl, segment(waterLevelZ(st)).slice(0, 1).concat(segment(waterLevelZ(st)).slice(-1))), false), .8);
+  if (st.suds > .02){ let b = ''; for (const [dy, dz, r] of [[-9,-9,3],[-3,-12,3.4],[6,-10,2.8],[10,-4,2.4],[-10,-3,2.6],[0,-5,3.2],[4,-1,2.2],[-5,3,2]]) b += pd(on(pl, ellUV(YC + dy, ZC + dz, r*st.suds, r*st.suds, 10)));
+    inner += `<path d="${b}" fill="#ffffff" opacity=".85" stroke="${INK}" style="stroke-width:.5"/>`; }
+  s += clipTo(lcirc(31, 54, 16.2, dx + .03, 30), inner);
+  return s;
+}
+
+/* ---------- door (3D, hinged at the left edge) ---------- */
+function doorPart(st, k){
+  const th = ease(st.door)*100*Math.PI/180, c = Math.cos(th), sn = Math.sin(th);
+  const pt = (u, v, off) => [W + .6 + off*c + u*sn, HY - u*c + off*sn, ZC + v];
+  const ring = (r, off, n = 30) => ellUV(22, 0, r, r, n).map(([u, v]) => pt(u, v, off));
+  const A = ring(22, 0), B = ring(22, 3.2), nO = [c, sn, 0], nI = [-c, -sn, 0];
+  let s = loft(A, B, nr => tone(nr, DOORM));
+  const glass = (off, big) => { const g = ring(big ? 16.8 : 16.2, off);
+    return fill(pd(g), '#cfe9f0', 'opacity=".42"') + ink(pd(g), 1.4)
+      + `<path d="${pd([pt(8, 6, off), pt(12, 10.5, off)], false)}" fill="none" stroke="#fff" stroke-width="1.4" opacity=".55" stroke-linecap="round"/>`; };
+  if (vis(nO)) s += fill(pd(B), tone(nO, DOORM)) + ink(pd(B), 2.3) + shape(ring(18.6, 3.3), mix(tone(nO, DOORM), '#000000', .1), .8) + glass(3.35, true);
+  if (vis(nI)) s += fill(pd(A), tone(nI, DOORM)) + ink(pd(A), 2.3) + shape(ring(18.6, -.1), '#56656f', .8) + glass(-.15, true);
+  s += ink(pd(vis(nO) ? B : A), 2.4);
+  // handle (outer face) and hinges
+  const hp = [pt(42.5, -6, 3.2), pt(42.5, 6, 3.2)];
+  s += rod(hp[0], hp[1], 1.3, METAL, toneI, .9);
+  for (const dz of [-14, 10]) s += rod(pt(0, dz, 1), pt(0, dz + 4, 1), 1.5, METAL, toneI, .8);
+  const bb = bxOf([...A, ...B]);
+  return { box: [[Math.max(W, bb[0][0]), bb[0][1] - .5, bb[0][2]], [bb[1][0] + .3, bb[1][1] + .5, bb[1][2]]], svg: act('door', s) };
+}
+
+/* ---------- drawer (the part out of the case), soap bottle, basket, laundry bundle ---------- */
+const drawerOut = bt => ease(clamp01(bt/.2)) - ease(clamp01((bt - .88)/.12));
+function drawerPart(st){
+  const o = drawerOut(st.bt) + st.drawerOpen, len = 14*Math.min(1, o), y0 = D - 24, y1 = D - 4, z0 = H - 19, z1 = H - 5;
+  if (len < .3) return null;
+  const x1 = W + len, M = { l:'#fbfaf3', m:'#e3e0d2', d:'#bdb8a6' };
+  let s = box(W, y0, z0, x1, y1, z1, M, tone, 1.1);
+  if (vis([0,0,1])){ const cs = [[y0 + 1.5, y0 + 6], [y0 + 7, y1 - 1.5]];
+    s += shape(on(PZ(z1 + .05), rrUV(W + 1, cs[0][0], x1 - 1, cs[0][1], 1, 3)), '#c9cfd2', .8);
+    const big = on(PZ(z1 + .05), rrUV(W + 1, cs[1][0], x1 - 1, cs[1][1], 1, 3));
+    s += shape(big, '#c9cfd2', .8);
+    if (st.soapIn > .02) s += fill(pd(on(PZ(z1 + .1), rrUV(W + 2, cs[1][0] + 1, x1 - 2, cs[1][1] - 1, 1, 3))), '#4f93e0', `opacity="${(.45 + .5*st.soapIn).toFixed(2)}"`); }
+  return { box: [[W, y0, z0], [x1, y1, z1 + .3]], svg: act('drawer', s) };
+}
+function bottleParts(st){
+  const bt = st.bt, m = ease(clamp01((bt - .1)/.3)) - ease(clamp01((bt - .8)/.15)), ph = 100*Math.PI/180*ease(clamp01((bt - .35)/.2))*(1 - ease(clamp01((bt - .7)/.1)));
+  const b = [REST[0] + m*(POUR[0] - REST[0]), REST[1] + m*(POUR[1] - REST[1]), REST[2] + m*(POUR[2] - REST[2]) + 9*Math.sin(Math.PI*m)];
+  const d = [Math.sin(ph), 0, Math.cos(ph)], at = k => [b[0] + d[0]*k, b[1], b[2] + d[2]*k];
+  let s = rod(at(0), at(16), 5.6, BOTM, toneI, 1.4) + rod(at(16), at(21), 5.6, BOTM, toneI, 1.2, 2.6) + rod(at(21), at(25), 2.7, CAPM, toneI, 1);
+  if (vis(d)) s += '';
+  const tip = at(25), flow = bt > .55 && bt < .74;
+  const pts = [at(0), at(25), [tip[0], tip[1], 83], [b[0], b[1], 0]];
+  let strm = '';
+  if (flow){ const d2 = pd([tip, [tip[0], tip[1], 79]], false);
+    strm = `<path d="${d2}" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><path d="${d2}" fill="none" stroke="#4f93e0" stroke-width="2" stroke-linecap="round"/>`; }
+  const bb = bxOf([at(0), at(25), [b[0] - 6, b[1] - 6, b[2]], [b[0] + 6, b[1] + 6, b[2]]]);
+  return [{ box: [bb[0].map(v => v - 1), bb[1].map(v => v + 1)], svg: act('bottle', s) }, flow ? { box: [[tip[0] - 2, tip[1] - 2, 79], [tip[0] + 2, tip[1] + 2, tip[2]]], svg: strm } : null];
+}
+function pillow(cx, cy, cz, rx, ry, h, mat){
+  const A = on(PZ(cz), ellUV(cx, cy, rx*.75, ry*.75, 14)), M = on(PZ(cz + h*.55), ellUV(cx, cy, rx, ry, 14)), B = on(PZ(cz + h), ellUV(cx, cy, rx*.62, ry*.62, 14));
+  return loft(A, M, n => toneI(n, mat)) + loft(M, B, n => toneI(n, mat)) + fill(pd(B), toneI([0,0,1], mat)) + hullInk([...A, ...M, ...B], 1.2);
+}
+const BUN = [[0, 0, 0, 6.2, 5.2, 5, 0], [-3.5, 3, 4, 5.4, 4.6, 4.6, 1], [3, -2.5, 8, 5, 4.4, 4.4, 2]];
+function basketPart(st){
+  const A = on(PZ(0), rrUV(BK.x0 + 2, BK.y0 + 2, BK.x1 - 2, BK.y1 - 2, 3)), B = on(PZ(11), rrUV(BK.x0, BK.y0, BK.x1, BK.y1, 4));
+  const cx = (BK.x0 + BK.x1)/2, cy = (BK.y0 + BK.y1)/2;
+  let inside = '';
+  if (st.bundle < .02) inside = byDepth(BUN.map(([dx, dy, dz, rx, ry, h, i]) => ({ at: [cx + dx, cy + dy, 3 + dz], svg: pillow(cx + dx, cy + dy, 3 + dz, rx, ry, h, CLOTH[i].m) })));
+  let s = loft(A, B, n => toneI(n, BASKM), true) + inside + loft(A, B, n => toneI(n, BASKM)) + fill(pd(B), 'none') + ink(pd(B), 1.4) + hullInk([...A, ...B], 1.8);
+  // woven slots
+  return { box: [[BK.x0, BK.y0, 0], [BK.x1, BK.y1, st.bundle < .02 ? 19 : 11]], svg: s };
+}
+function bundlePart(st){
+  if (st.bundle < .02 || st.bundle >= .8) return null;
+  const p = ease(st.bundle/.8), cx = BASKET_AT[0] + p*(DOOR_AT[0] - BASKET_AT[0]), cy = BASKET_AT[1] + p*(DOOR_AT[1] - BASKET_AT[1]), cz = BASKET_AT[2] + p*(DOOR_AT[2] - BASKET_AT[2]) + 10*Math.sin(Math.PI*p);
+  const sc = 1 - .25*p;
+  const s = byDepth(BUN.map(([dx, dy, dz, rx, ry, h, i]) => ({ at: [cx + dx*sc, cy + dy*sc, cz + dz*sc], svg: pillow(cx + dx*sc, cy + dy*sc, cz + dz*sc - 2, rx*sc, ry*sc, h*sc, CLOTH[i].m) })));
+  return { box: [[cx - 8, cy - 8, cz - 3], [cx + 8, cy + 8, cz + 13]], svg: act('bundle', s) };
+}
+
+/* ---------- the machine body ---------- */
+function bodySvg(st, m){
+  const FRONT = facing([1,0,0]), BACK = facing([-1,0,0]), LEFT = facing([0,1,0]);
+  const front = tone([1,0,0], m);
+  let b = '';
+  if (FRONT){
+    b += fill(pd(on(PX(W), OUT)), front);
+    // control strip, drawer front, display, dial, start button, plinth
+    b += shape(lrr(2.5, 2.5, 57, 21, 3), mix(front, '#ffffff', .28), 1);
+    if (drawerOut(st.bt) + st.drawerOpen < .02){ b += shape(lrr(4, 5, 21, 14, 2, .4), CERAMIC.l, 1) + `<path d="${pd(loc([[8, 12], [21, 12]], .45), false)}" stroke="${INK}" style="stroke-width:1.3" fill="none" stroke-linecap="round"/>`;
+      b += act('drawer', fill(pd(lrr(4, 5, 21, 14, 2, .5)), 'transparent')); }
+    else b += shape(lrr(4, 5, 21, 14, 2, .4), '#2b3236', 1);
+    const run = st.phase !== 'idle' && st.phase !== 'done';
+    b += shape(lrr(29, 6, 16, 8, 1.5, .36), '#1d2a26', .9);
+    b += tx(W + .4, D - 37, H - 12.6, dispText(st), 3.6, '#8af0ae', 800);
+    b += act('start', shape(lcirc(37, 18, 2.4, .36, 14), run ? '#43c25c' : '#e2483d', .9));
+    b += shape(lcirc(51.5, 12.5, 7.2, .34, 24), mix(front, '#000000', .2), .9);
+    PROGS.forEach((p, i) => { const g = (-60 + 60*i)*Math.PI/180;
+      b += shape(lcirc(51.5 + 9.5*Math.sin(g)*.82, 12.5 - 9.5*Math.cos(g)*.8 + 4.5, 1.2, .36, 8), i === st.prog ? '#ff8a2e' : '#c9c1b2', .5); });
+    b += act('dial', cylXdial(st));
+    b += fill(pd(lrr(2.5, 78, 57, 7.5, 0, .3)), mix(front, '#000000', .16)) + ink(pd(lrr(2.5, 78, 57, 7.5, 0, .3)), .9);
+    b += shape(lrr(20, 80.5, 22, 3, 1, .34), mix(front, '#000000', .3), .6);
+    b += openingSvg(st);
+  }
+  if (BACK){ const tb = tone([-1,0,0], m);
+    b += fill(pd(on(PX(0), OUT)), tb);
+    b += shape(on(PX(-.2), rrUV(14, 56, 48, 72, 2)), '#f3f0e6', .9);
+    b += `<text transform="${txM(P(-.3, 31, 66), Dv(0,1,0), Dv(0,0,-1))}" font-size="3" fill="${INK}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="800">230V 2000W</text>`;
+    b += cylX(-3.5, 0, 52, 78, 2.2, HOSEM, toneI, 1, 12) + cylX(-3.5, 0, 50, 8, 2.2, HOSEM, toneI, 1, 12); }
+  b += extrude(OUT, 0, W, m);
+  if (LEFT){ const sm = tone([0,1,0], m);
+    b += shape(on(PY(D + .2), rrUV(12, 34, 50, 62, 5)), mix(sm, '#ffffff', .22), 1);
+    b += txY(31, D + .3, 52, 'WASH', 8, mix(sm, '#000000', .45), 800);
+    b += txY(31, D + .3, 42.5, 'MODEL 1', 3, mix(sm, '#000000', .5), 700); }
+  if (FRONT) b += ink(pd(on(PX(W), OUT)), 2.2);
+  if (BACK) b += ink(pd(on(PX(0), OUT)), 2.2);
+  b += hullInk([...on(PX(0), OUT), ...on(PX(W), OUT)], 2.8);
+  return b;
+}
+function cylXdial(st){
+  const a = st.prog < 0 ? -80 : -60 + 60*st.prog, r = a*Math.PI/180;
+  let s = cylX(W, W + 3, D - 51.5, H - 12.5, 4.8, { l:'#fff4d6', m:'#e6dcbd', d:'#bfb390' }, toneI, 1.1, 20);
+  if (facing([1,0,0])) s += ink(pd([[W + 3.05, D - 51.5, H - 12.5], [W + 3.05, D - 51.5 - 4*Math.sin(r), H - 12.5 + 4*Math.cos(r)]], false), 1.3);
+  return s;
+}
+function dispText(st){
+  const run = st.phase !== 'idle' && st.phase !== 'done';
+  if (run) return ({ fill:'FILL', wash:'WASH', drain:'DRAIN', spin:'SPIN' }[st.phase]) + ' ' + timeLeft(st);
+  if (st.phase === 'done') return 'END';
+  return st.prog < 0 ? 'READY' : PROGS[st.prog].name;
+}
+const totalMs = st => FILL + PROGS[Math.max(0, st.prog)].wash + DRAIN + SPINT;
+const timeLeft = st => { const s = Math.max(0, Math.ceil((totalMs(st) - (performance.now() - st.t0))/1000)); return s + 'S'; };
+
+/* ---------- see-through: the drum, tub, springs, motor, belt, water path ---------- */
+let MECH_LABELS = '';
+function mechSvg(st, m, k){
+  const parts = [], put = (b, svg) => parts.push({ box: b, svg });
+  const bx = (x0, y0, z0, x1, y1, z1, mm, w = .8) => put([[x0, y0, z0], [x1, y1, z1]], box(x0, y0, z0, x1, y1, z1, mm, toneI, w));
+  const rd = (a, b2, r, mm, w = .8) => { const bb = bxOf([a, b2]); put([bb[0].map(v => v - r), bb[1].map(v => v + r)], rod(a, b2, r, mm, toneI, w)); };
+  const spinning = st.phase === 'wash' || st.phase === 'spin', fillingNow = st.phase === 'fill', draining = st.phase === 'drain';
+  // --- tub with the drum, water and clothes
+  const X0 = 6, X1 = W - 5, DX0 = 9, DX1 = W - 7;
+  const tubA = on(PX(X0), ellUV(YC, ZC, RT, RT, 30)), tubB = on(PX(X1), ellUV(YC, ZC, RT, RT, 30));
+  const drA = on(PX(DX0), ellUV(YC, ZC, RD, RD, 28)), drB = on(PX(DX1), ellUV(YC, ZC, RD, RD, 28));
+  let inner = loft(tubA, tubB, n => mix(toneI(n.map(v => -v), TUBM), '#f2efe7', .5), true);
+  if (facing([1,0,0]) === false) {}
+  const ribs = [0, 1, 2].map(i => { const a = (st.ang + i*120)*Math.PI/180, y = YC + 17*Math.cos(a), z = ZC + 17*Math.sin(a);
+    return { box: [[DX0 + 1, y - 1.6, z - 1.6], [DX1 - 1, y + 1.6, z + 1.6]], svg: box(DX0 + 1, y - 1.2, z - 1.2, DX1 - 1, y + 1.2, z + 1.2, DRUMM, toneI, .7) }; });
+  let drumIn = loft(drA, drB, n => mix(toneI(n.map(v => -v), DRUMM), '#f2efe7', .4), true);
+  if (facing([-1,0,0]) === false) drumIn += fill(pd(on(PX(DX0), ellUV(YC, ZC, RD, RD, 28))), mix(DRUMM.m, '#f2efe7', .3));
+  else drumIn += fill(pd(on(PX(DX0), ellUV(YC, ZC, RD, RD, 28))), mix(DRUMM.m, '#f2efe7', .3));
+  const cl = [];
+  if (st.bundle >= .8) for (let i = 0; i < CLOTH.length; i++){ const [dy, dz, r] = clothPos(i, st), yy = YC + dy, zz = ZC + dz, xm = DX0 + 3 + i*2;
+    cl.push({ box: [[xm, yy - r, zz - r], [xm + 20, yy + r, zz + r]], svg: rod([xm, yy, zz], [xm + 20, yy, zz], r, CLOTH[i].m, toneI, 1) }); }
+  let wtr = '';
+  if (st.water > .02){ const lv = ZC - 20 + st.water*14, s = Math.max(-1, Math.min(1, (lv - ZC)/RT)), a = Math.asin(s)*180/Math.PI;
+    const prof = arcUV(YC, ZC, RT - .6, 180 - a, 360 + a, 24); wtr = `<g opacity=".78">${extrude(prof, X0 + .8, X1 - .8, WATERM, toneI)}</g>`; }
+  const sortedIn = byDepth([...ribs, ...cl]);
+  let tubSvg = inner + fill(pd(on(PX(X0), ellUV(YC, ZC, RT, RT, 30))), mix(TUBM.m, '#f2efe7', .45)) + drumIn + wtr + sortedIn
+    + `<g opacity=".28">${loft(drA, drB, n => toneI(n, DRUMM))}</g>` + `<g opacity=".3">${loft(tubA, tubB, n => toneI(n, TUBM))}</g>`
+    + hullInk([...tubA, ...tubB], 1.5) + hullInk([...drA, ...drB], 1);
+  put([[X0, YC - RT, ZC - RT], [X1, YC + RT, ZC + RT]], tubSvg);
+  // --- drum shaft, pulley, motor, belt (at the back)
+  rd([5, YC, ZC], [DX0, YC, ZC], 1.8, METAL, .8);
+  put([[2, YC - 8, ZC - 8], [5, YC + 8, ZC + 8]], cylX(2, 5, YC, ZC, 8, METAL, toneI, 1.1, 24) + cylX(1.4, 2, YC, ZC, 2.6, DARK, toneI, .8, 12));
+  put([[4, YC - 4.5, 2], [16, YC + 4.5, 11]], cylX(4, 16, YC, 6.8, 4.6, matOf('#6d7a82'), toneI, 1.1, 18));
+  put([[1.8, YC - 2.4, 4.4], [4.2, YC + 2.4, 9.2]], cylX(1.8, 4.2, YC, 6.8, 2.4, METAL, toneI, .9, 14));
+  rd([3, YC - 2.4, 6.8], [3, YC - 8, ZC], .55, DARK, .5); rd([3, YC + 2.4, 6.8], [3, YC + 8, ZC], .55, DARK, .5);
+  // --- suspension: two springs from the top of the case down to the tub, and two feet shocks
+  for (const x of [20, 42]){ const pts = [], n = 14, z0 = 84, z1 = RT + ZC + 1.6; for (let i = 0; i <= n; i++) pts.push([x + (i && i < n ? (i % 2 ? 1.8 : -1.8) : 0), YC, z0 + (z1 - z0)*i/n]);
+    put([[x - 2, YC - 1, z1], [x + 2, YC + 1, z0]], `<path d="${pd(pts, false)}" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="${pd(pts, false)}" fill="none" stroke="#cfd6d8" stroke-width=".8" stroke-linejoin="round"/>`);
+    bx(x - 3, YC - 3, 84, x + 3, YC + 3, 86, METAL, .6); bx(x - 2.5, YC - 2.5, z1 - 1.2, x + 2.5, YC + 2.5, z1 + .2, DARK, .6); }
+  // --- water path: inlet valve (back top) -> drawer -> tub; tub bottom -> drain pump -> drain hose to the back
+  const hose = (a, b2, r = 1.6, c = HOSEM) => rd(a, b2, r, c, .7);
+  bx(8, 46, 72, 16, 56, 80, matOf('#bcd3e6'), .8); bx(10, 56, 74, 14, 60, 78, DARK, .6);
+  hose([4, 52, 76], [8, 52, 76]); hose([16, 52, 76], [W - 14, 52, 76]);
+  hose([W - 8, 46, 70], [W - 8, 46, 62]); hose([W - 8, 46, 62], [W - 8, 38, 54.4]);
+  put([[W - 17, 38, 2], [W - 11, 50, 8]], cyl(W - 14, 44, 2, 8, 3.2, matOf('#e8e4da'), toneI, .9, 14));
+  hose([W - 14, 38, 11], [W - 14, 41, 7]); hose([W - 14, 47, 5], [6, 47, 5], 1.7); hose([6, 47, 5], [6, 47, 66], 1.7); hose([6, 47, 66], [-3, 52, 70], 1.7);
+  if (fillingNow) put([[W - 9, 45, 54], [W - 7, 47, 70]], `<path d="${pd([[W - 8, 46, 66], [W - 8, 46, 58]], false)}" stroke="#5da4dc" stroke-width="2.6" fill="none" stroke-linecap="round"/>`);
+  // --- controls: control board behind the front panel, door lock, wires
+  put([[W - 7, 5, 68], [W - 4, 57, 84]], box(W - 7, 5, 68, W - 4, 57, 84, matOf('#3f8f5b'), toneI, .8) + box(W - 4, 20, 73, W - 3, 32, 79, DARK, toneI, .6) + box(W - 4, 36, 71, W - 3, 42, 76, DARK, toneI, .6));
+  bx(W - 6, 7, 31, W - 1, 12, 37, METAL, .8); bx(W - 1, 8.4, 33, W + .4, 10.6, 35, matOf(st.locked ? '#f2c230' : '#3d3935'), .5);
+  parts.push(tWire([[W - 5, 8, 69], [W - 5, 4, 66], [W - 5, 4, 8], [10, 4, 8], [10, YC - 2, 6.8]], st.locked || spinning ? '#ff6a2a' : '#3a3632'));
+  parts.push(tWire([[W - 5, 12, 69], [W - 5, 12, 62], [W - 5, 10, 37]], '#e8e4da', .4));
+  const sb = byDepth(parts);
+  MECH_LABELS = k > .6 ? xrCallouts([
+    { at: [W - 10, YC + 10, ZC + RD - 2], text: 'DRUM', on: spinning },
+    { at: [20, YC - RT + 4, ZC + 10], text: 'TUB', on: st.water > .05 },
+    { at: [W - 14, YC + 4, ZC - 14], text: 'WATER', on: st.water > .05 },
+    { at: [10, YC, 6.8], text: 'MOTOR', on: spinning },
+    { at: [3, YC + 5, ZC - 6], text: 'BELT', on: spinning },
+    { at: [20, YC, 74], text: 'SPRING', on: st.phase === 'spin' },
+    { at: [12, 52, 78], text: 'INLET VALVE', on: fillingNow },
+    { at: [W - 14, 44, 5], text: 'DRAIN PUMP', on: draining },
+    { at: [W - 5, 40, 78], text: 'CONTROL BOARD', on: st.phase !== 'idle' && st.phase !== 'done' },
+    { at: [W - 3, 9.5, 35], text: 'DOOR LOCK', on: st.locked } ], [0, W + 8, 0, D, 0, H + 10]) : '';
+  return sb;
+}
+
+/* ---------- scene ---------- */
+function scene(st, m){
+  let s = castShadow([...on(PX(0), OUT), ...on(PX(W), OUT)]) + castShadow([...on(PZ(0), rrUV(BK.x0, BK.y0, BK.x1, BK.y1, 4)), ...on(PZ(11), rrUV(BK.x0, BK.y0, BK.x1, BK.y1, 4))]);
+  const k = ease(st.xr || 0), parts = [];
+  let body = bodySvg(st, m);
+  if (k > 0) body = xrGhost(body, '', k, OUT, 0, W, m) + `<g opacity="${f(k)}">${mechSvg(st, m, k)}</g>`;
+  parts.push({ box: [[0, 0, 0], [W, D, H]], svg: body });
+  const door = doorPart(st), dr = drawerPart(st);
+  if (k > 0) { door.svg = `<g opacity="${f(1 - .8*k)}">${door.svg}</g>`; if (dr) dr.svg = `<g opacity="${f(1 - .8*k)}">${dr.svg}</g>`; }
+  parts.push(door, dr, basketPart(st), bundlePart(st), ...bottleParts(st));
+  s += byDepth(parts);
+  if (k > .6) s += MECH_LABELS;
+  else s += tag([W + 3.8, 9.5, ZC], 14, 12, 'DOOR', false) ? '' : '';
+  return s;
+}
+
+/* ---------- behaviour ---------- */
+let ui, loopOn = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Embedding (an autoclass lesson shows this page in an iframe, ?embed=1): the page around it sends
+// { cf:'do', step, choice } to press a step, and hears { cf:'step', step } when that step is done.
+const EMBED = new URLSearchParams(location.search).get('embed');
+const report = step => { if (EMBED && parent !== window) parent.postMessage({ cf:'step', fig:'washer', step }, '*'); };
+function tw(key, to, ms){ return new Promise(res => { const st = ui.st, from = st[key], t0 = performance.now();
+  ui.animate(() => { const t = clamp01((performance.now() - t0)/ms); st[key] = from + (to - from)*t; if (key === 'bt') soakSoap(st); if (t >= 1){ res(); return false; } return true; }); }); }
+function soakSoap(st){ if (st.bt > .55) st.soapIn = Math.max(st.soapIn, clamp01((st.bt - .55)/.17)); }
+const running = st => st.phase !== 'idle' && st.phase !== 'done';
+async function doLoad(st){
+  if (running(st)) return ui.flash('Wait until the wash is done');
+  if (st.busy) return ui.flash('One moment');
+  if (st.bundle > .5) return ui.flash(st.phase === 'done' ? 'Take the clean laundry out first' : 'The laundry is already in');
+  st.busy = true;
+  if (st.door < 1) await tw('door', 1, 700);
+  await tw('bundle', 1, 1300);
+  st.busy = false; ui.render(); report('load');
+}
+async function doSoap(st){
+  if (running(st)) return ui.flash('The soap goes in before you start');
+  if (st.busy) return ui.flash('One moment');
+  if (st.soapIn > .9) return ui.flash('The soap is already in');
+  st.busy = true; st.bt = 0; await tw('bt', 1, 3000); st.bt = 0; st.busy = false; ui.render(); report('soap');
+}
+async function doClose(st){
+  if (st.busy) return ui.flash('One moment');
+  if (running(st)) return ui.flash('The door is closed and locked');
+  if (st.door < .02) return ui.flash('The door is already closed');
+  st.busy = true; await tw('door', 0, 700); st.busy = false; ui.render(); report('close');
+}
+async function doTakeOut(st){
+  if (running(st)) return ui.flash('Wait until the wash is done');
+  if (st.busy) return ui.flash('One moment');
+  if (st.bundle < .5) return ui.flash(st.door > .5 ? 'The drum is empty' : 'Nothing inside yet');
+  st.busy = true;
+  if (st.door < 1) await tw('door', 1, 700);
+  await tw('bundle', 0, 1300);
+  st.phase = 'idle'; st.busy = false; ui.render(); report('unload');
+}
+function doDoor(st){ if (st.busy) return ui.flash('One moment'); if (running(st)) return ui.flash('The door is locked while it washes');
+  if (st.door > .5){ doClose(st); } else { st.busy = true; tw('door', 1, 700).then(() => { st.busy = false; ui.render(); }); } }
+function setProg(st, i){ if (running(st)) return ui.flash('The program is set before you start'); st.prog = i; if (st.phase === 'done') st.phase = 'idle'; report('program'); }
+function start(st){
+  if (running(st)) return ui.flash('Already washing');
+  if (st.busy) return ui.flash('One moment');
+  if (st.phase === 'done') return ui.flash('Take the laundry out first');
+  if (st.door > .02) return ui.flash('Close the door first');
+  if (st.bundle < .9) return ui.flash('Put the laundry in first');
+  if (st.soapIn < .5) return ui.flash('Add soap first');
+  if (st.prog < 0) return ui.flash('Choose a program first');
+  st.phase = 'fill'; st.t0 = performance.now(); st.locked = true; st.soap0 = st.soapIn; st.wdir = 1; runLoop(); report('start');
+}
+function stepSim(st, now, dt){
+  if (!running(st)) return;
+  const el = now - st.t0, wash = PROGS[st.prog].wash, tF = FILL, tW = FILL + wash, tD = tW + DRAIN, tS = tD + SPINT;
+  if (el < tF){ st.phase = 'fill'; st.water = Math.min(1, el/tF); st.soapIn = st.soap0*(1 - clamp01(el/tF*1.1)); st.suds = clamp01((el - 500)/1500); }
+  else if (el < tW){ st.phase = 'wash'; st.water = 1; st.soapIn = 0; st.suds = 1;
+    st.ang += st.wdir*dt*.11; if (Math.floor((el - tF)/1300) % 2) st.wdir = -1; else st.wdir = 1; }
+  else if (el < tD){ st.phase = 'drain'; st.water = 1 - clamp01((el - tW)/DRAIN); st.suds = Math.max(0, st.water*.9); st.ang += dt*.03; }
+  else if (el < tS){ st.phase = 'spin'; st.water = 0; st.suds = 0; st.ang += dt*.36; }
+  else { st.phase = 'done'; st.locked = false; st.water = 0; st.suds = 0; }
+}
+function runLoop(){
+  if (loopOn) return; loopOn = true; let last = performance.now();
+  ui.animate(() => { const now = performance.now(), dt = Math.min(100, now - last); last = now; stepSim(ui.st, now, dt);
+    const busy = running(ui.st); if (!busy) loopOn = false; return busy; });
+}
+
+ui = mountFigure({
+  fig:'01', turn:'full', title:'Washing machine', palette:'mint',
+  size:[W + 45, D, H + 14], center:[(W + 45)/2 - 5, D/2],
+  state:{ phase:'idle', t0:0, door:0, bundle:0, bt:0, drawerOpen:0, soapIn:0, soap0:0, water:0, suds:0, ang:0, wdir:1, prog:-1, locked:false, busy:false },
+  scene,
+  readout: st => st.phase === 'fill' ? 'filling with water' : st.phase === 'wash' ? 'washing' : st.phase === 'drain' ? 'draining' : st.phase === 'spin' ? 'spinning'
+    : st.phase === 'done' ? 'finished: take the laundry out'
+    : st.bundle < .5 ? 'step 1: put the laundry in' : st.soapIn < .5 ? 'step 2: add soap' : st.door > .02 ? 'step 3: close the door' : st.prog < 0 ? 'step 4: choose a program' : 'step 5: press start',
+  stats: st => [{ label:'Program', value: st.prog < 0 ? '-' : PROGS[st.prog].name, small:true }, { label:'Time', value: running(st) ? timeLeft(st) : '-', small:true }],
+  buttons:[
+    { label:'Load laundry', onClick:(st) => doLoad(st) },
+    { label:'Add soap', onClick:(st) => doSoap(st) },
+    { label:'Close door', onClick:(st) => doClose(st) },
+    { label:'Choose program', choices: st => PROGS.map((p, i) => ({ label:p.name, current: st.prog === i, disabled: running(st), why:'The program is set before you start', onClick:(st) => setProg(st, i) })) },
+    { label:'Start', onClick:(st) => start(st) },
+    { label:'Take out laundry', onClick:(st) => doTakeOut(st) },
+  ],
+  acts:{ door:(st) => doDoor(st), drawer:(st) => doSoap(st), dial:(st) => setProg(st, (st.prog + 1) % 3), start:(st) => start(st), bottle:(st) => doSoap(st), bundle:(st) => {} },
+  params:(st, q) => {
+    for (const k of ['door', 'bundle', 'bt', 'water', 'suds', 'ang', 'soapIn']) if (q.has(k)) st[k] = +q.get(k);
+    if (q.has('prog')) st.prog = +q.get('prog');
+    if (q.has('phase')) { st.phase = q.get('phase'); st.t0 = performance.now(); if (st.prog < 0) st.prog = 1; st.locked = st.phase !== 'done'; }
+    if (q.get('drawer') === '1') st.drawerOpen = 1;
+  },
+});
+if (EMBED){
+  const css = document.createElement('style');
+  css.textContent = 'body > header,.controls,#readout,.idea,.vset,.zchip,.toast,.mcap,.lgd,#stats{display:none!important}'
+    + (EMBED === 'view' ? '.actions{display:none!important}' : '') + 'html,body{background:transparent;height:100%;overflow:hidden!important}'
+    // fit the machine to whatever frame it is in: no scrolling, nothing cut off
+    + 'body{padding:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center}'
+    + '.stage,.zwrap{width:100%!important;max-width:none!important;flex:1;min-height:0;display:flex!important;align-items:center;justify-content:center}'
+    + '.zwrap{position:relative!important;align-self:stretch!important}#fig{position:absolute!important;left:0;top:0;width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important}'
+    + '.made-with{position:fixed;right:10px;bottom:4px;margin:0!important;width:auto!important}';
+  document.head.appendChild(css);
+  // a program is picked for them when the lesson skips the step
+  const run = { load:doLoad, soap:doSoap, close:doClose, program:(st, c) => setProg(st, c == null ? 1 : c), start:(st) => { if (st.prog < 0) st.prog = 1; start(st); }, unload:doTakeOut };
+  addEventListener('message', e => { const d = e.data; if (!d || d.cf !== 'do' || !run[d.step]) return; run[d.step](ui.st, d.choice); ui.render(); });
+  parent !== window && parent.postMessage({ cf:'ready', fig:'washer' }, '*');
+}
+xrMount(() => ui, st => st.phase === 'wash' ? 'The motor turns the drum through the belt and pulley. The drum tumbles the clothes through the soapy water.'
+  : st.phase === 'fill' ? 'The inlet valve opens. Water runs through the drawer, washes the soap into the tub.'
+  : st.phase === 'drain' ? 'The drain pump pushes the dirty water out through the drain hose.'
+  : st.phase === 'spin' ? 'The drum spins fast. The springs hold the tub steady while it wrings the water out.'
+  : 'Inside: a tub on springs, a drum, a motor with a belt, an inlet valve, a drain pump and a door lock.');
+</script></body></html>
