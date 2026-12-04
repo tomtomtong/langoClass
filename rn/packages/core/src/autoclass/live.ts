@@ -25,7 +25,7 @@ export type LiveView =
   | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number; sayWith?: LiveSayWith }
   | { kind: "speak"; tag: string; emoji: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
   | { kind: "spell"; tag: string; hint: string; words: { emoji: string; word: string }[]; answering: boolean; revealed: boolean }
-  | { kind: "appliance"; tag: string; hint: string; figure: string; title: string; answering: boolean; revealed: boolean }
+  | { kind: "appliance"; tag: string; hint: string; figure: string; inside: boolean; title: string; answering: boolean; revealed: boolean }
   | {
       kind: "fact";
       badge: string;
@@ -287,6 +287,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       const view = (answering: boolean, revealed: boolean): LiveView => ({ kind: "spell", tag: L.spellTag, hint: L.spellHint, words, answering, revealed });
       beats.push({ t: base + 1, view: view(false, false) });
       say(base + 2, scene.ask);
+      (Array.isArray(scene.tour) ? scene.tour : []).forEach((line: unknown, n: number) => say(base + 3 + n, line));
       beats.push({ t: base + 49, view: view(true, false) });
       beats.push({ t: base + 50, stop: true });
       beats.push({ t: base + 51, view: view(false, true), sfx: "/assets/soundeffect/correct.mp3" });
@@ -306,7 +307,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
           steps: (scene.steps || []).map(({ id, text }: any) => ({ id, text })),
         },
       });
-      const view = (answering: boolean, revealed: boolean): LiveView => ({ kind: "appliance", tag: L.machineTag, hint: L.machineHint, figure: String(scene.figure), title: String(scene.title || ""), answering, revealed });
+      const view = (answering: boolean, revealed: boolean): LiveView => ({ kind: "appliance", tag: L.machineTag, hint: L.machineHint, figure: String(scene.figure), inside: scene.inside === true, title: String(scene.title || ""), answering, revealed });
       beats.push({ t: base + 1, view: view(false, false) });
       say(base + 2, scene.ask);
       beats.push({ t: base + 49, view: view(true, false) });

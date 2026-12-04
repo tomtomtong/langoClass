@@ -35,7 +35,7 @@
       } else if (s.kind === "spell") {
         push([s.ask, s.reveal]);
       } else if (s.kind === "appliance") {
-        push([s.ask, s.reveal, (s.steps || []).map((step) => step.say)]);
+        push([s.ask, s.tour || [], s.reveal, (s.steps || []).map((step) => step.say)]);
       } else if (s.kind === "quiz") {
         push(s.ask);
         push(s.reveal);
@@ -842,12 +842,16 @@
       setSceneHtml(`
         <div class="ls-scene ls-appliance">
           <span class="ls-eyebrow is-gold">${esc(L.machineTag)}</span>
-          <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view"></iframe></div>
+          <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view${scene.inside ? "&xr=1&labels=1" : ""}"></iframe></div>
           <p class="ls-hint">${esc(L.machineHint)}</p>
         </div>
       `);
       const scn = stageEl.querySelector(".ls-appliance");
       await speak(scene.ask);
+      for (const line of scene.tour || []) {
+        if (stopped) return;
+        await speak(line);
+      }
       if (stopped) return;
       scn?.classList.add("is-answering");
       stageEl.classList.add("is-answering");

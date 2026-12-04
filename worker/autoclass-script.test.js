@@ -377,3 +377,19 @@ test("an appliance scene shorter than 60 seconds is warned about, not refused", 
   assert.deepEqual(result.errors, []);
   assert.ok(lessonWarnings(result.script).some((w) => /at least 60 seconds/.test(w)));
 });
+
+test("an appliance scene can show the machine see-through and have Tommy tour its parts", () => {
+  const script = copy();
+  script.scenes.push({ ...washerScene(), inside: true, tour: ["This is the drum.", "This is the motor."] });
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  const scene = result.script.scenes.at(-1);
+  assert.equal(scene.inside, true);
+  assert.deepEqual(scene.tour, ["This is the drum.", "This is the motor."]);
+  assert.ok(spokenLines(result.script).includes("This is the motor."));
+  const plain = copy();
+  plain.scenes.push(washerScene());
+  const bare = validateLessonScript(plain).script.scenes.at(-1);
+  assert.equal(bare.inside, undefined);
+  assert.equal(bare.tour, undefined);
+});
