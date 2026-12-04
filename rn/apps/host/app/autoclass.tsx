@@ -1,14 +1,12 @@
-// An autoclass lesson on the big screen (public/autoclass.html): the lesson video, its
-// questions, polls and spelling races, Tommy answering the students' own questions, the results
-// pages and the class's points at the end. Background music plays while the video is paused, and
-// a lesson with a see-through video can have a background of the teacher's choice.
+// An autoclass lesson on the big screen (public/autoclass.html): the lesson played from its script
+// (LiveScene), its questions, polls and spelling races, Tommy answering the students' own
+// questions, the results pages and the class's points at the end. Background music plays while the
+// lesson is paused, and the stage has a background of the teacher's choice.
 import { useEffect, useState } from "react";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Image as RNImage, Text, View } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Circle } from "react-native-svg";
-import { useEvent } from "expo";
-import { VideoView, useVideoPlayer } from "expo-video";
 import { Autoclass, type Participant, type RoomSocket } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
@@ -16,7 +14,9 @@ import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Body, Button, Card, Chip, Field, Heading, Screen, useStyles } from "../src/kit.tsx";
 import { Board, ExerciseFrame, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
 import { useAutoclass, type GroupView, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
-import { playsSeeThrough, useLessonLook } from "../src/useLessonLook.ts";
+import { useLessonLook } from "../src/useLessonLook.ts";
+import { useLiveLessonPlayer } from "../src/liveLessonPlayer.ts";
+import { LiveScene } from "../src/LiveScene.tsx";
 import { loadJson, saveJson } from "../src/storage";
 
 const TOMMY = {
@@ -24,7 +24,6 @@ const TOMMY = {
   happy: require("../assets/tommy/tommy-happy.webp"),
   excited: require("../assets/tommy/tommy-excited.webp"),
 };
-const SEE_THROUGH = playsSeeThrough();
 const PHONES_KEY = "lango_host_autoclass_phones";
 
 // Rendered lessons live on the server that rendered them; a dev build can point elsewhere.
@@ -98,11 +97,15 @@ function Stage({
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
-  const player = useVideoPlayer(null, (p) => {
-    p.loop = false;
-  });
-  const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
-  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, seeThrough: SEE_THROUGH, groupCode });
+  const player = useLiveLessonPlayer();
+  const [isPlaying, setIsPlaying] = useState(false);
+  useEffect(() => {
+    const sub = player.addListener("playingChange", (e: { isPlaying: boolean }) => setIsPlaying(e.isPlaying));
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
+  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, groupCode });
   const left = useSecondsLeft(ac.live?.endsAt ?? null);
   const look = useLessonLook({
     origin: lessonOrigin,
@@ -161,7 +164,7 @@ function Stage({
   const lesson = ac.lesson!;
   const counts = Autoclass.lessonCounts(lesson);
   const ended = ac.status === "ended";
-  const backgrounds = SEE_THROUGH && !!lesson.videoAlpha;
+  const backgrounds = true; // the scenes are see-through
   const music = <Button label={look.muted ? t("host.autoclassMusicOff") : t("host.autoclassMusic")} onPress={look.toggleMusic} quiet testID="lesson-music" />;
   let footer = null;
   if (ac.status === "ready")
@@ -178,7 +181,7 @@ function Stage({
     footer = (
       <View style={s.footerRow}>
         <View style={{ flex: 1 }}>
-          <Button label={isPlaying ? `❚❚ ${t("video.pause")}` : `▶ ${t("video.play")}`} onPress={ac.togglePause} disabled={ac.status !== "playing"} quiet testID="lesson-pause" />
+          <Button label={isPlaying ? `❚❚ ${t("host.autoclassPause")}` : `▶ ${t("host.autoclassResume")}`} onPress={ac.togglePause} disabled={ac.status !== "playing"} quiet testID="lesson-pause" />
         </View>
         <View style={{ flex: 1 }}>{music}</View>
         <View style={{ flex: 1 }}>
@@ -212,7 +215,7 @@ function Stage({
               </>
             )}
             {/* Positioned like the background layers, so it paints above them. */}
-            <VideoView player={player} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} contentFit="contain" nativeControls={false} />
+            <LiveScene player={player} origin={lessonOrigin} />
             {ac.poll && <PollBoard poll={ac.poll} />}
             {ac.result && <ResultPage view={ac.result} />}
             {ac.tutor && <TutorCard view={ac.tutor} />}

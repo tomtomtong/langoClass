@@ -1,5 +1,7 @@
-// Runs an autoclass lesson on the big screen (public/autoclass.js): the lesson video, its
+// Runs an autoclass lesson on the big screen (public/autoclass.js): the lesson, its
 // multiple-choice questions and its open questions (cue.ask: warm-ups, sharing and marked ones).
+//   The lesson plays from its script (GET .../live): Autoclass.liveLesson turns it into cues and
+// beats, and LiveLessonPlayer walks the beats like a video, so "the video" below is that player.
 //   The video plays; from a question's previewAt the phones see it (view only) while Tommy reads it
 //   on the video; at `at` the video pauses and answers open; when they are in, the phones go back
 //   to "watch the big screen" and the video plays on into the reveal; at result.at it pauses once
@@ -17,7 +19,7 @@
 //   Several places at once: rooms on the same lesson link up by a group code (by themselves, on the
 // same lesson and day); a place with no answer of its own now and then plays another place's.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { VideoPlayer } from "expo-video";
+import type { LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { Autoclass, createServerClock, quizFromExercise, type LeaderboardRow, type Participant, type RoomSocket } from "@lango/core";
 import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
 
@@ -119,18 +121,14 @@ export function useAutoclass({
   lessonId,
   player,
   participants,
-  seeThrough = false,
   groupCode = "",
 }: {
   socket: RoomSocket;
   roomId: string;
   lessonOrigin: string;
   lessonId: string;
-  player: VideoPlayer;
+  player: LiveLessonPlayer;
   participants: Participant[];
-  // Play the lesson's see-through video (cues.videoAlpha) where the platform can, so a background
-  // of the teacher's choice shows behind it.
-  seeThrough?: boolean;
   // Typed by the teacher: four digits, "off", or nothing to link up with the same lesson today.
   groupCode?: string;
 }) {
@@ -193,13 +191,15 @@ export function useAutoclass({
   useEffect(() => {
     let alive = true;
     setStatus("loading");
-    fetch(`${lessonOrigin.replace(/\/$/, "")}/api/autoclass/lessons/${encodeURIComponent(lessonId)}/cues`, { cache: "no-store" } as RequestInit)
+    // The lesson plays from its script (no video): the virtual player walks its scenes.
+    fetch(`${lessonOrigin.replace(/\/$/, "")}/api/autoclass/lessons/${encodeURIComponent(lessonId)}/live`, { cache: "no-store" } as RequestInit)
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data?.message || `No lesson "${lessonId}".`);
         if (!alive) return;
-        setLesson(data);
-        player.replace({ uri: Autoclass.lessonMediaUrl(lessonOrigin, seeThrough && data.videoAlpha ? data.videoAlpha : data.video) });
+        const live = Autoclass.liveLesson(data);
+        player.load(lessonOrigin, data, live);
+        setLesson(live.lesson);
         setStatus("ready");
       })
       .catch((err) => {
@@ -210,7 +210,7 @@ export function useAutoclass({
     return () => {
       alive = false;
     };
-  }, [lessonOrigin, lessonId, player, seeThrough]);
+  }, [lessonOrigin, lessonId, player]);
 
   const watch = useCallback(() => emit("start_next_exercise", { exercise: Autoclass.watchExercise(lesson) }).catch(() => {}), [emit, lesson]);
   const media = useCallback((path?: string) => Autoclass.lessonMediaUrl(lessonOrigin, path), [lessonOrigin]);

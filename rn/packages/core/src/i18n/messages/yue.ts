@@ -184,6 +184,8 @@ const messages: Record<string, string> = {
  "host.autoclassGroupFailed": "未連到：{error}",
  "host.autoclassGroupRetry": "再試",
  "host.autoclassStart": "開始上堂",
+ "host.autoclassPause": "暫停",
+ "host.autoclassResume": "繼續",
  "host.autoclassLoading": "載入緊課堂…",
  "host.autoclassCounts": "{questions} 條問題",
  "host.autoclassEveryone": "全部人答晒！",
