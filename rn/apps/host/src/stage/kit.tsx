@@ -265,9 +265,9 @@ export function PillButton({
               </Text>
               {next && <View style={[s.slot, { alignItems: "flex-end" }]}><Arrow size={22} flip color={tone === "ghost" || tone === "gold" ? look.text : "#fff"} /></View>}
               {balanced && !next && <View style={s.slot} />}
+              <Wedges shown={pressed && !disabled && !inv} kind={kind} ink={tone === "purple" ? "#FFFFFF" : look.text} />
             </LinearGradient>
           </View>
-          <Wedges shown={pressed && !disabled} kind={kind} />
           {kind === "primary" && <Burst bursts={bursts} color={look.burst} size={Math.max(160, height * 3)} />}
         </Animated.View>
       )}
@@ -328,8 +328,8 @@ export function GameButton({ tone, label, onPress, back, next, disabled, testID,
               {label}
             </Text>
             {next && <Arrow size={22} flip />}
+            <Wedges shown={pressed && !disabled && !inv} ink="#FFFFFF" />
           </LinearGradient>
-          <Wedges shown={pressed && !disabled} />
           <Burst bursts={bursts} color={tone === "orange" ? "#FFE08A" : "#E9B8FF"} size={210} />
         </Animated.View>
       )}
@@ -632,7 +632,7 @@ const s = StyleSheet.create({
   window: { flex: 1, backgroundColor: "#EAF1FF", overflow: "hidden" },
   stage: { position: "absolute", width: STAGE_W, height: STAGE_H },
   edge: { borderRadius: 999 },
-  face: { borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16 },
+  face: { borderRadius: 999, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16 },
   slot: { width: 36, alignItems: "flex-start", justifyContent: "center" },
   game: { height: 70, borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 14, paddingTop: 4, paddingBottom: 2 },
   gameFace: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
