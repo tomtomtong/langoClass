@@ -15,6 +15,7 @@ export type Cue = {
   exercise?: CmsExercise;
   poll?: unknown;
   spell?: unknown;
+  appliance?: unknown;
   speak?: unknown;
   ask?: unknown;
 };
@@ -32,11 +33,12 @@ export type Lesson = {
   tutor?: { language?: string; [key: string]: unknown };
 };
 
-export type CueKind = "mc" | "poll" | "spell" | "speak" | "ask" | "other";
+export type CueKind = "mc" | "poll" | "spell" | "appliance" | "speak" | "ask" | "other";
 
 export function cueKind(cue: Cue): CueKind {
   if (cue.poll) return "poll";
   if (cue.spell) return "spell";
+  if (cue.appliance) return "appliance";
   if (cue.speak) return "speak";
   if (cue.ask) return "ask";
   return String(cue.exercise?.type || "").toLowerCase().replace(/[_\s-]/g, "") === "mcquiz" ? "mc" : "other";

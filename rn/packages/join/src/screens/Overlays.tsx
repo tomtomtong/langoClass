@@ -1,11 +1,11 @@
 // Panels over the page: poll and spelling race (they cover the screen while
 // open), the reactions round button, the Ask Tommy panel and the
 // "switch on your microphone" card.
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { spellAllSolved } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
-import type { PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
+import type { ApplianceRoom, PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
 import type { MicCardRoom } from "../activities/useMicCard.ts";
 import { RecordButton } from "./RecordButton.tsx";
 import { BarButton, Body, Button, ListenBar, Title, useStyles } from "./kit.tsx";
@@ -52,6 +52,45 @@ export function PollPanel({ room }: { room: PollRoom }) {
           </Pressable>
         );
       })}
+    </Sheet>
+  );
+}
+
+// The play-along machine: the machine on top, then every step as a big button. Only the next one is
+// lit; the ones done are ticked and the ones to come wait.
+export function AppliancePanel({ room }: { room: ApplianceRoom }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = makeStyles(tokens);
+  const { run, msLeft, busy } = room;
+  if (!run) return null;
+  const total = run.steps.length;
+  const finished = run.done >= total;
+  const over = msLeft <= 0;
+  return (
+    <Sheet label={run.title || t("join.applianceTitle")}>
+      <Text style={s.small}>{t("join.applianceCount", { n: run.done, total })}</Text>
+      <View style={s.track}>
+        <View style={[s.fill, { width: `${Math.min(100, Math.round((run.done / total) * 100))}%` }]} />
+      </View>
+      <View style={{ height: 230, borderRadius: tokens.radius.md, overflow: "hidden", backgroundColor: "#ECE8E0" }}>
+        {createElement("iframe", { ref: room.setFrame, src: `/figures/${run.figure}.html?embed=view`, title: run.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
+      </View>
+      {run.steps.map((step, index) => {
+        const done = index < run.done;
+        const next = index === run.done && !over && !finished;
+        return (
+          <Button
+            key={step.id}
+            label={`${done ? "✓ " : `${index + 1}. `}${step.text}`}
+            onPress={() => room.press(step.id)}
+            disabled={!next || busy}
+            quiet={!next}
+            testID={`appliance-step-${step.id}`}
+          />
+        );
+      })}
+      {(finished || over) && <Body live>{t(finished ? "join.applianceAllDone" : "join.applianceTimeUp")}</Body>}
     </Sheet>
   );
 }

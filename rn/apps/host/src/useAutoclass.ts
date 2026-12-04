@@ -22,6 +22,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { Autoclass, createServerClock, quizFromExercise, type LeaderboardRow, type Participant, type RoomSocket } from "@lango/core";
 import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
+import { doApplianceStep } from "./applianceFrame.ts";
 
 const RESULT_HOLD_MS = 1500;
 const CLOSE_WAIT_MS = 3000;
@@ -40,11 +41,14 @@ export type Live = {
   total: number;
   endsAt: number | null;
   everyone: boolean;
-  phase: "mc" | "ask" | "marking" | "speak" | "spoken" | "poll" | "voted" | "spell" | "timeUp";
+  phase: "mc" | "ask" | "marking" | "speak" | "spoken" | "poll" | "voted" | "spell" | "machine" | "timeUp";
   names: string[];
   // A spelling race: words spelled so far, and how many spelled them all.
   spelled?: number;
   finished?: number;
+  // A play-along machine: how far the class has got (the big machine follows), of how many steps.
+  lead?: number;
+  steps?: number;
 };
 // A poll on screen: the bars are each option's share of the class.
 export type PollView = { question: string; options: string[]; counts: number[]; shares: number[]; voters: number; phase?: "vote" | "result"; summary?: string };
@@ -111,6 +115,17 @@ type SpellRun = {
   timer: ReturnType<typeof setInterval> | null;
   allInTimer: ReturnType<typeof setTimeout> | null;
 };
+type ApplianceRun = {
+  kind: "appliance";
+  cue: Autoclass.Cue;
+  endsAt: number;
+  closing: boolean;
+  timer: ReturnType<typeof setInterval> | null;
+  allInTimer: ReturnType<typeof setTimeout> | null;
+  // How many steps the big machine has done, and the chain that does them one after another.
+  applied: number;
+  chain: Promise<void>;
+};
 type Pick = { name?: string; quote: string; say: string; audioContent?: string };
 const ABORT = new Error("aborted");
 
@@ -151,7 +166,7 @@ export function useAutoclass({
   // The class as the page's `state` object: refs, since the video loop reads them every tick.
   const s = useRef({
     cueIndex: 0,
-    quiz: null as null | McRun | AskRun | PollRun | SpellRun,
+    quiz: null as null | McRun | AskRun | PollRun | SpellRun | ApplianceRun,
     preview: null as null | { cue: Autoclass.Cue; speaking: any; failed: boolean; starting: Promise<void> },
     pendingResult: null as null | { cue: Autoclass.Cue; payload: any; watchLater?: boolean },
     result: null as null | Run,
@@ -596,9 +611,67 @@ export function useAutoclass({
     [emit, finishSpell, closeSpell]
   );
 
+  // ---- Play-along machines (worker/room-appliance.js) ----
+  // Nobody is marked. The big machine follows the class: each step is done on it as soon as the first
+  // student has done it. The scene ends when the time is up or everyone online has finished.
+  const finishAppliance = useCallback(
+    (cue: Autoclass.Cue) => {
+      const run = s.quiz;
+      if (!run || run.kind !== "appliance" || run.cue !== cue) return;
+      if (run.timer) clearInterval(run.timer);
+      if (run.allInTimer) clearTimeout(run.allInTimer);
+      if (!run.closing) emit("end_appliance").catch(() => {}); // skipped: stop the phones
+      s.quiz = null;
+      s.cueIndex += 1;
+      setLive((prev) => (prev ? { ...prev, endsAt: null, phase: "timeUp" } : prev));
+      resume(cue);
+    },
+    [emit, resume]
+  );
+
+  const closeAppliance = useCallback(
+    async (cue: Autoclass.Cue) => {
+      const run = s.quiz;
+      if (!run || run.kind !== "appliance" || run.cue !== cue || run.closing) return;
+      run.closing = true;
+      if (run.timer) clearInterval(run.timer);
+      if (run.allInTimer) clearTimeout(run.allInTimer);
+      setLive((prev) => (prev ? { ...prev, endsAt: null, phase: "timeUp" } : prev));
+      await run.chain; // the machine catches up with the class before Tommy talks about it
+      await emit("end_appliance").catch(() => null);
+      finishAppliance(cue);
+    },
+    [emit, finishAppliance]
+  );
+
+  const runAppliance = useCallback(
+    async (cue: Autoclass.Cue) => {
+      const machine = cue.appliance as { id: string; figure: string; title: string; seconds: number; steps: { id: string; text: string }[] };
+      const run: ApplianceRun = { kind: "appliance", cue, endsAt: Date.now() + (machine.seconds || 120) * 1000, closing: false, timer: null, allInTimer: null, applied: 0, chain: Promise.resolve() };
+      s.quiz = run;
+      setStatus("question");
+      setLive({ answered: 0, total: online(), endsAt: null, everyone: false, phase: "machine", names: [], finished: 0, lead: 0, steps: machine.steps.length });
+      try {
+        const started = await emit("start_appliance", { id: machine.id, figure: machine.figure, title: machine.title, seconds: machine.seconds, steps: machine.steps });
+        if (s.quiz !== run) return; // skipped meanwhile
+        run.endsAt = Date.now() + (Number(started?.msLeft) || (machine.seconds || 120) * 1000);
+      } catch {
+        setTimeout(() => finishAppliance(cue), 2500);
+        return;
+      }
+      setLive((prev) => (prev ? { ...prev, endsAt: run.endsAt } : prev));
+      run.timer = setInterval(() => {
+        if (Date.now() >= run.endsAt && !run.closing) closeAppliance(cue);
+      }, 250);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [emit, finishAppliance, closeAppliance]
+  );
+
   const runCue = useCallback(
     async (cue: Autoclass.Cue) => {
       const kind = Autoclass.cueKind(cue);
+      if (kind === "appliance") return runAppliance(cue);
       if (kind === "ask" || kind === "speak") return runAsk(cue);
       if (kind === "poll") return runPoll(cue);
       if (kind === "spell") return runSpell(cue);
@@ -744,6 +817,18 @@ export function useAutoclass({
       });
       if (online() && data.finished >= online() && !run.allInTimer && !run.closing) run.allInTimer = setTimeout(() => closeSpell(run.cue), Autoclass.SPELL_ALL_IN_MS);
     };
+    const onApplianceProgress = (data: any = {}) => {
+      const run = s.quiz;
+      const machine = run?.kind === "appliance" ? (run.cue.appliance as { id: string; steps: { id: string }[] }) : null;
+      if (!run || run.kind !== "appliance" || !machine || data.id !== machine.id) return;
+      const lead = Math.min(Number(data.lead) || 0, machine.steps.length);
+      setLive((prev) => (prev ? { ...prev, lead, finished: Number(data.finished) || 0 } : prev));
+      while (run.applied < lead) {
+        const step = machine.steps[run.applied++];
+        run.chain = run.chain.then(() => doApplianceStep(step.id));
+      }
+      if (online() && data.finished >= online() && !run.allInTimer && !run.closing) run.allInTimer = setTimeout(() => closeAppliance(run.cue), 1500);
+    };
     const onHighlights = (data: any) => {
       const h = s.highlights;
       if (!h || h.picks) return;
@@ -767,7 +852,9 @@ export function useAutoclass({
     socket.on("poll_votes", onPollVotes);
     socket.on("poll_summary", onPollSummary);
     socket.on("spell_progress", onSpellProgress);
+    socket.on("appliance_progress", onApplianceProgress);
     return () => {
+      socket.off("appliance_progress", onApplianceProgress);
       socket.off("poll_votes", onPollVotes);
       socket.off("poll_summary", onPollSummary);
       socket.off("spell_progress", onSpellProgress);
@@ -781,7 +868,7 @@ export function useAutoclass({
       socket.off("result_cheer", onCheer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [socket, roomId, emit, clock, finishCue, finishAsk, closePoll, closeSpell, media]);
+  }, [socket, roomId, emit, clock, finishCue, finishAsk, closePoll, closeSpell, closeAppliance, media]);
 
   // ---- Results ----
   const wait = (run: Run, ms: number) =>
@@ -1263,11 +1350,12 @@ export function useAutoclass({
     if (run?.kind === "ask") finishAsk(run.cue, false);
     else if (run?.kind === "poll") finishPoll(run.cue);
     else if (run?.kind === "spell") finishSpell(run.cue, null);
+    else if (run?.kind === "appliance") finishAppliance(run.cue);
     else if (run) {
       emit("end_room_exercise", { exerciseId: run.cue.exercise?.id, exerciseType: "mcquiz" }).catch(() => {});
       finishCue(null);
     }
-  }, [emit, finishCue, finishAsk, finishPoll, finishSpell]);
+  }, [emit, finishCue, finishAsk, finishPoll, finishSpell, finishAppliance]);
 
   const togglePause = useCallback(() => {
     if (s.quiz || s.result || s.tutor || !s.started || s.ended) return;
@@ -1304,6 +1392,10 @@ export function useAutoclass({
       if (run.timer) clearInterval(run.timer);
       if (run.allInTimer) clearTimeout(run.allInTimer);
       if (!run.closing) emit("end_spellrace").catch(() => {});
+    } else if (run?.kind === "appliance") {
+      if (run.timer) clearInterval(run.timer);
+      if (run.allInTimer) clearTimeout(run.allInTimer);
+      if (!run.closing) emit("end_appliance").catch(() => {});
     }
     s.quiz = null;
     player.pause();

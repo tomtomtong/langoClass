@@ -155,6 +155,89 @@ export function useSpell(session: RoomSocket, state: PlayerState) {
   return { spell, flash, msLeft, tile, slot, skip };
 }
 
+// A play-along machine (worker/room-appliance.js): the page of the machine (public/figures) runs in a
+// frame on this phone, view only; the big step buttons below it tell it what to do by postMessage
+// ({ cf: "do", step }) and it answers { cf: "step", step } once the machine has done it. Only then
+// does the step count in the room, and only the next step in order can be pressed, so nothing can
+// go "wrong": the other buttons simply wait.
+export type ApplianceRun = { id: string | number; figure: string; title: string; steps: { id: string; text: string }[]; deadline: number; done: number };
+const STEP_WAIT_MS = 9000;
+
+export function useAppliance(session: RoomSocket, state: PlayerState) {
+  const [run, setRun] = useState<ApplianceRun | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const runRef = useRef(run);
+  runRef.current = run;
+  const frame = useRef<{ contentWindow: Window | null } | null>(null);
+  const waitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const onState = useCallback((data: any) => {
+    if (!data?.open || !Array.isArray(data.steps)) {
+      setRun(null);
+      setBusy(false);
+      return;
+    }
+    setRun((prev) =>
+      prev?.id === data.id
+        ? prev
+        : { id: data.id, figure: String(data.figure), title: String(data.title || ""), steps: data.steps, deadline: Date.now() + (Number(data.msLeft) || 0), done: Number(data.done) || 0 }
+    );
+  }, []);
+  useEffect(() => {
+    session.on("appliance_state", onState);
+    return () => {
+      session.off("appliance_state", onState);
+    };
+  }, [session, onState]);
+  useEffect(() => {
+    if (state.joinAck?.appliance) onState(state.joinAck.appliance);
+  }, [state.joinAck, onState]);
+  const ended = state.screen.name === "ended" || !state.seat;
+  useEffect(() => {
+    if (ended) setRun(null);
+  }, [ended]);
+
+  const open = !!run;
+  useEffect(() => {
+    if (!open) return;
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [open]);
+
+  // The machine says a step is done: tell the room.
+  useEffect(() => {
+    if (typeof addEventListener !== "function") return;
+    const onMessage = (e: MessageEvent) => {
+      const current = runRef.current;
+      const win = frame.current?.contentWindow;
+      if (!current || !win || e.source !== win || e.data?.cf !== "step" || !state.seat) return;
+      if (waitRef.current) clearTimeout(waitRef.current);
+      session.emit("send_appliance_step", { roomId: state.seat.roomId, id: current.id, step: e.data.step }, (res) => {
+        setBusy(false);
+        if (res?.ok && typeof res.done === "number") setRun((prev) => (prev?.id === current.id ? { ...prev, done: Math.max(prev.done, res.done as number) } : prev));
+      });
+    };
+    addEventListener("message", onMessage);
+    return () => removeEventListener("message", onMessage);
+  }, [session, state.seat]);
+
+  const setFrame = useCallback((el: { contentWindow: Window | null } | null) => {
+    frame.current = el;
+  }, []);
+  const press = useCallback((step: string) => {
+    const current = runRef.current;
+    const win = frame.current?.contentWindow;
+    if (!current || !win || current.steps[current.done]?.id !== step) return;
+    setBusy(true);
+    waitRef.current = setTimeout(() => setBusy(false), STEP_WAIT_MS); // a page that never answers does not lock the phone
+    win.postMessage({ cf: "do", step }, "*");
+  }, []);
+  const msLeft = run ? Math.max(0, run.deadline - now) : 0;
+
+  return { run, busy, msLeft, setFrame, press };
+}
+
 const REACTION_GAP_MS = 700;
 
 export function useReactions(session: RoomSocket, state: PlayerState) {
@@ -330,5 +413,6 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
 }
 export type TutorRoom = ReturnType<typeof useTutor>;
 export type SpellRoom = ReturnType<typeof useSpell>;
+export type ApplianceRoom = ReturnType<typeof useAppliance>;
 export type PollRoom = ReturnType<typeof usePoll>;
 export type ReactionsRoom = ReturnType<typeof useReactions>;

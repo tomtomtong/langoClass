@@ -3,10 +3,11 @@
 // and the recap, like public/autoclass-live.js draws them. Everything is sized from the stage's own
 // width (u = 1% of it), so it reads the same on a laptop and a projector, with big type for the
 // older learners (docs/autoclass-lesson-rules.md).
-import { useState } from "react";
+import { createElement, useState } from "react";
 import { Image, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Autoclass } from "@lango/core";
 import { useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
+import { setApplianceFrame } from "./applianceFrame.ts";
 
 const C = { cream: "#FFFDF8", ink: "#1F1A24", purple: "#A1268E", deep: "#743C9B", muted: "#526579", gold: "#F9B545", correct: "#007F78", dim: "rgba(31,26,36,0.35)" };
 const TONES: Record<string, string> = { pink: "#E84C8A", purple: "#743C9B", teal: "#0F8C8C", gold: "#C98A12" };
@@ -226,6 +227,19 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
               </Text>
             </View>
           ))}
+        </View>
+        {hintPill(view.hint, view.answering)}
+      </View>
+    );
+  }
+
+  if (view.kind === "appliance") {
+    // The play-along machine: a page (public/figures) in a frame, view only, driven by the class.
+    return (
+      <View style={pad}>
+        {eyebrow(view.tag, C.gold)}
+        <View style={[card, { flex: 1, overflow: "hidden", borderRadius: 2.4 * u }]}>
+          {createElement("iframe", { ref: setApplianceFrame, src: `/figures/${view.figure}.html?embed=view`, title: view.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
         </View>
         {hintPill(view.hint, view.answering)}
       </View>

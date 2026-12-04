@@ -1166,3 +1166,26 @@
 .ls-fact.is-card .ls-fact-card { opacity: 1; transform: translate(-60%, -50%) rotate(-3deg); }
 .ls-fact.is-card .ls-fact-bubble,
 .ls-fact.is-card .ls-fact-bars { opacity: 0.35; }
+
+/* ---- Appliance: a play-along machine (public/figures/*.html in an iframe) ---- */
+.ls-appliance {
+  gap: 1.2cqw;
+  padding-right: 14cqw;
+  min-height: 0;
+}
+
+.ls-machine-frame {
+  flex: 1;
+  min-height: 0;
+  border-radius: 2.4cqw;
+  overflow: hidden;
+  background: #ece8e0;
+  box-shadow: 0 1cqw 3cqw rgba(35, 30, 22, 0.18);
+}
+
+.ls-figure {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}

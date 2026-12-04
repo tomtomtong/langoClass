@@ -34,6 +34,8 @@
         push([s.hookSay, s.say, s.whySay, s.doSay]);
       } else if (s.kind === "spell") {
         push([s.ask, s.reveal]);
+      } else if (s.kind === "appliance") {
+        push([s.ask, s.reveal, (s.steps || []).map((step) => step.say)]);
       } else if (s.kind === "quiz") {
         push(s.ask);
         push(s.reveal);
@@ -74,6 +76,7 @@
     let askIdx = 0;
     let speakIdx = 0;
     let spellIdx = 0;
+    let applianceIdx = 0;
     (script.scenes || []).forEach((s, i) => {
       if (s.kind === "speak") {
         speakIdx += 1;
@@ -104,6 +107,19 @@
           },
           result: { at: i, key: id, wrong: {} },
           exercise: { id: `autoclass-${script.id}-${id}`, type: "spellrace", title: `${script.title} · Spelling race` },
+        });
+      } else if (s.kind === "appliance") {
+        applianceIdx += 1;
+        cues.push({
+          at: i,
+          resumeAt: i,
+          appliance: {
+            id: `autoclass-${script.id}-machine${applianceIdx}`,
+            figure: s.figure,
+            title: s.title,
+            seconds: s.seconds || 120,
+            steps: (s.steps || []).map(({ id, text }) => ({ id, text })),
+          },
         });
       } else if (s.kind === "poll") {
         pollIdx += 1;
@@ -428,8 +444,8 @@
     // The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
     const yue = /^(yue|zh-hk)/i.test(String(script.voice?.language || ""));
     const L = yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", factTag: (n) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", factTag: (n) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
     const SCENE_EMOJI = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
     const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
@@ -819,6 +835,35 @@
       if (payload) await showResultPage(cue, payload);
     }
 
+    // A play-along machine: a Colorfigures page (public/figures) shown big, view only. The phones run
+    // their own copy and press the steps (worker/room-appliance.js); the page's runAppliance moves
+    // this one forward as the class gets through the steps. Then Tommy says `reveal`.
+    async function playAppliance(scene, cue) {
+      setSceneHtml(`
+        <div class="ls-scene ls-appliance">
+          <span class="ls-eyebrow is-gold">${esc(L.machineTag)}</span>
+          <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view"></iframe></div>
+          <p class="ls-hint">${esc(L.machineHint)}</p>
+        </div>
+      `);
+      const scn = stageEl.querySelector(".ls-appliance");
+      await speak(scene.ask);
+      if (stopped) return;
+      scn?.classList.add("is-answering");
+      stageEl.classList.add("is-answering");
+      await hooks.onRunAppliance?.(cue, scn?.querySelector(".ls-figure"));
+      stageEl.classList.remove("is-answering");
+      scn?.classList.remove("is-answering");
+      if (stopped) return;
+      scn?.classList.add("is-revealed");
+      const ding = new Audio(CORRECT_SFX);
+      ding.volume = 0.45;
+      ding.play().catch(() => {});
+      await speak(scene.reveal);
+      if (stopped) return;
+      await delay(800);
+    }
+
     // A fun fact: the picture veiled with a "?" and the question; a beat to guess; the answer in a
     // speech bubble; why; something to try; and the card to keep.
     async function playFact(scene, n) {
@@ -925,6 +970,9 @@
         } else if (scene.kind === "spell") {
           const cue = cues[cuePtr++];
           await playSpell(scene, cue);
+        } else if (scene.kind === "appliance") {
+          const cue = cues[cuePtr++];
+          await playAppliance(scene, cue);
         } else if (scene.kind === "fact") {
           facts += 1;
           await playFact(scene, facts);

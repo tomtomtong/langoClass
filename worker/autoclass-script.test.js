@@ -331,3 +331,49 @@ test("the real unsdg-workplace-demo lesson is valid, keeps its build steps and h
     }
   }
 });
+
+const washerScene = () => ({
+  kind: "appliance",
+  figure: "washer",
+  title: "Use the washing machine",
+  ask: "Let's wash some clothes!",
+  reveal: "Lovely and clean!",
+  seconds: 90,
+  steps: [
+    { id: "load", text: "Put clothes in", say: "First, the clothes." },
+    { id: "soap", text: "Add soap" },
+    { id: "close", text: "Close the door" },
+    { id: "start", text: "Start" },
+  ],
+});
+
+test("an appliance scene: validated, its lines spoken, in the outline", () => {
+  const script = copy();
+  script.scenes.push(washerScene());
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  const scene = result.script.scenes.at(-1);
+  assert.equal(scene.kind, "appliance");
+  assert.equal(scene.seconds, 90);
+  assert.ok(spokenLines(result.script).includes("First, the clothes."));
+  assert.ok(spokenLines(result.script).includes("Lovely and clean!"));
+  assert.match(result.script.tutor.outline, /Play along: Use the washing machine\./);
+});
+
+test("an appliance scene: unknown figure or step, repeated steps and steps out of order are refused", () => {
+  const bad = (fn) => { const script = copy(); const scene = washerScene(); fn(scene); script.scenes.push(scene); return paths(validateLessonScript(script)); };
+  assert.ok(bad((s) => { s.figure = "toaster"; }).includes("scenes[7].figure"));
+  assert.ok(bad((s) => { s.steps[1].id = "wash"; }).some((p) => p.endsWith("steps[1].id")));
+  assert.ok(bad((s) => { s.steps[1].id = "load"; }).includes("scenes[7].steps"));
+  assert.ok(bad((s) => { s.steps.reverse(); }).includes("scenes[7].steps"));
+  assert.ok(bad((s) => { s.steps = [s.steps[0]]; }).some((p) => p.startsWith("scenes[7].steps")));
+});
+
+test("an appliance scene shorter than 60 seconds is warned about, not refused", () => {
+  const script = copy();
+  script.theme = "elderly";
+  script.scenes.push({ ...washerScene(), seconds: 30 });
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  assert.ok(lessonWarnings(result.script).some((w) => /at least 60 seconds/.test(w)));
+});
