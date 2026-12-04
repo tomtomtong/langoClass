@@ -392,7 +392,12 @@ ui = mountFigure({
 if (EMBED){
   const css = document.createElement('style');
   css.textContent = 'body > header,.controls,#readout,.idea,.vset,.zchip,.toast,.mcap,.lgd,#stats{display:none!important}'
-    + (EMBED === 'view' ? '.actions{display:none!important}' : '') + 'html,body{background:transparent}';
+    + (EMBED === 'view' ? '.actions{display:none!important}' : '') + 'html,body{background:transparent;height:100%;overflow:hidden!important}'
+    // fit the machine to whatever frame it is in: no scrolling, nothing cut off
+    + 'body{padding:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center}'
+    + '.stage,.zwrap{width:100%!important;max-width:none!important;flex:1;min-height:0;display:flex!important;align-items:center;justify-content:center}'
+    + '.zwrap{position:relative!important;align-self:stretch!important}#fig{position:absolute!important;left:0;top:0;width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important}'
+    + '.made-with{position:fixed;right:10px;bottom:4px;margin:0!important;width:auto!important}';
   document.head.appendChild(css);
   // a program is picked for them when the lesson skips the step
   const run = { load:doLoad, soap:doSoap, close:doClose, program:(st, c) => setProg(st, c == null ? 1 : c), start:(st) => { if (st.prog < 0) st.prog = 1; start(st); }, unload:doTakeOut };
