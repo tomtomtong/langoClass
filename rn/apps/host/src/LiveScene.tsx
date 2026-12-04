@@ -2,12 +2,14 @@
 // the intro, teaching cards, a question with its options, an open question, a poll's teaching scene
 // and the recap, like public/autoclass-live.js draws them. Everything is sized from the stage's own
 // width (u = 1% of it), so it reads the same on a laptop and a projector, with big type for the
-// older learners (docs/autoclass-lesson-rules.md).
+// older learners (docs/autoclass-lesson-rules.md). Things come in as on the web page, gently
+// (src/motion.tsx).
 import { createElement, useState } from "react";
 import { Image, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Autoclass } from "@lango/core";
 import { useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
+import { Bob, Drift, Enter, Pop, Reveal } from "./motion.tsx";
 
 const C = { cream: "#FFFDF8", ink: "#1F1A24", purple: "#A1268E", deep: "#743C9B", muted: "#526579", gold: "#F9B545", correct: "#007F78", dim: "rgba(31,26,36,0.35)" };
 const TONES: Record<string, string> = { pink: "#E84C8A", purple: "#743C9B", teal: "#0F8C8C", gold: "#C98A12" };
@@ -21,7 +23,11 @@ export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin
   const u = w / 100;
   return (
     <View onLayout={onLayout} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} testID="live-scene">
-      {!!view && u > 0 && <Scene key={view.kind} view={view} u={u} origin={origin} />}
+      {!!view && u > 0 && (
+        <Enter key={view.kind} rise={2 * u} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+          <Scene view={view} u={u} origin={origin} />
+        </Enter>
+      )}
     </View>
   );
 }
@@ -55,18 +61,20 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
   // "Say it with me" under a teaching pair.
   const sayWith = (w?: Autoclass.LiveSayWith) =>
     w ? (
-      <View style={{ alignSelf: "flex-start", backgroundColor: C.deep, borderRadius: 1.6 * u, paddingHorizontal: 2.2 * u, paddingVertical: 1.1 * u }} testID="live-say-with">
-        <Text style={{ color: "#fff", fontSize: 2.8 * u, fontWeight: "800" }}>
-          {w.lead}
-          {!!w.word && <Text style={{ color: C.gold }}>{w.word}</Text>}
-          {w.end}
-        </Text>
-      </View>
+      <Pop key={w.word} from={0.85} style={{ alignSelf: "flex-start" }}>
+        <View style={{ alignSelf: "flex-start", backgroundColor: C.deep, borderRadius: 1.6 * u, paddingHorizontal: 2.2 * u, paddingVertical: 1.1 * u }} testID="live-say-with">
+          <Text style={{ color: "#fff", fontSize: 2.8 * u, fontWeight: "800" }}>
+            {w.lead}
+            {!!w.word && <Text style={{ color: C.gold }}>{w.word}</Text>}
+            {w.end}
+          </Text>
+        </View>
+      </Pop>
     ) : null;
   const hintPill = (text: string, shown: boolean) => (
-    <View style={{ alignSelf: "center", backgroundColor: C.deep, borderRadius: 99, paddingHorizontal: 2.2 * u, paddingVertical: 0.9 * u, opacity: shown ? 1 : 0 }}>
+    <Reveal shown={shown} rise={u} style={{ alignSelf: "center", backgroundColor: C.deep, borderRadius: 99, paddingHorizontal: 2.2 * u, paddingVertical: 0.9 * u }}>
       <Text style={{ color: "#fff", fontSize: 2.2 * u, fontWeight: "900" }}>{text}</Text>
-    </View>
+    </Reveal>
   );
 
   if (view.kind === "intro")
@@ -77,9 +85,9 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
         {!!view.sub && <Text style={{ fontSize: 2.4 * u, color: C.muted, fontWeight: "700" }}>{view.sub}</Text>}
         <View style={{ flexDirection: "row", gap: 1.4 * u, marginTop: 1.4 * u }}>
           {view.tiles.map((tile, i) => (
-            <View key={i} style={[card, { width: 9 * u, height: 9 * u, alignItems: "center", justifyContent: "center" }]}>
+            <Pop key={i} delay={250 + i * 90} style={[card, { width: 9 * u, height: 9 * u, alignItems: "center", justifyContent: "center" }]}>
               {media(tile, 7 * u)}
-            </View>
+            </Pop>
           ))}
         </View>
       </View>
@@ -98,7 +106,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
           </View>
         )}
         {view.pair && (
-          <View style={[card, { flexDirection: "row", alignItems: "center", gap: 2.4 * u, padding: 2 * u }]}>
+          <Enter key={view.active} rise={2 * u} style={[card, { flexDirection: "row", alignItems: "center", gap: 2.4 * u, padding: 2 * u }]}>
             <View style={{ width: 16 * u, height: 16 * u, alignItems: "center", justifyContent: "center", backgroundColor: "#F3ECF2", borderRadius: 1.4 * u }}>
               {media(view.pair.media, 13 * u)}
             </View>
@@ -106,7 +114,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
               <Text style={{ fontSize: 3.6 * u, fontWeight: "900", color: C.deep }}>{view.pair.big || view.pair.home}</Text>
               <Text style={{ fontSize: 2.6 * u, fontWeight: "700", color: C.ink }}>{view.pair.sentence}</Text>
             </View>
-          </View>
+          </Enter>
         )}
         {sayWith(view.sayWith)}
       </View>
@@ -119,19 +127,33 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
         <View style={{ gap: 1 * u }}>
           {view.steps.map((step, i) =>
             step.shown ? (
-              <View key={i} style={[card, { flexDirection: "row", gap: 1.6 * u, padding: 1.3 * u, alignItems: "flex-start", opacity: view.now < 0 || view.now === i ? 1 : 0.7 }]}>
-                <View style={{ minWidth: 5 * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: TONES[step.tone] || C.deep, alignItems: "center", justifyContent: "center", paddingHorizontal: 0.8 * u }}>
-                  <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2 * u }}>{step.chip}</Text>
-                </View>
-                <View style={{ flex: 1, gap: 0.4 * u }}>
-                  <Text style={{ fontSize: 2.4 * u, fontWeight: "900", color: C.ink }}>
-                    {step.name} {step.emoji}
-                  </Text>
-                  {step.shown === 1 && !!step.think && <Text style={{ fontSize: 1.9 * u, color: C.muted, fontWeight: "700" }}>🤔 {step.think}</Text>}
-                  {step.shown >= 2 && <Text style={{ fontSize: 1.9 * u, color: C.ink, fontWeight: "600" }}>{step.def}</Text>}
-                  {step.shown >= 3 && !!step.quote && <Text style={{ fontSize: 1.8 * u, color: C.deep, fontStyle: "italic", fontWeight: "700" }}>“{step.quote}”</Text>}
-                </View>
-              </View>
+              <Enter key={i} rise={1.6 * u}>
+                <Reveal shown={view.now < 0 || view.now === i} dim={0.7} rise={0} style={[card, { flexDirection: "row", gap: 1.6 * u, padding: 1.3 * u, alignItems: "flex-start" }]}>
+                  <Pop delay={120} style={{ minWidth: 5 * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: TONES[step.tone] || C.deep, alignItems: "center", justifyContent: "center", paddingHorizontal: 0.8 * u }}>
+                    <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2 * u }}>{step.chip}</Text>
+                  </Pop>
+                  <View style={{ flex: 1, gap: 0.4 * u }}>
+                    <Text style={{ fontSize: 2.4 * u, fontWeight: "900", color: C.ink }}>
+                      {step.name} {step.emoji}
+                    </Text>
+                    {step.shown === 1 && !!step.think && (
+                      <Enter rise={u}>
+                        <Text style={{ fontSize: 1.9 * u, color: C.muted, fontWeight: "700" }}>🤔 {step.think}</Text>
+                      </Enter>
+                    )}
+                    {step.shown >= 2 && (
+                      <Enter rise={u}>
+                        <Text style={{ fontSize: 1.9 * u, color: C.ink, fontWeight: "600" }}>{step.def}</Text>
+                      </Enter>
+                    )}
+                    {step.shown >= 3 && !!step.quote && (
+                      <Enter rise={u}>
+                        <Text style={{ fontSize: 1.8 * u, color: C.deep, fontStyle: "italic", fontWeight: "700" }}>“{step.quote}”</Text>
+                      </Enter>
+                    )}
+                  </View>
+                </Reveal>
+              </Enter>
             ) : null
           )}
         </View>
@@ -153,15 +175,21 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
               const right = view.revealed && i === view.correct;
               const dim = view.revealed && !right;
               return (
-                <View key={i} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: 1.1 * u, borderWidth: right ? 0.3 * u : 0, borderColor: C.correct, opacity: dim ? 0.45 : 1 }]}>
-                  <View style={{ width: 4 * u, height: 4 * u, borderRadius: 2 * u, backgroundColor: right ? C.correct : C.deep, alignItems: "center", justifyContent: "center" }}>
-                    <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2 * u }}>{right ? "✓" : option.letter}</Text>
-                  </View>
-                  <Text style={{ flex: 1, fontSize: 2.5 * u, fontWeight: "800", color: C.ink }}>{option.text}</Text>
-                </View>
+                <Enter key={i} delay={200 + i * 80} rise={1.4 * u}>
+                  <Reveal shown={!dim} dim={0.45} rise={0} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: 1.1 * u, borderWidth: right ? 0.3 * u : 0, borderColor: C.correct }]}>
+                    <Pop key={right ? "right" : "letter"} from={right ? 0.4 : 1} style={{ width: 4 * u, height: 4 * u, borderRadius: 2 * u, backgroundColor: right ? C.correct : C.deep, alignItems: "center", justifyContent: "center" }}>
+                      <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2 * u }}>{right ? "✓" : option.letter}</Text>
+                    </Pop>
+                    <Text style={{ flex: 1, fontSize: 2.5 * u, fontWeight: "800", color: C.ink }}>{option.text}</Text>
+                  </Reveal>
+                </Enter>
               );
             })}
-            {!!view.line && <Text style={{ fontSize: 2.2 * u, fontWeight: "800", color: C.correct }}>✓ {view.line}</Text>}
+            {!!view.line && (
+              <Enter rise={u}>
+                <Text style={{ fontSize: 2.2 * u, fontWeight: "800", color: C.correct }}>✓ {view.line}</Text>
+              </Enter>
+            )}
           </View>
         </View>
       </View>
@@ -172,7 +200,11 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
       <View style={[pad, { alignItems: "center" }]}>
         <View style={[card, { width: "100%", padding: 3.4 * u, alignItems: "center", gap: 1.4 * u }]}>
           {eyebrow(view.badge, C.correct)}
-          {!!view.emoji && <Text style={{ fontSize: 5.4 * u }}>{view.emoji}</Text>}
+          {!!view.emoji && (
+            <Bob height={0.8 * u}>
+              <Text style={{ fontSize: 5.4 * u }}>{view.emoji}</Text>
+            </Bob>
+          )}
           <Text style={{ fontSize: 3.4 * u, fontWeight: "900", color: C.ink, textAlign: "center" }} accessibilityRole="header">
             {view.q}
           </Text>
@@ -188,12 +220,14 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
           {view.option}
         </Text>
         <View style={{ flexDirection: "row", gap: 3 * u, alignItems: "center" }}>
-          <View style={[card, { width: 22 * u, height: 22 * u, alignItems: "center", justifyContent: "center", borderRadius: 2.6 * u }]}>{media(view.media, 19 * u)}</View>
+          <Pop delay={200} from={0.8} style={[card, { width: 22 * u, height: 22 * u, alignItems: "center", justifyContent: "center", borderRadius: 2.6 * u }]}>
+            {media(view.media, 19 * u)}
+          </Pop>
           <View style={{ flex: 1, gap: 1.4 * u }}>
             {view.lines.map((line, i) => (
-              <View key={i} style={[card, { padding: 1.6 * u, opacity: i < view.shown ? 1 : 0 }]}>
+              <Reveal key={i} shown={i < view.shown} rise={1.6 * u} style={[card, { padding: 1.6 * u }]}>
                 <Text style={{ fontSize: 2.4 * u, fontWeight: "800", color: C.ink, lineHeight: 3.1 * u }}>{line}</Text>
-              </View>
+              </Reveal>
             ))}
           </View>
         </View>
@@ -204,12 +238,16 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
     return (
       <View style={[pad, { alignItems: "center", paddingRight: 16 * u }]}>
         <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, C.correct)}</View>
-        <Text style={{ fontSize: 9 * u, lineHeight: 10.5 * u }}>{view.emoji}</Text>
+        <Bob height={u}>
+          <Text style={{ fontSize: 9 * u, lineHeight: 10.5 * u }}>{view.emoji}</Text>
+        </Bob>
         <Text style={{ fontSize: 5.4 * u, fontWeight: "900", color: view.lit ? C.deep : C.ink, textAlign: "center" }} accessibilityRole="header">
           {view.words.join(" ")}
         </Text>
         {hintPill(view.hint, view.answering)}
-        <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.correct, opacity: view.done ? 1 : 0 }}>{view.done || " "}</Text>
+        <Reveal shown={!!view.done} rise={u}>
+          <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.correct }}>{view.done || " "}</Text>
+        </Reveal>
       </View>
     );
 
@@ -220,12 +258,14 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
         {eyebrow(view.tag, C.gold)}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 1.6 * u }}>
           {view.words.map((w, i) => (
-            <View key={i} style={[card, { width: many ? 17 * u : 20 * u, alignItems: "center", gap: 0.8 * u, paddingVertical: 1.4 * u }]}>
+            <Pop key={i} delay={150 + i * 90} from={0.8} style={[card, { width: many ? 17 * u : 20 * u, alignItems: "center", gap: 0.8 * u, paddingVertical: 1.4 * u }]}>
               {media(w.emoji, many ? 9 * u : 13 * u)}
-              <Text style={{ fontSize: (many ? 2.6 : 3.2) * u, fontWeight: "900", letterSpacing: 0.2 * u, color: view.revealed ? C.deep : C.ink }}>
-                {view.revealed ? w.word : "_".repeat(w.word.length).split("").join(" ")}
-              </Text>
-            </View>
+              <Pop key={view.revealed ? "word" : "blank"} from={view.revealed ? 0.6 : 1} delay={view.revealed ? i * 120 : 0}>
+                <Text style={{ fontSize: (many ? 2.6 : 3.2) * u, fontWeight: "900", letterSpacing: 0.2 * u, color: view.revealed ? C.deep : C.ink }}>
+                  {view.revealed ? w.word : "_".repeat(w.word.length).split("").join(" ")}
+                </Text>
+              </Pop>
+            </Pop>
           ))}
         </View>
         {hintPill(view.hint, view.answering)}
@@ -259,15 +299,19 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
     return (
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
         <View style={[box, card, { alignItems: "center", justifyContent: "center" }]}>
-          {isUrl(view.media) ? (
-            <Image source={{ uri: Autoclass.lessonMediaUrl(origin, view.media) }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
-          ) : (
-            <Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>
-          )}
+          <Drift style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
+            {isUrl(view.media) ? (
+              <Image source={{ uri: Autoclass.lessonMediaUrl(origin, view.media) }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+            ) : (
+              <Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>
+            )}
+          </Drift>
         </View>
         {view.step === 0 && (
           <View style={[box, { backgroundColor: "rgba(43,29,58,0.75)", alignItems: "center", justifyContent: "center", gap: 1.2 * u }]}>
-            <Text style={{ fontSize: 12 * u, lineHeight: 13 * u, fontWeight: "900", color: C.gold }}>?</Text>
+            <Bob height={u}>
+              <Text style={{ fontSize: 12 * u, lineHeight: 13 * u, fontWeight: "900", color: C.gold }}>?</Text>
+            </Bob>
             <Text style={{ fontSize: 4.2 * u, fontWeight: "900", color: "#fff", textAlign: "center", paddingHorizontal: 3 * u }} accessibilityRole="header">
               {view.hook}
             </Text>
@@ -276,23 +320,29 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
         <View style={{ position: "absolute", top: 5.4 * u, left: 6.4 * u }}>{eyebrow(view.badge, C.gold)}</View>
         {view.kids &&
           DETECTIVES.map((src, i) => (
-            <Image key={src} source={{ uri: Autoclass.lessonMediaUrl(origin, src) }} style={{ position: "absolute", bottom: 16 * u, left: (6 + i * 10) * u, width: 11 * u, height: 14 * u }} resizeMode="contain" />
+            <Pop key={src} delay={300 + i * 150} from={0.7} style={{ position: "absolute", bottom: 16 * u, left: (6 + i * 10) * u, width: 11 * u, height: 14 * u }}>
+              <Image source={{ uri: Autoclass.lessonMediaUrl(origin, src) }} style={{ width: "100%", height: "100%" }} resizeMode="contain" />
+            </Pop>
           ))}
         {view.step >= 1 && (
-          <View style={{ position: "absolute", top: 6 * u, right: 24 * u, maxWidth: 34 * u, backgroundColor: "#fff", borderRadius: 2.4 * u, paddingHorizontal: 2.2 * u, paddingVertical: 1.4 * u, opacity: view.step === 4 ? 0.4 : 1 }}>
-            <Text style={{ fontSize: 3.2 * u, fontWeight: "900", color: C.deep }}>{view.bubble}</Text>
-          </View>
+          <Pop from={0.7} style={{ position: "absolute", top: 6 * u, right: 24 * u, maxWidth: 34 * u }}>
+            <Reveal shown={view.step !== 4} dim={0.4} rise={0} style={{ backgroundColor: "#fff", borderRadius: 2.4 * u, paddingHorizontal: 2.2 * u, paddingVertical: 1.4 * u }}>
+              <Text style={{ fontSize: 3.2 * u, fontWeight: "900", color: C.deep }}>{view.bubble}</Text>
+            </Reveal>
+          </Pop>
         )}
-        <View style={{ position: "absolute", left: 5 * u, right: 22 * u, bottom: 3 * u, gap: 0.8 * u, opacity: view.step === 4 ? 0.4 : 1 }}>
-          {view.step >= 2 && bar(view.why, C.deep)}
-          {view.step >= 3 && view.doIt && bar(view.doIt, C.correct)}
-        </View>
+        <Reveal shown={view.step !== 4} dim={0.4} rise={0} style={{ position: "absolute", left: 5 * u, right: 22 * u, bottom: 3 * u, gap: 0.8 * u }}>
+          {view.step >= 2 && <Enter rise={1.4 * u}>{bar(view.why, C.deep)}</Enter>}
+          {view.step >= 3 && view.doIt && <Enter rise={1.4 * u}>{bar(view.doIt, C.correct)}</Enter>}
+        </Reveal>
         {view.step === 4 && (
           <View style={{ position: "absolute", top: 0, left: 0, right: 17 * u, bottom: 12 * u, alignItems: "center", justifyContent: "center" }}>
-            <View style={{ backgroundColor: C.gold, borderRadius: 2 * u, paddingHorizontal: 3.4 * u, paddingVertical: 2 * u, alignItems: "center", gap: 0.6 * u, transform: [{ rotate: "-3deg" }] }}>
-              <Text style={{ fontSize: 1.6 * u, fontWeight: "900", color: C.deep, letterSpacing: 0.1 * u }}>{view.card.tag}</Text>
-              <Text style={{ fontSize: 3.6 * u, fontWeight: "900", color: C.ink }}>{view.card.text}</Text>
-            </View>
+            <Pop from={0.5}>
+              <View style={{ backgroundColor: C.gold, borderRadius: 2 * u, paddingHorizontal: 3.4 * u, paddingVertical: 2 * u, alignItems: "center", gap: 0.6 * u, transform: [{ rotate: "-3deg" }] }}>
+                <Text style={{ fontSize: 1.6 * u, fontWeight: "900", color: C.deep, letterSpacing: 0.1 * u }}>{view.card.tag}</Text>
+                <Text style={{ fontSize: 3.6 * u, fontWeight: "900", color: C.ink }}>{view.card.text}</Text>
+              </View>
+            </Pop>
           </View>
         )}
       </View>
@@ -305,15 +355,19 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
       {eyebrow(view.badge)}
       <View style={{ gap: 1 * u }}>
         {view.rows.map((row, i) => (
-          <View key={i} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: 1.2 * u }]}>
+          <Enter key={i} delay={200 + i * 110} rise={1.4 * u} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: 1.2 * u }]}>
             <View style={{ width: 6 * u, height: 6 * u, alignItems: "center", justifyContent: "center" }}>{media(row.media, 5.4 * u)}</View>
             <Text style={{ fontSize: 2.4 * u, color: C.ink }}>
               <Text style={{ fontWeight: "900" }}>{row.word}</Text> {row.rest}
             </Text>
-          </View>
+          </Enter>
         ))}
       </View>
-      {!!view.bye && <Text style={{ fontSize: 3 * u, fontWeight: "900", color: C.purple }}>{view.bye}</Text>}
+      {!!view.bye && (
+        <Enter delay={300 + view.rows.length * 110}>
+          <Text style={{ fontSize: 3 * u, fontWeight: "900", color: C.purple }}>{view.bye}</Text>
+        </Enter>
+      )}
     </View>
   );
 }

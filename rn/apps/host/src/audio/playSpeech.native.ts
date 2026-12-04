@@ -24,6 +24,13 @@ function release() {
   }
 }
 
+// Sound even with the iPad's silent switch on, as a class needs; set once, before the first sound.
+let mode: Promise<void> | null = null;
+export function audioMode(): Promise<void> {
+  if (!mode) mode = setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
+  return mode;
+}
+
 export function stopSpeech() {
   release();
   finish?.();
@@ -38,7 +45,7 @@ export async function playSpeech(base64: string, format = "mp3"): Promise<void> 
   try {
     file.create({ overwrite: true });
     file.write(base64, { encoding: "base64" });
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
+    await audioMode();
   } catch {
     return;
   }
@@ -50,7 +57,7 @@ export async function playSpeech(base64: string, format = "mp3"): Promise<void> 
 export async function playUrl(url: string, volume = 1, onTime?: (progress: number) => void): Promise<void> {
   stopSpeech();
   if (!url) return;
-  await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
+  await audioMode();
   // The players cannot read data: URLs: such a clip goes through a cache file, like playSpeech.
   const data = /^data:audio\/([a-z0-9]+);base64,(.*)$/i.exec(url);
   if (data) {
@@ -70,6 +77,7 @@ export async function playUrl(url: string, volume = 1, onTime?: (progress: numbe
 // A sound effect (applause, a ding) over whatever plays; nothing waits for it.
 export function playEffect(url: string, volume = 1) {
   if (!url) return;
+  void audioMode();
   try {
     const player = createAudioPlayer({ uri: url });
     player.volume = volume;

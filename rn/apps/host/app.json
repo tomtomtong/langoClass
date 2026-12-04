@@ -3,11 +3,13 @@
     "name": "Lango Class",
     "slug": "lango-class",
     "scheme": "langoclass",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "default",
+    "icon": "./assets/app/icon.png",
     "ios": {
       "bundleIdentifier": "ai.lango.class",
       "supportsTablet": true,
+      "isTabletOnly": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }

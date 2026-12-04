@@ -1,10 +1,11 @@
 // The host's sound, as on the old page (public/host.js HOST_SOUND_EFFECTS, HOST_BGM_*, the Sound
 // menu): background music on every screen from the first tap, quiet under videos and Uncle Tommy's
 // speech (all the way with audio isolation on, else to a murmur), short effects on Next and Back,
-// and the music and effects switches and volumes, remembered on this device. Web only: elsewhere
-// it stays silent.
+// and the music and effects switches and volumes, remembered on this device. On the web with
+// <audio>, on iOS and Android with expo-audio (audio/loop.native.ts, audio/playSpeech.native.ts).
 import { useEffect, useSyncExternalStore } from "react";
 import { createLoop, type Loop } from "./audio/loop";
+import { playEffect as playClip } from "./audio/playSpeech";
 import { loadJson, saveJson } from "./storage";
 
 const KEY = "lango_host_sound";
@@ -63,11 +64,9 @@ export function soundOrigin(value: string) {
 }
 
 export function playEffect(name: Effect) {
-  if (typeof Audio === "undefined" || !origin || !state.effectsOn) return;
+  if (!origin || !state.effectsOn) return;
   const effect = EFFECTS[name];
-  const audio = new Audio(`${origin}${effect.src}`);
-  audio.volume = Math.max(0, Math.min(1, (state.effectsVolume / 100) * effect.trim));
-  audio.play().catch(() => {});
+  playClip(`${origin}${effect.src}`, Math.max(0, Math.min(1, (state.effectsVolume / 100) * effect.trim)));
 }
 
 // Who wants the music down: "duck" under a video or speech, "silence" where a screen plays its own.
@@ -93,7 +92,7 @@ export function useBackgroundMusic(appOrigin: string, audioIsolation: boolean, e
     soundOrigin(appOrigin);
   }, [appOrigin]);
   useEffect(() => {
-    if (!enabled || !appOrigin || typeof Audio === "undefined") return;
+    if (!enabled || !appOrigin) return;
     const track = BGM[Math.floor(Math.random() * BGM.length)];
     const loop: Loop = createLoop(`${appOrigin.replace(/\/+$/, "")}${track.src}`);
     let now = 0;

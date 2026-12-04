@@ -28,6 +28,7 @@ export class LiveLessonPlayer {
   private gen = 0;
   private running = false;
   private audio: HTMLAudioElement | null = null;
+  private speaking = false; // a line playing through playUrl (iOS and Android)
   private listeners = new Map<string, Set<Listener>>();
 
   load(origin: string, payload: Autoclass.LivePayload, live: Autoclass.LiveLesson) {
@@ -121,6 +122,9 @@ export class LiveLessonPlayer {
     this.gen += 1;
     this.audio?.pause();
     this.audio = null;
+    // On iOS and Android Tommy's line plays through the shared speech player: stopped only when it
+    // is this lesson's line, so a results page's own voice is left alone.
+    if (this.speaking) stopSpeech();
   }
 
   private kick() {
@@ -170,7 +174,8 @@ export class LiveLessonPlayer {
   // Plays one beat; false if it was cut off.
   private async beat(beat: Autoclass.LiveBeat, live: () => boolean): Promise<boolean> {
     if (beat.view !== undefined) this.setView(beat.view);
-    if (beat.sfx) playEffect(Autoclass.lessonMediaUrl(this.origin, beat.sfx), 0.35);
+    // As on the web page: the step's pop soft, the right answer's ding a little louder, both under Tommy.
+    if (beat.sfx) playEffect(Autoclass.lessonMediaUrl(this.origin, beat.sfx), /Page_nextbutton/.test(beat.sfx) ? 0.25 : 0.45);
     if (beat.readyPoll) await this.readyPoll(beat.readyPoll);
     if (!live()) return false;
     if (beat.say) {
@@ -198,7 +203,12 @@ export class LiveLessonPlayer {
     for (const [k, url] of urls.entries()) {
       const piece = (share: number) => fire((k + share) / urls.length);
       if (typeof Audio === "undefined") {
-        await playUrl(url, 1, piece);
+        this.speaking = true;
+        try {
+          await playUrl(url, 1, piece);
+        } finally {
+          this.speaking = false;
+        }
       } else {
         await new Promise<void>((resolve) => {
           const audio = new Audio(url);
