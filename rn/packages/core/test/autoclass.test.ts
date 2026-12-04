@@ -181,3 +181,10 @@ test("the phones' look: the teacher's choice, else the lesson's", () => {
   assert.equal(phonesTheme("", undefined), "");
   assert.equal(phonesTheme("", "neon"), "", "an unknown look is the default");
 });
+
+test("a poll's teaching scenes play for the top choice, or the first two on a tie, and none with no votes", () => {
+  assert.deepEqual(Autoclass.pollPicks([1, 3, 0]), [1]);
+  assert.deepEqual(Autoclass.pollPicks([2, 0, 2, 2]), [0, 2]);
+  assert.deepEqual(Autoclass.pollPicks([0, 0, 0]), []);
+  assert.deepEqual(Autoclass.pollPicks([]), []);
+});

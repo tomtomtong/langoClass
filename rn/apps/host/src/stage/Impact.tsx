@@ -20,26 +20,89 @@ export function prefersReducedMotion(): boolean {
   return reduceMotion;
 }
 
-// Squash on press, overshoot on release: scale the button with these.
-export function useSquash() {
+// Squash on press, overshoot on release: scale the button with these. A "primary" button goes flat
+// and wide while held and springs up tall past its size; on the hit (kick) it tips over a few
+// degrees and rights itself. A "secondary" button only gives a little.
+export type ImpactKind = "primary" | "secondary";
+export function useSquash(kind: ImpactKind = "primary") {
   const x = useRef(new Animated.Value(1)).current;
   const y = useRef(new Animated.Value(1)).current;
+  const tilt = useRef(new Animated.Value(0)).current;
+  const low = kind === "primary" ? { x: 1.16, y: 0.72 } : { x: 1.05, y: 0.9 };
   const press = () => {
     if (reduceMotion) return;
     Animated.parallel([
-      Animated.timing(x, { toValue: 1.1, duration: 70, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      Animated.timing(y, { toValue: 0.84, duration: 70, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(x, { toValue: low.x, duration: 70, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(y, { toValue: low.y, duration: 70, easing: Easing.out(Easing.quad), useNativeDriver: true }),
     ]).start();
   };
   const release = () => {
     if (reduceMotion) return;
+    const friction = kind === "primary" ? 2.6 : 4;
     Animated.parallel([
-      Animated.spring(x, { toValue: 1, friction: 3.2, tension: 260, useNativeDriver: true }),
-      Animated.spring(y, { toValue: 1, friction: 3.2, tension: 260, useNativeDriver: true }),
+      Animated.spring(x, { toValue: 1, friction, tension: 280, useNativeDriver: true }),
+      Animated.spring(y, { toValue: 1, friction, tension: 280, useNativeDriver: true }),
     ]).start();
   };
-  return { style: { transform: [{ scaleX: x }, { scaleY: y }] }, press, release };
+  const kick = () => {
+    if (reduceMotion || kind !== "primary") return;
+    tilt.setValue(-1);
+    Animated.spring(tilt, { toValue: 0, friction: 3.5, tension: 320, useNativeDriver: true }).start();
+  };
+  const rotate = tilt.interpolate({ inputRange: [-1, 1], outputRange: ["-4deg", "4deg"] });
+  return { style: { transform: [{ rotate }, { scaleX: x }, { scaleY: y }] }, press, release, kick };
 }
+
+// The impact frame: for a blink after the hit the button draws in reverse (dark face, light name).
+export function useImpactFrame() {
+  const [inverted, setInverted] = useState(false);
+  const flash = () => {
+    if (reduceMotion) return;
+    setInverted(true);
+    setTimeout(() => setInverted(false), 70);
+  };
+  return { inverted, flash };
+}
+
+// Speed wedges on the press: a fan of ink wedges over the top edge (primary), or three small ones
+// off the top-right corner (secondary). They pop in and are gone again after a blink, so a held
+// button does not cover what is above it.
+export function Wedges({ shown, kind = "primary", ink = "#2A1F5C" }: { shown: boolean; kind?: ImpactKind; ink?: string }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!shown || reduceMotion) {
+      setOn(false);
+      return;
+    }
+    setOn(true);
+    t.setValue(0);
+    const anim = Animated.sequence([
+      Animated.timing(t, { toValue: 1, duration: 80, easing: Easing.out(Easing.back(2)), useNativeDriver: true }),
+      Animated.delay(90),
+      Animated.timing(t, { toValue: 0, duration: 120, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+    ]);
+    anim.start(({ finished }) => finished && setOn(false));
+    return () => anim.stop();
+  }, [shown, t]);
+  if (!on) return null;
+  const scale = t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
+  const wedges = kind === "primary" ? FAN : CORNER;
+  const box = kind === "primary" ? { left: "6%" as const, right: "6%" as const, top: -34, height: 28 } : { right: -24, top: -28, width: 36, height: 32 };
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", opacity: t, transform: [{ scale }] }, box]}>
+      <Svg width="100%" height="100%" viewBox={kind === "primary" ? "0 0 100 26" : "0 0 34 30"} preserveAspectRatio="none">
+        {wedges.map((points, i) => (
+          <Polygon key={i} points={points} fill={ink} />
+        ))}
+      </Svg>
+    </Animated.View>
+  );
+}
+
+// Thin at the button, wide away from it; the outer ones lean out.
+const FAN = ["4,26 0,4 9,6", "26,26 22,0 31,1", "50,26 46,0 54,0", "74,26 69,1 78,0", "96,26 91,6 100,4"];
+const CORNER = ["2,28 6,8 12,10", "8,30 22,14 26,20", "4,24 14,0 20,4"];
 
 // One burst: a starburst, smoke puffs flying out and sparks. `bursts` counts the presses; each new
 // count plays it again.

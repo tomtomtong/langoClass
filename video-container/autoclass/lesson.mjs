@@ -20,9 +20,10 @@
 // Questions: the video pauses right after Tommy asks; the autoclass page sends the quiz to the phones
 // and plays on into the reveal when everyone has answered or time is up.
 //
-// Polls have no right answer and give no points. A poll is not a scene and does not change the video:
-// the page pauses between the two scenes around it, draws the question and the live bars itself, and
-// plays Tommy's lines from their own files.
+// Polls have no right answer and give no points. The vote is not a scene: the page pauses between the
+// two scenes around it, draws the question and the live bars itself, and plays Tommy's lines from
+// their own files. A poll with `explain` adds one short teaching scene per option after that pause;
+// the page plays the picked one (two on a tie) and skips the rest.
 //
 // Results: after each question the page pauses once more, at `result.at` (the end of the question's
 // scene, after Tommy has revealed the answer), shows how the class answered and plays a few of Tommy's
@@ -35,6 +36,7 @@ import { elephantJump } from "./scenes/elephant-jump.mjs";
 import { octopusHearts } from "./scenes/octopus-hearts.mjs";
 import { seahorseDad } from "./scenes/seahorse-dad.mjs";
 import { HOME_SCENES, characterSvg } from "./scenes/animal-homes.mjs";
+import { untaggedText } from "./voice-segments.mjs";
 
 // Hand-drawn animated scenes a fact card can name (stage.scene): each returns the <svg> and its timeline lines.
 const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
@@ -121,6 +123,9 @@ const LABELS = {
     whyTag: "Why?",
     doTag: "Try it!",
     cardTag: "Trivia card",
+    pollPicked: "You picked",
+    pollWin: (option) => `Most of you picked ${option}! Let's talk about it.`,
+    pollTie: "It's a tie! So we'll do both.",
   },
   yue: {
     question: (n) => `第 ${n} 題`,
@@ -142,6 +147,9 @@ const LABELS = {
     whyTag: "點解？",
     doTag: "做做睇",
     cardTag: "冷知識卡",
+    pollPicked: "大家揀咗",
+    pollWin: (option) => `最多人揀「${option}」！我哋就講下佢。`,
+    pollTie: "打和喎！咁兩樣都講埋佢。",
   },
 };
 
@@ -808,17 +816,98 @@ ${cards}
     return { id, duration: r3(end), html: sceneFile(id, body, script, css), tommy: "hidden", cue };
   }
 
-  // A poll pauses the video at `at`, the boundary between two scenes, and resumes from there.
+  // A poll pauses the video at `at`, the boundary between two scenes, and resumes from there. With
+  // `explain`, the video carries one short teaching scene per option right after that point; the
+  // page plays only the one the class picked (two on a tie) and then jumps to `resumeAt`, past them
+  // all. `explain[i]` is { at, end } in the video, with `winAudio` the line for when it comes top.
   async function pollCue(at, scene, n) {
     const audio = {};
     for (const [key, name, text] of [["askAudio", "ask", scene.ask], ["doneAudio", "thanks", scene.thanks]]) {
       if (text) audio[key] = await publish(`poll${n}-${name}.mp3`, text);
     }
-    return {
-      at: r3(at),
-      resumeAt: r3(at),
-      poll: { id: `autoclass-${lesson.id}-poll${n}`, question: scene.q, options: scene.options, seconds: scene.seconds || 20, ...audio },
-    };
+    const poll = { id: `autoclass-${lesson.id}-poll${n}`, question: scene.q, options: scene.options, seconds: scene.seconds || 20, ...audio };
+    if (scene.explain) {
+      poll.tieText = untaggedText(scene.tie || L.pollTie);
+      poll.tieAudio = await publish(`poll${n}-tie.mp3`, scene.tie || L.pollTie);
+      poll.explain = [];
+      for (const [i, item] of scene.explain.entries()) {
+        const s = await explainScene(t, scene, n, i);
+        push(s);
+        const win = item.win || L.pollWin(scene.options[i]);
+        poll.explain.push({ at: s.start, end: r3(s.start + s.duration), winText: untaggedText(win), winAudio: await publish(`poll${n}-win${i + 1}.mp3`, win) });
+      }
+    }
+    return { at: r3(at), resumeAt: r3(scene.explain ? t : at), poll };
+  }
+
+  // One option's teaching scene: "You picked" over the option, its picture on the left, and Tommy's
+  // lines landing one by one on the right as he says them.
+  async function explainScene(start, scene, n, i) {
+    const id = `poll${n}-explain${i + 1}`;
+    const item = scene.explain[i];
+    let t = 1.0;
+    const cards = [];
+    const lines = [];
+    for (const [k, line] of item.say.entries()) {
+      const v = await voice(line);
+      placeVoice(v, start + t + 0.15);
+      cards.push(`      <p id="${id}-line${k}" class="explain-line">${esc(untaggedText(line))}</p>`);
+      lines.push(`      tl.fromTo("#${id}-line${k}", { opacity: 0, x: 40, filter: "blur(8px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, ${r3(t)});`);
+      t += 0.15 + v.seconds + 0.45;
+    }
+    const end = t + 0.8;
+    const pic = item.image
+      ? `<img src="${esc(await media(item.image))}" alt="" />`
+      : `<span>${esc(item.emoji || "💡")}</span>`;
+    const body = `    <div id="${id}-eyebrow" class="eyebrow">${esc(L.pollPicked)}</div>
+    <h2 id="${id}-title" class="section-title"><span class="word hl">${esc(scene.options[i])}</span></h2>
+    <div id="${id}-pic" class="explain-pic">${pic}</div>
+    <div class="explain-lines">
+${cards.join("\n")}
+    </div>`;
+    const script = `      tl.fromTo("#${id}-eyebrow", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power4.out" }, 0.2);
+      tl.fromTo("#${id}-title .word", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.3);
+      tl.fromTo("#${id}-pic", { opacity: 0, scale: 0.6, rotation: -8 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.6, ease: "back.out(1.6)" }, 0.5);
+      tl.to("#${id}-pic", { y: -12, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: ${2 * Math.max(0, Math.floor((end - 1.6) / 2.4)) + 1} }, 1.1);
+${lines.join("\n")}
+      tl.to(["#${id}-eyebrow", "#${id}-title", "#${id}-pic", ${item.say.map((_, k) => `"#${id}-line${k}"`).join(", ")}], { opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power3.in" }, ${r3(end - 0.35)});`;
+    const css = `
+    .explain-pic {
+      position: absolute;
+      left: 150px;
+      top: 330px;
+      width: 440px;
+      height: 440px;
+      display: grid;
+      place-items: center;
+      border-radius: 48px;
+      background: var(--cream);
+      box-shadow: 0 14px 0 var(--page-deep), 0 24px 48px rgba(80, 40, 120, 0.16);
+      overflow: hidden;
+    }
+    .explain-pic span { font-size: 230px; line-height: 1; }
+    .explain-pic img { width: 100%; height: 100%; object-fit: cover; }
+    .explain-lines {
+      position: absolute;
+      left: 680px;
+      top: 330px;
+      width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+    .explain-line {
+      margin: 0;
+      padding: 26px 34px;
+      border-radius: 32px;
+      background: var(--cream);
+      box-shadow: 0 10px 0 var(--page-deep);
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--ink, #2a1f5c);
+    }`;
+    return { id, duration: r3(end), html: sceneFile(id, body, script, css), tommy: "small" };
   }
 
   // What the page needs to answer a student's question. The live Tommy it shows is the same talking

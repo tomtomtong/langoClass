@@ -48,7 +48,37 @@
       ],
       "ask": "Time to spill the beans! Which sustainability area feels closest to your daily work? Energy and carbon, waste and recycling, sustainable spaces, or people and wellbeing? Zero right or wrong answers — tap your pick on your phone!",
       "thanks": "Ooh, interesting picks! I love seeing which part of sustainability is already living on your desk.",
-      "seconds": 20
+      "seconds": 20,
+      "explain": [
+        {
+          "emoji": "⚡",
+          "say": [
+            "Energy and carbon is about the power we use: lights, air-con, screens and travel.",
+            "Small habits add up. Switch off what you're not using, and ask for real numbers, not slogans."
+          ]
+        },
+        {
+          "emoji": "♻️",
+          "say": [
+            "Waste and recycling starts before the bin: buy less, reuse more, then recycle what's left.",
+            "Keep the recycling clean and sorted, or it can end up as rubbish after all."
+          ]
+        },
+        {
+          "emoji": "🏢",
+          "say": [
+            "Sustainable spaces are offices built to use less energy and water.",
+            "Think daylight, good air, plants, and buildings that are made to last."
+          ]
+        },
+        {
+          "emoji": "🤝",
+          "say": [
+            "People and wellbeing means a workplace that is fair, safe and kind.",
+            "Sustainability isn't only about the planet. Teams that feel well do their best work too."
+          ]
+        }
+      ]
     },
     {
       "kind": "teach",

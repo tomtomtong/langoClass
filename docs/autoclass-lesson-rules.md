@@ -26,12 +26,17 @@ as `warnings` when a lesson is saved (`PUT /api/autoclass/lessons/:id`). A warni
   up and Tommy reading a few answers by name. Only questions with a real answer are marked.
 - **Multiple-choice questions** show on the phones, view only, while Tommy reads them
   (`previewAt` in the cue); the options can be tapped only once answers open.
-- **Polls have a voting page and a dedicated results page where Tommy speaks out and elaborates.**
+- **Polls have a voting page, a results page, then a teaching scene on what the class picked.**
   When voting closes, the screen switches to the Poll Results page (bars + percentages on the left,
-  Uncle Tommy and his speech bubble on the right, no bottom voting strip), and Tommy announces how
-  the class voted (highlighting the top choice or a tie, without blaming anyone) and elaborates
-  briefly in 1–2 playful, warm sentences connecting the result back to the lesson before the video
-  resumes. If nobody voted or live voice is unavailable, it falls back to the scripted closing line.
+  Uncle Tommy on the right, no bottom voting strip) and Tommy says one short line on the top choice
+  (`explain[i].win`, or a default). Then the screen goes to a short teaching scene for that choice,
+  made ahead like every other scene: each poll gives `explain`, one entry per option (1 to 3 short
+  lines in `say`, plus an `emoji` or `image`), so whatever the class picks there is a real little
+  lesson on it. **A tie plays both scenes** (the first two that came top, after the `tie` line).
+  Nobody voted: Tommy's `thanks` line and the lesson goes on with no teaching scene. Write the
+  teaching lines like a teach scene, not a comment on the vote ("最多人揀……" belongs in `win`), so
+  they work whether the option won alone or in a tie. A poll with no `explain` (an older lesson)
+  keeps the live AI comment, falling back to the `thanks` line.
 
 ## Results
 

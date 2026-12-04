@@ -128,7 +128,30 @@
       ],
       "ask": "Now, one just for fun. Which animal do you like best? The bird, the bee, or the fish? There is no wrong answer. Tap on your phone!",
       "thanks": "Thank you, everyone! Now, let's keep going.",
-      "seconds": 20
+      "seconds": 20,
+      "explain": [
+        {
+          "emoji": "🪺",
+          "say": [
+            "A bird builds a nest with sticks, grass and leaves.",
+            "The nest keeps the eggs warm and safe, high up in a tree."
+          ]
+        },
+        {
+          "emoji": "🍯",
+          "say": [
+            "Bees live together in a hive, thousands of them!",
+            "They make honey there, and every bee has a job."
+          ]
+        },
+        {
+          "emoji": "🌊",
+          "say": [
+            "A fish lives in water: a river, a pond or the sea.",
+            "It breathes through its gills, so it never needs to come up for air."
+          ]
+        }
+      ]
     },
     {
       "kind": "teach",

@@ -395,16 +395,23 @@ export function useAutoclass({
         run.resolveSummary = resolve;
       });
       const tutor = lesson?.tutor;
-      const ended = await emit("end_poll", {
-        lesson: {
-          title: lesson?.title || "",
-          outline: tutor?.outline || "",
-          audience: tutor?.audience || "",
-          language: tutor?.language || "en",
-        },
-      }).catch(() => null);
-      if (run.aborted || s.quiz !== run) return;
       const p = Autoclass.pollOf(cue)!;
+      // A poll with teaching scenes (`explain`) needs no live AI comment: Tommy teaches the pick.
+      const teaches = !!p.explain?.length;
+      const ended = await emit(
+        "end_poll",
+        teaches
+          ? {}
+          : {
+              lesson: {
+                title: lesson?.title || "",
+                outline: tutor?.outline || "",
+                audience: tutor?.audience || "",
+                language: tutor?.language || "en",
+              },
+            }
+      ).catch(() => null);
+      if (run.aborted || s.quiz !== run) return;
       if (ended && Array.isArray(ended.counts)) {
         run.voters = Number(ended.voters) || run.voters;
         run.counts = ended.counts;
@@ -426,6 +433,41 @@ export function useAutoclass({
             resolve();
           };
         });
+      const picks = teaches && run.voters ? Autoclass.pollPicks(run.counts) : [];
+      if (picks.length) {
+        // The results page with Tommy's line on the top choice (or the tie), then each pick's
+        // teaching scene in the video; finishPoll jumps past the others.
+        const tie = picks.length > 1;
+        const line = tie ? { text: p.tieText, audio: p.tieAudio } : { text: p.explain![picks[0]].winText, audio: p.explain![picks[0]].winAudio };
+        if (line.text) setPoll((prev) => (prev ? { ...prev, summary: line.text } : prev));
+        if (line.audio) await playUrl(media(line.audio));
+        if (run.aborted || s.quiz !== run) return;
+        await hold(700);
+        if (run.aborted || s.quiz !== run) return;
+        setPoll(null);
+        setStatus("playing");
+        for (const index of picks) {
+          const part = p.explain![index];
+          player.currentTime = part.at;
+          player.play();
+          await new Promise<void>((resolve) => {
+            const id = setInterval(() => {
+              if (run.aborted || player.currentTime >= part.end - 0.05) {
+                clearInterval(id);
+                resolve();
+              }
+            }, 40);
+            run.wake = () => {
+              clearInterval(id);
+              resolve();
+            };
+          });
+          if (run.aborted || s.quiz !== run) return;
+        }
+        player.pause();
+        finishPoll(cue);
+        return;
+      }
       if (run.voters && ended?.summaryPending) {
         await Promise.race([run.summaryReady, hold(12000)]);
         if (run.aborted || s.quiz !== run) return;
