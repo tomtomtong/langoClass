@@ -138,6 +138,7 @@
     socket.on("poll_votes", onPollVotes);
     socket.on("poll_summary", onPollSummary);
     socket.on("spell_progress", onSpellProgress);
+    socket.on("appliance_progress", onApplianceProgress);
     socket.on("ask_received", onAskReceived);
     socket.on("tutor_answer", onTutorAnswer);
     socket.on("tutor_declined", onTutorDeclined);
@@ -864,6 +865,11 @@
               state.liveDone = resolve;
               void runSpell(cue);
             }),
+          onRunAppliance: (cue, frame) =>
+            new Promise((resolve) => {
+              state.liveDone = resolve;
+              void runAppliance(cue, frame);
+            }),
           onShowResult: () => {
             if (!state.pendingResult) return Promise.resolve();
             return new Promise((resolve) => {
@@ -917,11 +923,12 @@
     requestAnimationFrame(watchForCue);
   }
 
-  const isMcCue = (cue) => !cue.poll && !cue.spell && !cue.speak && !cue.ask && cue.exercise?.type === "mcquiz";
+  const isMcCue = (cue) => !cue.poll && !cue.spell && !cue.appliance && !cue.speak && !cue.ask && cue.exercise?.type === "mcquiz";
 
   async function runCue(cue) {
     if (cue.poll) return runPoll(cue);
     if (cue.spell) return runSpell(cue);
+    if (cue.appliance) return runAppliance(cue, document.querySelector(".ls-figure"));
     if (cue.speak || cue.ask) return runSpeak(cue);
     const quiz = mcQuizPayloadFromExercise(cue.exercise);
     const pre = state.preview?.cue === cue && !state.preview.failed ? state.preview : null;
@@ -1456,6 +1463,122 @@
       setTimeout(() => {
         if (!state.quiz) el("live").hidden = true;
       }, 6000);
+    }, RESULT_HOLD_MS);
+  }
+
+  // ---- Appliance: a play-along machine. The page shows the figure (an iframe, view only); every
+  // phone runs its own copy and presses the steps in order (worker/room-appliance.js). Nobody is
+  // marked: the screen follows the class, doing each step as soon as the first student has done it,
+  // and the scene ends when the time is up or everyone online has finished. ----
+
+  const APPLIANCE_ALL_IN_MS = 1500;
+  const APPLIANCE_STEP_WAIT_MS = 8000; // a step that never reports back (a slow or failed page) does not hold the queue
+
+  async function runAppliance(cue, frame) {
+    const machine = cue.appliance;
+    const run = { cue, appliance: true, timer: null, endsAt: Date.now() + (machine.seconds || 120) * 1000, closing: false, progress: null, allInTimer: null, frame, applied: 0, chain: Promise.resolve() };
+    state.quiz = run;
+    clearLost();
+    el("btn-skip").textContent = "Skip";
+    el("btn-skip").hidden = false;
+    setLive("Get ready…", "");
+    try {
+      const started = await emit("start_appliance", { id: machine.id, figure: machine.figure, title: machine.title, seconds: machine.seconds, steps: machine.steps });
+      if (state.quiz !== run) return; // skipped meanwhile
+      run.endsAt = Date.now() + (Number(started?.msLeft) || (machine.seconds || 120) * 1000);
+    } catch (err) {
+      console.warn("autoclass: could not start the play-along", err);
+      setLive(`Could not send the machine (${err.message}). Carrying on.`, "");
+      setTimeout(() => finishAppliance(cue), 2500);
+      return;
+    }
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
+      el("live-timer").textContent = String(left);
+      const p = run.progress;
+      el("live-text").textContent = run.closing
+        ? "Time's up!"
+        : `Follow the steps on your phone · step ${p?.lead || 0} of ${machine.steps.length}` + (p?.finished ? ` · ${p.finished} finished` : "");
+      if (!left && !run.closing) closeAppliance(cue);
+    };
+    tick();
+    run.timer = setInterval(tick, 250);
+  }
+
+  // The big machine does each step the class has got to, one after another (a step takes a moment).
+  function followClass(run, lead) {
+    const steps = run.cue.appliance.steps;
+    while (run.applied < Math.min(lead, steps.length)) {
+      const step = steps[run.applied++];
+      run.chain = run.chain.then(
+        () =>
+          new Promise((resolve) => {
+            const win = run.frame?.contentWindow;
+            if (!win) return resolve();
+            const done = (e) => {
+              if (e.source !== win || e.data?.cf !== "step" || e.data.step !== step.id) return;
+              clearTimeout(wait);
+              removeEventListener("message", done);
+              resolve();
+            };
+            const wait = setTimeout(() => {
+              removeEventListener("message", done);
+              resolve();
+            }, APPLIANCE_STEP_WAIT_MS);
+            addEventListener("message", done);
+            win.postMessage({ cf: "do", step: step.id }, "*");
+          })
+      );
+    }
+  }
+
+  function onApplianceProgress(data = {}) {
+    const run = state.quiz;
+    if (!run?.appliance || data.id !== run.cue.appliance.id) return;
+    run.progress = data;
+    followClass(run, data.lead || 0);
+    const online = onlineCount();
+    if (online && data.finished >= online && !run.allInTimer) run.allInTimer = setTimeout(() => closeAppliance(run.cue), APPLIANCE_ALL_IN_MS);
+  }
+
+  async function closeAppliance(cue) {
+    const run = state.quiz;
+    if (!run?.appliance || run.cue !== cue || run.closing) return;
+    run.closing = true;
+    clearInterval(run.timer);
+    clearTimeout(run.allInTimer);
+    el("btn-skip").hidden = true;
+    // let the machine catch up with the class before Tommy talks about it
+    await run.chain;
+    try {
+      await emit("end_appliance");
+    } catch (err) {
+      console.warn("autoclass: could not end the play-along", err);
+    }
+    finishAppliance(cue);
+  }
+
+  function finishAppliance(cue) {
+    const run = state.quiz;
+    if (!run?.appliance || run.cue !== cue) return;
+    clearInterval(run.timer);
+    clearTimeout(run.allInTimer);
+    if (!run.closing) emit("end_appliance").catch(() => {}); // skipped: stop the phones
+    state.quiz = null;
+    state.cueIndex += 1;
+    el("btn-skip").hidden = true;
+    const done = run.progress?.finished || 0;
+    const total = run.progress?.players?.length || 0;
+    setLive(total ? `${done} of ${total} finished` : "", "", true);
+    setTimeout(() => {
+      if (state.ended) return;
+      if (state.liveMode) {
+        if (!state.quiz) el("live").hidden = true;
+        notifyLiveDone(null);
+        return;
+      }
+      video.currentTime = cue.resumeAt ?? cue.at;
+      video.play().catch(() => {});
     }, RESULT_HOLD_MS);
   }
 
@@ -2775,6 +2898,7 @@
     if (state.quiz?.tutor || state.quiz?.result) skipTutor();
     else if (state.quiz?.poll) finishPoll(state.quiz.cue);
     else if (state.quiz?.spell) finishSpell(state.quiz.cue, null);
+    else if (state.quiz?.appliance) finishAppliance(state.quiz.cue);
     else if (state.quiz?.speak) finishSpeak(state.quiz.cue, false);
     else finishCue(null);
   });

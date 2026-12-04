@@ -25,6 +25,7 @@ export type LiveView =
   | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number; sayWith?: LiveSayWith }
   | { kind: "speak"; tag: string; emoji: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
   | { kind: "spell"; tag: string; hint: string; words: { emoji: string; word: string }[]; answering: boolean; revealed: boolean }
+  | { kind: "appliance"; tag: string; hint: string; figure: string; title: string; answering: boolean; revealed: boolean }
   | {
       kind: "fact";
       badge: string;
@@ -75,8 +76,8 @@ function shareOf(line: string, phrase: unknown, fallback: number): number {
 
 // The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
 const LABELS = {
-  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" },
-  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
+  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" },
+  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
 };
 // A fact card's hand-drawn scenes are drawn only in a rendered video: live, the animal stands in.
 const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
@@ -125,6 +126,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
   let polls = 0;
   let speaks = 0;
   let spells = 0;
+  let machines = 0;
   let facts = 0;
   (script.scenes || []).forEach((scene: any, index: number) => {
     const base = (index + 1) * SCENE;
@@ -283,6 +285,28 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         exercise: { id: `autoclass-${script.id}-${id}`, type: "spellrace", title: `${script.title} · Spelling race` } as any,
       });
       const view = (answering: boolean, revealed: boolean): LiveView => ({ kind: "spell", tag: L.spellTag, hint: L.spellHint, words, answering, revealed });
+      beats.push({ t: base + 1, view: view(false, false) });
+      say(base + 2, scene.ask);
+      beats.push({ t: base + 49, view: view(true, false) });
+      beats.push({ t: base + 50, stop: true });
+      beats.push({ t: base + 51, view: view(false, true), sfx: "/assets/soundeffect/correct.mp3" });
+      say(base + 52, scene.reveal);
+      beats.push({ t: base + 60, wait: 800 });
+      beats.push({ t: base + 90, wait: 400 });
+    } else if (scene.kind === "appliance") {
+      machines += 1;
+      cues.push({
+        at: base + 50,
+        resumeAt: base + 50,
+        appliance: {
+          id: `autoclass-${script.id}-machine${machines}`,
+          figure: scene.figure,
+          title: scene.title,
+          seconds: scene.seconds || 120,
+          steps: (scene.steps || []).map(({ id, text }: any) => ({ id, text })),
+        },
+      });
+      const view = (answering: boolean, revealed: boolean): LiveView => ({ kind: "appliance", tag: L.machineTag, hint: L.machineHint, figure: String(scene.figure), title: String(scene.title || ""), answering, revealed });
       beats.push({ t: base + 1, view: view(false, false) });
       say(base + 2, scene.ask);
       beats.push({ t: base + 49, view: view(true, false) });

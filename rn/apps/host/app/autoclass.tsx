@@ -373,6 +373,9 @@ function LiveStrip({ live, left }: { live: Live; left: number | null }) {
         live.finished ? t("host.autoclassSpelledAll", { n: live.finished }) : ""
       );
       break;
+    case "machine":
+      text = join(t("host.autoclassMachinePhone"), t("host.autoclassMachineStep", { n: live.lead || 0, total: live.steps || 0 }), live.finished ? t("host.autoclassMachineDone", { n: live.finished }) : "");
+      break;
     case "ask":
     case "speak":
       text = live.everyone ? t("host.autoclassEveryone") : join(t(live.phase === "ask" ? "host.autoclassAnswerPhone" : "host.autoclassSayPhone"), count);
