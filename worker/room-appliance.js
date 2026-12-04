@@ -116,7 +116,7 @@ export function resultsOf(state, run) {
 function stateEvent(run, now) {
   return {
     event: "appliance_state",
-    data: { id: run.id, open: true, figure: run.figure, title: run.title, steps: run.steps, seconds: run.seconds, msLeft: Math.max(0, run.endsAt - now) },
+    data: { id: run.id, open: true, figure: run.figure, title: run.title, steps: run.steps, seconds: run.seconds, startedAt: run.startedAt, msLeft: Math.max(0, run.endsAt - now) },
   };
 }
 

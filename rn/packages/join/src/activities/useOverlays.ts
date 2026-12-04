@@ -160,7 +160,7 @@ export function useSpell(session: RoomSocket, state: PlayerState) {
 // ({ cf: "do", step }) and it answers { cf: "step", step } once the machine has done it. Only then
 // does the step count in the room, and only the next step in order can be pressed, so nothing can
 // go "wrong": the other buttons simply wait.
-export type ApplianceRun = { id: string | number; figure: string; title: string; steps: { id: string; text: string }[]; deadline: number; done: number };
+export type ApplianceRun = { id: string | number; figure: string; title: string; steps: { id: string; text: string }[]; deadline: number; done: number; startedAt: number };
 const STEP_WAIT_MS = 9000;
 
 export function useAppliance(session: RoomSocket, state: PlayerState) {
@@ -179,9 +179,9 @@ export function useAppliance(session: RoomSocket, state: PlayerState) {
       return;
     }
     setRun((prev) =>
-      prev?.id === data.id
+      prev?.id === data.id && prev?.startedAt === (Number(data.startedAt) || 0)
         ? prev
-        : { id: data.id, figure: String(data.figure), title: String(data.title || ""), steps: data.steps, deadline: Date.now() + (Number(data.msLeft) || 0), done: Number(data.done) || 0 }
+        : { id: data.id, figure: String(data.figure), title: String(data.title || ""), steps: data.steps, deadline: Date.now() + (Number(data.msLeft) || 0), done: Number(data.done) || 0, startedAt: Number(data.startedAt) || 0 }
     );
   }, []);
   useEffect(() => {
@@ -211,6 +211,11 @@ export function useAppliance(session: RoomSocket, state: PlayerState) {
     const onMessage = (e: MessageEvent) => {
       const current = runRef.current;
       const win = frame.current?.contentWindow;
+      if (current && win && e.source === win && e.data?.cf === "ready" && current.done > 0) {
+        // the page was reloaded part way: the machine redoes the steps this student had done
+        win.postMessage({ cf: "replay", steps: current.steps.slice(0, current.done).map((step) => step.id) }, "*");
+        return;
+      }
       if (!current || !win || e.source !== win || e.data?.cf !== "step" || !state.seat) return;
       if (waitRef.current) clearTimeout(waitRef.current);
       session.emit("send_appliance_step", { roomId: state.seat.roomId, id: current.id, step: e.data.step }, (res) => {

@@ -300,7 +300,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Embedding (an autoclass lesson shows this page in an iframe, ?embed=1): the page around it sends
 // { cf:'do', step, choice } to press a step, and hears { cf:'step', step } when that step is done.
 const EMBED = new URLSearchParams(location.search).get('embed');
-const report = step => { if (EMBED && parent !== window) parent.postMessage({ cf:'step', fig:'washer', step }, '*'); };
+let quiet = false;
+const report = step => { if (!quiet && EMBED && parent !== window) parent.postMessage({ cf:'step', fig:'washer', step }, '*'); };
 function tw(key, to, ms){ return new Promise(res => { const st = ui.st, from = st[key], t0 = performance.now();
   ui.animate(() => { const t = clamp01((performance.now() - t0)/ms); st[key] = from + (to - from)*t; if (key === 'bt') soakSoap(st); if (t >= 1){ res(); return false; } return true; }); }); }
 function soakSoap(st){ if (st.bt > .55) st.soapIn = Math.max(st.soapIn, clamp01((st.bt - .55)/.17)); }
@@ -402,6 +403,11 @@ if (EMBED){
   // a program is picked for them when the lesson skips the step
   const run = { load:doLoad, soap:doSoap, close:doClose, program:(st, c) => setProg(st, c == null ? 1 : c), start:(st) => { if (st.prog < 0) st.prog = 1; start(st); }, unload:doTakeOut };
   addEventListener('message', e => { const d = e.data; if (!d || d.cf !== 'do' || !run[d.step]) return; run[d.step](ui.st, d.choice); ui.render(); });
+  // a page that reloads mid-lesson is told the steps it had done: it redoes them quietly (not reported again)
+  addEventListener('message', async e => { const d = e.data; if (!d || d.cf !== 'replay' || !Array.isArray(d.steps) || quiet) return;
+    quiet = true;
+    for (const step of d.steps){ if (!run[step]) continue; while (ui.st.busy) await sleep(80); await run[step](ui.st); ui.render(); while (ui.st.busy) await sleep(80); }
+    quiet = false; });
   parent !== window && parent.postMessage({ cf:'ready', fig:'washer' }, '*');
 }
 xrMount(() => ui, st => st.phase === 'wash' ? 'The motor turns the drum through the belt and pulley. The drum tumbles the clothes through the soapy water.'
