@@ -1035,7 +1035,7 @@ ui = mountFigure({
 });
 if (EMBED){
   const css = document.createElement('style');
-  css.textContent = 'body > header,.controls,#readout,.idea,.vset,.zchip,.toast,.mcap,.lgd,#stats{display:none!important}'
+  css.textContent = 'body > header,.controls,#readout,.idea,.vset,.zchip,.toast,.mcap,' + (new URLSearchParams(location.search).get('xr') ? '' : '.lgd,') + '#stats{display:none!important}'
     + (EMBED === 'view' ? '.actions{display:none!important}' : '') + 'html,body{background:transparent;height:100%;overflow:hidden!important}'
     // fit the machine to whatever frame it is in: no scrolling, nothing cut off
     + 'body{padding:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center}'
