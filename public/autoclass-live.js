@@ -443,7 +443,11 @@
 
     // The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
     const yue = /^(yue|zh-hk)/i.test(String(script.voice?.language || ""));
-    const L = yue
+    // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
+    const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
+    const L = mandarin
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      : yue
       ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
       : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
@@ -721,7 +725,7 @@
       const item = scene.explain[index];
       setSceneHtml(`
         <div class="ls-scene ls-explain">
-          <span class="ls-eyebrow is-purple">${esc(yue ? "大家揀咗" : "You picked")}</span>
+          <span class="ls-eyebrow is-purple">${esc(mandarin ? "大家选了" : yue ? "大家揀咗" : "You picked")}</span>
           <h2 class="ls-explain-title">${esc(scene.options[index])}</h2>
           <div class="ls-explain-body">
             <div class="ls-explain-pic">${mediaMarkup(item.image || item.emoji, "💡")}</div>

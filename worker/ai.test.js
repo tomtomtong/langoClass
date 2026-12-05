@@ -198,10 +198,19 @@ test("pronunciation marking sends the recording and the sentence to the router's
 });
 
 test("pronunciation marking maps languages like the app, clamps the score and refuses what it cannot mark", async () => {
-  assert.deepEqual(["en", "ja", "zh", "ko", "es", "yue", "xx", ""].map(suntoneLanguage), ["en", "jp", "zh-tw", "kr", "sp", "", "", ""]);
+  assert.deepEqual(["en", "ja", "zh", "ko", "es", "yue", "xx", ""].map(suntoneLanguage), ["en", "jp", "zh-tw", "kr", "sp", "hk", "", ""]);
   globalThis.fetch = async () => new Response(JSON.stringify({ overall: 140 }));
   assert.equal(await evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "ねこ", language: "ja" }), 100, "top-level overall, clamped");
-  await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "你好", language: "yue" }), /does not cover/);
+  await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "你好", language: "xx" }), /does not cover/);
+  // Cantonese goes to Suntone's .hk cores: one character as a word, anything longer as a sentence.
+  const sent = [];
+  globalThis.fetch = async (_url, init) => {
+    sent.push([init.body.get("languageCode"), init.body.get("exerciseType")]);
+    return new Response(JSON.stringify({ overall: 80 }));
+  };
+  await evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "早", language: "yue" });
+  await evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "食咗飯未？", language: "yue" });
+  assert.deepEqual(sent, [["hk", "vocabulary"], ["hk", "sentence"]]);
   await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "webm", text: "ねこ", language: "ja" }), /WAV/);
   await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: " ", language: "ja" }), /sentence/);
   await assert.rejects(evaluatePronunciation({}, { audioBase64: "", format: "wav", text: "ねこ", language: "ja" }), /Record/);
