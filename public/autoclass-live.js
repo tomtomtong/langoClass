@@ -419,9 +419,19 @@
       await hooks.onShowResult?.(cue, payload);
     }
 
+    // The scene being replaced is kept for a moment as a ghost that drifts up and fades out, so scenes
+    // glide into each other instead of swapping; the rendered lessons had a transition like this.
     function setSceneHtml(html) {
+      const old = stageEl.hidden ? null : stageEl.querySelector(":scope > .ls-scene");
+      const ghost = old && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? old.cloneNode(true) : null;
       stageEl.hidden = false;
       stageEl.innerHTML = html;
+      if (ghost) {
+        ghost.classList.add("ls-ghost");
+        ghost.querySelectorAll("video, audio").forEach((n) => n.remove());
+        stageEl.appendChild(ghost);
+        setTimeout(() => ghost.remove(), 420);
+      }
       tommyEl = null;
       ensureTommy();
     }
@@ -446,10 +456,10 @@
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
     const L = mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
     const SCENE_EMOJI = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
     const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
@@ -608,6 +618,7 @@
                     <div class="ls-pair-media">
                       ${mediaMarkup(pair.image || pair.emoji, pair.emoji || "💡")}
                       ${pair.big ? `<span class="ls-pair-big">${esc(pair.big)}</span>` : ""}
+                      <span class="ls-spark s1">✦</span><span class="ls-spark s2">✦</span><span class="ls-spark s3">✦</span>
                     </div>
                     <div>
                       <h3 class="ls-pair-home">${esc(pair.home || "")}</h3>
@@ -642,7 +653,7 @@
         setSceneHtml(`
           <div class="ls-scene ls-quiz">
             <div>
-              <span class="ls-eyebrow">Quick quiz</span>
+              <span class="ls-eyebrow">${esc(L.quizTag)}</span>
               <h2 class="ls-quiz-q">${esc(scene.q || "")}</h2>
             </div>
             <div class="ls-quiz-body ${hasMedia ? "" : "no-media"}">
