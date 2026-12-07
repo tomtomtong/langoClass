@@ -136,9 +136,11 @@ Batch 只可以喺分數存檔**同**獎勵全部 `applied`／`skipped`／`faile
 - Demo／dev 班（`classId` 非數字、或 dev account）：學生唔係 CMS user。
 - **學生唔喺班名單**：`join_session` 嘅 `userId` 由學生部機自己報，server 冇核實（`worker/room-events.js` `joinSession`），冇填就變 `web_…`。所以只派俾 `userId` 喺 host 帶入嘅 `studentList`（CMS 班名單）入面嘅人；`web_…` 同名單以外一律 skip。同班同學冒認對方嘅風險仍在（課堂分已經係咁），如要再收緊，join link 要帶 server 簽嘅 token（另一項工程）。
 
-**錢包 id（2026-12-07，3.0 團隊確認 `student_id` = CMS user id，即 `/api/me` 嘅 `user.id`）**：3.0 App 入課堂用 `student.student_id`（學校學生編號）先，冇先用 `student.id`；lookup 連結用 user id。所以 room 用班名單嘅 `id`／`studentCode`／`username`（唔分大細楷）搵返學生，grant 一律用名單嘅 `id`（CMS user id）入錢包，部機通知就照用學生入房用嘅 id。假設：CMS 班學生 endpoint 嘅 `id` 就係 user id，UAT 要用測試學生對一次。
+**錢包 id（2026-12-07，3.0 團隊確認 ledger 嘅 `student_id` = CMS 登入嘅 `user.id`，即 3.0 App 嘅 `student.id`；一定唔可以用學校編號 `student.student_id`）**：3.0 App 入課堂用 `student.student_id`（學校學生編號）先，冇先用 `student.id`；lookup 連結用 user id。所以 room 用班名單嘅 `id`／`studentCode`／`username`（唔分大細楷）搵返學生，grant 一律用名單嘅 `id` 入錢包，部機通知就照用學生入房用嘅 id。
 
-`REWARDS_ENABLED` 關閉或者冇 platform key **唔係** skip 原因：grant 照計照記（`pending`），只係唔送去 3.0，方便第 3 步對數。
+**未證實**：CMS 班學生 endpoint（`/api/schools/{school}/classes/{class}/students`）嘅 `id` 係咪等於 `user.id`，3.0 嗰邊冇證據。開派之前，用名單上一個學生嘅 `id` 打 `GET /api/platform/rewards/students/{id}`：`imported: true` 即係同 CMS export 一致（只讀，唔改餘額）。
+
+`REWARDS_ENABLED` 關閉或者冇 platform key **唔係** skip 原因：grant 照計照記（`dry_run`），只係唔送去 3.0，方便第 3 步對數。
 
 ### 5.5 部機顯示「+N 粟米」
 
@@ -155,7 +157,7 @@ Batch 只可以喺分數存檔**同**獎勵全部 `applied`／`skipped`／`faile
 |---|---|---|
 | `REWARDS_PLATFORM_KEY` | Worker secret | `langoclass` platform key，由 Lango 3.0 團隊提供，**唔入 repo** |
 | `REWARDS_API_URL` | var | `https://results.lango.ai` |
-| `REWARDS_ENABLED` | var | `"true"` 先派獎，方便 UAT 先關住 |
+| `REWARDS_ENABLED` | var | `"true"` 先派獎；關住時只記 `dry_run` |
 
 費率：Worker 啟動後第一次用時讀 `GET /api/platform/rewards/rates`，快取（例如 10 分鐘）。讀唔到就用上一次快取；從未讀過就 `pending` 重試，**唔用寫死數字亂派**。
 
@@ -164,6 +166,8 @@ Batch 只可以喺分數存檔**同**獎勵全部 `applied`／`skipped`／`faile
 - 每週班 XP 榜只排除 `cms-import`、`lango3-local-xp`，所以 Class 派出嘅 XP 會自動計入。老師用 Class 做練習，學生喺 App 睇到自己排名升。
 - Class 粟米會令每個學生嘅粟米增加；派獎表有估算每課約 100 粟米，Class 一堂幾個練習會同一個量級，需要同 3.0 團隊確認冇問題（§9 決定 3：第一版唔設上限，上線後睇數據）。
 - 平台 ledger entry 嘅 `source` 係 `platform:langoclass`，可以喺 3.0 後台用嚟區分來源。
+- 3.0 冇每日／每平台上限（單次 ±1,000,000 先係硬限），防濫發靠 Class 自己同 idempotency key。開 `REWARDS_ENABLED` 之前先睇 `dry_run` 嘅總量。
+- 重做規則同 3.0 一樣（半 XP、冇粟米），但兩邊唔知對方：3.0 按「學生做過同一練習」計，Class 按同 class 同練習。同一學生喺 App 同課堂做同一題可能各拎一次全額，接受（2026-12-07）。
 
 ## 8. 測試
 
@@ -171,13 +175,13 @@ Batch 只可以喺分數存檔**同**獎勵全部 `applied`／`skipped`／`faile
 - Room DO：batch flush 時 3.0 回 `5xx`／網絡錯誤 → 仍然 `pending`，下次同 key 重試；`applied:false` 唔重複計。
 - 重做：同 class 同 exercise 另開 room 重玩 → XP 減半、粟米 0；Buzz In 先前輸、之後贏 → 唔係重做。
 - 隔離：獎勵失敗唔影響 `score_records` 存檔，唔影響 room 關閉流程（只受 §5.3 上限影響）。
-- 對接：用 3.0 嘅 UAT／測試學生 id 打一次真實 `adjustments`，再用 `GET /students/{id}` 對返餘額。
+- 對接：3.0 冇獨立 UAT，只有 `results.lango.ai` 同一條 langoclass key。`adjustments` 直接寫入真 ledger，Class 只會加唔會減，所以扣唔返：第一次真派只可以用用戶指定嘅測試學生（要喺某班 CMS 名單入面），唔好用真學生。先用 `GET /rates` 試 key，再用 `GET /students/{id}` 讀餘額，上一堂之後再讀一次對數。
 
 ## 9. 決定與待決定
 
 ### 已決定（2026-11-10）
 
-1. **Open answer（Everyone Answers）**：對應 SENT，每題判啱 32 XP／4 粟米，部分啱 XP 減半（16）、粟米照 4 減半為 2。仍要知會 3.0 團隊，因為派獎表冇呢種。
+1. **Open answer（Everyone Answers）**：對應 SENT（3.0 嘅 PRON_SENT），每題判啱 32 XP／4 粟米，部分啱 XP 減半（16）、粟米照 4 減半為 2。3.0 冇對應規則，技術上冇問題；用戶 2026-12-07 批准。
 2. **切換前舊練習**：**唔算**做過。接駁之日起先有 `reward_grants`，之前 `score_records` 唔用嚟判斷重做。
 3. **粟米上限**：第一版**唔設上限**，上線後睇數據（估算一堂 3–4 個練習約 50–60 粟米）。
 4. **同 room 重開同練習**：**每輪全額照派**。`run` 由 Room state 記每個 exercise 開咗幾多次，key 為 `room:<roomId>:exercise:<exerciseId>:run:<n>`。課堂 pts 仍然只存第一輪（`score_records` 現有 `INSERT OR IGNORE`），所以錢包同 pts 會有分別，接受。
@@ -186,19 +190,20 @@ Batch 只可以喺分數存檔**同**獎勵全部 `applied`／`skipped`／`faile
 
 5. **Autoclass 參與（2026-12-07）**：warm-up、open 題、poll 唔派粟米，只派有對錯嘅 quiz／spell。
 6. **部機顯示粟米（2026-12-07）**：學生嘅 join 頁（老師課堂同 autoclass）喺練習結果顯示「+N 粟米」。做法見 §5.5。
+7. **Spell race 費率組（2026-12-07）**：TYPED，每個串啱嘅字 24 XP／3 粟米，同 3.0 嘅 spelling（typed）一樣。
+8. **Platform key（2026-12-07）**：3.0 已重發所有平台 key（舊 key 失效，會回 401）。langoclass 只有一條 key，冇獨立 UAT；由用戶經安全渠道收，自己 `wrangler secret put REWARDS_PLATFORM_KEY` 放入 Class Worker，唔貼喺任何 chat。
 
 ### 待決定
 
-7. **Image／voice assignment**：呢個 Worker 未有，等有再定。
-8. **Platform key**：由邊個向邊度申請，同 UAT／production 用唔用兩個 key。
 9. **失敗補發**：`failed` 嘅 grant 由邊個、用咩介面補（admin 頁？腳本？）。
-10. **Spell race 費率組**：建議 TYPED（24／3 每字），要 3.0 團隊確認。
+10. **Image／voice assignment**：呢個 Worker 未有，等有再定。
+11. **測試學生**：用戶指定一個喺某班 CMS 名單入面嘅測試學生，用嚟第一次真派。
 
 ## 10. 分階段
 
-1. 申請 key、確認 §9 待決定 7–10，並知會 3.0 團隊決定 1（open answer）。
+1. ~~申請 key、確認待決定、知會 3.0 團隊~~（2026-12-07 已確認，等新 key）。
 2. Migration 0007 + `worker/reward-grants.js`（費率 → grant 計算，純函數 + 單元測試）。
 3. 接入 `#flushScores`，`REWARDS_ENABLED=false` 部署，只寫 `reward_grants`（status `dry_run`，唔 call API），對數。
 4. 部機「+N 粟米」（§5.5）：join 頁（舊版同 join-next）加 `reward_earned`，`REWARDS_ENABLED=false` 時唔會出現。
-5. UAT 打開，用測試班驗證 3.0 餘額同部機顯示一致。
+5. 放好 key，`GET /rates` 試通，用 `GET /students/{id}` 核對班名單 `id`（`imported: true`）；打開 `REWARDS_ENABLED`，用測試學生上一堂，對 3.0 餘額同部機顯示一致（冇 UAT，係 production）。
 6. Production 打開，觀察 `scores_saved`／reward error log 一個星期。
