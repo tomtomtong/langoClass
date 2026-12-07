@@ -29,6 +29,11 @@ const AUTH_KEY = "lango_host_next_auth";
 // The open room, so a reload (or the app coming back) returns to it.
 const ROOM_KEY = "lango_host_next_room";
 type OpenRoom = { roomId: string; classItem: ClassItem | null; course: CourseSummary | null };
+// What the teacher used last, kept after the room ends: the home tab offers it again and the app
+// opens on the tab it was left on.
+const LAST_KEY = "lango_host_next_last";
+export type HomeTab = "home" | "classes" | "account";
+export type Last = { tab: HomeTab; classItem: ClassItem | null; course: CourseSummary | null };
 
 // audioIsolation: the music goes quiet under videos and speech; upNextCards: the "Up next" card
 // between exercises (the old settings screen's two switches, both on at first).
@@ -61,6 +66,8 @@ type HostSessionValue = {
   classItem: ClassItem | null;
   course: CourseSummary | null;
   setCourse(course: CourseSummary | null): void;
+  last: Last;
+  setLastTab(tab: HomeTab): void;
   // Opens a room for the class; the room socket connects on its own.
   openRoom(classItem: ClassItem): Promise<void>;
   endRoom(): Promise<void>;
@@ -96,7 +103,23 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
   });
   const [saved] = useState(() => loadJson<OpenRoom | null>(ROOM_KEY, null));
   const [classItem, setClassItem] = useState<ClassItem | null>(saved?.classItem || null);
-  const [course, setCourse] = useState<CourseSummary | null>(saved?.course || null);
+  const [course, setCourseState] = useState<CourseSummary | null>(saved?.course || null);
+  const [last, setLast] = useState<Last>(() => ({ tab: "home", classItem: null, course: null, ...loadJson<Partial<Last>>(LAST_KEY, {}) }));
+  const remember = useCallback((patch: Partial<Last>) => {
+    setLast((prev) => {
+      const next = { ...prev, ...patch };
+      saveJson(LAST_KEY, next);
+      return next;
+    });
+  }, []);
+  const setLastTab = useCallback((tab: HomeTab) => remember({ tab }), [remember]);
+  const setCourse = useCallback(
+    (next: CourseSummary | null) => {
+      setCourseState(next);
+      if (next) remember({ course: next });
+    },
+    [remember]
+  );
   const [roomId, setRoomId] = useState(user && saved?.roomId ? saved.roomId : "");
   useEffect(() => {
     if (roomId) saveJson(ROOM_KEY, { roomId, classItem, course });
@@ -186,11 +209,13 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     async (next: ClassItem) => {
       if (roomId) await endRoom();
       const opened = await api.startSession(next, prefs.locale);
-      if (String(classItem?.id) !== String(next.id)) setCourse(null);
+      const sameClass = String(classItem?.id) === String(next.id);
+      if (!sameClass) setCourseState(null);
       setClassItem(next);
       setRoomId(opened);
+      remember(String(last.classItem?.id) === String(next.id) ? { classItem: next } : { classItem: next, course: null });
     },
-    [api, roomId, endRoom, prefs.locale, classItem]
+    [api, roomId, endRoom, prefs.locale, classItem, last.classItem, remember]
   );
 
   const signOut = useCallback(async () => {
@@ -199,7 +224,9 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     shareLogin(null);
     setUser(null);
     setClassItem(null);
-    setCourse(null);
+    setCourseState(null);
+    removeKey(LAST_KEY);
+    setLast({ tab: "home", classItem: null, course: null });
   }, [endRoom]);
 
   // A token the server no longer takes sends the teacher back to sign in.
@@ -219,7 +246,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     return createI18n({ locale, messages: MESSAGES, overlays: prefs.elderly ? [elderlyMessages[locale]] : [] });
   }, [prefs.locale, prefs.elderly]);
 
-  const value: HostSessionValue = { origin, api, user, prefs, setPrefs, signIn, signOut, classItem, course, setCourse, openRoom, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
+  const value: HostSessionValue = { origin, api, user, prefs, setPrefs, signIn, signOut, classItem, course, setCourse, last, setLastTab, openRoom, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
   return (
     <HostSessionContext.Provider value={value}>
       <ThemeProvider variant={prefs.elderly ? "hk-elderly" : "default"}>
