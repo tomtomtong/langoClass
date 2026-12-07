@@ -435,14 +435,14 @@
 /* ---- Teach, "build" layout: the title stays and the steps stack up as Tommy reaches them ---- */
 .ls-build {
   justify-content: flex-start;
-  gap: 2.4cqw;
-  padding-top: 0.4cqw;
+  gap: 1.5cqw;
+  padding-top: 0;
   padding-right: 15cqw;
 }
 
 .ls-build-title {
   margin: 0;
-  font-size: 4.6cqw;
+  font-size: 4cqw;
   font-weight: 900;
   line-height: 1.08;
   letter-spacing: -0.01em;
@@ -456,12 +456,29 @@
 .ls-build-steps {
   display: flex;
   flex-direction: column;
-  gap: 3cqw;
+  gap: 1.6cqw;
 }
 
 /* four steps need a little less air to fit the page */
 .ls-build-steps.is-four {
-  gap: 1.8cqw;
+  gap: 1cqw;
+}
+
+.ls-build-steps.is-four .ls-chip {
+  height: 5.2cqw;
+  font-size: 2.6cqw;
+}
+
+.ls-build-steps.is-four .ls-step-name {
+  font-size: 2.35cqw;
+}
+
+.ls-build-steps.is-four .ls-step-def {
+  font-size: 1.85cqw;
+}
+
+.ls-build-steps.is-four .ls-step-quote {
+  font-size: 1.7cqw;
 }
 
 .ls-step {
@@ -481,13 +498,13 @@
 
 .ls-chip {
   flex: 0 0 auto;
-  width: 9.6cqw;
-  height: 7cqw;
+  width: 9cqw;
+  height: 6cqw;
   padding: 0 0.6cqw;
   display: grid;
   place-items: center;
-  border-radius: 1.6cqw;
-  font-size: 3.4cqw;
+  border-radius: 1.5cqw;
+  font-size: 3cqw;
   font-weight: 900;
   color: #fff;
   box-shadow: 0 0.8cqw 1.8cqw rgba(80, 40, 120, 0.16);
@@ -511,17 +528,18 @@
 }
 
 .ls-step-body {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.7cqw;
+  gap: 0.45cqw;
   min-width: 0;
   transition: opacity 0.4s;
 }
 
 .ls-step-name {
-  font-size: 3cqw;
+  font-size: 2.6cqw;
   font-weight: 900;
-  line-height: 1.1;
+  line-height: 1.12;
   color: var(--ink);
 }
 
@@ -541,24 +559,24 @@
 }
 
 .ls-step-def {
-  font-size: 2.3cqw;
+  font-size: 2.05cqw;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.24;
   color: #3a3442;
 }
 
 .ls-step-quote {
-  margin-top: 0.3cqw;
-  padding-left: 1.3cqw;
+  margin-top: 0.15cqw;
+  padding-left: 1.2cqw;
   border-left: 0.4cqw solid #e6dcef;
-  font-size: 2.1cqw;
+  font-size: 1.85cqw;
   font-weight: 800;
-  line-height: 1.28;
+  line-height: 1.24;
   color: #4b2a6b;
 }
 
 .ls-chip.is-long {
-  font-size: 2.5cqw;
+  font-size: 2.3cqw;
 }
 
 /* a spring pop when a step arrives */
@@ -594,7 +612,7 @@
 /* "think first": a question shows where the answer will appear */
 .ls-step-think {
   display: none;
-  font-size: 2.2cqw;
+  font-size: 2cqw;
   font-weight: 800;
   font-style: italic;
   color: #8a5a00;
@@ -982,15 +1000,23 @@
 .ls-saywith {
   align-self: flex-start;
   margin-top: 1.6cqw;
-  padding: 1.1cqw 2.2cqw;
-  border-radius: 1.6cqw;
+  padding: 1cqw 2.1cqw;
+  border-radius: 1.5cqw;
   background: var(--purple-deep);
   color: #fff;
-  font-size: 2.8cqw;
+  font-size: 2.5cqw;
   font-weight: 800;
+  line-height: 1.2;
+  max-width: 100%;
   opacity: 0;
   transform: scale(0.9);
   transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.ls-build .ls-saywith {
+  margin-top: 0.2cqw;
+  padding: 0.85cqw 1.9cqw;
+  font-size: 2.3cqw;
 }
 
 .ls-saywith b {
