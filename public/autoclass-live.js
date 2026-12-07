@@ -37,6 +37,7 @@
       } else if (s.kind === "appliance") {
         push([s.ask, s.tour || [], s.reveal, (s.steps || []).map((step) => step.say)]);
       } else if (s.kind === "quiz") {
+        push(s.clip ? s.intro : null);
         push(s.ask);
         push(s.reveal);
       } else if (s.kind === "ask") {
@@ -464,10 +465,10 @@
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
     const L = mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
     const SCENE_EMOJI = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
     const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
@@ -654,9 +655,75 @@
       }
     }
 
+    // Plays a piece of a sound or video file: `seconds` from `from`, or to its end if that comes first.
+    // It goes through currentAudio, so the lesson's pause and stop reach it. `fadeSec` fades a song in and out.
+    async function playMediaPiece(el, from, seconds, fadeSec = 0) {
+      if (stopped) return;
+      await waitIfPaused();
+      if (stopped) return;
+      currentAudio = el;
+      await new Promise((resolve) => {
+        let timer = 0;
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          clearInterval(timer);
+          el.pause();
+          if (currentAudio === el) currentAudio = null;
+          resolve();
+        };
+        el.addEventListener("ended", done, { once: true });
+        el.addEventListener("error", done, { once: true });
+        const begin = () => {
+          try {
+            el.currentTime = from || 0;
+          } catch {
+            /* seeks again once the file is ready */
+          }
+          el.volume = fadeSec ? 0 : 1;
+          el.play().catch(done);
+          timer = setInterval(() => {
+            if (stopped) return done();
+            if (el.paused) return; // lesson paused: the clock waits too
+            const t = el.currentTime - (from || 0);
+            if (fadeSec) el.volume = Math.max(0, Math.min(1, t / fadeSec, (seconds - t) / fadeSec));
+            if (t >= seconds) done();
+          }, 60);
+        };
+        if (el.readyState >= 1) begin();
+        else el.addEventListener("loadedmetadata", begin, { once: true });
+        el.load?.();
+      });
+    }
+
+    const recordMarkup = (spinning) =>
+      `<div class="ls-record${spinning ? " is-playing" : ""}"><div class="ls-vinyl"><span class="ls-vinyl-label"></span></div><span class="ls-arm"></span></div>`;
+
     async function playQuiz(scene, cue) {
       const options = scene.options || [];
-      const hasMedia = Boolean(scene.image || scene.emoji);
+      const clip = scene.clip?.src ? scene.clip : null;
+      const hasMedia = Boolean(clip || scene.image || scene.emoji);
+      // A song or sound quiz: the class listens first. Tommy's intro, the record plays, then the question.
+      if (clip) {
+        setSceneHtml(`
+          <div class="ls-scene ls-quiz ls-quiz-listen">
+            <span class="ls-eyebrow">${esc(L.quizTag)}</span>
+            <div class="ls-quiz-stage">${recordMarkup(false)}</div>
+            <p class="ls-listen-chip">${esc(L.listen)}</p>
+          </div>
+        `);
+        if (scene.intro) {
+          await speak(scene.intro);
+          if (stopped) return;
+        }
+        stageEl.querySelector(".ls-record")?.classList.add("is-playing");
+        await playMediaPiece(new Audio(clip.src), clip.from, clip.seconds, 0.4);
+        if (stopped) return;
+        stageEl.querySelector(".ls-record")?.classList.remove("is-playing");
+        await delay(500);
+        if (stopped) return;
+      }
       const renderQuiz = (revealed) => {
         setSceneHtml(`
           <div class="ls-scene ls-quiz">
@@ -665,7 +732,7 @@
               <h2 class="ls-quiz-q">${esc(scene.q || "")}</h2>
             </div>
             <div class="ls-quiz-body ${hasMedia ? "" : "no-media"}">
-              ${hasMedia ? `<div class="ls-quiz-media">${mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
+              ${hasMedia ? `<div class="ls-quiz-media${clip ? " is-record" : ""}">${clip ? recordMarkup(false) : mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
               <div>
                 <ol class="ls-opts">
                   ${options
@@ -695,6 +762,22 @@
       ding.play().catch(() => {});
       await speak(scene.reveal);
       if (stopped) return;
+      // The reveal video (e.g. the ad itself): big, with room around it, then back to the lesson.
+      if (scene.revealVideo?.src) {
+        setSceneHtml(`
+          <div class="ls-scene ls-quiz ls-quiz-ad">
+            <span class="ls-eyebrow">${esc(L.adTag)}</span>
+            <div class="ls-ad-frame"><video class="ls-ad-video" playsinline preload="auto" src="${esc(scene.revealVideo.src)}"></video></div>
+          </div>
+        `);
+        const vid = stageEl.querySelector(".ls-ad-video");
+        if (vid) {
+          await playMediaPiece(vid, scene.revealVideo.from, scene.revealVideo.seconds);
+          if (stopped) return;
+          await delay(600);
+          if (stopped) return;
+        }
+      }
       if (quizPayload) {
         await showResultPage(cue, quizPayload);
         if (stopped) return;

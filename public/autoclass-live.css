@@ -1323,3 +1323,104 @@
   border: 0;
   display: block;
 }
+
+/* ---- Song / sound quiz: a record player, and the reveal video ---- */
+.ls-record {
+  --d: 21cqw;
+  position: relative;
+  width: calc(var(--d) * 1.45);
+  height: var(--d);
+  display: grid;
+  place-items: center;
+}
+.ls-vinyl {
+  position: relative;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at center, #121014 0 0.2cqw, #26212b 0.2cqw 0.35cqw);
+  box-shadow: 0 1cqw 2.4cqw rgba(0, 0, 0, 0.4);
+}
+.ls-vinyl::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(transparent 0 18%, rgba(255, 255, 255, 0.16) 25%, transparent 32% 68%, rgba(255, 255, 255, 0.16) 75%, transparent 82%);
+}
+.ls-vinyl-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36%;
+  height: 36%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf8 0 4%, transparent 5%), conic-gradient(#e838a8 0 50%, #ffe566 50% 100%);
+  border: 0.3cqw solid #fffdf8;
+  box-sizing: border-box;
+}
+.ls-arm {
+  position: absolute;
+  right: calc(var(--d) * 0.1);
+  top: calc(var(--d) * 0.08);
+  width: calc(var(--d) * 0.05);
+  height: calc(var(--d) * 0.8);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d9d3e6, #fffdf8 50%, #cfc8de);
+  box-shadow: 0 0.4cqw 0.8cqw rgba(0, 0, 0, 0.35);
+  transform-origin: 50% 0;
+  transform: rotate(14deg);
+  transition: transform 0.7s ease-in-out;
+}
+.ls-record.is-playing .ls-vinyl {
+  animation: ls-spin 1.8s linear infinite;
+}
+.ls-record.is-playing .ls-arm {
+  transform: rotate(40deg);
+}
+@keyframes ls-spin {
+  to { transform: rotate(360deg); }
+}
+.ls-quiz-media.is-record {
+  background: var(--purple-deep, #4b2d73);
+}
+.ls-quiz-media.is-record .ls-record {
+  --d: 17cqw;
+}
+.ls-quiz-listen {
+  align-items: flex-start;
+}
+.ls-quiz-listen .ls-quiz-stage {
+  flex: 1;
+  width: 100%;
+  display: grid;
+  place-items: center;
+}
+.ls-quiz-listen .ls-record {
+  --d: 30cqw;
+}
+.ls-listen-chip {
+  align-self: center;
+  margin: 0;
+  padding: 0.8cqw 2.4cqw;
+  border-radius: 999px;
+  background: var(--cream);
+  font-size: 2.4cqw;
+  font-weight: 900;
+}
+.ls-quiz-ad .ls-ad-frame {
+  align-self: center;
+  width: 58cqw;
+  aspect-ratio: 16 / 9;
+  border-radius: 2cqw;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 1.2cqw 3cqw rgba(80, 40, 120, 0.3);
+}
+.ls-ad-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
