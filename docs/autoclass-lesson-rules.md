@@ -64,6 +64,13 @@ into the live player.
 - Never blame, never mock, never name anyone for a mistake or for staying silent.
 - Banks of lines hold 3 to 5 variants per situation; more is better for a course taught over
   several weeks.
+- **Tommy pauses like a teacher.** The players say a line in chunks with a pause after each
+  (`pauseChunks` in `video-container/autoclass/voice-segments.mjs`): a breath after a sentence
+  (。！), time to think after a question (？), a held moment after "……", a beat before and after each
+  option (A，… B，…) and before the answer ("答案係……"). So write short sentences and end them; a
+  sentence over 40 Chinese characters (160 letters) runs together and `lessonWarnings()` flags it.
+  Put `⏸` where Tommy should stop mid-sentence; it is never read out or shown. A line with nothing
+  to cut keeps its one recording; a cut line gets a recording per chunk the first time it plays.
 
 ## Mandarin (or any other Chinese) inside a Cantonese lesson
 

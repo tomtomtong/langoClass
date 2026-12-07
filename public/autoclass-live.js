@@ -5,7 +5,8 @@
 // to the host page's existing room engine (public/autoclass.js).
 (() => {
   const LETTERS = ["A", "B", "C", "D"];
-  const BEAT_GAP_MS = 350;
+  // A breath between two of Tommy's lines (pauses inside a line come with the lesson: payload.chunks).
+  const BEAT_GAP_MS = 600;
   const FULL_TOMMY = "/assets/tommy/tommy-full-talking.webm";
   const TOMMY_LOOP = "/assets/tommy/tommy-happy.webm";
   const CORRECT_SFX = "/assets/soundeffect/correct.mp3";
@@ -225,6 +226,10 @@
     const inflightVoice = new Map();
     const orderedLines = collectOrderedLines(script);
     let lineCursor = 0;
+    // The chunks Tommy says a line in, with the pause after each (the server cuts it where a teacher
+    // stops: after a sentence, a question, an option). A line not in the map is one chunk.
+    const lineChunks = payload.chunks || {};
+    const chunksOf = (line) => lineChunks[line] || [{ text: line, pause: 0 }];
 
     let stopped = false;
     let paused = false;
@@ -342,9 +347,11 @@
     function prefetchAhead(fromText) {
       const idx = orderedLines.indexOf(String(fromText || "").trim());
       if (idx >= 0) lineCursor = Math.max(lineCursor, idx + 1);
-      for (let i = lineCursor; i < Math.min(orderedLines.length, lineCursor + 3); i++) {
-        void ensureVoiceUrl(orderedLines[i]);
-      }
+      for (let i = lineCursor; i < Math.min(orderedLines.length, lineCursor + 3); i++) warmLine(orderedLines[i]);
+    }
+
+    function warmLine(line) {
+      for (const chunk of chunksOf(String(line || "").trim())) void ensureVoiceUrls(chunk.text);
     }
 
     // Says a line. `marks` = [{ at: 0..1, fn }]: each fn runs once when the voice reaches that share of the line,
@@ -354,40 +361,56 @@
       if (!clean || stopped) return;
       await waitIfPaused();
       if (stopped) return;
+      const chunks = chunksOf(clean);
+      warmLine(clean); // every chunk at once, so the next is ready while this one plays
       prefetchAhead(clean);
-      const urls = await ensureVoiceUrls(clean);
-      if (!urls.length || stopped) {
-        marks.forEach((m) => m.fn());
-        return;
-      }
-      await waitIfPaused();
-      if (stopped) return;
       const pending = [...marks].sort((a, b) => a.at - b.at);
-      // A line in several pieces: the share of the line is the piece's place plus how far into it.
-      for (const [k, url] of urls.entries()) {
+      const fireUpTo = (share) => {
+        while (pending.length && share >= pending[0].at) pending.shift().fn();
+      };
+      // Where each chunk sits in the line, by its share of the letters: a slide's build marks
+      // (shares of the whole line) land in the right chunk.
+      const sizes = chunks.map((c) => Math.max(1, c.text.length));
+      const total = sizes.reduce((a, b) => a + b, 0);
+      let start = 0;
+      let saidAny = false;
+      for (const [c, chunk] of chunks.entries()) {
         if (stopped) return;
-        await new Promise((resolve) => {
-          const audio = new Audio(url);
-          currentAudio = audio;
-          const fire = () => {
-            const d = audio.duration;
-            const share = (k + (d ? audio.currentTime / d : 1)) / urls.length;
-            while (pending.length && share >= pending[0].at) pending.shift().fn();
-          };
-          const timer = pending.length ? setInterval(fire, 80) : 0;
-          const done = () => {
-            clearInterval(timer);
-            fire();
-            if (currentAudio === audio) currentAudio = null;
-            resolve();
-          };
-          audio.addEventListener("ended", done, { once: true });
-          audio.addEventListener("error", done, { once: true });
-          audio.play().catch(done);
-        });
+        const from = start / total;
+        const span = sizes[c] / total;
+        start += sizes[c];
+        const urls = await ensureVoiceUrls(chunk.text);
+        await waitIfPaused();
+        if (stopped) return;
+        // A line in several voices: the share of the chunk is the piece's place plus how far into it.
+        for (const [k, url] of urls.entries()) {
+          if (stopped) return;
+          saidAny = true;
+          await new Promise((resolve) => {
+            const audio = new Audio(url);
+            currentAudio = audio;
+            const fire = () => {
+              const d = audio.duration;
+              fireUpTo(from + (span * (k + (d ? audio.currentTime / d : 1))) / urls.length);
+            };
+            const timer = pending.length ? setInterval(fire, 80) : 0;
+            const done = () => {
+              clearInterval(timer);
+              fire();
+              if (currentAudio === audio) currentAudio = null;
+              resolve();
+            };
+            audio.addEventListener("ended", done, { once: true });
+            audio.addEventListener("error", done, { once: true });
+            audio.play().catch(done);
+          });
+        }
+        fireUpTo(from + span);
+        // The pause after the chunk, as a teacher stops after a sentence, a question or an option.
+        if (urls.length && chunk.pause && c < chunks.length - 1 && !stopped) await delay(chunk.pause);
       }
       pending.splice(0).forEach((m) => m.fn());
-      if (!stopped) await delay(BEAT_GAP_MS);
+      if (saidAny && !stopped) await delay(BEAT_GAP_MS);
     }
 
     // Where in a line a phrase starts, as 0..1 (the phrase's position in the text; a bit early so it lands as he says it).
@@ -784,7 +807,7 @@
       }
     }
 
-    const untag = (t) => String(t || "").replace(/<\/?(zh|yue)>/g, "");
+    const untag = (t) => String(t || "").replace(/<\/?(zh|yue)>|⏸/g, "");
     const pollWin = (option) => (yue ? `最多人揀「${option}」！我哋就講下佢。` : `Most of you picked ${option}! Let's talk about it.`);
     const pollTie = yue ? "打和喎！咁兩樣都講埋佢。" : "It's a tie! So we'll do both.";
 
@@ -1053,7 +1076,7 @@
       stageEl.hidden = false;
       hooks.onPlayState?.(true);
       // Warm first 3 lines immediately
-      for (let i = 0; i < Math.min(orderedLines.length, 3); i++) void ensureVoiceUrl(orderedLines[i]);
+      for (let i = 0; i < Math.min(orderedLines.length, 3); i++) warmLine(orderedLines[i]);
       // Tommy's lines on the results pages (how the class did, a wrong answer) are not in the scene order: make any
       // that were never recorded now, in the background, so they are ready when the answers come in.
       void (async () => {

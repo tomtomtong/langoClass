@@ -40,7 +40,7 @@ import { putStream } from "./video-job.js";
 import { describeAndSave, describePending, indexPicture, isLibraryPicture, scanLibrary, searchPictures } from "./autoclass-media.js";
 import { speakAsTommy } from "./ai.js";
 import { MANDARIN_VOICE, isMandarin, voiceKey } from "../video-container/voice.mjs";
-import { hasVoiceTags, splitVoiceSegments } from "../video-container/autoclass/voice-segments.mjs";
+import { PAUSE_MARK, hasVoiceTags, pauseChunks, splitVoiceSegments, stripPauseMarks } from "../video-container/autoclass/voice-segments.mjs";
 import {
   estimateRender,
   grantTokens,
@@ -374,7 +374,9 @@ async function publishedCues(env, id) {
 // The pieces a spoken line is voiced in: one, or (with <zh>…</zh> / <yue>…</yue> tags) one per voice,
 // each cached on its own under the key the renderer uses (video-container/autoclass/job.mjs makeVoice),
 // so a Mandarin word in a Cantonese line is read by the Mandarin voice. The players say them in turn.
-function voicePieces(text, language, rate) {
+function voicePieces(line, language, rate) {
+  // A whole line with ⏸ in it (a results page says it in one go): the mark is never read out.
+  const text = line.includes(PAUSE_MARK) ? stripPauseMarks(line).replace(/\s+/g, " ").trim() : line;
   const parts = hasVoiceTags(text) ? splitVoiceSegments(text, language) : [{ language, text }];
   return parts.map((part) => {
     const key = voiceKey(part.text, part.language, rate, isMandarin(part.language) ? MANDARIN_VOICE : undefined);
@@ -382,9 +384,26 @@ function voicePieces(text, language, rate) {
   });
 }
 
+// Every line Tommy says and the chunks the players say it in (pauseChunks: a pause after each
+// sentence, question and option). `chunks` holds only the lines that are cut; `texts` is every text
+// that gets a recording: whole lines (a results page's own player says a line in one go) and chunks.
+function lessonSpeech(script) {
+  const lines = [...new Set(spokenLines(script).map((s) => String(s || "").trim()).filter(Boolean))];
+  const chunks = {};
+  const texts = new Set(lines);
+  for (const line of lines) {
+    const cut = pauseChunks(line);
+    if (cut.length === 1 && cut[0].text === line) continue;
+    chunks[line] = cut;
+    cut.forEach((chunk) => texts.add(chunk.text));
+  }
+  return { lines, chunks, texts: [...texts] };
+}
+
 // Live JSON playback payload: returns the validated lesson script + R2 voice cache map so the
 // browser can play the lesson directly from JSON without rendering an MP4/WebM video. A line in
-// more than one voice has `parts` (each { key, url, cached }) instead of one `url`.
+// more than one voice has `parts` (each { key, url, cached }) instead of one `url`. `chunks` gives,
+// for a line said in chunks, each chunk's text (its recording is under `voices`) and the pause after it.
 async function liveLessonPayload(env, id) {
   const lesson = await readLesson(env, id);
   if (!lesson?.script) return json({ message: `Lesson "${id}" was not found.` }, 404);
@@ -394,7 +413,7 @@ async function liveLessonPayload(env, id) {
   const script = checked.script;
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
-  const lines = [...new Set(spokenLines(script).map((s) => String(s || "").trim()).filter(Boolean))];
+  const { chunks, texts: lines } = lessonSpeech(script);
   const voices = {};
   const batchSize = 16;
   for (let i = 0; i < lines.length; i += batchSize) {
@@ -415,7 +434,7 @@ async function liveLessonPayload(env, id) {
   const renderId = lesson?.published?.renderId;
   const tommyVideo = renderId ? `${renderFolder(id, renderId).url}/tommy-talking.webm` : null;
   return new Response(
-    JSON.stringify({ ok: true, id, script, voices, tommyVideo }),
+    JSON.stringify({ ok: true, id, script, voices, chunks, tommyVideo }),
     { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" } }
   );
 }
@@ -433,7 +452,7 @@ async function synthesizeLessonVoice(request, env, id) {
   const checked = validateLessonScript(lesson.script);
   if (!checked.ok) return json({ message: "The lesson script has problems." }, 400);
   const script = checked.script;
-  const allowed = new Set(spokenLines(script).map((s) => String(s || "").trim()).filter(Boolean));
+  const allowed = new Set(lessonSpeech(script).texts);
   if (!allowed.has(text)) return json({ message: "Line does not belong to this lesson." }, 403);
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;

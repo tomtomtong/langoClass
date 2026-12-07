@@ -14,7 +14,10 @@ const LETTERS = ["A", "B", "C", "D"];
 
 // A line's recording: one `url`, or `parts` for a line in several voices (<zh>…</zh>), said in turn.
 export type LiveVoice = { key?: string; url?: string; cached?: boolean; parts?: { key?: string; url: string; cached?: boolean }[] };
-export type LivePayload = { id: string; script: any; voices?: Record<string, LiveVoice>; tommyVideo?: string | null };
+// A line Tommy says in chunks (the server cuts it after each sentence, question and option), each
+// chunk's recording under `voices`, with the pause in ms after it. A line not in `chunks` is one chunk.
+export type LiveChunk = { text: string; pause: number };
+export type LivePayload = { id: string; script: any; voices?: Record<string, LiveVoice>; chunks?: Record<string, LiveChunk[]>; tommyVideo?: string | null };
 
 export type LiveStep = { chip: string; tone: string; name: string; emoji: string; think: string; def: string; quote: string; shown: number };
 // "Say it with me" under a teaching pair: `lead` then the word in bold (or the chant alone).
@@ -63,7 +66,7 @@ export type LiveBeat = {
 
 export type LiveLesson = { lesson: Lesson & { liveMode: true }; beats: LiveBeat[]; lines: string[] };
 
-const untag = (text: unknown) => String(text ?? "").replace(/<\/?(zh|yue)>/g, "");
+const untag = (text: unknown) => String(text ?? "").replace(/<\/?(zh|yue)>|⏸/g, "");
 const plain = (text: unknown) => untag(text).replace(/\*\*/g, "");
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : v == null || v === "" ? [] : [String(v)]);
 

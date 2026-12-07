@@ -24,7 +24,7 @@
     ],
     "say": [
       "Hey everyone! I'm Uncle Tommy — and relax, this is NOT another sleepy sustainability lecture! Today we're cracking open the UN Sustainable Development Goals, the UNSDGs, and seeing how your everyday choices move the needle.",
-      "By the end of this lesson, you'll know three things: what the UNSDGs are, which four goals matter most at work, and how to use them to make a smart decision — and spot greenwashing. Keep your phone in hand, I've got a few questions for you. First, let's wake up the room!"
+      "By the end of this lesson, you'll know three things. What the UNSDGs are, which four goals matter most at work, and how to use them to make a smart decision — and spot greenwashing. Keep your phone in hand, I've got a few questions for you. First, let's wake up the room!"
     ]
   },
   "scenes": [
@@ -95,7 +95,7 @@
           "emoji": "🌍",
           "home": "17 Global Goals",
           "sentence": "Shared goals from the United Nations for people and planet.",
-          "say": "First, there are 17 global goals agreed by the United Nations — think of them as planet Earth's shared 2030 to-do list for people, prosperity, and the environment.",
+          "say": "First, there are 17 global goals agreed by the United Nations ⏸ — think of them as planet Earth's shared 2030 to-do list for people, prosperity, and the environment.",
           "image": "/uploads/autoclass/_media/unsdg-globe.jpg",
           "big": "17",
           "chip": "17",
