@@ -1,5 +1,6 @@
 // Pick the class, in the old host's look (public/host.html #screen-class): the rainbow sky,
 // "Step 1 · Pick your class", and a row of small cards, each with its own Select button.
+import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ClassItem } from "@lango/core";
@@ -17,6 +18,7 @@ export function ClassesStage({
   onPick,
   onRetry,
   onBack,
+  children,
 }: {
   teacher: string;
   classes: ClassItem[] | null;
@@ -26,7 +28,9 @@ export function ClassesStage({
   studentCount: (item: ClassItem) => number | null;
   onPick: (item: ClassItem) => void;
   onRetry: () => void;
-  onBack: () => void;
+  // With the tabs (app/classes.tsx) there is no Back; the bar and the class sheet come as children.
+  onBack?: () => void;
+  children?: ReactNode;
 }) {
   const { t } = useI18n();
   return (
@@ -76,10 +80,13 @@ export function ClassesStage({
           </View>
         </View>
       )}
-      <UtilityBar />
-      <Dock>
-        <PillButton label={t("common.login")} onPress={onBack} tone="ghost" back testID="back" />
-      </Dock>
+      <UtilityBar onSettings={!onBack} />
+      {onBack && (
+        <Dock>
+          <PillButton label={t("common.login")} onPress={onBack} tone="ghost" back testID="back" />
+        </Dock>
+      )}
+      {children}
     </Stage>
   );
 }
