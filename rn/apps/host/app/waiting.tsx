@@ -45,7 +45,7 @@ export default function Waiting() {
   const end = async () => {
     setConfirmEnd(false);
     await endRoom();
-    nav.replace("/classes");
+    nav.replace("/home");
   };
 
   const noticeText = notice ? (notice.length === 1 ? t("waiting.joinedOne", { name: notice[0] }) : t("waiting.joinedMore", { name: notice[0], n: notice.length - 1 })) : "";

@@ -69,3 +69,8 @@ export function takeLinkCourse(courses: CourseSummary[]): CourseSummary | null {
   link.courseId = null;
   return found;
 }
+
+// Whether the address carried ?class=, so the app opens on the classes tab to pick it.
+export function hasLinkClass(): boolean {
+  return !!link.classId;
+}

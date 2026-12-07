@@ -1,0 +1,59 @@
+# Host app 加 tab plan
+
+狀態：Phase 1 做好（branch `host-tabs`）。日期：2026-12-07
+相關：[host-app-plan.md](host-app-plan.md)、[rewards-integration-design.md](rewards-integration-design.md)、[autoclass-lesson-rules.md](autoclass-lesson-rules.md)
+
+## 1. 而家點行
+
+登入 → 揀班（一揀就開房）→ 等候室 → 揀課程 → 揀章節 → 上堂。
+
+- 成條路一直向前行，冇 tab，用 `nav.replace` 換頁（`rn/apps/host/app/`）。
+- 課程 list 要開咗房先睇到（`courses.tsx` 要有 `room.roomId` 同 `classItem`）。
+- 想睇下有咩課程、或者睇進度，都要先開一間房。
+
+## 2. 參考：Lango 3.0
+
+`~/Lango3.0/src/screens/SchoolHomeScreen.tsx`：底部 `LiquidGlassTabBar`，五個 tab（today / learn / buddy / game / profile），用一個 `activeTab` state 切換。
+
+## 3. Tab（只喺未開堂時出現）
+
+| Tab | 內容 | 資料 |
+|---|---|---|
+| 主頁 | 「繼續上次」card（班、課程、上次教到邊節）；「返回課堂」（有房仲開緊時）；我嘅班，一撳開堂 | `/api/host/progress`（`lastSectionId`）、`api.classes()` |
+| 課程 | 唔使開房都睇到所有課程，連 autoclass lesson library；揀課程 → 揀班 → 開堂；可以預覽題目、試播 autoclass | `/api/cms/courses`、`/api/autoclass/library` |
+| 班別 | 班 list；撳入去睇學生名單、出席、分數，標出要跟進嘅學生；「開堂」掣 | `api.classes()`、`/api/scores` |
+| 進度 | 每班每課程完成 %；上堂紀錄（日期、人數、平均分、邊個冇嚟） | `/api/cms/dashboard/progress?classIds=`、`/api/scores` |
+| 設定 | 搬而家嘅 `settings.tsx`：長者模式、聲音、帳戶、登出 | 現有 |
+
+開咗堂之後（等候室、quiz、slides、video、autoclass 等）照舊全屏，冇 tab；離開照舊經「End this class?」。
+
+## 4. Layout
+
+- 標準畫面：底部一條玻璃 tab bar（似 Lango 3.0），畫喺 1920 x 1080 stage 上面，所以手機、平板、web、TV 都係同一條，跟 stage 一齊縮放（`src/HomeTabs.tsx` StageTabBar）。原本諗 web 同 TV 用 sidebar，但 host 成個畫面係一個縮放 stage，一條 bar 已經夠用。
+- TV：tab 同卡都可以 D-pad focus；主頁嘅主要掣（繼續上次／返回課堂）係 preferred focus，撳 OK 即開堂。
+- 長者模式：tab 減到 3 個（主頁、課程、設定），字同掣再大，每頁一個主要按鈕。改之前要讀 `docs/autoclass-lesson-rules.md`。
+
+## 5. 主要改動
+
+- **開房時間**：由「揀班即開」改成撳「開堂」先開。`courses` 唔再需要 `roomId`；`listCourses` 本身已接受冇 `classId`。
+- **路由**：tab 係普通 route：`/home`、`/classes`、`/account`（設定 tab；`/settings` 留返畀上堂時個設定掣用）。每頁自己畫 tab bar，切 tab 唔播轉場；上堂頁照舊。冇用 `(tabs)` group，因為 host 用自己嘅 stage 同 `nav` 轉場。
+- **記住上次**：記低上次個 tab、班、課程，重開 app 揀返。
+- **返回課堂**：有房仲開緊就顯示「返回課堂」，唔好開多一間。
+- **開房快啲**：揀咗課程同班之後，背後先準備，撳「開堂」即開。
+- `?class=`、`?course=` link（CMS 首頁用緊，`oldHost.ts`）要照舊得。
+
+## 6. 唔做
+
+CMS 嘅編輯（改課程、出題）留喺 CMS。Host 只做「準備同上堂」。
+
+## 7. 分階段
+
+1. **Phase 1（做好）**：tab bar + 主頁 + 班別 + 設定；撳班睇學生名單，撳「開堂」先開房；記住上次個 tab、班、課程（`lango_host_next_last`）；返回課堂；結束課堂返主頁。
+2. **Phase 2**：課程 tab（先揀課程再揀班）、備課預覽、autoclass library。
+3. **Phase 3**：進度 tab、上堂紀錄、學生名單同跟進。
+4. **之後**：接 Lango 3.0 rewards，主頁顯示班嘅每週 XP 榜。
+
+## 8. 未決定
+
+- 五個 tab 啱唔啱？autoclass 要唔要獨立一個 tab？
+- 開房改成撳「開堂」先開，OK 唔 OK？
