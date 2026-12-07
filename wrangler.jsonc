@@ -29,9 +29,9 @@
     // Internal autoclass test page (/autoclass.html, worker/autoclass-page.js). Remove to turn it off.
     "AUTOCLASS": "1",
     // Lango 3.0 wallet rewards, XP and corn (worker/reward-grants.js, docs/rewards-integration-design.md).
-    // Until REWARDS_ENABLED is "true", grants are worked out and saved as dry runs, never sent.
+    // REWARDS_ENABLED "true" sends grants to Lango 3.0; "false" only saves them as dry runs.
     // The platform key is a secret: wrangler secret put REWARDS_PLATFORM_KEY
-    "REWARDS_ENABLED": "false",
+    "REWARDS_ENABLED": "true",
     "REWARDS_API_URL": "https://results.lango.ai"
   },
   "containers": [
