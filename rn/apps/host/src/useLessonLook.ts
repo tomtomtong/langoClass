@@ -42,7 +42,7 @@ export function useLessonLook({ origin, active, ended, videoPlaying, talking }: 
         ended,
         videoPlaying: false,
         talking: speaking,
-        volume: speaking ? 0.35 : Autoclass.BGM_VOLUME,
+        volume: Autoclass.BGM_VOLUME,
       });
     },
   });

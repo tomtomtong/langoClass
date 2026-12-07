@@ -722,10 +722,10 @@
   ];
   const BGM_DEFAULT_VOLUME = 0.5; // when the host page has no saved level (it used to be 0.2: too quiet to notice)
   const BGM_MUTE_KEY = "lango_autoclass_bgm_muted";
-  const BGM_DUCK = 0.34; // soft background bed while Tommy talks (audible underneath without fighting his voice)
-  const BGM_BED_FLOOR = 0.14; // keep a gentle floor even when saved bgmVolume is low (unless muted/0)
+  const BGM_DUCK = 0.45; // clear, warm background bed while Tommy talks (audible underneath ElevenLabs without fighting him)
+  const BGM_BED_FLOOR = 0.2; // keep an audible floor when BGM is on (unless muted/0)
   const BGM_HOLD_MS = 1400; // how long it stays ducked after he stops
-  const bgm = { audio: null, trim: 1, level: 0, timer: null, muted: false, talkUntil: 0 };
+  const bgm = { audio: null, trim: 1, level: 0, timer: null, muted: false, talkUntil: 0, unlock: null };
 
   function hostSoundPrefs() {
     for (const key of PREF_KEYS) {
@@ -743,8 +743,11 @@
     if (state.ended || bgm.muted) return 0;
     const prefs = hostSoundPrefs();
     if (prefs.bgmMuted || prefs.soundMuted) return 0;
-    const base = Number.isFinite(Number(prefs.bgmVolume)) && prefs.bgmVolume !== undefined ? Math.max(0, Math.min(1, Number(prefs.bgmVolume))) : BGM_DEFAULT_VOLUME;
-    if (base <= 0) return 0;
+    const saved = Number.isFinite(Number(prefs.bgmVolume)) && prefs.bgmVolume !== undefined ? Math.max(0, Math.min(1, Number(prefs.bgmVolume))) : null;
+    if (saved !== null && saved <= 0) return 0;
+    // host.js stores 0.2 as its normal default; scale saved levels into autoclass's 0..1 range so
+    // default host settings still leave an audible music bed under Tommy's voice.
+    const base = saved === null ? BGM_DEFAULT_VOLUME : Math.min(1, saved * 2);
     if (state.liveMode) {
       const hold = state.livePlayer?.audioHold?.();
       if (hold === "silence") return 0;
@@ -752,7 +755,7 @@
     } else if (!video.paused && !state.quiz) {
       return 0;
     }
-    // Tommy's voice always wins: music stays as a soft background bed while he talks on a results
+    // Tommy's voice always wins: music stays as a warm background bed while he talks on a results
     // page, answers a question, reads a poll out, or teaches live, then gently swells afterwards.
     const voice = state.quiz?.audio && !state.quiz.audio.paused && !state.quiz.audio.ended;
     if (tutorBusy || resultBusy || voice) bgm.talkUntil = Date.now() + BGM_HOLD_MS;
@@ -795,6 +798,13 @@
     bgm.audio.loop = true;
     bgm.audio.volume = 0;
     bgm.level = 0;
+    // Start synchronously inside the user click gesture so browser autoplay policy allows it.
+    if (!bgm.muted && bgmTarget() > 0) bgm.audio.play().catch(() => {});
+    bgm.unlock = () => {
+      if (bgm.audio && bgm.audio.paused && bgmTarget() > 0) bgm.audio.play().catch(() => {});
+    };
+    window.addEventListener("pointerdown", bgm.unlock, { passive: true });
+    window.addEventListener("keydown", bgm.unlock, { passive: true });
     bgm.timer = setInterval(bgmTick, 100);
     renderMusicButton();
   }
@@ -802,6 +812,11 @@
   function stopBgm() {
     clearInterval(bgm.timer);
     bgm.timer = null;
+    if (bgm.unlock) {
+      window.removeEventListener("pointerdown", bgm.unlock);
+      window.removeEventListener("keydown", bgm.unlock);
+      bgm.unlock = null;
+    }
     bgm.audio?.pause();
     bgm.audio = null;
   }

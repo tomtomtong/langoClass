@@ -7,14 +7,32 @@ export function createLoop(url: string): Loop {
   const audio = new Audio(url);
   audio.loop = true;
   audio.volume = 0;
+  let wantPlaying = false;
+  const unlock = () => {
+    if (wantPlaying && audio.paused) audio.play().catch(() => {});
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("pointerdown", unlock, { passive: true });
+    window.addEventListener("keydown", unlock, { passive: true });
+  }
   return {
     setVolume(volume) {
-      audio.volume = Math.max(0, Math.min(1, volume));
-      if (volume < 0.002) {
+      const level = Math.max(0, Math.min(1, volume));
+      audio.volume = level;
+      if (level < 0.002) {
+        wantPlaying = false;
         if (!audio.paused) audio.pause();
-      } else if (audio.paused) audio.play().catch(() => {});
+      } else {
+        wantPlaying = true;
+        if (audio.paused) audio.play().catch(() => {});
+      }
     },
     remove() {
+      wantPlaying = false;
+      if (typeof window !== "undefined") {
+        window.removeEventListener("pointerdown", unlock);
+        window.removeEventListener("keydown", unlock);
+      }
       audio.pause();
       audio.src = "";
     },
