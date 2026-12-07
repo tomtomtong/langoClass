@@ -627,9 +627,7 @@
       setSceneHtml(`
         <div class="ls-scene ls-city">
           <div class="ls-city-frame">
-            ${city.markup({ spot: scene.spot })}
-            <span class="ls-city-title">${esc(words.join(""))}</span>
-            <span class="ls-city-spot">${esc(city.SPOTS[scene.spot]?.label || "")}</span>
+            ${city.markup({ spot: scene.spot, title: words.join("") })}
           </div>
         </div>
       `);

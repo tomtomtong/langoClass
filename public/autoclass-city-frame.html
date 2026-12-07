@@ -3,45 +3,94 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Lango street</title>
-<!-- The street of the autoclass `city` scene (public/autoclass-city.js) as a page of its own, for the React host,
-     which shows it in an iframe the way it shows the play-along machines (public/figures). The host tells it what
-     to do by postMessage: { cf: "city", step: 0 | 1 | 2 } (0 the street with a pin, 1 dive onto the spot, 2 landed).
+<title>Lango chapter</title>
+<!-- Cinematic chapter transition for the autoclass `city` scene (public/autoclass-city.js), hosted in an iframe
+     for the React host. The host tells it what to do by postMessage: { cf: "city", step: 0 | 1 | 2 }.
      Query: ?spot=cha-chaan-teng&title=... -->
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #fbead0; font-family: 'PingFang HK','Noto Sans TC','Microsoft JhengHei',sans-serif; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #0d0f16;
+    font-family: 'PingFang HK','Noto Sans TC','Microsoft JhengHei','Heiti TC',sans-serif;
+  }
   #wrap { position: absolute; inset: 0; container-type: inline-size; }
-  svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
-  .title, .spot {
-    position: absolute; left: 2.4cqw; border-radius: 999px; font-weight: 900;
-    box-shadow: 0 0.4cqw 1.4cqw rgba(35, 30, 22, 0.22);
+  .city-stage { position: absolute; inset: 0; overflow: hidden; background: #0d0f16; }
+  .ls-city-svg {
+    position: absolute; inset: -3%; width: 106%; height: 106%; display: block;
+    filter: blur(3px) saturate(1.06) brightness(0.92);
+    transition: filter 1.6s ease;
   }
-  .title { top: 2cqw; max-width: 80cqw; padding: 0.9cqw 2.6cqw; background: #743c9b; color: #fff; font-size: 2.8cqw; }
-  .spot {
-    bottom: 2.4cqw; padding: 1cqw 3cqw; background: #f9b545; color: #1f1a24; font-size: 4cqw;
-    opacity: 0; transform: translateY(1cqw); transition: opacity 0.5s, transform 0.5s;
+  #wrap.is-diving .ls-city-svg,
+  #wrap.is-in .ls-city-svg {
+    filter: blur(5.5px) saturate(1.04) brightness(0.84);
   }
-  #wrap.is-in .spot { opacity: 1; transform: none; }
-  .city-pin { transition: opacity 0.5s; }
-  #wrap.is-diving .city-pin { opacity: 0; }
-  .city-pin-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: city-bob 1.8s ease-in-out infinite; }
-  @keyframes city-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-  .city-steam { animation: city-steam 3.2s ease-in-out infinite; }
-  @keyframes city-steam { 0% { opacity: 0; transform: translateY(0.05px); } 40% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-0.12px); } }
-  @media (prefers-reduced-motion: reduce) { .city-pin-bob, .city-steam { animation: none; } }
+  .city-scrim {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 50% 48%, rgba(8, 10, 16, 0.36) 0%, rgba(6, 8, 14, 0.74) 100%),
+      linear-gradient(180deg, rgba(6, 8, 14, 0.34) 0%, rgba(6, 8, 14, 0.52) 55%, rgba(6, 8, 14, 0.72) 100%);
+    transition: opacity 1s ease;
+  }
+  .city-copy {
+    position: absolute; inset: 0; z-index: 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 4cqw 7cqw; text-align: center; gap: 2.2cqw;
+  }
+  .city-kicker {
+    display: inline-flex; align-items: center; gap: 1.6cqw;
+    color: #f8d278; font-size: 2.5cqw; font-weight: 800; letter-spacing: 0.24em;
+    text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.65);
+    opacity: 0; transform: translateY(1cqw);
+    animation: city-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+  }
+  .city-rule {
+    width: 4.5cqw; height: 0.22cqw; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(248, 210, 120, 0), rgba(248, 210, 120, 0.9), rgba(248, 210, 120, 0));
+  }
+  .city-headline {
+    margin: 0; color: #fff; font-size: 7.4cqw; line-height: 1.15; font-weight: 900;
+    letter-spacing: 0.08em;
+    text-shadow: 0 0.6cqw 2.4cqw rgba(0, 0, 0, 0.72), 0 0.15cqw 0.4cqw rgba(0, 0, 0, 0.55);
+    opacity: 0; transform: translateY(1.6cqw) scale(0.98);
+    animation: city-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+  }
+  .city-loc {
+    display: inline-flex; align-items: center; gap: 1cqw;
+    margin-top: 0.6cqw; padding: 0.85cqw 2.4cqw; border-radius: 999px;
+    background: rgba(15, 18, 28, 0.58);
+    border: 0.16cqw solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    color: rgba(255, 255, 255, 0.94); font-size: 2.3cqw; font-weight: 800; letter-spacing: 0.12em;
+    box-shadow: 0 0.6cqw 1.8cqw rgba(0, 0, 0, 0.35);
+    opacity: 0; transform: translateY(1.2cqw);
+    transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .city-loc-dot {
+    width: 1cqw; height: 1cqw; border-radius: 50%;
+    background: #f9b545; box-shadow: 0 0 1cqw rgba(249, 181, 69, 0.85);
+  }
+  #wrap.is-diving .city-loc,
+  #wrap.is-in .city-loc {
+    opacity: 1; transform: none;
+  }
+  @keyframes city-rise {
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .city-kicker, .city-headline, .city-loc { animation: none; opacity: 1; transform: none; transition: none; }
+    .ls-city-svg { transition: none; }
+  }
 </style>
 </head>
 <body>
 <div id="wrap"></div>
-<script src="/autoclass-city.js"></script>
+<script src="/autoclass-city.js?v=3"></script>
 <script>
   (() => {
     const params = new URLSearchParams(location.search);
     const spot = params.get("spot") || "cha-chaan-teng";
     const title = params.get("title") || "";
     const wrap = document.getElementById("wrap");
-    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    wrap.innerHTML = LangoCity.markup({ spot }) + (title ? `<span class="title">${esc(title)}</span>` : "") + `<span class="spot">${esc(LangoCity.SPOTS[spot]?.label || "")}</span>`;
+    wrap.innerHTML = LangoCity.markup({ spot, title });
     const svg = wrap.querySelector("svg");
     let dive = null;
     function goIn(ms) {
@@ -52,10 +101,8 @@
       if (e.source !== parent || e.data?.cf !== "city") return;
       const step = Number(e.data.step) || 0;
       if (step === 1) goIn(2800);
-      // Landed: if the dive has not begun (the host jumped here), go straight in.
       else if (step >= 2) goIn(dive ? 2800 : 0).then(() => wrap.classList.add("is-in"));
     });
-    // Tell the host the page is ready, so it can send the step it is on.
     parent.postMessage({ cf: "city-ready" }, "*");
   })();
 </script>

@@ -1425,7 +1425,7 @@
   display: block;
 }
 
-/* ---- City: the little street (public/autoclass-city.js); the camera dives onto one shop ---- */
+/* ---- City: cinematic Hong Kong real-photo chapter transition (public/autoclass-city.js) ---- */
 .ls-city {
   min-height: 0;
 }
@@ -1436,76 +1436,124 @@
   min-height: 0;
   border-radius: 2.4cqw;
   overflow: hidden;
-  background: #f6e6cc;
-  box-shadow: 0 1cqw 3cqw rgba(35, 30, 22, 0.18);
+  background: #0d0f16;
+  box-shadow: 0 1cqw 3.2cqw rgba(10, 12, 20, 0.32);
+}
+
+.ls-city-frame .city-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0d0f16;
 }
 
 .ls-city-svg {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
   display: block;
-  overflow: visible;
+  filter: blur(3px) saturate(1.06) brightness(0.92);
+  transition: filter 1.6s ease;
 }
 
-.ls-city-title {
+.ls-city-frame.is-diving .ls-city-svg,
+.ls-city-frame.is-in .ls-city-svg {
+  filter: blur(5.5px) saturate(1.04) brightness(0.84);
+}
+
+.ls-city-frame .city-scrim {
   position: absolute;
-  left: 2cqw;
-  top: 1.8cqw;
-  max-width: 60cqw;
-  padding: 0.7cqw 2cqw;
-  border-radius: 999px;
-  background: var(--purple-deep);
-  color: #fff;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(8, 10, 16, 0.36) 0%, rgba(6, 8, 14, 0.74) 100%),
+    linear-gradient(180deg, rgba(6, 8, 14, 0.34) 0%, rgba(6, 8, 14, 0.52) 55%, rgba(6, 8, 14, 0.72) 100%);
+}
+
+.ls-city-frame .city-copy {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4cqw 7cqw;
+  text-align: center;
+  gap: 2cqw;
+}
+
+.ls-city-frame .city-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5cqw;
+  color: #f8d278;
   font-size: 2.2cqw;
-  font-weight: 900;
-  box-shadow: 0 0.4cqw 1.4cqw rgba(35, 30, 22, 0.22);
-}
-
-/* the name of the place, once the camera has landed */
-.ls-city-spot {
-  position: absolute;
-  left: 2cqw;
-  bottom: 2cqw;
-  padding: 0.8cqw 2.4cqw;
-  border-radius: 999px;
-  background: var(--gold);
-  color: var(--ink);
-  font-size: 3.2cqw;
-  font-weight: 900;
-  box-shadow: 0 0.4cqw 1.4cqw rgba(35, 30, 22, 0.22);
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.65);
   opacity: 0;
   transform: translateY(1cqw);
-  transition: opacity 0.5s, transform 0.5s;
+  animation: city-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
 }
 
-.ls-city-frame.is-in .ls-city-spot {
+.ls-city-frame .city-rule {
+  width: 4cqw;
+  height: 0.2cqw;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(248, 210, 120, 0), rgba(248, 210, 120, 0.9), rgba(248, 210, 120, 0));
+}
+
+.ls-city-frame .city-headline {
+  margin: 0;
+  color: #fff;
+  font-size: 6.4cqw;
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0.6cqw 2.4cqw rgba(0, 0, 0, 0.72), 0 0.15cqw 0.4cqw rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateY(1.6cqw) scale(0.98);
+  animation: city-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+}
+
+.ls-city-frame .city-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9cqw;
+  margin-top: 0.5cqw;
+  padding: 0.75cqw 2.2cqw;
+  border-radius: 999px;
+  background: rgba(15, 18, 28, 0.58);
+  border: 0.14cqw solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 2cqw;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  box-shadow: 0 0.5cqw 1.6cqw rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(1.2cqw);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ls-city-frame .city-loc-dot {
+  width: 0.9cqw;
+  height: 0.9cqw;
+  border-radius: 50%;
+  background: #f9b545;
+  box-shadow: 0 0 1cqw rgba(249, 181, 69, 0.85);
+}
+
+.ls-city-frame.is-diving .city-loc,
+.ls-city-frame.is-in .city-loc {
   opacity: 1;
   transform: none;
 }
 
-.city-pin {
-  transition: opacity 0.5s;
-}
-
-.ls-city-frame.is-diving .city-pin {
-  opacity: 0;
-}
-
-.city-pin-bob {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: city-bob 1.8s ease-in-out infinite;
-}
-
-@keyframes city-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
-}
-
-.city-steam {
-  animation: city-steam 3.2s ease-in-out infinite;
+@keyframes city-rise {
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes city-steam {
