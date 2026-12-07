@@ -2407,18 +2407,18 @@ function getGameplayTtsProvider() {
   return settingsStore.readSettings().gameplayTtsProvider || (IS_HK_ELDERLY_VARIANT ? "elevenlabs" : "inworld");
 }
 
-// Per-language routing: Cantonese is always ElevenLabs v4, Mandarin always
-// Inworld; other languages follow the configured provider.
+// Per-language routing: Cantonese and Mandarin both use ElevenLabs v4 with the
+// same lively host voice; other languages follow the configured provider.
 function getGameplayTtsProviderForLang(speakLangCode) {
   const lang = normalizeSpeakLangCode(speakLangCode);
-  if (lang === "yue") return "elevenlabs";
-  if (lang === "zh") return "inworld";
+  if (lang === "yue" || lang === "zh") return "elevenlabs";
   return getGameplayTtsProvider();
 }
 
 function getElevenlabsTtsSettings(speakLangCode) {
   const settings = settingsStore.readSettings();
-  if (normalizeSpeakLangCode(speakLangCode) === "yue") {
+  const lang = normalizeSpeakLangCode(speakLangCode);
+  if (lang === "yue" || lang === "zh") {
     return { voiceId: elevenlabsTts.HK_ELDERLY_VOICE_ID, stability: settings.elevenlabsStability };
   }
   return {

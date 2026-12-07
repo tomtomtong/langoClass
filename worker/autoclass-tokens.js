@@ -247,7 +247,7 @@ export async function estimateRender(env, script) {
         const hit = env.UPLOADS ? await env.UPLOADS.head(`${VOICE_CACHE_PREFIX}/${voiceKey(part.text, part.language, rate, isMandarin(part.language) ? MANDARIN_VOICE : undefined)}.mp3`) : null;
         const chars = [...part.text].length;
         if (hit) cachedLines += 1;
-        else if (part.language === "yue-HK") cantoneseChars += chars;
+        else if (part.language === "yue-HK" || isMandarin(part.language)) cantoneseChars += chars;
         else otherChars += chars;
       })
     );

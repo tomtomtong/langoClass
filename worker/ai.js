@@ -171,7 +171,7 @@ export async function speak(env, text, { language = "en", purpose = "question", 
   if (!trimmed) throw new Error("No text to synthesize.");
   const code = speakLangCode(speechLanguageFor(trimmed, language)) || "en";
   const spoken = await cantoneseSpeech(env, trimmed, code);
-  const provider = code === "yue" ? "elevenlabs" : code === "zh" ? "inworld" : speechProvider(env, variant);
+  const provider = code === "yue" || code === "zh" ? "elevenlabs" : speechProvider(env, variant);
   if (provider === "elevenlabs") return speakWithElevenLabs(env, spoken, code);
   if (provider === "openrouter") return speakWithOpenRouter(env, spoken, code, purpose);
   return speakWithInworld(env, spoken, code);
@@ -187,8 +187,10 @@ export async function speakAsTommy(env, text, { language = "en", speakingRate = 
   const trimmed = String(text || "").trim();
   if (!trimmed) throw new Error("No text to synthesize.");
   const code = speakLangCode(language) || "en";
-  // Cantonese is always ElevenLabs, so Tommy's Cantonese answers match the Cantonese videos.
-  if (code === "yue") return speakWithElevenLabs(env, trimmed, code);
+  // Cantonese and Mandarin both use ElevenLabs with the same lively host voice.
+  if (code === "yue" || (code === "zh" && (!voice || voice === ELEVENLABS_CANTONESE_VOICE_ID))) {
+    return speakWithElevenLabs(env, trimmed, code);
+  }
   const body = {
     voice: voice || (code === "zh" ? INWORLD_MANDARIN_TTS_VOICE : INWORLD_TTS_VOICE),
     model: INWORLD_TTS_MODEL,
@@ -368,7 +370,7 @@ async function speakWithElevenLabs(env, text, code) {
   const data = await postJson(endpoint, {
     body: {
       text,
-      voiceId: code === "yue" ? ELEVENLABS_CANTONESE_VOICE_ID : setting(env, "ELEVENLABS_VOICE_ID", ELEVENLABS_VOICE_ID),
+      voiceId: code === "yue" || code === "zh" ? ELEVENLABS_CANTONESE_VOICE_ID : setting(env, "ELEVENLABS_VOICE_ID", ELEVENLABS_VOICE_ID),
       modelId: ELEVENLABS_MODEL_ID,
       languageCode: code,
       stability: Number.isFinite(stability) ? stability : ELEVENLABS_STABILITY,

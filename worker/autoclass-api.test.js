@@ -331,9 +331,9 @@ test("live JSON playback voices a line with <zh> tags piece by piece", async () 
   const origFetch = globalThis.fetch;
   const asked = [];
   globalThis.fetch = async (u, init) => {
-    if (String(u).includes("/api/router/tts")) {
+    if (String(u).includes("/api/router/tts") || String(u).includes("/api/router/elevenlabs-tts")) {
       const body = JSON.parse(init.body);
-      asked.push([body.text, body.language]);
+      asked.push([body.text, body.language || body.languageCode]);
       return new Response(JSON.stringify({ audio: "data:audio/mpeg;base64,SUQz" }));
     }
     return origFetch(u, init);
@@ -342,7 +342,7 @@ test("live JSON playback voices a line with <zh> tags piece by piece", async () 
     const made = await call("/api/autoclass/lessons/animal-homes/voice", { method: "POST", auth: false, json: { text: line } });
     assert.equal(made.status, 200);
     assert.deepEqual(made.body.parts.map((p) => p.url), entry.parts.map((p) => p.url));
-    assert.deepEqual(asked.sort(), [["Say it in Mandarin:", "en-US"], ["你好!", "zh-CN"]].sort());
+    assert.deepEqual(asked.sort(), [["Say it in Mandarin:", "en-US"], ["你好!", "zh"]].sort());
     const again = await call("/api/autoclass/lessons/animal-homes/voice", { method: "POST", auth: false, json: { text: line } });
     assert.equal(again.body.cached, true);
     assert.equal(asked.length, 2, "each piece is voiced once");

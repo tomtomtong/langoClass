@@ -1,7 +1,7 @@
 // Uncle Tommy's voice for each slide, from the newcms router's Inworld TTS with
 // the same voice and settings the Worker uses (worker/ai.js speakWithRouter).
-// Cantonese (yue-HK) is the exception: it is always ElevenLabs v4 with the Cantonese
-// voice below, via the router's /elevenlabs-tts, as in worker/ai.js.
+// Cantonese (yue-HK) and Mandarin (zh*) are the exceptions: both use ElevenLabs v4
+// with the same voice below, via the router's /elevenlabs-tts, as in worker/ai.js.
 import { createHash } from "node:crypto";
 
 const VOICE = "default-zylgts2tamenvybeti3z0w__uncle_tommy";
@@ -23,9 +23,9 @@ const SPEAKING_RATE = 1.12;
 const ELEVENLABS_CANTONESE_VOICE = "SPRXwABrRtJGzRFBpO1H";
 const ELEVENLABS_MODEL = "eleven_v4";
 const ELEVENLABS_STABILITY = 0.5;
-// Mandarin in an autoclass lesson is always read by Inworld with this designed voice, as in
-// worker/ai.js. Other renders (lectures) pass no voice and keep the Tommy voice.
-export const MANDARIN_VOICE = "default-zylgts2tamenvybeti3z0w__design-voice-b16f9c28";
+// Mandarin in an autoclass lesson uses the same ElevenLabs voice as Cantonese, as in
+// worker/ai.js, so mixed Cantonese/Mandarin lines sound like one lively host.
+export const MANDARIN_VOICE = ELEVENLABS_CANTONESE_VOICE;
 export const isMandarin = (language) => /^zh(?:-|$)/i.test(String(language || ""));
 
 // The name a line is kept under in the autoclass voice cache (R2 uploads/autoclass/_voice/):
@@ -33,6 +33,9 @@ export const isMandarin = (language) => /^zh(?:-|$)/i.test(String(language || ""
 export function voiceKey(text, language, speakingRate = SPEAKING_RATE, voice = VOICE) {
   if (language === "yue-HK") {
     return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_CANTONESE_VOICE}|${ELEVENLABS_MODEL}|${text}`).digest("hex").slice(0, 24);
+  }
+  if (isMandarin(language) && (voice === MANDARIN_VOICE || voice === VOICE)) {
+    return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_CANTONESE_VOICE}|${ELEVENLABS_MODEL}|zh|${text}`).digest("hex").slice(0, 24);
   }
   return createHash("sha1")
     .update(`v1|${voice}|${MODEL}|${reasoningContextFor(language)}|${language}|${speakingRate}|${text}`)
@@ -52,12 +55,13 @@ export async function speak(routerBase, text, language, speakingRate = SPEAKING_
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const cantonese = language === "yue-HK";
-      const res = await fetch(`${routerBase}/${cantonese ? "elevenlabs-tts" : "tts"}`, {
+      const useElevenLabs = cantonese || (isMandarin(language) && (voice === MANDARIN_VOICE || voice === VOICE));
+      const res = await fetch(`${routerBase}/${useElevenLabs ? "elevenlabs-tts" : "tts"}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(
-          cantonese
-            ? { text, voiceId: ELEVENLABS_CANTONESE_VOICE, modelId: ELEVENLABS_MODEL, languageCode: "yue", stability: ELEVENLABS_STABILITY }
+          useElevenLabs
+            ? { text, voiceId: ELEVENLABS_CANTONESE_VOICE, modelId: ELEVENLABS_MODEL, languageCode: cantonese ? "yue" : "zh", stability: ELEVENLABS_STABILITY }
             : {
                 text,
                 voice,
