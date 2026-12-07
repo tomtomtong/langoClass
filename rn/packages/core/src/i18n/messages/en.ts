@@ -330,6 +330,8 @@ const messages: Record<string, string> = {
  "join.previewJoinDisabled": "Preview only — joining is disabled.",
  "join.reconnecting": "Disconnected — reconnecting…",
  "join.rejoin": "Join class",
+ "join.rewardCorn": "+{n} corn",
+ "join.rewardTotal": "You earned {n} corn this class",
  "join.roomCode": "Room code",
  "join.roomCodePlaceholder": "123 456",
  "join.roomGone": "This room is no longer open. Enter a new room code if your teacher starts another class.",

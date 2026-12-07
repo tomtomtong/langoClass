@@ -330,6 +330,8 @@ const messages: Record<string, string> = {
  "join.previewJoinDisabled": "預覽模式 — 唔會真係加入課堂。",
  "join.reconnecting": "斷線咗 — 重新連緊…",
  "join.rejoin": "加入課堂",
+ "join.rewardCorn": "+{n} 粒粟米",
+ "join.rewardTotal": "今堂你得到 {n} 粒粟米",
  "join.roomCode": "房號",
  "join.roomGone": "呢個房已經閂咗。老師再開新課就入新房號。",
  "join.spellAllDone": "全部串啱晒！🎉 望返大螢幕啦。",

@@ -330,6 +330,8 @@ const messages: Record<string, string> = {
  "join.previewJoinDisabled": "预览模式 — 不会真正加入课堂。",
  "join.reconnecting": "已断线 — 重新连接中…",
  "join.rejoin": "加入课堂",
+ "join.rewardCorn": "+{n} 个玉米",
+ "join.rewardTotal": "这节课你得到 {n} 个玉米",
  "join.roomCode": "房间代码",
  "join.roomGone": "这个房间已经关闭。如果老师再开新课，请输入新的房间代码。",
  "join.spellAllDone": "全部拼对了！🎉 请看大屏幕。",

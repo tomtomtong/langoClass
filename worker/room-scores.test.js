@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRoomState } from "./room-state.js";
 import { applyRoomEvent, applyRoomTimer } from "./room-events.js";
-import { queueOpenScores } from "./room-scores.js";
+import { awardOpenAnswer, queueOpenAnswerScores, queueOpenScores } from "./room-scores.js";
 
 const QUIZ = {
   title: "Demo",
@@ -63,7 +63,7 @@ test("a finished quiz queues its scores once", () => {
   assert.equal(batch.exerciseId, 11);
   assert.equal(batch.exerciseType, "mcquiz");
   assert.equal(batch.roomId, "123456");
-  assert.deepEqual(batch.scores, [{ studentUserId: "ada", displayName: "Ada", score: 300 }]);
+  assert.deepEqual(batch.scores, [{ studentUserId: "ada", displayName: "Ada", score: 300, result: { correct: 1 } }]);
 
   state = send(state, "end_room_exercise", { exerciseId: 11, exerciseType: "mcquiz" }, host(61000));
   assert.equal(state.pendingScores.length, 1);
@@ -77,7 +77,7 @@ test("ending a quiz early queues the points earned so far", () => {
   assert.equal(ended.ack.ok, true);
   assert.equal(state.game, null);
   assert.equal(state.pendingScores.length, 1);
-  assert.deepEqual(state.pendingScores[0].scores, [{ studentUserId: "ada", displayName: "Ada", score: 300 }]);
+  assert.deepEqual(state.pendingScores[0].scores, [{ studentUserId: "ada", displayName: "Ada", score: 300, result: { correct: 1 } }]);
 });
 
 test("ending a video gives every student in the room 200 points", () => {
@@ -141,4 +141,66 @@ test("closing a session queues open scores but not an unconfirmed video", () => 
   const video = room({ id: 12, type: "video" });
   assert.equal(queueOpenScores(video, 50000), false);
   assert.equal(video.pendingScores, undefined);
+});
+
+// Wallet rewards (worker/reward-grants.js) need each student's result, the run and the class list.
+test("a quiz batch carries what the wallet reward needs", () => {
+  let state = quizAfterOneQuestion();
+  state.session.studentList = [{ id: "ada", fullName: "Ada" }, { id: "5001", studentCode: "S-BO", fullName: "Bo" }];
+  state = send(state, "end_room_exercise", { exerciseId: 11 }, host(31000));
+  const [batch] = state.pendingScores;
+  assert.equal(batch.rewardType, "mcquiz");
+  assert.equal(batch.rewardRoomId, `123456-${(1000).toString(36)}`);
+  assert.equal(batch.run, 1);
+  assert.deepEqual(batch.rewardIds, { ada: "ada" });
+  assert.deepEqual(batch.scores[0].result, { correct: 1 });
+});
+
+test("an exercise ended twice is one run; picking it again is the next run", () => {
+  let state = room({ id: 12, type: "video", title: "Clip" });
+  state = send(state, "end_room_exercise", { exerciseId: 12, exerciseType: "video" }, host(5000));
+  state = send(state, "end_room_exercise", { exerciseId: 12, exerciseType: "video" }, host(6000));
+  assert.deepEqual(state.pendingScores.map((batch) => batch.run), [1, 1]);
+  assert.deepEqual(state.pendingScores[0].scores[0].result, { finished: true });
+  state = send(state, "select_session_exercise", { exercise: { id: 12, type: "video", title: "Clip" } }, host(7000));
+  state = send(state, "end_room_exercise", { exerciseId: 12, exerciseType: "video" }, host(8000));
+  assert.equal(state.pendingScores[2].run, 2);
+});
+
+test("a buzz-in batch marks who won", () => {
+  let state = room({ id: 13, type: "buzzin", items: [{ topic: "Say hello" }] });
+  state = send(state, "start_buzzin_round", {}, host(5000));
+  state = send(state, "open_buzzin_join", {}, host(6000));
+  state = send(state, "buzz_in", {}, { ...player("bo", 6500), role: "session_player" });
+  state = send(state, "end_room_exercise", { exerciseId: 13, exerciseType: "buzzin" }, host(9000));
+  const results = Object.fromEntries(state.pendingScores[0].scores.map((entry) => [entry.studentUserId, entry.result]));
+  assert.deepEqual(results, { ada: { won: false }, bo: { won: true } });
+  assert.equal(state.pendingScores[0].rewardType, "buzzin");
+});
+
+test("an open answer batch counts right and partly right answers", () => {
+  const exercise = { id: 14, type: "openanswer", title: "Talk" };
+  const state = room(exercise);
+  state.session.openAnswerExerciseId = 14;
+  awardOpenAnswer(state, "ada", "Ada", 300);
+  awardOpenAnswer(state, "ada", "Ada", 150);
+  awardOpenAnswer(state, "cy", "Cy", 150);
+  queueOpenAnswerScores(state, exercise, 9000);
+  const results = Object.fromEntries(state.pendingScores[0].scores.map((entry) => [entry.studentUserId, entry.result]));
+  assert.deepEqual(results, { ada: { correct: 1, partial: 1 }, bo: { correct: 0, partial: 0 }, cy: { correct: 0, partial: 1 } });
+});
+
+test("a student who joined with their school code (the Lango 3.0 app) is rewarded under their CMS user id", () => {
+  let state = room({ id: 12, type: "video", title: "Clip" });
+  state.session.studentList = [
+    { id: "5001", studentCode: "S2024-07", username: "bo.chan", fullName: "Bo" },
+    { id: "5002", studentCode: null, fullName: "Cy" },
+  ];
+  state.session.participants = [
+    { userId: "s2024-07", displayName: "Bo", online: true, joinedAt: 1 },
+    { userId: "5002", displayName: "Cy", online: true, joinedAt: 2 },
+    { userId: "web_1_ab", displayName: "Guest", online: true, joinedAt: 3 },
+  ];
+  state = send(state, "end_room_exercise", { exerciseId: 12, exerciseType: "video" }, host(5000));
+  assert.deepEqual(state.pendingScores[0].rewardIds, { "s2024-07": "5001", "5002": "5002" });
 });

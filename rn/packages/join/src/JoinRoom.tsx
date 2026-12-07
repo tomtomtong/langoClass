@@ -17,6 +17,7 @@ import { useBuzzIn } from "./activities/useBuzzIn.ts";
 import { useOpenAnswer } from "./activities/useOpenAnswer.ts";
 import { useAppliance, usePoll, useReactions, useSpell, useTutor } from "./activities/useOverlays.ts";
 import { useMicCard } from "./activities/useMicCard.ts";
+import { useReward } from "./activities/useReward.ts";
 import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
 // No extension: Metro picks useKeepAwake.native.ts on iOS and Android.
 import { useKeepAwake } from "./device/useKeepAwake";
@@ -24,6 +25,7 @@ import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
 import { OpenAnswerBar, OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
 import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorBar, TutorPanel } from "./screens/Overlays.tsx";
 import { UpNextCard } from "./screens/UpNextCard.tsx";
+import { RewardPop, RewardTotalCard } from "./screens/RewardPop.tsx";
 import { ListenBar, Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
 import { GetAppCard, StatusScreen } from "./screens/StatusScreen.tsx";
@@ -68,6 +70,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   const reactions = useReactions(room.session, state);
   const tutor = useTutor(room.session, state, recorder);
   const mic = useMicCard(recorder, state);
+  const reward = useReward(room.session, state);
   const store = useMemo(() => seatStore || defaultSeatStore(), [seatStore]);
   useKeepAwake(!!state.seat && state.screen.name !== "ended");
   const look = state.look;
@@ -260,6 +263,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       body = (
         <>
           <StatusScreen titleKey="join.endedTitle" statusKey={screen.statusKey} action={{ labelKey: "join.rejoin", onPress: () => { room.leave(); if (findsRoom) findAgain(true); } }} />
+          <RewardTotalCard room={reward} />
           {!studentId && !!appDownloadUrl && <GetAppCard url={appDownloadUrl} />}
         </>
       );
@@ -284,6 +288,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
               <PollPanel room={poll} />
               <MicCard room={mic} />
               <UpNextCard info={room.upNext} origin={origin} />
+              <RewardPop room={reward} />
             </>
           }
         >
