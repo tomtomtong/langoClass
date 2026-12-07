@@ -89,13 +89,19 @@ Room DO（練習完）
 room_id, exercise_id, run, student_id       -- 主鍵（run：同 room 同練習第幾輪，由 1 起）
 teacher_id, class_id, exercise_type, rate_group
 units, xp, corn, is_redo
-status          -- pending | applied | skipped | failed
+status          -- dry_run | pending | applied | skipped | failed
 attempts, last_error, created_at, applied_at
 ```
 
 - **重做判斷**：同 `teacher_id + class_id + exercise_id + student_id`、`room_id` **唔同**、而且 `status = applied` 且 `xp > 0`，就係重做。同一個 room 重開（`run` ≥ 2）**唔當重做**，全額派（決定 4）。用「真係獎過」而唔係「參加過」，否則 Buzz In 輸家（0 分）會令之後第一次得勝被當重做。
 - 為咗查重做，`reward_grants` 加索引 `(teacher_id, class_id, exercise_id, student_id)`。
 - 切換前已經喺 `score_records` 有紀錄但冇 `reward_grants` 嘅舊練習：**唔當做過**（§9 決定 2）。
+
+**實作補充（2026-12-07，第 3 步）**
+- `room_id` 用 `<roomId>-<session createdAt base36>`：room id 關咗之後會再派俾第二班，加埋開堂時間先唔會撞 key。
+- `run`：host 揀練習、開下一個練習、開 quiz、開 Spell race 都算一個新回合；同一個回合入面同一練習排咗兩次分（例如 end 兩次）都係同一個 `run`，唔會雙計。
+- `REWARDS_ENABLED` 唔係 `"true"`：grant 照計照存，狀態係 `dry_run`，永遠唔送出；冇 key 都用內置費率計（只用嚟對數）。重做判斷都計埋 `dry_run`，咁對數睇到嘅就係真實數字。開啟之後先用 3.0 rates endpoint，`dry_run` 唔計入真重做。
+- 讀唔到費率：batch 留低，每分鐘試一次，最多 10 次，之後 `rewards_given_up` log 並放棄；讀費率失敗後一分鐘內唔再問 3.0，堂上嘅 event 唔會等。
 
 ### 5.3 Adjustment 請求
 
@@ -105,7 +111,7 @@ Authorization: Bearer <langoclass platform key>
 
 {
   "student_id": "<studentUserId>",
-  "idempotency_key": "room:<roomId>:exercise:<exerciseId>:run:<n>",
+  "idempotency_key": "room:<roomId>-<createdAt36>:exercise:<exerciseId>:run:<n>",
   "xp_delta": 100,
   "corn_delta": 15,
   "note": "class mcquiz 5/5"
@@ -188,7 +194,7 @@ Batch 只可以喺分數存檔**同**獎勵全部 `applied`／`skipped`／`faile
 
 1. 申請 key、確認 §9 待決定 7–10，並知會 3.0 團隊決定 1（open answer）。
 2. Migration 0007 + `worker/reward-grants.js`（費率 → grant 計算，純函數 + 單元測試）。
-3. 接入 `#flushScores`，`REWARDS_ENABLED=false` 部署，只寫 `reward_grants`（status `pending`，唔 call API），對數。
+3. 接入 `#flushScores`，`REWARDS_ENABLED=false` 部署，只寫 `reward_grants`（status `dry_run`，唔 call API），對數。
 4. 部機「+N 粟米」（§5.5）：join 頁（舊版同 join-next）加 `reward_earned`，`REWARDS_ENABLED=false` 時唔會出現。
 5. UAT 打開，用測試班驗證 3.0 餘額同部機顯示一致。
 6. Production 打開，觀察 `scores_saved`／reward error log 一個星期。

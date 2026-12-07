@@ -5,7 +5,10 @@ import {
   planGrants,
   rateGroupOf,
   readGrants,
+  recordBatchRewards,
   redoStudents,
+  resetRewardRatesCache,
+  rewardRates,
   rewardKey,
   rewardOf,
   saveGrants,
@@ -177,4 +180,87 @@ test("redo lookups split a big class into chunks", async () => {
   await saveGrants(db, planGrants({ exercise: exercise({ roomId: "ROOM1" }), students, roster, rates: RATES }));
   const found = await redoStudents(db, { teacherId: "835", classId: "62", exerciseId: "55", roomId: "ROOM2", studentIds: students.map((s) => s.studentId) });
   assert.equal(found.size, 120);
+});
+
+// A score batch as worker/room-scores.js queues it.
+function scoreBatch(overrides = {}) {
+  return {
+    id: "55:mcquiz:1:0",
+    teacherId: 835,
+    classId: 62,
+    exerciseId: 55,
+    exerciseType: "mcquiz",
+    roomId: "123456",
+    rewardType: "mcquiz",
+    rewardRoomId: "123456-abc",
+    run: 1,
+    rosterIds: ["1001", "1002"],
+    scores: [
+      { studentUserId: "1001", displayName: "Ada", score: 600, result: { correct: 2 } },
+      { studentUserId: "1002", displayName: "Bo", score: 0, result: { correct: 0 } },
+      { studentUserId: "web_1", displayName: "Guest", score: 900, result: { correct: 3 } },
+    ],
+    ...overrides,
+  };
+}
+
+const ratesResponse = (rates = RATES) => async () => new Response(JSON.stringify({ ok: true, rates, rules_active: true }));
+
+test("with rewards off, grants are worked out and saved as dry runs, even with no platform key", async () => {
+  resetRewardRatesCache();
+  const env = { DB: memoryD1(), REWARDS_ENABLED: "false" };
+  const outcome = await recordBatchRewards(env, scoreBatch());
+  assert.deepEqual(outcome, { done: true, live: false, saved: 3, granted: 1, skipped: 2, xp: 40, corn: 6 });
+  const rows = await readGrants(env.DB, { roomId: "123456-abc", exerciseId: "55", run: 1 });
+  assert.deepEqual(rows.map((row) => [row.studentId, row.status, row.skipReason]), [
+    ["1001", "dry_run", null],
+    ["1002", "skipped", "nothing_earned"],
+    ["web_1", "skipped", "not_on_roster"],
+  ]);
+  // A dry run in another room makes the next one a redo, so the numbers checked are the real ones.
+  const again = await recordBatchRewards(env, scoreBatch({ rewardRoomId: "654321-def" }));
+  assert.equal(again.xp, 20);
+  assert.equal(again.corn, 0);
+});
+
+test("with rewards on, grants wait for 3.0's rates and are saved as pending", async () => {
+  resetRewardRatesCache();
+  const env = { DB: memoryD1(), REWARDS_ENABLED: "true", REWARDS_API_URL: "https://results.example/", REWARDS_PLATFORM_KEY: "k" };
+  assert.deepEqual(await recordBatchRewards({ ...env, REWARDS_PLATFORM_KEY: "" }, scoreBatch()), { done: false, reason: "no_rates" });
+  let asked;
+  const fetchImpl = async (url, init) => {
+    asked = [url, init.headers.authorization];
+    return ratesResponse({ ...RATES, XP_MC: 10, CORN_MC: 2 })();
+  };
+  const outcome = await recordBatchRewards(env, scoreBatch(), { fetchImpl });
+  assert.deepEqual(asked, ["https://results.example/api/platform/rewards/rates", "Bearer k"]);
+  assert.equal(outcome.live, true);
+  assert.equal(outcome.xp, 20, "3.0's numbers, not the built-in ones");
+  assert.equal(outcome.corn, 4);
+  const [row] = await readGrants(env.DB, { roomId: "123456-abc", exerciseId: "55", run: 1 });
+  assert.equal(row.status, "pending");
+  // A retried flush saves nothing new.
+  assert.equal((await recordBatchRewards(env, scoreBatch(), { fetchImpl })).saved, 0);
+});
+
+test("rates are kept ten minutes; after a failed read the last ones are used and 3.0 is left alone a minute", async () => {
+  resetRewardRatesCache();
+  const env = { REWARDS_API_URL: "https://results.example", REWARDS_PLATFORM_KEY: "k" };
+  let calls = 0;
+  const ok = async () => { calls += 1; return ratesResponse()(); };
+  const down = async () => { calls += 1; return new Response("nope", { status: 503 }); };
+  assert.equal((await rewardRates(env, { fetchImpl: ok, now: 0 })).XP_MC, 20);
+  await rewardRates(env, { fetchImpl: ok, now: 60_000 });
+  assert.equal(calls, 1);
+  assert.equal((await rewardRates(env, { fetchImpl: down, now: 700_000 })).XP_MC, 20, "the last numbers read");
+  await rewardRates(env, { fetchImpl: down, now: 730_000 });
+  assert.equal(calls, 2, "no second try within a minute");
+  resetRewardRatesCache();
+  assert.equal(await rewardRates(env, { fetchImpl: down, now: 0 }), null);
+});
+
+test("a batch from before rewards, or with nothing to reward, is done at once", async () => {
+  const env = { DB: memoryD1() };
+  assert.deepEqual(await recordBatchRewards(env, scoreBatch({ rewardType: undefined })), { done: true, reason: "not_rewarded" });
+  assert.deepEqual(await recordBatchRewards(env, scoreBatch({ run: undefined })), { done: true, reason: "not_rewarded" });
 });

@@ -3,7 +3,10 @@
 // wallet gets, at the rates the 3.0 results Worker reports (GET /api/platform/rewards/rates), and
 // keeps one reward_grants row per room + exercise + run + student (migrations/0007_reward_grants.sql).
 //
-// Calling the platform API and showing "+N corn" on the phones come later (design §10 steps 3–4).
+// A room records grants when it saves a score batch (recordBatchRewards, called from Room
+// #flushScores). Until REWARDS_ENABLED is "true" they are saved as "dry_run": worked out and kept for
+// checking, never sent. Calling the platform API and showing "+N corn" on the phones come later
+// (design §10 steps 4–5).
 
 // Class exercise type -> 3.0 rate group (design §4). Open answer counts as a spoken sentence
 // (decision 1); a spelling race as typed words (pending decision 10).
@@ -166,7 +169,7 @@ export function adjustmentOf(grant) {
 // room. Only a grant that earned something counts, so losing a buzz-in once does not make a later
 // win a redo; a pending grant counts, as it is on its way to the wallet. A rerun in the same room
 // is not a redo (decision 4).
-export async function redoStudents(db, { teacherId, classId, exerciseId, roomId, studentIds }) {
+export async function redoStudents(db, { teacherId, classId, exerciseId, roomId, studentIds, statuses = ["pending", "applied"] }) {
   const ids = [...new Set((studentIds || []).map(String))];
   const found = new Set();
   for (let start = 0; start < ids.length; start += 50) {
@@ -174,9 +177,9 @@ export async function redoStudents(db, { teacherId, classId, exerciseId, roomId,
     const { results } = await db.prepare(
       `SELECT DISTINCT student_id FROM reward_grants
        WHERE teacher_id = ? AND class_id = ? AND exercise_id = ? AND room_id <> ?
-         AND status IN ('pending', 'applied') AND xp > 0
+         AND status IN (${statuses.map(() => "?").join(", ")}) AND xp > 0
          AND student_id IN (${chunk.map(() => "?").join(", ")})`
-    ).bind(String(teacherId), String(classId), String(exerciseId), String(roomId), ...chunk).all();
+    ).bind(String(teacherId), String(classId), String(exerciseId), String(roomId), ...statuses, ...chunk).all();
     for (const row of results || []) found.add(String(row.student_id));
   }
   return found;
@@ -223,4 +226,93 @@ export async function readGrants(db, { roomId, exerciseId, run }) {
     createdAt: row.created_at,
     appliedAt: row.applied_at,
   }));
+}
+
+// 3.0's numbers, for dry runs only: with no platform key the rates endpoint cannot be read, and a
+// dry run is never sent. Live grants always use the endpoint's numbers.
+const DRY_RUN_RATES = {
+  XP_MC: 20, CORN_MC: 3,
+  XP_TYPED: 24, CORN_TYPED: 3,
+  XP_LIGHTNING: 20, CORN_LIGHTNING: 3,
+  XP_PRON_SENT: 32, CORN_PRON_SENT: 4,
+  XP_VIDEO: 40, CORN_VIDEO: 6,
+};
+const RATES_TTL_MS = 10 * 60 * 1000;
+const RATES_TIMEOUT_MS = 5000;
+// After a failed read, rooms do not ask again for a minute: a class must not wait on 3.0.
+const RATES_FAILED_WAIT_MS = 60 * 1000;
+let ratesCache = null;
+let ratesFailedAt = -Infinity;
+
+export function rewardsLive(env) {
+  return env?.REWARDS_ENABLED === "true";
+}
+
+// GET /api/platform/rewards/rates, kept for ten minutes. When it cannot be read, the last numbers
+// read are used; null when there are none.
+export async function rewardRates(env, { fetchImpl = fetch, now = Date.now() } = {}) {
+  if (ratesCache && now - ratesCache.at < RATES_TTL_MS) return ratesCache.rates;
+  const key = env?.REWARDS_PLATFORM_KEY;
+  const base = String(env?.REWARDS_API_URL || "").replace(/\/$/, "");
+  if (!key || !base) return ratesCache?.rates || null;
+  if (now - ratesFailedAt < RATES_FAILED_WAIT_MS) return ratesCache?.rates || null;
+  try {
+    const response = await fetchImpl(`${base}/api/platform/rewards/rates`, {
+      headers: { authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(RATES_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`rates HTTP ${response.status}`);
+    const body = await response.json();
+    if (!body?.rates || typeof body.rates !== "object") throw new Error("rates missing");
+    ratesCache = { at: now, rates: body.rates };
+    return body.rates;
+  } catch (error) {
+    ratesFailedAt = now;
+    console.error(JSON.stringify({ message: "reward_rates_failed", error: error instanceof Error ? error.message : String(error) }));
+    return ratesCache?.rates || null;
+  }
+}
+
+export function resetRewardRatesCache() {
+  ratesCache = null;
+  ratesFailedAt = -Infinity;
+}
+
+// Works out and saves the grants for one saved score batch (worker/room-scores.js batches carry
+// rewardType, rewardRoomId, run, rosterIds and each student's result).
+// { done: true } once the grants are saved, or when the batch has nothing to reward;
+// { done: false } when it should be tried again (the rates are not known yet).
+export async function recordBatchRewards(env, batch, { fetchImpl, now = new Date() } = {}) {
+  if (!batch?.rewardType || !batch.rewardRoomId || !Number.isInteger(batch.run)) return { done: true, reason: "not_rewarded" };
+  const live = rewardsLive(env);
+  const rates = (await rewardRates(env, { fetchImpl, now: now.getTime() })) || (live ? null : DRY_RUN_RATES);
+  if (!rates) return { done: false, reason: "no_rates" };
+  const exercise = {
+    roomId: batch.rewardRoomId,
+    exerciseId: String(batch.exerciseId),
+    run: batch.run,
+    teacherId: String(batch.teacherId),
+    classId: String(batch.classId),
+    exerciseType: batch.rewardType,
+  };
+  const students = (batch.scores || []).map((entry) => ({ studentId: entry.studentUserId, result: entry.result }));
+  const redo = await redoStudents(env.DB, {
+    ...exercise,
+    studentIds: students.map((student) => student.studentId),
+    statuses: live ? ["pending", "applied"] : ["dry_run", "pending", "applied"],
+  });
+  const rows = planGrants({ exercise, students, roster: (batch.rosterIds || []).map((id) => ({ id })), rates, redo, now });
+  if (!rows) return { done: false, reason: "no_rates" };
+  if (!live) for (const row of rows) if (row.status === "pending") row.status = "dry_run";
+  const { saved } = await saveGrants(env.DB, rows);
+  const granted = rows.filter((row) => row.status !== "skipped");
+  return {
+    done: true,
+    live,
+    saved,
+    granted: granted.length,
+    skipped: rows.length - granted.length,
+    xp: granted.reduce((sum, row) => sum + row.xp, 0),
+    corn: granted.reduce((sum, row) => sum + row.corn, 0),
+  };
 }

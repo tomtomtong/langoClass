@@ -7,6 +7,7 @@ import {
   queueOpenScores,
   queueQuizScores,
   queueVideoScores,
+  startRewardRound,
 } from "./room-scores.js";
 import { buzzAnnouncement } from "./buzz-feedback.js";
 import { audioRef, clip, done, isHost, languageOf } from "./room-core.js";
@@ -305,6 +306,7 @@ function selectExercise(state, data, ctx) {
   if (!isHost(ctx)) return done(state, { ack: { ok: false, error: "Only the host can select an exercise." } });
   if (!data.exercise?.id) return done(state, { ack: { ok: false, error: "Select a valid exercise." } });
   state.session.exercise = data.exercise;
+  startRewardRound(state);
   if (data.course?.id) {
     state.session.courseId = data.course.id;
     state.session.courseName = clip(data.course.name || data.course.title, 200);
@@ -321,6 +323,7 @@ function startNextExercise(state, data, ctx) {
   if (!data.exercise?.id) return done(state, { ack: { ok: false, error: "Select a valid exercise." } });
   queueOpenScores(state, ctx.now);
   state.session.exercise = data.exercise;
+  startRewardRound(state);
   state.session.status = "start";
   state.game = null;
   state.buzz = null;
@@ -342,6 +345,7 @@ function startNextExercise(state, data, ctx) {
 function createRoomGame(state, data, ctx) {
   const quiz = normalizeQuiz(data.quiz);
   if (!quiz.questions.length) return done(state, { ack: { ok: false, error: "Invalid room or quiz." } });
+  startRewardRound(state);
   state.game = {
     pin: state.session.roomId,
     status: "lobby",

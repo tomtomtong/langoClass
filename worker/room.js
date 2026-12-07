@@ -14,10 +14,14 @@ import { createRoomState, emptyRoomState, syncRoomRoster } from "./room-state.js
 import { resolveAudioRefs } from "./room-core.js";
 import { queueOpenScores } from "./room-scores.js";
 import { saveScoreBatch } from "./score-store.js";
+import { recordBatchRewards } from "./reward-grants.js";
 import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-log.js";
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
 
 const SCORE_RETRY_MS = 60 * 1000;
+// A batch whose wallet rewards cannot be worked out (the 3.0 rates cannot be read) is tried this
+// many times, a minute apart, then dropped with an error log, so a closed room does not wait for ever.
+const REWARD_MAX_ATTEMPTS = 10;
 // A SQLite row in a Durable Object holds at most 2 MB; longer recordings are
 // marked but not kept for replay.
 const AUDIO_MAX_CHARS = 1_900_000;
@@ -595,8 +599,9 @@ export class RoomDurableObject extends DurableObject {
     return next;
   }
 
-  // Saves queued score batches, then drops the saved ones from the latest
-  // stored state; other events may have queued more while D1 was writing.
+  // Saves queued score batches and their Lango 3.0 wallet grants (worker/reward-grants.js), then
+  // drops the finished ones from the latest stored state; other events may have queued more while
+  // D1 was writing. A batch stays until both are saved: saving its scores again changes nothing.
   async #flushScores() {
     const pending = this.#read()?.pendingScores;
     if (!pending?.length) return;
@@ -605,9 +610,18 @@ export class RoomDurableObject extends DurableObject {
       return;
     }
     const saved = new Set();
+    const rewardTries = new Set();
     for (const batch of pending) {
       try {
         const result = await saveScoreBatch(this.env.DB, batch);
+        if (!result.rejected) {
+          // Scores save again on every flush (nothing changes); the rewards wait for their retry.
+          if ((batch.rewardRetryAt || 0) > Date.now()) continue;
+          if (!(await this.#recordRewards(batch))) {
+            rewardTries.add(batch.id);
+            continue;
+          }
+        }
         saved.add(batch.id);
         // A rejected batch can never save, so it is dropped but logged as an error.
         (result.rejected ? console.error : console.log)(
@@ -634,11 +648,38 @@ export class RoomDurableObject extends DurableObject {
         );
       }
     }
-    if (!saved.size) return;
+    if (!saved.size && !rewardTries.size) return;
     const latest = this.#read();
     if (!latest) return;
-    latest.pendingScores = (latest.pendingScores || []).filter((batch) => !saved.has(batch.id));
+    latest.pendingScores = (latest.pendingScores || [])
+      .filter((batch) => !saved.has(batch.id))
+      .map((batch) => (rewardTries.has(batch.id)
+        ? { ...batch, rewardAttempts: (batch.rewardAttempts || 0) + 1, rewardRetryAt: Date.now() + SCORE_RETRY_MS }
+        : batch));
     this.#write(latest);
+  }
+
+  // A batch's wallet grants. True once they are saved, or given up on; false to try again. A grant
+  // that fails never blocks the class or its points for long.
+  async #recordRewards(batch) {
+    let outcome;
+    try {
+      outcome = await recordBatchRewards(this.env, batch);
+    } catch (error) {
+      outcome = { done: false, reason: error instanceof Error ? error.message : String(error) };
+    }
+    const log = { roomId: batch.roomId, classId: batch.classId, exerciseId: batch.exerciseId, run: batch.run };
+    if (outcome.done) {
+      if (outcome.reason !== "not_rewarded") {
+        console.log(JSON.stringify({ message: "rewards_recorded", ...log, live: outcome.live, saved: outcome.saved, granted: outcome.granted, skipped: outcome.skipped, xp: outcome.xp, corn: outcome.corn }));
+      }
+      return true;
+    }
+    const attempts = (batch.rewardAttempts || 0) + 1;
+    const givenUp = attempts >= REWARD_MAX_ATTEMPTS;
+    console.error(JSON.stringify({ message: givenUp ? "rewards_given_up" : "rewards_retry", ...log, attempts, reason: outcome.reason }));
+    if (givenUp) logRuntime(this.env, this.ctx, "rewards_given_up", new Error(String(outcome.reason)));
+    return givenUp;
   }
 
   async #finishClose() {
