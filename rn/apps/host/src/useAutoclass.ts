@@ -171,6 +171,7 @@ export function useAutoclass({
     pendingResult: null as null | { cue: Autoclass.Cue; payload: any; watchLater?: boolean },
     result: null as null | Run,
     totals: new Map<string, { name: string; score: number }>(),
+    cheered: new Set<string>(), // students Tommy has already thanked by name this lesson
     started: false,
     ended: false,
     picker: Autoclass.makePicker(),
@@ -922,11 +923,24 @@ export function useAutoclass({
 
   const askCheer = useCallback(
     (payload: any) => {
-      const names = (payload?.results || [])
+      // Random, not always the same top three. Students not yet thanked this lesson come first; each is
+      // drawn with a weight of 1 plus their running score, so steady performers come up more but anyone
+      // can. Only when fewer than three are unthanked do thanked ones fill the rest.
+      const right = (payload?.results || [])
         .filter((r: any) => r?.correct && r.name)
-        .sort((a: any, b: any) => (b.points || 0) - (a.points || 0))
-        .map((r: any) => String(r.name))
-        .slice(0, 3);
+        .map((r: any) => ({ id: String(r.playerId ?? r.name), name: String(r.name), weight: 1 + Math.max(0, s.totals.get(r.playerId)?.score || 0) }));
+      const picked: { id: string; name: string }[] = [];
+      for (const fresh of [true, false]) {
+        const pool = right.filter((p: any) => s.cheered.has(p.id) !== fresh);
+        while (picked.length < 3 && pool.length) {
+          let roll = Math.random() * pool.reduce((sum: number, p: any) => sum + p.weight, 0);
+          let i = pool.findIndex((p: any) => (roll -= p.weight) < 0);
+          if (i < 0) i = pool.length - 1;
+          picked.push(pool.splice(i, 1)[0]);
+        }
+      }
+      picked.forEach((p) => s.cheered.add(p.id));
+      const names = picked.map((p) => p.name);
       let resolve = () => {};
       const ready = new Promise<void>((r) => (resolve = r));
       s.cheer = { ready, resolve, data: null };
