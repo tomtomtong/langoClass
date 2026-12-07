@@ -121,7 +121,7 @@ function inworldGameplayVoiceId(speakLangCode) {
   if (lang === "zh") return INWORLD_MANDARIN_TTS_VOICE_ID;
   return lang === "en" ? INWORLD_UK_TTS_VOICE_ID : INWORLD_BUZZIN_TTS_VOICE_ID;
 }
-const INWORLD_TTS_MODEL_ID = "inworld-tts-1.5-max";
+const INWORLD_TTS_MODEL_ID = gameplayTtsStyle.INWORLD_TTS_MODEL;
 const QWEN_API_BASE = String(
   process.env.QWEN_API_BASE || "https://dashscope.aliyuncs.com/compatible-mode/v1"
 ).replace(/\/$/, "");
@@ -3400,7 +3400,7 @@ async function synthesizeGameplayTts(text, languageCode, options = {}) {
     languageCode,
     {
       speakingRate: gameplayTtsStyle.INWORLD_GAMEPLAY_SPEAKING_RATE,
-      instruction: gameplayTtsStyle.INWORLD_GAMEPLAY_INSTRUCTION,
+      reasoningContext: gameplayTtsStyle.reasoningContextFor(languageCode),
     }
   );
 }
@@ -3433,8 +3433,7 @@ async function inworldTtsSynthesize(
         : {}),
     },
   };
-  const instruction = String(options.instruction || "").trim();
-  if (instruction) payload.instruction = instruction;
+  payload.synthesisContext = gameplayTtsStyle.inworldSynthesisContext(options.reasoningContext);
   const bcp47 = normalizeSpeakLangCode(languageCode);
   if (bcp47) payload.language = speakLangToBcp47(bcp47);
 

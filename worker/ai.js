@@ -5,6 +5,8 @@
 // router (/api/router/text, /transcribe, /tts, /elevenlabs-tts).
 // Defaults match server.js so the room sounds the same as it did on Node.
 
+import gameplayTtsStyle from "../lib/gameplay-tts-style.js";
+
 const OPENROUTER_API_BASE = "https://openrouter.ai/api/v1";
 const INWORLD_API_BASE = "https://api.inworld.ai";
 const DEFAULT_GENERATE_MODEL = "x-ai/grok-4.3";
@@ -13,7 +15,7 @@ const DEFAULT_OPENROUTER_TTS_VOICE = "eve";
 const DEFAULT_INWORLD_STT_MODEL = "inworld/inworld-stt-1";
 // Word timings come from Whisper-style models, not inworld-stt-1 (server.js).
 const CAPTION_STT_MODEL = "groq/whisper-large-v3";
-const INWORLD_TTS_MODEL = "inworld-tts-1.5-max";
+const INWORLD_TTS_MODEL = gameplayTtsStyle.INWORLD_TTS_MODEL;
 const INWORLD_TTS_VOICE = "default-zylgts2tamenvybeti3z0w__uncle_tommy";
 // English is read in a UK accent; INWORLD_TTS_VOICE, when set, overrides both.
 const INWORLD_UK_TTS_VOICE = "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk";
@@ -23,10 +25,6 @@ function inworldVoice(env, code) {
   return setting(env, "INWORLD_TTS_VOICE", code === "en" ? INWORLD_UK_TTS_VOICE : INWORLD_TTS_VOICE);
 }
 const INWORLD_SPEAKING_RATE = 1.12;
-const INWORLD_INSTRUCTION =
-  "Speak with playful, witty, cheeky game-show host energy — warm, smiling, lively, and expressive so the room stays hooked.";
-const TOMMY_PLAYFUL_INSTRUCTION =
-  "Speak with playful, witty, slightly cheeky charm — warm, lively, expressive, and fun, like a charismatic host keeping the room hooked.";
 const GROK_TTS_SPEED = 1.12;
 const ELEVENLABS_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb";
 const ELEVENLABS_STABILITY = 0.5;
@@ -207,7 +205,7 @@ export async function speakAsTommy(env, text, { language = "en", speakingRate = 
         voiceId: body.voice,
         modelId: body.model,
         audioConfig: { audioEncoding: "MP3", sampleRateHertz: body.sampleRate, speakingRate: body.speakingRate },
-        instruction: TOMMY_PLAYFUL_INSTRUCTION,
+        synthesisContext: gameplayTtsStyle.inworldSynthesisContext(gameplayTtsStyle.reasoningContextFor(code)),
         language: body.language,
       },
       label: "TTS (Tommy)",
@@ -217,7 +215,7 @@ export async function speakAsTommy(env, text, { language = "en", speakingRate = 
     return { audioContent, format: "mp3" };
   }
   const data = await postJson(`${routerBase(env)}/tts`, {
-    body: { text: trimmed, ...body, audioEncoding: "MP3" },
+    body: { text: trimmed, ...body, audioEncoding: "MP3", synthesisContext: gameplayTtsStyle.inworldSynthesisContext(gameplayTtsStyle.reasoningContextFor(code)) },
     label: "TTS (router, Tommy)",
   });
   const match = typeof data?.audio === "string" && data.audio.match(/^data:audio\/(?:mpeg|mp3);base64,([A-Za-z0-9+/=\s]+)$/);
@@ -271,7 +269,7 @@ async function speakWithInworld(env, text, code) {
       voiceId: inworldVoice(env, code),
       modelId: INWORLD_TTS_MODEL,
       audioConfig: { audioEncoding: "MP3", sampleRateHertz: 24000, speakingRate: INWORLD_SPEAKING_RATE },
-      instruction: INWORLD_INSTRUCTION,
+      synthesisContext: gameplayTtsStyle.inworldSynthesisContext(gameplayTtsStyle.reasoningContextFor(code)),
       language: BCP47[code] || "en-US",
     },
     label: "TTS",
@@ -330,6 +328,7 @@ async function speakWithRouter(env, text, code) {
       audioEncoding: "MP3",
       sampleRate: 24000,
       speakingRate: INWORLD_SPEAKING_RATE,
+      synthesisContext: gameplayTtsStyle.inworldSynthesisContext(gameplayTtsStyle.reasoningContextFor(code)),
     },
     label: "TTS (router)",
   });

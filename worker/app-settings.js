@@ -3,6 +3,7 @@
 // value wins over the Worker's own variable of the same meaning. Provider keys
 // saved on Node are not used: model calls go through the newcms router unless
 // the Worker itself has a key secret.
+import gameplayTtsStyle from "../lib/gameplay-tts-style.js";
 import { completeText, speak, speechProvider, transcribe } from "./ai.js";
 import { writeLog } from "./app-logs.js";
 import { json, readDoc, readJson, writeDoc } from "./d1-store.js";
@@ -13,7 +14,7 @@ const DOC = "app-settings";
 const CACHE_MS = 10000;
 const INWORLD_API_BASE = "https://api.inworld.ai";
 const QWEN_API_BASE = "https://dashscope.aliyuncs.com/compatible-mode/v1";
-const INWORLD_TTS_MODEL = "inworld-tts-1.5-max";
+const INWORLD_TTS_MODEL = gameplayTtsStyle.INWORLD_TTS_MODEL;
 const INWORLD_TTS_VOICE = "uncle_tommy";
 const OPENROUTER_TTS_VOICE = "eve";
 const TEST_PROMPT = [{ role: "user", content: "Reply with exactly: OK" }];

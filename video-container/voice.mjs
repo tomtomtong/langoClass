@@ -5,7 +5,20 @@
 import { createHash } from "node:crypto";
 
 const VOICE = "default-zylgts2tamenvybeti3z0w__uncle_tommy";
-const MODEL = "inworld-tts-1.5-max";
+// Keep in step with lib/gameplay-tts-style.js. TTS-2 Reasoning reads the note
+// with the line and writes the tone, pace, and emotion. The note is never spoken.
+export const INWORLD_TTS_MODEL = "inworld-tts-2";
+export const INWORLD_REASONING_CONTEXT =
+  "Uncle Tommy, a warm, playful, slightly cheeky language-class host speaking to adults. Let this line set the emotion, tone, and pace.";
+// Same words as lib/gameplay-tts-style.js. Mandarin's designed voice reads straight
+// unless this note makes the delivery comic. It is never spoken.
+export const INWORLD_MANDARIN_REASONING_CONTEXT =
+  "Uncle Tommy speaking Mandarin to adults. Funny variety-show uncle: smiling, cheeky, a little exaggerated, comic timing — lift the playful beat, then ease off. Amused, never a newsreader, never stiff, never sarcastic. Every syllable stays clear for learners. Do not add words or change the line; delivery only.";
+const MODEL = INWORLD_TTS_MODEL;
+
+function reasoningContextFor(language) {
+  return /^zh(?:-|$)/i.test(String(language || "")) ? INWORLD_MANDARIN_REASONING_CONTEXT : INWORLD_REASONING_CONTEXT;
+}
 const SPEAKING_RATE = 1.12;
 const ELEVENLABS_CANTONESE_VOICE = "SPRXwABrRtJGzRFBpO1H";
 const ELEVENLABS_MODEL = "eleven_v4";
@@ -21,7 +34,10 @@ export function voiceKey(text, language, speakingRate = SPEAKING_RATE, voice = V
   if (language === "yue-HK") {
     return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_CANTONESE_VOICE}|${ELEVENLABS_MODEL}|${text}`).digest("hex").slice(0, 24);
   }
-  return createHash("sha1").update(`v1|${voice}|${MODEL}|${language}|${speakingRate}|${text}`).digest("hex").slice(0, 24);
+  return createHash("sha1")
+    .update(`v1|${voice}|${MODEL}|${reasoningContextFor(language)}|${language}|${speakingRate}|${text}`)
+    .digest("hex")
+    .slice(0, 24);
 }
 
 export function speechLanguage(text) {
@@ -42,7 +58,16 @@ export async function speak(routerBase, text, language, speakingRate = SPEAKING_
         body: JSON.stringify(
           cantonese
             ? { text, voiceId: ELEVENLABS_CANTONESE_VOICE, modelId: ELEVENLABS_MODEL, languageCode: "yue", stability: ELEVENLABS_STABILITY }
-            : { text, voice, model: MODEL, language, audioEncoding: "MP3", sampleRate: 24000, speakingRate }
+            : {
+                text,
+                voice,
+                model: MODEL,
+                language,
+                audioEncoding: "MP3",
+                sampleRate: 24000,
+                speakingRate,
+                synthesisContext: { reasoning: "REASONING_ON", reasoningContext: reasoningContextFor(language) },
+              }
         ),
         signal: AbortSignal.timeout(90_000),
       });
