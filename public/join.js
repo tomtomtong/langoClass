@@ -195,6 +195,8 @@ function showClassEnded({ statusKey = "join.endedStatus" } = {}) {
   const status = $("#room-ended-status");
   if (status) status.textContent = joinT(joinEndedStatusKey);
 
+  window.LangoJoinReward?.ended();
+
   const codeInput = $("#join-ended-code");
   if (codeInput) codeInput.value = "";
   setJoinEndedError("");
@@ -482,6 +484,7 @@ function getRoomSessionSocket() {
     window.LangoJoinPoll?.attach(roomSessionSocket);
     window.LangoJoinSpell?.attach(roomSessionSocket);
     window.LangoJoinTutor?.attach(roomSessionSocket);
+    window.LangoJoinReward?.attach(roomSessionSocket);
 
     // Only a seated student needs telling; before that the join screen shows
     // its own status.
@@ -883,6 +886,7 @@ function doJoinRoom(roomId, displayNameOverride, { userId: forcedUserId, keepUrl
         window.LangoJoinPoll?.apply(data);
         window.LangoJoinSpell?.apply(data);
         window.LangoJoinTutor?.apply(data);
+        window.LangoJoinReward?.apply(data);
         updateJoinNameBadge(participant.displayName);
         if (typeof ensureRoomBuzzinSocket === "function") ensureRoomBuzzinSocket();
       if (typeof ensureStudentOpenAnswerSocket === "function") ensureStudentOpenAnswerSocket();
@@ -968,6 +972,7 @@ function doJoinRoom(roomId, displayNameOverride, { userId: forcedUserId, keepUrl
             window.LangoJoinPoll?.apply(data);
             window.LangoJoinSpell?.apply(data);
             window.LangoJoinTutor?.apply(data);
+            window.LangoJoinReward?.apply(data);
             applyJoinRoomLook(data);
             if (typeof scheduleStudentMediaPreload === "function") {
               scheduleStudentMediaPreload(data);

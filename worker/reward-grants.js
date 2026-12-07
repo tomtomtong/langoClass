@@ -248,6 +248,12 @@ export function rewardsLive(env) {
   return env?.REWARDS_ENABLED === "true";
 }
 
+// Phones are told about live grants. REWARDS_PREVIEW "true" also shows dry runs, for testing the
+// phones before rewards are switched on (never in production).
+export function rewardsShown(env) {
+  return rewardsLive(env) || env?.REWARDS_PREVIEW === "true";
+}
+
 // GET /api/platform/rewards/rates, kept for ten minutes. When it cannot be read, the last numbers
 // read are used; null when there are none.
 export async function rewardRates(env, { fetchImpl = fetch, now = Date.now() } = {}) {
@@ -310,6 +316,9 @@ export async function recordBatchRewards(env, batch, { fetchImpl, now = new Date
     done: true,
     live,
     saved,
+    // Who to tell on their phone: only the first time the grants are saved, so a retried flush
+    // does not say it twice.
+    earned: saved ? granted.filter((row) => row.corn > 0).map((row) => ({ studentId: row.studentId, corn: row.corn, xp: row.xp })) : [],
     granted: granted.length,
     skipped: rows.length - granted.length,
     xp: granted.reduce((sum, row) => sum + row.xp, 0),

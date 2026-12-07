@@ -279,6 +279,8 @@ function joinSession(state, data, ctx) {
       spell: spellForStudent(state, playerId, ctx.now),
       appliance: applianceForStudent(state, playerId, ctx.now),
       tutor: tutorForStudent(state, playerId, ctx.now),
+      // Corn earned so far this class (Room #flushScores), for the phone's class total.
+      rewardCorn: Number(state.session.rewardCorn?.[playerId]) || 0,
       ...preload(state),
     },
     broadcasts: [lobby(state)],

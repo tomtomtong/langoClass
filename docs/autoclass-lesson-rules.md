@@ -91,6 +91,11 @@ in `job.mjs`):
   screen at 390px wide (join, waiting, watch, question, results, open answer, finished, ended).
 - Reactions stay behind one round button, away from the screen edge and the browser's own buttons.
 - Ask for the microphone once, kindly, after joining; keep the screen awake.
+- **Corn (Lango 3.0 wallet)**: only questions with a right answer (quiz, spelling) earn corn; a
+  warm-up, an open question or a poll never does. When an exercise earns a student corn the phone
+  pops up "🌽 +3 粒粟米" for a few seconds, in the top half, clear of the bottom bar, and the
+  class-ended screen shows the class total. Nothing shows when nothing was earned: never "+0", never
+  anything that reads as a penalty (`docs/rewards-integration-design.md` §5.5).
 
 ## The big screen
 

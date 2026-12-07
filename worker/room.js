@@ -14,7 +14,7 @@ import { createRoomState, emptyRoomState, syncRoomRoster } from "./room-state.js
 import { resolveAudioRefs } from "./room-core.js";
 import { queueOpenScores } from "./room-scores.js";
 import { saveScoreBatch } from "./score-store.js";
-import { recordBatchRewards } from "./reward-grants.js";
+import { recordBatchRewards, rewardsShown } from "./reward-grants.js";
 import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-log.js";
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
 
@@ -88,13 +88,12 @@ export class RoomDurableObject extends DurableObject {
     return { ok: true };
   }
 
-  // Scores earned before the session ended go to D1 first. If D1 refuses
-  // them, the room stays as a closed shell and its alarm retries the save.
+  // Scores earned before the session ended go to D1 first, then the phones are told it ended. If
+  // D1 refuses them, the room stays as a closed shell and its alarm retries the save.
   async close(reason = "Session ended") {
     const state = this.#read();
     if (state?.session && !state.closed) {
       await this.#leaveGroup(state);
-      this.#broadcast([{ event: "session_ended", data: { reason } }]);
       queueOpenScores(state, Date.now());
       state.game = null;
       state.buzz = null;
@@ -103,7 +102,9 @@ export class RoomDurableObject extends DurableObject {
       state.session.status = "ended";
       state.closed = true;
       this.#write(state);
+      // Scores first, so the phones hear about the last exercise's corn before the class ends.
       await this.#flushScores();
+      this.#broadcast([{ event: "session_ended", data: { reason } }]);
     }
     return { ok: true, scoresPending: await this.#finishClose() };
   }
@@ -611,16 +612,19 @@ export class RoomDurableObject extends DurableObject {
     }
     const saved = new Set();
     const rewardTries = new Set();
+    const earned = [];
     for (const batch of pending) {
       try {
         const result = await saveScoreBatch(this.env.DB, batch);
         if (!result.rejected) {
           // Scores save again on every flush (nothing changes); the rewards wait for their retry.
           if ((batch.rewardRetryAt || 0) > Date.now()) continue;
-          if (!(await this.#recordRewards(batch))) {
+          const rewards = await this.#recordRewards(batch);
+          if (!rewards.finished) {
             rewardTries.add(batch.id);
             continue;
           }
+          for (const item of rewards.earned) earned.push({ ...item, exerciseId: batch.exerciseId });
         }
         saved.add(batch.id);
         // A rejected batch can never save, so it is dropped but logged as an error.
@@ -656,11 +660,29 @@ export class RoomDurableObject extends DurableObject {
       .map((batch) => (rewardTries.has(batch.id)
         ? { ...batch, rewardAttempts: (batch.rewardAttempts || 0) + 1, rewardRetryAt: Date.now() + SCORE_RETRY_MS }
         : batch));
+    const frames = this.#rewardFrames(latest, earned);
     this.#write(latest);
+    this.#broadcast(frames);
   }
 
-  // A batch's wallet grants. True once they are saved, or given up on; false to try again. A grant
-  // that fails never blocks the class or its points for long.
+  // "+N corn" on each student's phone (docs/rewards-integration-design.md §5.5), with the class
+  // total so far, which the room keeps for a phone that joins again.
+  #rewardFrames(state, earned) {
+    if (!earned.length || !state.session || !rewardsShown(this.env)) return [];
+    const totals = state.session.rewardCorn && typeof state.session.rewardCorn === "object" ? state.session.rewardCorn : {};
+    state.session.rewardCorn = totals;
+    return earned.map((item) => {
+      totals[item.studentId] = (Number(totals[item.studentId]) || 0) + item.corn;
+      return {
+        event: "reward_earned",
+        toPlayer: item.studentId,
+        data: { exerciseId: item.exerciseId, corn: item.corn, sessionCorn: totals[item.studentId] },
+      };
+    });
+  }
+
+  // A batch's wallet grants. finished once they are saved, or given up on; else tried again. A grant
+  // that fails never blocks the class or its points for long. earned: whose phone to tell.
   async #recordRewards(batch) {
     let outcome;
     try {
@@ -673,13 +695,13 @@ export class RoomDurableObject extends DurableObject {
       if (outcome.reason !== "not_rewarded") {
         console.log(JSON.stringify({ message: "rewards_recorded", ...log, live: outcome.live, saved: outcome.saved, granted: outcome.granted, skipped: outcome.skipped, xp: outcome.xp, corn: outcome.corn }));
       }
-      return true;
+      return { finished: true, earned: outcome.earned || [] };
     }
     const attempts = (batch.rewardAttempts || 0) + 1;
     const givenUp = attempts >= REWARD_MAX_ATTEMPTS;
     console.error(JSON.stringify({ message: givenUp ? "rewards_given_up" : "rewards_retry", ...log, attempts, reason: outcome.reason }));
     if (givenUp) logRuntime(this.env, this.ctx, "rewards_given_up", new Error(String(outcome.reason)));
-    return givenUp;
+    return { finished: givenUp, earned: [] };
   }
 
   async #finishClose() {

@@ -210,7 +210,8 @@ test("with rewards off, grants are worked out and saved as dry runs, even with n
   resetRewardRatesCache();
   const env = { DB: memoryD1(), REWARDS_ENABLED: "false" };
   const outcome = await recordBatchRewards(env, scoreBatch());
-  assert.deepEqual(outcome, { done: true, live: false, saved: 3, granted: 1, skipped: 2, xp: 40, corn: 6 });
+  assert.deepEqual(outcome, { done: true, live: false, saved: 3, earned: [{ studentId: "1001", corn: 6, xp: 40 }], granted: 1, skipped: 2, xp: 40, corn: 6 });
+  assert.deepEqual((await recordBatchRewards(env, scoreBatch())).earned, [], "a retried flush tells nobody again");
   const rows = await readGrants(env.DB, { roomId: "123456-abc", exerciseId: "55", run: 1 });
   assert.deepEqual(rows.map((row) => [row.studentId, row.status, row.skipReason]), [
     ["1001", "dry_run", null],
