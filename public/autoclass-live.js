@@ -67,7 +67,7 @@
       const out = {};
       for (const [key, list] of Object.entries(bank)) {
         if (!Array.isArray(list)) continue;
-        out[key] = list.map((text) => ({ text, audio: voiceUrl(text) })).filter((item) => item.audio);
+        out[key] = list.map((text) => ({ text, url: voiceUrl(text) })).filter((item) => item.url); // the results page plays `url`
       }
       return out;
     };
@@ -143,7 +143,7 @@
           for (const [optText, lines] of Object.entries(s.wrongLines)) {
             const idx = (s.options || []).indexOf(optText);
             if (idx >= 0 && Array.isArray(lines)) {
-              wrong[String(idx)] = lines.map((text) => ({ text, audio: voiceUrl(text) })).filter((item) => item.audio);
+              wrong[String(idx)] = lines.map((text) => ({ text, url: voiceUrl(text) })).filter((item) => item.url);
             }
           }
         }
@@ -1054,6 +1054,15 @@
       hooks.onPlayState?.(true);
       // Warm first 3 lines immediately
       for (let i = 0; i < Math.min(orderedLines.length, 3); i++) void ensureVoiceUrl(orderedLines[i]);
+      // Tommy's lines on the results pages (how the class did, a wrong answer) are not in the scene order: make any
+      // that were never recorded now, in the background, so they are ready when the answers come in.
+      void (async () => {
+        const result = [];
+        for (const banks of [script.analysis, script.speakAnalysis]) Object.values(banks || {}).flat().forEach((t) => result.push(t));
+        for (const sc of script.scenes || []) if (sc.kind === "quiz") Object.values(sc.wrongLines || {}).flat().forEach((t) => result.push(t));
+        const todo = [...new Set(result.map((t) => String(t || "").trim()).filter((t) => t && voiceMap[t] && !voiceMap[t].cached))];
+        for (let i = 0; i < todo.length && !stopped; i += 3) await Promise.all(todo.slice(i, i + 3).map((t) => ensureVoiceUrls(t)));
+      })();
       await playIntro();
       stageEl.classList.remove("is-hero");
       if (stopped) return;
