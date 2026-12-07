@@ -751,7 +751,7 @@
 }
 
 .ls-pair-card {
-  animation: ls-card-in 0.5s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+  animation: ls-card-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes ls-card-in {
@@ -767,13 +767,13 @@
 
 .ls-pair-media > img,
 .ls-pair-media > span:not(.ls-pair-big):not(.ls-spark) {
-  animation: ls-pic-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both, ls-pic-float 3.2s ease-in-out 0.9s infinite;
+  animation: ls-pic-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
 
 @keyframes ls-pic-pop {
   from {
     opacity: 0;
-    transform: scale(0.2) rotate(-8deg);
+    transform: scale(0.88);
   }
   to {
     opacity: 1;
@@ -794,7 +794,7 @@
 @keyframes ls-big-land {
   from {
     opacity: 0;
-    transform: scale(0.2) rotate(-10deg);
+    transform: scale(0.88);
   }
   to {
     opacity: 1;
