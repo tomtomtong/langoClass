@@ -1009,17 +1009,20 @@
     setLive(`0 of ${Math.max(1, onlineCount())} answered`, "");
     playGoChime();
     clearInterval(state.quiz.timer);
+    const totalMs = Math.max(1000, state.quiz.endsAt - (Date.now() + state.quiz.clockOffset));
     let lastLeft = null;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((state.quiz.endsAt - (Date.now() + state.quiz.clockOffset)) / 1000));
-      el("live-timer").textContent = String(left);
-      if (left !== lastLeft) {
+      const rem = Math.max(0, state.quiz.endsAt - (Date.now() + state.quiz.clockOffset));
+      const left = Math.max(0, Math.ceil(rem / 1000));
+      const changed = left !== lastLeft;
+      updateLiveCountdown(left, rem, totalMs, changed);
+      if (changed) {
         if (lastLeft !== null) playCountdownTick(left);
         lastLeft = left;
       }
     };
     tick();
-    state.quiz.timer = setInterval(tick, 250);
+    state.quiz.timer = setInterval(tick, 150);
   }
 
   // The strip counts the answers as they come in, with a pop each time that climbs as more arrive,
@@ -1156,18 +1159,21 @@
       setLive(`Could not send the poll (${err.message}). Carrying on.`, "");
       setTimeout(() => finishPoll(cue), 2500);
     });
+    const totalMs = Math.max(1000, run.endsAt - Date.now());
     let lastLeft = null;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
-      el("live-timer").textContent = String(left);
-      if (left !== lastLeft) {
+      const rem = Math.max(0, run.endsAt - Date.now());
+      const left = Math.max(0, Math.ceil(rem / 1000));
+      const changed = left !== lastLeft;
+      updateLiveCountdown(left, rem, totalMs, changed);
+      if (changed) {
         if (lastLeft !== null) playCountdownTick(left);
         lastLeft = left;
       }
       if (!left) closePoll(cue);
     };
     tick();
-    run.timer = setInterval(tick, 250);
+    run.timer = setInterval(tick, 150);
   }
 
   function onPollVotes(data = {}) {
@@ -1419,11 +1425,14 @@
       return;
     }
     playGoChime();
+    const totalMs = Math.max(1000, run.endsAt - Date.now());
     let lastLeft = null;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
-      el("live-timer").textContent = String(left);
-      if (left !== lastLeft) {
+      const rem = Math.max(0, run.endsAt - Date.now());
+      const left = Math.max(0, Math.ceil(rem / 1000));
+      const changed = left !== lastLeft;
+      if (!run.closing) updateLiveCountdown(left, rem, totalMs, changed);
+      if (changed) {
         if (lastLeft !== null && !run.closing) playCountdownTick(left);
         lastLeft = left;
       }
@@ -1434,7 +1443,7 @@
       if (!left && !run.closing) setTimeout(() => closeSpell(cue), SPELL_LATE_MS);
     };
     tick();
-    run.timer = setInterval(tick, 250);
+    run.timer = setInterval(tick, 150);
   }
 
   function onSpellProgress(data = {}) {
@@ -1539,11 +1548,14 @@
       return;
     }
     playGoChime();
+    const totalMs = Math.max(1000, run.endsAt - Date.now());
     let lastLeft = null;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
-      el("live-timer").textContent = String(left);
-      if (left !== lastLeft) {
+      const rem = Math.max(0, run.endsAt - Date.now());
+      const left = Math.max(0, Math.ceil(rem / 1000));
+      const changed = left !== lastLeft;
+      if (!run.closing) updateLiveCountdown(left, rem, totalMs, changed);
+      if (changed) {
         if (lastLeft !== null && !run.closing) playCountdownTick(left);
         lastLeft = left;
       }
@@ -1554,7 +1566,7 @@
       if (!left && !run.closing) closeAppliance(cue);
     };
     tick();
-    run.timer = setInterval(tick, 250);
+    run.timer = setInterval(tick, 150);
   }
 
   // The big machine does each step the class has got to, one after another (a step takes a moment).
@@ -1693,11 +1705,14 @@
     }
     setLive(prompt, "");
     playGoChime();
+    const totalMs = Math.max(1000, run.endsAt - (Date.now() + run.clockOffset));
     let lastLeft = null;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((run.endsAt - (Date.now() + run.clockOffset)) / 1000));
-      el("live-timer").textContent = String(left);
-      if (left !== lastLeft) {
+      const rem = Math.max(0, run.endsAt - (Date.now() + run.clockOffset));
+      const left = Math.max(0, Math.ceil(rem / 1000));
+      const changed = left !== lastLeft;
+      if (!run.closing) updateLiveCountdown(left, rem, totalMs, changed);
+      if (changed) {
         if (lastLeft !== null && !run.closing) playCountdownTick(left);
         lastLeft = left;
       }
@@ -1711,7 +1726,7 @@
       if (!left && !run.finishTimer) run.finishTimer = setTimeout(() => finishSpeak(cue, true), (ask ? ASK_MARK_MAX_MS : SPEAK_LATE_MS) + 1500);
     };
     tick();
-    run.timer = setInterval(tick, 250);
+    run.timer = setInterval(tick, 150);
   }
 
   // The round on screen, if this frame is about it: a speak round is practice, an ask round is not.
@@ -2888,9 +2903,31 @@
     live.hidden = !text;
     live.classList.toggle("is-result", !!isResult);
     setLiveFill(fill);
+    if (!timer || isResult) clearLiveCountdown();
     el("live-text").textContent = text;
     el("live-timer").textContent = timer;
     document.querySelector(".live-phone").hidden = !!isResult;
+  }
+
+  function updateLiveCountdown(left, remainingMs, totalMs, changed) {
+    const live = el("live");
+    const timerEl = el("live-timer");
+    const pct = totalMs > 0 ? Math.max(0, Math.min(100, (remainingMs / totalMs) * 100)) : 0;
+    live.style.setProperty("--cd", `${pct.toFixed(2)}%`);
+    live.dataset.urgency = left <= 0 ? "zero" : left <= 3 ? "crit" : left <= 5 ? "warn" : "calm";
+    timerEl.textContent = String(left);
+    if (changed) {
+      timerEl.classList.remove("is-tick");
+      void timerEl.offsetWidth;
+      timerEl.classList.add("is-tick");
+    }
+  }
+
+  function clearLiveCountdown() {
+    const live = el("live");
+    live.style.setProperty("--cd", "0%");
+    delete live.dataset.urgency;
+    el("live-timer")?.classList.remove("is-tick");
   }
 
   function setLiveFill(fill) {
