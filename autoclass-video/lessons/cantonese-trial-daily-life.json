@@ -158,7 +158,7 @@
       "ask": "马上考你！香港朋友送你一份生日礼物，你说哪句最地道？A，<yue>唔該晒</yue>。B，<yue>多謝晒</yue>。C，<yue>慢慢行</yue>。小心别掉坑！",
       "reveal": "答案是 B，<yue>多謝晒</yue>！收礼物说唔该，听起来像把朋友当快递小哥了！",
       "timeLimit": 18,
-      "image": "/uploads/autoclass/_media/ct-thanks.png",
+      "image": "/uploads/autoclass/_media/ct-quiz-gift.jpg",
       "wrongLines": {
         "唔該晒！": [
           "中招啦！<yue>唔該</yue>是麻烦别人帮忙，收礼物要用<yue>多謝</yue>！"
@@ -238,7 +238,7 @@
       "ask": "不看字，只用耳朵！听好：<yue>早唞呀，聽日見</yue>。……现在最可能是几点？A，早上八点。B，中午十二点。C，晚上十一点。",
       "reveal": "答案是 C，晚上十一点！<yue>早唞</yue>虽然带个早字，但晚上才说，意思是早点睡！",
       "timeLimit": 18,
-      "image": "/uploads/autoclass/_media/ct-walk.png",
+      "image": "/uploads/autoclass/_media/ct-quiz-time.jpg",
       "wrongLines": {
         "早上八点": [
           "上当啦！早上是<yue>早晨</yue>，刚才那句<yue>早唞</yue>是晚安！"
@@ -398,7 +398,7 @@
       "ask": "实景考验！小巴开得飞快，听前面乘客喊了这句：<yue>唔該，轉彎有落</yue>！……他想干嘛？A，问司机有没有零钱。B，让司机在转弯处停车。C，问车费一共多少钱。",
       "reveal": "答案是 B！<yue>有落</yue>就是有人下车！以后坐小巴别怕社恐，大声喊出来就安全了！",
       "timeLimit": 18,
-      "image": "/uploads/autoclass/_media/ct-minibus.png",
+      "image": "/uploads/autoclass/_media/ct-quiz-minibus.jpg",
       "wrongLines": {
         "问司机有没有零钱": [
           "问零钱是<yue>有冇散紙</yue>，刚才是<yue>有落</yue>，喊司机停车！"
@@ -502,7 +502,7 @@
       "ask": "第一题！伙计冲厨房喊：<yue>一個靚仔</yue>！……端上来的是什么？A，冰奶茶。B，白米饭。C，干炒牛河。快选！",
       "reveal": "答案是 B，一碗白米饭！下次别害羞地答“在”，小心白饭放你桌上！",
       "timeLimit": 12,
-      "image": "/uploads/autoclass/_media/ct-rice.png",
+      "image": "/uploads/autoclass/_media/ct-quiz-waiter.jpg",
       "wrongLines": {
         "一杯冰奶茶": [
           "冰奶茶是<yue>凍奶茶</yue>，<yue>靚仔</yue>是一碗白米饭！"
@@ -525,7 +525,7 @@
       "ask": "第二题！只用耳朵听：<yue>唔要喇，唔該</yue>！……他想干嘛？A，刷卡买单。B，叫老板便宜点。C，礼貌拒绝推销。抢答！",
       "reveal": "答案是 C，礼貌拒绝推销！在铜锣湾遇到发传单的，这句比跑还管用！",
       "timeLimit": 12,
-      "image": "/uploads/autoclass/_media/ct-nothanks.png",
+      "image": "/uploads/autoclass/_media/ct-quiz-street.jpg",
       "wrongLines": {
         "刷卡买单": [
           "刷卡是<yue>碌卡</yue>，刚才那句<yue>唔要喇，唔該</yue>是礼貌拒绝！"
