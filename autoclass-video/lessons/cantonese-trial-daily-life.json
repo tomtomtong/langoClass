@@ -162,6 +162,16 @@
       }
     },
     {
+      "kind": "city",
+      "spot": "tenement",
+      "title": [
+        "第一组：",
+        "打招呼"
+      ],
+      "say": "好，进入第一组。我们先走到街上。你看，街坊在大厦门口互相打招呼。",
+      "arrive": "打招呼，是认识香港人的第一步。我们来学这几句。"
+    },
+    {
       "kind": "teach",
       "title": [
         "第一组：",
@@ -253,6 +263,16 @@
       "detectives": false
     },
     {
+      "kind": "city",
+      "spot": "cha-chaan-teng",
+      "title": [
+        "第二组：",
+        "茶餐厅点餐"
+      ],
+      "say": "进入第二组。你看，街角有一家茶餐厅！我们走进去。",
+      "arrive": "到了！门口写着<yue>茶餐廳</yue>。点餐之前，先学几句最有用的话。"
+    },
+    {
       "kind": "teach",
       "title": [
         "第二组：",
@@ -333,6 +353,16 @@
       "detectives": false
     },
     {
+      "kind": "city",
+      "spot": "minibus",
+      "title": [
+        "第三组：",
+        "搭车"
+      ],
+      "say": "第三组，我们去搭车。你看，路边有一辆小巴，我们去站牌那里。",
+      "arrive": "到了！小巴很快，上车下车都要会开口。先学几句。"
+    },
+    {
       "kind": "teach",
       "title": [
         "第三组：",
@@ -401,6 +431,16 @@
         ]
       },
       "image": "/uploads/autoclass/_media/ct-minibus.png"
+    },
+    {
+      "kind": "city",
+      "spot": "wet-market",
+      "title": [
+        "第四组：",
+        "买东西"
+      ],
+      "say": "最后一组，去买东西。前面是街市，水果蔬菜都在这里。",
+      "arrive": "到了！买东西要会问价钱。我们来学。"
     },
     {
       "kind": "teach",

@@ -23,6 +23,14 @@ into the live player.
 - **Song and sound quizzes play first, then ask.** Give the quiz an `intro` (Tommy: "first song,
   listen to this"), then the clip, and only then the question and options. The picture is a record
   player: centred while the song plays, sliding left for the question.
+- **A new group can open in the street.** A `city` scene (`public/autoclass-city.js`, `CITY_SPOTS`: `tenement`
+  for greetings at the door, `cha-chaan-teng`, `minibus`, `wet-market`) shows
+  the whole little Hong Kong street first with a pin on the place, Tommy says `say`, then the camera
+  dives slowly onto it while he is still talking, and he says `arrive` once it lands. One slow, steady
+  move, no spinning or flashing; nothing is asked or marked. Under reduced motion it jumps straight
+  there. The web player draws it in the page; the React host shows `public/autoclass-city-frame.html` in an
+  iframe (web only; a plain card on native) and tells it the step, so the drawing lives in one file,
+  `public/autoclass-city.js`.
 - **Reveal videos** (the original ad) are big with room around them, never full frame.
 - **A student's question to Tommy** is answered right away, and Tommy says the question aloud first.
   There is no "I don't get it" button.

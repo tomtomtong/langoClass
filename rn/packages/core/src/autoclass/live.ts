@@ -44,6 +44,9 @@ export type LiveView =
     }
   | { kind: "quiz"; q: string; media: string; options: { letter: string; text: string }[]; correct: number; revealed: boolean; line: string }
   | { kind: "ask"; badge: string; emoji: string; q: string }
+  // The little street (public/autoclass-city.js): `step` 0 the whole street with a pin, 1 the camera dives onto
+  // `spot`, 2 it has landed (the name of the place shows).
+  | { kind: "city"; spot: string; title: string; step: number }
   | { kind: "explain"; eyebrow: string; option: string; media: string; lines: string[]; shown: number }
   | { kind: "outro"; badge: string; rows: { media: string; word: string; rest: string }[]; bye: string };
 
@@ -319,6 +322,16 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       say(base + 52, scene.reveal);
       beats.push({ t: base + 60, wait: 800 });
       beats.push({ t: base + 90, wait: 400 });
+    } else if (scene.kind === "city") {
+      const view = (step: number): LiveView => ({ kind: "city", spot: String(scene.spot || ""), title: words(scene.title).join(""), step });
+      beats.push({ t: base + 1, view: view(0), wait: 900 }); // the street, a moment to take it in
+      // The dive starts while Tommy is still talking (about half way through the line), as on the web page.
+      say(base + 2, scene.say, { marks: [{ at: 0.55, view: view(1) }] });
+      beats.push({ t: base + 3, view: view(1), wait: 1200 }); // the rest of the dive
+      beats.push({ t: base + 4, view: view(2) });
+      say(base + 5, scene.arrive);
+      breaks.push(base + 6);
+      beats.push({ t: base + 6, wait: 500 });
     } else if (scene.kind === "fact") {
       facts += 1;
       const art = scene.art || {};

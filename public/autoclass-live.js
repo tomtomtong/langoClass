@@ -33,6 +33,8 @@
         for (const p of s.pairs || []) push([p.say, p.chant || p.repeat]);
       } else if (s.kind === "fact") {
         push([s.hookSay, s.say, s.whySay, s.doSay]);
+      } else if (s.kind === "city") {
+        push([s.say, s.arrive]);
       } else if (s.kind === "spell") {
         push([s.ask, s.reveal]);
       } else if (s.kind === "appliance") {
@@ -540,6 +542,42 @@
         await speak(line);
         if (stopped) return;
       }
+    }
+
+    // The street first, with a pin on the place Tommy names; then the camera dives onto it (public/autoclass-city.js)
+    // while he is still talking, and he says what is there once it lands. Nothing is asked.
+    async function playCity(scene) {
+      const city = window.LangoCity;
+      if (!city) {
+        await speak(scene.say);
+        if (!stopped && scene.arrive) await speak(scene.arrive);
+        return;
+      }
+      const words = Array.isArray(scene.title) ? scene.title : [scene.title || ""];
+      setSceneHtml(`
+        <div class="ls-scene ls-city">
+          <div class="ls-city-frame">
+            ${city.markup({ spot: scene.spot })}
+            <span class="ls-city-title">${esc(words.join(""))}</span>
+            <span class="ls-city-spot">${esc(city.SPOTS[scene.spot]?.label || "")}</span>
+          </div>
+        </div>
+      `);
+      const frame = stageEl.querySelector(".ls-city-frame");
+      const svg = stageEl.querySelector(".ls-city-svg");
+      let dive = null;
+      const goIn = () => {
+        dive ??= (frame.classList.add("is-diving"), city.zoomTo(svg, scene.spot, 2800, () => stopped)).then(() => frame.classList.add("is-in"));
+        return dive;
+      };
+      await delay(900);
+      if (stopped) return;
+      await speak(scene.say, [{ at: 0.55, fn: goIn }]);
+      if (stopped) return;
+      await goIn();
+      if (stopped) return;
+      if (scene.arrive) await speak(scene.arrive);
+      if (!stopped) await delay(500);
     }
 
     // "build" layout (like the lecture videos): the title stays and each step stacks up as Tommy reaches it
@@ -1115,6 +1153,8 @@
         } else if (scene.kind === "appliance") {
           const cue = cues[cuePtr++];
           await playAppliance(scene, cue);
+        } else if (scene.kind === "city") {
+          await playCity(scene);
         } else if (scene.kind === "fact") {
           facts += 1;
           await playFact(scene, facts);

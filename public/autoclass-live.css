@@ -1424,3 +1424,99 @@
   object-fit: contain;
   display: block;
 }
+
+/* ---- City: the little street (public/autoclass-city.js); the camera dives onto one shop ---- */
+.ls-city {
+  min-height: 0;
+}
+
+.ls-city-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 2.4cqw;
+  overflow: hidden;
+  background: #f6e6cc;
+  box-shadow: 0 1cqw 3cqw rgba(35, 30, 22, 0.18);
+}
+
+.ls-city-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.ls-city-title {
+  position: absolute;
+  left: 2cqw;
+  top: 1.8cqw;
+  max-width: 60cqw;
+  padding: 0.7cqw 2cqw;
+  border-radius: 999px;
+  background: var(--purple-deep);
+  color: #fff;
+  font-size: 2.2cqw;
+  font-weight: 900;
+  box-shadow: 0 0.4cqw 1.4cqw rgba(35, 30, 22, 0.22);
+}
+
+/* the name of the place, once the camera has landed */
+.ls-city-spot {
+  position: absolute;
+  left: 2cqw;
+  bottom: 2cqw;
+  padding: 0.8cqw 2.4cqw;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 3.2cqw;
+  font-weight: 900;
+  box-shadow: 0 0.4cqw 1.4cqw rgba(35, 30, 22, 0.22);
+  opacity: 0;
+  transform: translateY(1cqw);
+  transition: opacity 0.5s, transform 0.5s;
+}
+
+.ls-city-frame.is-in .ls-city-spot {
+  opacity: 1;
+  transform: none;
+}
+
+.city-pin {
+  transition: opacity 0.5s;
+}
+
+.ls-city-frame.is-diving .city-pin {
+  opacity: 0;
+}
+
+.city-pin-bob {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: city-bob 1.8s ease-in-out infinite;
+}
+
+@keyframes city-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+.city-steam {
+  animation: city-steam 3.2s ease-in-out infinite;
+}
+
+@keyframes city-steam {
+  0% { opacity: 0; transform: translateY(0.05px); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-0.12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-pin-bob,
+  .city-steam {
+    animation: none;
+  }
+}

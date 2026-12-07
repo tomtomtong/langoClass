@@ -91,3 +91,19 @@ test("liveLesson plays an appliance scene: a cue with the steps, a machine view,
   assert.ok(views.some((v) => v.kind === "appliance" && v.revealed), "machine view while Tommy reveals");
   assert.ok(live.lines.includes("Let's wash!") && live.lines.includes("Clean!"));
 });
+
+test("liveLesson plays a city scene: the street, a dive that starts while Tommy talks, then landed", () => {
+  const base = lessons.find((l) => l.id === "animal-homes");
+  const script = { ...base, scenes: [{ kind: "city", spot: "cha-chaan-teng", title: ["第二组：", "茶餐厅点餐"], say: "你看，这里有一家茶餐厅！", arrive: "到了！" }] };
+  const live = Autoclass.liveLesson({ id: "c", script, voices: {} });
+  assert.equal(live.lesson.cues.length, 0, "nothing is asked");
+  const steps = live.beats.map((b) => b.view).filter((v: any) => v?.kind === "city").map((v: any) => v.step);
+  assert.deepEqual(steps, [0, 1, 2]);
+  const first = live.beats.find((b) => (b.view as any)?.kind === "city") as any;
+  assert.equal(first.view.spot, "cha-chaan-teng");
+  assert.equal(first.view.title, "第二组：茶餐厅点餐");
+  const said = live.beats.find((b) => b.say === "你看，这里有一家茶餐厅！");
+  assert.equal((said?.marks?.[0].view as any).step, 1, "the dive starts as he talks");
+  assert.ok(live.lines.includes("到了！"));
+  assert.ok(live.beats.find((b) => b.say === "到了！")!.t > said!.t, "arrive comes after the line");
+});

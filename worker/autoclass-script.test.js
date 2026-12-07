@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ANALYSIS_BANKS, MAX_SPOKEN_LINES, isLessonId, lessonWarnings, spokenLines, validateLessonScript } from "../lib/autoclass-script.mjs";
+import vm from "node:vm";
+import { ANALYSIS_BANKS, CITY_SPOTS, MAX_SPOKEN_LINES, isLessonId, lessonWarnings, spokenLines, validateLessonScript } from "../lib/autoclass-script.mjs";
 
 const animalHomes = JSON.parse(readFileSync(new URL("./fixtures/animal-homes.json", import.meta.url), "utf8"));
 const copy = () => structuredClone(animalHomes);
@@ -96,7 +97,7 @@ test("a lesson needs a scene that is not a poll, and not too many scenes", () =>
   none.scenes = [];
   assert.deepEqual(paths(validateLessonScript(none)), ["scenes"]);
   const many = copy();
-  many.scenes = Array.from({ length: 21 }, () => many.scenes[0]);
+  many.scenes = Array.from({ length: 25 }, () => many.scenes[0]);
   assert.deepEqual(paths(validateLessonScript(many)), ["scenes"]);
 });
 
@@ -392,4 +393,49 @@ test("an appliance scene can show the machine see-through and have Tommy tour it
   const bare = validateLessonScript(plain).script.scenes.at(-1);
   assert.equal(bare.inside, undefined);
   assert.equal(bare.tour, undefined);
+});
+
+test("a city scene: validated, its lines spoken, and an unknown spot or a missing line refused", () => {
+  const script = copy();
+  script.scenes.splice(1, 0, { kind: "city", spot: "cha-chaan-teng", title: ["第二组：", "茶餐厅点餐"], say: "你看，这里有一家茶餐厅！", arrive: "到了！" });
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  const scene = result.script.scenes[1];
+  assert.deepEqual(scene, { kind: "city", spot: "cha-chaan-teng", title: ["第二组：", "茶餐厅点餐"], say: "你看，这里有一家茶餐厅！", arrive: "到了！" });
+  assert.ok(spokenLines(result.script).includes("你看，这里有一家茶餐厅！"));
+  assert.ok(spokenLines(result.script).includes("到了！"));
+
+  const bad = copy();
+  bad.scenes.splice(1, 0, { kind: "city", spot: "moon", title: ["x"] });
+  assert.deepEqual(paths(validateLessonScript(bad)).sort(), ["scenes[1].say", "scenes[1].spot"]);
+});
+
+test("a city scene's arrive line is optional", () => {
+  const script = copy();
+  script.scenes.splice(1, 0, { kind: "city", spot: "cha-chaan-teng", title: ["茶餐厅"], say: "到了！" });
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  assert.equal("arrive" in result.script.scenes[1], false);
+});
+
+test("the cha chaan teng city sample lesson is valid and follows the rules", () => {
+  const real = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/cantonese-cha-chaan-teng-city.json", import.meta.url), "utf8"));
+  const result = validateLessonScript(real);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(lessonWarnings(result.script), []);
+});
+
+test("every city spot the script accepts is one the street can zoom to, and the other way round", () => {
+  // public/autoclass-city.js is a browser script: run it with a stub window to read its SPOTS.
+  const window = {};
+  vm.runInNewContext(readFileSync(new URL("../public/autoclass-city.js", import.meta.url), "utf8"), { window, Math, performance: {}, requestAnimationFrame() {} });
+  assert.deepEqual(Object.keys(window.LangoCity.SPOTS).sort(), [...CITY_SPOTS].sort());
+  for (const spot of CITY_SPOTS) {
+    const script = copy();
+    script.scenes.splice(1, 0, { kind: "city", spot, title: ["x"], say: "到了！" });
+    assert.deepEqual(validateLessonScript(script).errors, [], spot);
+    const [x, y, w, h] = window.LangoCity.viewOf(spot);
+    assert.ok(w > 0 && h > 0 && w < window.LangoCity.VB_W, `${spot} zooms in`);
+    assert.ok(window.LangoCity.markup({ spot }).includes("city-pin"), `${spot} has a pin`);
+  }
 });
