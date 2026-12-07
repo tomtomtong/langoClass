@@ -720,10 +720,9 @@
     { src: "/assets/bgm/BGM_1.mp3", trim: 1 },
     { src: "/assets/bgm/BGM_2.mp3", trim: 0.68 }, // mastered hotter than BGM_1
   ];
-  const BGM_DEFAULT_VOLUME = 0.5; // when the host page has no saved level (it used to be 0.2: too quiet to notice)
+  const BGM_DEFAULT_VOLUME = 0.48; // lively music between lines and while waiting
+  const BGM_TALK_VOLUME = 0.24; // warm, clearly audible background bed underneath Uncle Tommy's voice
   const BGM_MUTE_KEY = "lango_autoclass_bgm_muted";
-  const BGM_DUCK = 0.45; // clear, warm background bed while Tommy talks (audible underneath ElevenLabs without fighting him)
-  const BGM_BED_FLOOR = 0.2; // keep an audible floor when BGM is on (unless muted/0)
   const BGM_HOLD_MS = 1400; // how long it stays ducked after he stops
   const bgm = { audio: null, trim: 1, level: 0, timer: null, muted: false, talkUntil: 0, unlock: null };
 
@@ -740,14 +739,9 @@
   }
 
   function bgmTarget() {
+    // Autoclass has its own Music button (`bgm.muted`), so stale mute flags from host.html never
+    // silently kill the music while the button still reads "🎵 Music".
     if (state.ended || bgm.muted) return 0;
-    const prefs = hostSoundPrefs();
-    if (prefs.bgmMuted || prefs.soundMuted) return 0;
-    const saved = Number.isFinite(Number(prefs.bgmVolume)) && prefs.bgmVolume !== undefined ? Math.max(0, Math.min(1, Number(prefs.bgmVolume))) : null;
-    if (saved !== null && saved <= 0) return 0;
-    // host.js stores 0.2 as its normal default; scale saved levels into autoclass's 0..1 range so
-    // default host settings still leave an audible music bed under Tommy's voice.
-    const base = saved === null ? BGM_DEFAULT_VOLUME : Math.min(1, saved * 2);
     if (state.liveMode) {
       const hold = state.livePlayer?.audioHold?.();
       if (hold === "silence") return 0;
@@ -760,7 +754,7 @@
     const voice = state.quiz?.audio && !state.quiz.audio.paused && !state.quiz.audio.ended;
     if (tutorBusy || resultBusy || voice) bgm.talkUntil = Date.now() + BGM_HOLD_MS;
     const talking = Date.now() < bgm.talkUntil;
-    const level = talking ? Math.max(base * BGM_DUCK, Math.min(base, BGM_BED_FLOOR)) : base;
+    const level = talking ? BGM_TALK_VOLUME : BGM_DEFAULT_VOLUME;
     return level * bgm.trim;
   }
 
@@ -796,10 +790,11 @@
     bgm.trim = track.trim;
     bgm.audio = new Audio(track.src);
     bgm.audio.loop = true;
-    bgm.audio.volume = 0;
-    bgm.level = 0;
+    const initial = bgmTarget();
+    bgm.level = initial;
+    bgm.audio.volume = Math.max(0, Math.min(1, initial));
     // Start synchronously inside the user click gesture so browser autoplay policy allows it.
-    if (!bgm.muted && bgmTarget() > 0) bgm.audio.play().catch(() => {});
+    if (!bgm.muted && initial > 0) bgm.audio.play().catch((err) => console.warn("autoclass: bgm play", err));
     bgm.unlock = () => {
       if (bgm.audio && bgm.audio.paused && bgmTarget() > 0) bgm.audio.play().catch(() => {});
     };
@@ -835,6 +830,7 @@
     } catch {
       /* private mode */
     }
+    if (!bgm.muted) startBgm();
     renderMusicButton();
   }
 

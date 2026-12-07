@@ -9,8 +9,10 @@
   const BEAT_GAP_MS = 600;
   const FULL_TOMMY = "/assets/tommy/tommy-full-talking.webm";
   const TOMMY_LOOP = "/assets/tommy/tommy-happy.webm";
+  const START_SFX = "/assets/soundeffect/Start.mp3";
   const CORRECT_SFX = "/assets/soundeffect/correct.mp3";
   const PAGE_SFX = "/assets/soundeffect/Page_nextbutton.mp3";
+  const FANFARE_SFX = "/assets/soundeffect/login_success.mp3";
 
   const esc = (s) =>
     String(s ?? "")
@@ -295,7 +297,7 @@
         osc.frequency.setValueAtTime(240, now);
         osc.frequency.exponentialRampToValueAtTime(520, now + 0.35);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.07, now + 0.08);
+        gain.gain.linearRampToValueAtTime(0.28, now + 0.08);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
         osc.connect(gain).connect(ctx.destination);
         osc.start(now);
@@ -305,11 +307,15 @@
       }
     }
 
-    // A soft page turn when a new card comes up. Under Tommy, not instead of him.
-    function pop() {
-      const a = new Audio(PAGE_SFX);
-      a.volume = 0.25;
+    function playSfx(src, volume = 0.8) {
+      const a = new Audio(src);
+      a.volume = Math.max(0, Math.min(1, volume));
       a.play().catch(() => {});
+    }
+
+    // Crisp page turn when a new card/step comes up, matched to ElevenLabs speech loudness.
+    function pop() {
+      playSfx(PAGE_SFX, 0.72);
     }
 
     function waitIfPaused() {
@@ -607,6 +613,7 @@
         </div>
       `);
       useFullBodyTommy();
+      playSfx(START_SFX, 0.85);
       for (const line of intro.say || []) {
         await speak(line);
         if (stopped) return;
@@ -892,9 +899,7 @@
       stageEl.classList.remove("is-answering");
       if (stopped) return;
       renderQuiz(true);
-      const ding = new Audio(CORRECT_SFX);
-      ding.volume = 0.45; // a ding, not louder than Tommy
-      ding.play().catch(() => {});
+      playSfx(CORRECT_SFX, 0.9);
       await speak(scene.reveal);
       if (stopped) return;
       // The reveal video (e.g. the ad itself): big, with room around it, then back to the lesson.
@@ -1071,9 +1076,7 @@
       scn?.classList.remove("is-answering");
       if (stopped) return;
       scn?.classList.add("is-revealed");
-      const ding = new Audio(CORRECT_SFX);
-      ding.volume = 0.45;
-      ding.play().catch(() => {});
+      playSfx(CORRECT_SFX, 0.9);
       await speak(scene.reveal);
       if (stopped) return;
       await delay(800);
@@ -1105,9 +1108,7 @@
       scn?.classList.remove("is-answering");
       if (stopped) return;
       scn?.classList.add("is-revealed");
-      const ding = new Audio(CORRECT_SFX);
-      ding.volume = 0.45;
-      ding.play().catch(() => {});
+      playSfx(CORRECT_SFX, 0.9);
       await speak(scene.reveal);
       if (stopped) return;
       await delay(800);
@@ -1185,9 +1186,8 @@
       `);
       useFullBodyTommy();
       playTone([[523, 0], [659, 0.09], [784, 0.18], [1047, 0.27]], { decay: 0.65, level: 0.95 });
-      const clap = new Audio("/assets/soundeffect/applause-mid.mp3");
-      clap.volume = 0.45;
-      clap.play().catch(() => {});
+      playSfx(FANFARE_SFX, 0.75);
+      playSfx("/assets/soundeffect/applause-mid.mp3", 0.75);
       await speak(outro.say);
       if (stopped) return;
       await delay(1000);

@@ -124,6 +124,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
   beats.push({
     t: 1,
     view: { kind: "intro", eyebrow: String(script.eyebrow || ""), title: Array.isArray(intro.title) ? intro.title.map(String) : [String(script.title || "")], hl: Number(intro.hl) || 0, sub: String(intro.sub || ""), tiles: list(intro.emojis).slice(0, 4) },
+    sfx: "/assets/soundeffect/Start.mp3",
   });
   list(intro.say).forEach((line, i) => say(2 + i, line));
 

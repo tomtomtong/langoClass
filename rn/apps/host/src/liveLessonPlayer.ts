@@ -177,8 +177,11 @@ export class LiveLessonPlayer {
   // Plays one beat; false if it was cut off.
   private async beat(beat: Autoclass.LiveBeat, live: () => boolean): Promise<boolean> {
     if (beat.view !== undefined) this.setView(beat.view);
-    // As on the web page: the step's pop soft, the right answer's ding a little louder, both under Tommy.
-    if (beat.sfx) playEffect(Autoclass.lessonMediaUrl(this.origin, beat.sfx), /Page_nextbutton/.test(beat.sfx) ? 0.25 : 0.45);
+    // Matched to ElevenLabs voice loudness: Page_nextbutton (-21.7 dB), correct (-26.5 dB), Start (-26.1 dB).
+    if (beat.sfx) {
+      const vol = /Page_nextbutton/.test(beat.sfx) ? 0.72 : /Start/.test(beat.sfx) ? 0.85 : 0.9;
+      playEffect(Autoclass.lessonMediaUrl(this.origin, beat.sfx), vol);
+    }
     if (beat.readyPoll) await this.readyPoll(beat.readyPoll);
     if (!live()) return false;
     if (beat.say) {
