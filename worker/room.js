@@ -14,7 +14,7 @@ import { createRoomState, emptyRoomState, syncRoomRoster } from "./room-state.js
 import { resolveAudioRefs } from "./room-core.js";
 import { queueOpenScores } from "./room-scores.js";
 import { saveScoreBatch } from "./score-store.js";
-import { recordBatchRewards, rewardsShown } from "./reward-grants.js";
+import { recordBatchRewards, rewardsShown, sendPendingGrants } from "./reward-grants.js";
 import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-log.js";
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
 
@@ -620,11 +620,11 @@ export class RoomDurableObject extends DurableObject {
           // Scores save again on every flush (nothing changes); the rewards wait for their retry.
           if ((batch.rewardRetryAt || 0) > Date.now()) continue;
           const rewards = await this.#recordRewards(batch);
+          for (const item of rewards.earned) earned.push({ ...item, exerciseId: batch.exerciseId });
           if (!rewards.finished) {
             rewardTries.add(batch.id);
             continue;
           }
-          for (const item of rewards.earned) earned.push({ ...item, exerciseId: batch.exerciseId });
         }
         saved.add(batch.id);
         // A rejected batch can never save, so it is dropped but logged as an error.
@@ -692,10 +692,26 @@ export class RoomDurableObject extends DurableObject {
     }
     const log = { roomId: batch.roomId, classId: batch.classId, exerciseId: batch.exerciseId, run: batch.run };
     if (outcome.done) {
-      if (outcome.reason !== "not_rewarded") {
+      if (outcome.reason === "not_rewarded") return { finished: true, earned: [] };
+      if (outcome.saved) {
         console.log(JSON.stringify({ message: "rewards_recorded", ...log, live: outcome.live, saved: outcome.saved, granted: outcome.granted, skipped: outcome.skipped, xp: outcome.xp, corn: outcome.corn }));
       }
-      return { finished: true, earned: outcome.earned || [] };
+      // The phones hear about the corn now; sending it to the wallet may take retries.
+      const earned = outcome.earned || [];
+      if (!outcome.live) return { finished: true, earned };
+      let sent;
+      try {
+        sent = await sendPendingGrants(this.env, { roomId: batch.rewardRoomId, exerciseId: String(batch.exerciseId), run: batch.run });
+      } catch (error) {
+        sent = { done: false, error: error instanceof Error ? error.message : String(error) };
+      }
+      if (sent.applied || sent.failed) console.log(JSON.stringify({ message: "rewards_sent", ...log, applied: sent.applied, failed: sent.failed, pending: sent.pending }));
+      if (sent.done) return { finished: true, earned };
+      // Still pending: the room tries again a minute apart, then leaves the rest to the hourly sweep.
+      const tries = (batch.rewardAttempts || 0) + 1;
+      const leave = tries >= REWARD_MAX_ATTEMPTS;
+      console.error(JSON.stringify({ message: leave ? "rewards_left_to_sweep" : "rewards_send_retry", ...log, attempts: tries, pending: sent.pending, error: sent.error }));
+      return { finished: leave, earned };
     }
     const attempts = (batch.rewardAttempts || 0) + 1;
     const givenUp = attempts >= REWARD_MAX_ATTEMPTS;

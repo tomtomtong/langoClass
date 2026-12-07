@@ -325,3 +325,102 @@ export async function recordBatchRewards(env, batch, { fetchImpl, now = new Date
     corn: granted.reduce((sum, row) => sum + row.corn, 0),
   };
 }
+
+// ---- Sending grants to the 3.0 wallet (design §5.3) ----------------------------------------------
+
+const SEND_TIMEOUT_MS = 8000;
+// A grant still pending this long after it was made is given up on and marked failed for a person to
+// look at (design pending decision 9).
+const GIVE_UP_MS = 24 * 60 * 60 * 1000;
+
+// POSTs one pending grant. "applied" when 3.0 saved it (or already had it: applied false is a
+// safe retry); "failed" when it never can be (409 conflict, 400), so it is not tried again;
+// "retry" for a network error, 401, 429 or 5xx, to be sent again with the same key.
+export async function sendGrant(env, grant, { fetchImpl = fetch } = {}) {
+  const key = env?.REWARDS_PLATFORM_KEY;
+  const base = String(env?.REWARDS_API_URL || "").replace(/\/$/, "");
+  if (!key || !base) return { result: "retry", error: "no platform key" };
+  let response;
+  try {
+    response = await fetchImpl(`${base}/api/platform/rewards/adjustments`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify(adjustmentOf(grant)),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
+  } catch (error) {
+    return { result: "retry", error: error instanceof Error ? error.message : String(error) };
+  }
+  const body = await response.json().catch(() => ({}));
+  const code = String(body?.error || body?.code || "");
+  if (response.ok) return { result: "applied", applied: body?.applied !== false };
+  if (response.status === 400 || response.status === 409) return { result: "failed", error: `${response.status} ${code}`.trim() };
+  return { result: "retry", error: `${response.status} ${code}`.trim() };
+}
+
+// Records what a send did. A grant leaves "pending" only here, and only once (the WHERE keeps an
+// applied grant from going back).
+export async function markGrant(db, grant, outcome, now = new Date()) {
+  const status = outcome.result === "applied" ? "applied" : outcome.result === "failed" ? "failed" : "pending";
+  await db.prepare(
+    `UPDATE reward_grants
+       SET status = ?, attempts = attempts + 1, last_error = ?, applied_at = ?
+     WHERE room_id = ? AND exercise_id = ? AND run = ? AND student_id = ? AND status = 'pending'`
+  ).bind(
+    status,
+    outcome.error ? String(outcome.error).slice(0, 300) : null,
+    status === "applied" ? now.toISOString() : null,
+    grant.roomId, grant.exerciseId, grant.run, grant.studentId,
+  ).run();
+  return status;
+}
+
+async function sendAll(env, grants, { fetchImpl, now }) {
+  const counts = { applied: 0, failed: 0, pending: 0 };
+  for (const grant of grants) {
+    const outcome = await sendGrant(env, grant, { fetchImpl });
+    const status = await markGrant(env.DB, grant, outcome, now);
+    counts[status] += 1;
+    if (status === "failed") {
+      console.error(JSON.stringify({ message: "reward_grant_failed", roomId: grant.roomId, exerciseId: grant.exerciseId, run: grant.run, studentId: grant.studentId, error: outcome.error }));
+    }
+  }
+  return counts;
+}
+
+// Sends one exercise run's pending grants. done once none is left pending. Only when rewards are live.
+export async function sendPendingGrants(env, { roomId, exerciseId, run }, { fetchImpl, now = new Date() } = {}) {
+  if (!rewardsLive(env)) return { done: true, applied: 0, failed: 0, pending: 0 };
+  const pending = (await readGrants(env.DB, { roomId, exerciseId, run })).filter((grant) => grant.status === "pending");
+  const counts = await sendAll(env, pending, { fetchImpl, now });
+  return { done: counts.pending === 0, ...counts };
+}
+
+// The hourly cron: grants a room could not send (3.0 was down, the room closed and gave up) are sent
+// again, oldest first. A grant made more than a day ago that is still pending is marked failed.
+export async function sweepPendingGrants(env, { fetchImpl, now = new Date(), limit = 100, minAgeMs = 10 * 60 * 1000 } = {}) {
+  if (!rewardsLive(env) || !env?.DB) return { skipped: true };
+  const gaveUpBefore = new Date(now.getTime() - GIVE_UP_MS).toISOString();
+  const expired = await env.DB.prepare(
+    `UPDATE reward_grants SET status = 'failed', last_error = COALESCE(last_error, '') || ' (gave up after a day)'
+     WHERE status = 'pending' AND created_at < ?`
+  ).bind(gaveUpBefore).run();
+  const readyBefore = new Date(now.getTime() - minAgeMs).toISOString();
+  const { results } = await env.DB.prepare(
+    `SELECT room_id, exercise_id, run, student_id, exercise_type, units, xp, corn, is_redo
+       FROM reward_grants WHERE status = 'pending' AND created_at < ? ORDER BY created_at LIMIT ?`
+  ).bind(readyBefore, limit).all();
+  const grants = (results || []).map((row) => ({
+    roomId: row.room_id,
+    exerciseId: row.exercise_id,
+    run: row.run,
+    studentId: row.student_id,
+    exerciseType: row.exercise_type,
+    units: row.units,
+    xp: row.xp,
+    corn: row.corn,
+    isRedo: row.is_redo === 1,
+  }));
+  const counts = await sendAll(env, grants, { fetchImpl, now });
+  return { gaveUp: Number(expired?.meta?.changes) || 0, tried: grants.length, ...counts };
+}

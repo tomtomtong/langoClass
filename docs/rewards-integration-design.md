@@ -128,6 +128,8 @@ Authorization: Bearer <langoclass platform key>
 
 Batch 只可以喺分數存檔**同**獎勵全部 `applied`／`skipped`／`failed`（終局）之後，先從 `pendingScores` 移走。獎勵一直重試失敗唔應該阻止 room 關閉太耐：設上限（例如 10 次或 24 小時），之後標 `failed` 並留 log 俾人手補。
 
+**實作（2026-12-07，第 5 步）**：`REWARDS_ENABLED=true` 時，Room 存咗 grant 就即刻送（`sendPendingGrants`），部機照樣即刻顯示「+N 粟米」，唔等 3.0。送唔到嘅留 `pending`，room 每分鐘再試，最多 10 次；之後交俾每個鐘嘅 cron（`sweepPendingGrants`，只送 10 分鐘前整嘅），超過一日仍然 `pending` 就標 `failed`（`last_error` 寫「gave up after a day」）。room 同 cron 同時送同一筆都安全：3.0 用 idempotency key，第二次回 `applied:false`。
+
 ### 5.4 跳過條件（`status = skipped`）
 
 - `rate = 0`（答錯、冇完成、非得勝者）。

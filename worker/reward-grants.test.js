@@ -9,6 +9,9 @@ import {
   redoStudents,
   resetRewardRatesCache,
   rewardRates,
+  sendGrant,
+  sendPendingGrants,
+  sweepPendingGrants,
   rewardKey,
   rewardOf,
   saveGrants,
@@ -264,4 +267,90 @@ test("a batch from before rewards, or with nothing to reward, is done at once", 
   const env = { DB: memoryD1() };
   assert.deepEqual(await recordBatchRewards(env, scoreBatch({ rewardType: undefined })), { done: true, reason: "not_rewarded" });
   assert.deepEqual(await recordBatchRewards(env, scoreBatch({ run: undefined })), { done: true, reason: "not_rewarded" });
+});
+
+// ---- sending to the 3.0 wallet ----
+
+const LIVE = { REWARDS_ENABLED: "true", REWARDS_API_URL: "https://results.example", REWARDS_PLATFORM_KEY: "k" };
+const reply = (status, body) => async () => new Response(JSON.stringify(body), { status });
+
+async function liveRun(db) {
+  resetRewardRatesCache();
+  const env = { ...LIVE, DB: db };
+  await recordBatchRewards(env, scoreBatch(), { fetchImpl: ratesResponse() });
+  return env;
+}
+
+test("a grant is posted with the key, the deltas and the platform key", async () => {
+  let sent;
+  const fetchImpl = async (url, init) => {
+    sent = { url, auth: init.headers.authorization, method: init.method, body: JSON.parse(init.body) };
+    return new Response(JSON.stringify({ ok: true, applied: true }));
+  };
+  const [grant] = plan({}, [{ studentId: "1001", result: { correct: 5 } }]);
+  assert.deepEqual(await sendGrant(LIVE, grant, { fetchImpl }), { result: "applied", applied: true });
+  assert.equal(sent.url, "https://results.example/api/platform/rewards/adjustments");
+  assert.equal(sent.auth, "Bearer k");
+  assert.equal(sent.method, "POST");
+  assert.deepEqual(sent.body, adjustmentOf(grant));
+});
+
+test("3.0's answers: a resend is applied, a conflict or bad request fails for good, the rest are retried", async () => {
+  const [grant] = plan();
+  const send = (fetchImpl, env = LIVE) => sendGrant(env, grant, { fetchImpl });
+  assert.deepEqual(await send(reply(200, { ok: true, applied: false })), { result: "applied", applied: false });
+  assert.equal((await send(reply(409, { error: "idempotency_key_conflict" }))).result, "failed");
+  assert.equal((await send(reply(409, { error: "idempotency_key_conflict" }))).error, "409 idempotency_key_conflict");
+  assert.equal((await send(reply(400, { error: "invalid_adjustment" }))).result, "failed");
+  assert.equal((await send(reply(401, { error: "platform_authentication_required" }))).result, "retry");
+  assert.equal((await send(reply(503, {}))).result, "retry");
+  assert.equal((await send(async () => { throw new Error("network down"); })).error, "network down");
+  assert.equal((await send(reply(200, {}), { ...LIVE, REWARDS_PLATFORM_KEY: "" })).result, "retry");
+});
+
+test("a room sends its run's pending grants and marks them; a retry sends only what is left", async () => {
+  const env = await liveRun(memoryD1());
+  const where = { roomId: "123456-abc", exerciseId: "55", run: 1 };
+  let calls = 0;
+  const down = async () => { calls += 1; return new Response("{}", { status: 503 }); };
+  assert.deepEqual(await sendPendingGrants(env, where, { fetchImpl: down }), { done: false, applied: 0, failed: 0, pending: 1 });
+  let [row] = await readGrants(env.DB, where);
+  assert.deepEqual([row.status, row.attempts, row.lastError], ["pending", 1, "503"]);
+  const up = async () => { calls += 1; return new Response(JSON.stringify({ ok: true, applied: true })); };
+  assert.deepEqual(await sendPendingGrants(env, where, { fetchImpl: up, now: new Date("2026-12-07T05:00:00Z") }), { done: true, applied: 1, failed: 0, pending: 0 });
+  [row] = await readGrants(env.DB, where);
+  assert.deepEqual([row.status, row.attempts, row.lastError, row.appliedAt], ["applied", 2, null, "2026-12-07T05:00:00.000Z"]);
+  assert.equal((await sendPendingGrants(env, where, { fetchImpl: up })).applied, 0, "nothing left to send");
+  assert.equal(calls, 2, "skipped students are never sent");
+});
+
+test("nothing is sent while rewards are off", async () => {
+  const env = { DB: memoryD1(), REWARDS_ENABLED: "false" };
+  await recordBatchRewards(env, scoreBatch());
+  const fetchImpl = async () => assert.fail("no call");
+  assert.deepEqual(await sendPendingGrants(env, { roomId: "123456-abc", exerciseId: "55", run: 1 }, { fetchImpl }), { done: true, applied: 0, failed: 0, pending: 0 });
+  assert.deepEqual(await sweepPendingGrants(env, { fetchImpl }), { skipped: true });
+});
+
+test("the hourly sweep sends grants left pending, and gives up on ones a day old", async () => {
+  const db = memoryD1();
+  const env = await liveRun(db);
+  // A second, older run that has been pending for two days.
+  resetRewardRatesCache();
+  await recordBatchRewards(env, scoreBatch({ run: 2 }), { fetchImpl: ratesResponse(), now: new Date("2026-12-01T00:00:00Z") });
+  const now = new Date(Date.now() + 60 * 60 * 1000);
+  const bodies = [];
+  const fetchImpl = async (url, init) => { bodies.push(JSON.parse(init.body)); return new Response(JSON.stringify({ ok: true, applied: true })); };
+  assert.deepEqual(await sweepPendingGrants(env, { fetchImpl, now }), { gaveUp: 1, tried: 1, applied: 1, failed: 0, pending: 0 });
+  assert.deepEqual(bodies.map((body) => body.idempotency_key), ["room:123456-abc:exercise:55:run:1"]);
+  const [old] = await readGrants(db, { roomId: "123456-abc", exerciseId: "55", run: 2 });
+  assert.equal(old.status, "failed");
+  assert.match(old.lastError, /gave up after a day/);
+  assert.deepEqual(await sweepPendingGrants(env, { fetchImpl, now }), { gaveUp: 0, tried: 0, applied: 0, failed: 0, pending: 0 });
+});
+
+test("the sweep leaves grants a room made a moment ago to the room", async () => {
+  const env = await liveRun(memoryD1());
+  const fetchImpl = async () => assert.fail("too new to sweep");
+  assert.equal((await sweepPendingGrants(env, { fetchImpl })).tried, 0);
 });
