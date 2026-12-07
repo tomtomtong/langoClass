@@ -328,7 +328,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       // The dive starts while Tommy is still talking (about half way through the line), as on the web page.
       say(base + 2, scene.say, { marks: [{ at: 0.55, view: view(1) }] });
       beats.push({ t: base + 3, view: view(1), wait: 1200 }); // the rest of the dive
-      beats.push({ t: base + 4, view: view(2) });
+      beats.push({ t: base + 4, view: view(2), sfx: "/assets/soundeffect/user_correct_answer.mp3" });
       say(base + 5, scene.arrive);
       breaks.push(base + 6);
       beats.push({ t: base + 6, wait: 500 });
@@ -350,7 +350,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       beats.push({ t: base + 1, view: view(0), sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
       say(base + 2, scene.hookSay);
       beats.push({ t: base + 3, wait: 1700 }); // a beat for the class to guess
-      beats.push({ t: base + 4, view: view(1) });
+      beats.push({ t: base + 4, view: view(1), sfx: "/assets/soundeffect/user_correct_answer.mp3" });
       say(base + 5, scene.say);
       beats.push({ t: base + 6, view: view(2) });
       say(base + 7, scene.whySay);
@@ -361,7 +361,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       }
       breaks.push(base + 11);
       beats.push({ t: base + 11, wait: 350 });
-      beats.push({ t: base + 12, view: view(4), wait: 2600 });
+      beats.push({ t: base + 12, view: view(4), wait: 2600, sfx: "/assets/soundeffect/login_success.mp3" });
     } else if (scene.kind === "poll") {
       polls += 1;
       const explain: any[] = Array.isArray(scene.explain) ? scene.explain : [];
@@ -415,6 +415,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       rows: (outro.rows || []).map((r: any[]) => ({ media: String((r[4] && !String(r[4]).startsWith("scene:") ? r[4] : r[0]) || "✨"), word: String(r[1] || ""), rest: [r[2], r[3]].filter(Boolean).join(" ") })),
       bye: String(outro.bye || ""),
     },
+    sfx: "/assets/soundeffect/applause-mid.mp3",
   });
   say(end + 2, outro.say);
   beats.push({ t: end + 90, wait: 1000 });

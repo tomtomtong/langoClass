@@ -722,7 +722,8 @@
   ];
   const BGM_DEFAULT_VOLUME = 0.5; // when the host page has no saved level (it used to be 0.2: too quiet to notice)
   const BGM_MUTE_KEY = "lango_autoclass_bgm_muted";
-  const BGM_DUCK = 0.22; // music level while Tommy talks (about -13 dB under the waiting level)
+  const BGM_DUCK = 0.34; // soft background bed while Tommy talks (audible underneath without fighting his voice)
+  const BGM_BED_FLOOR = 0.14; // keep a gentle floor even when saved bgmVolume is low (unless muted/0)
   const BGM_HOLD_MS = 1400; // how long it stays ducked after he stops
   const bgm = { audio: null, trim: 1, level: 0, timer: null, muted: false, talkUntil: 0 };
 
@@ -743,6 +744,7 @@
     const prefs = hostSoundPrefs();
     if (prefs.bgmMuted || prefs.soundMuted) return 0;
     const base = Number.isFinite(Number(prefs.bgmVolume)) && prefs.bgmVolume !== undefined ? Math.max(0, Math.min(1, Number(prefs.bgmVolume))) : BGM_DEFAULT_VOLUME;
+    if (base <= 0) return 0;
     if (state.liveMode) {
       const hold = state.livePlayer?.audioHold?.();
       if (hold === "silence") return 0;
@@ -750,13 +752,13 @@
     } else if (!video.paused && !state.quiz) {
       return 0;
     }
-    // Tommy's voice always wins: music ducks while he talks on a results page, answers a question, or
-    // reads a poll out (its clip plays on the poll's own audio, not through the lesson video), and it
-    // stays down for a moment after the last word so it does not pump up between two lines.
+    // Tommy's voice always wins: music stays as a soft background bed while he talks on a results
+    // page, answers a question, reads a poll out, or teaches live, then gently swells afterwards.
     const voice = state.quiz?.audio && !state.quiz.audio.paused && !state.quiz.audio.ended;
     if (tutorBusy || resultBusy || voice) bgm.talkUntil = Date.now() + BGM_HOLD_MS;
     const talking = Date.now() < bgm.talkUntil;
-    return base * bgm.trim * (talking ? BGM_DUCK : 1);
+    const level = talking ? Math.max(base * BGM_DUCK, Math.min(base, BGM_BED_FLOOR)) : base;
+    return level * bgm.trim;
   }
 
   function bgmTick() {
@@ -993,10 +995,16 @@
     state.quiz.endsAt = Number(data.endsAt) || Date.now() + (data.timeLimit || 15) * 1000;
     el("live").dataset.answered = "0";
     setLive(`0 of ${Math.max(1, onlineCount())} answered`, "");
+    playGoChime();
     clearInterval(state.quiz.timer);
+    let lastLeft = null;
     const tick = () => {
       const left = Math.max(0, Math.ceil((state.quiz.endsAt - (Date.now() + state.quiz.clockOffset)) / 1000));
       el("live-timer").textContent = String(left);
+      if (left !== lastLeft) {
+        if (lastLeft !== null) playCountdownTick(left);
+        lastLeft = left;
+      }
     };
     tick();
     state.quiz.timer = setInterval(tick, 250);
@@ -1129,15 +1137,21 @@
     renderPollVotes({ counts: [], voters: 0 });
     el("poll").hidden = false;
     setLive("Vote on your phone", "");
+    playGoChime();
     playPollAudio(run, poll.askAudio);
     emit("start_poll", { id: poll.id, question: poll.question, options: poll.options }).catch((err) => {
       console.warn("autoclass: could not start the poll", err);
       setLive(`Could not send the poll (${err.message}). Carrying on.`, "");
       setTimeout(() => finishPoll(cue), 2500);
     });
+    let lastLeft = null;
     const tick = () => {
       const left = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
       el("live-timer").textContent = String(left);
+      if (left !== lastLeft) {
+        if (lastLeft !== null) playCountdownTick(left);
+        lastLeft = left;
+      }
       if (!left) closePoll(cue);
     };
     tick();
@@ -1147,8 +1161,10 @@
   function onPollVotes(data = {}) {
     const run = state.quiz;
     if (!run?.poll || data.id !== run.cue.poll.id) return;
+    const prev = run.voters || 0;
     renderPollVotes(data);
     const online = onlineCount();
+    if ((data.voters || 0) > prev) playAnswerSound(data.voters, Math.max(online, data.voters), prev);
     if (online && data.voters >= online) setTimeout(() => closePoll(run.cue), POLL_ALL_IN_MS);
   }
 
@@ -1390,9 +1406,15 @@
       setTimeout(() => finishSpell(cue, null), 2500);
       return;
     }
+    playGoChime();
+    let lastLeft = null;
     const tick = () => {
       const left = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
       el("live-timer").textContent = String(left);
+      if (left !== lastLeft) {
+        if (lastLeft !== null && !run.closing) playCountdownTick(left);
+        lastLeft = left;
+      }
       const p = run.progress;
       el("live-text").textContent = run.closing
         ? "Time's up!"
@@ -1504,9 +1526,15 @@
       setTimeout(() => finishAppliance(cue), 2500);
       return;
     }
+    playGoChime();
+    let lastLeft = null;
     const tick = () => {
       const left = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
       el("live-timer").textContent = String(left);
+      if (left !== lastLeft) {
+        if (lastLeft !== null && !run.closing) playCountdownTick(left);
+        lastLeft = left;
+      }
       const p = run.progress;
       el("live-text").textContent = run.closing
         ? "Time's up!"
@@ -1652,9 +1680,15 @@
       return;
     }
     setLive(prompt, "");
+    playGoChime();
+    let lastLeft = null;
     const tick = () => {
       const left = Math.max(0, Math.ceil((run.endsAt - (Date.now() + run.clockOffset)) / 1000));
       el("live-timer").textContent = String(left);
+      if (left !== lastLeft) {
+        if (lastLeft !== null && !run.closing) playCountdownTick(left);
+        lastLeft = left;
+      }
       setLiveFill(run.responses.length / Math.max(1, onlineCount(), run.responses.length));
       el("live-text").textContent = !run.closing
         ? `${prompt} · ${run.responses.length} of ${Math.max(onlineCount(), run.responses.length)}`
@@ -1921,6 +1955,7 @@
   function onAskReceived({ id, name } = {}) {
     if (!id) return;
     state.hands.set(id, { name });
+    playHandBell();
     renderHands();
     void syncAsking();
   }
@@ -2509,7 +2544,66 @@
   };
   let resultAudioContext = null;
 
+  function sfxMuted() {
+    return Boolean(hostSoundPrefs().soundMuted);
+  }
+
+  function playGoChime() {
+    if (sfxMuted()) return;
+    playChime([[587, 0], [880, 0.08]], { decay: 0.42, level: 0.95 });
+  }
+
+  function playHandBell() {
+    if (sfxMuted()) return;
+    playChime([[1047, 0], [1319, 0.09]], { decay: 0.5, level: 0.85 });
+  }
+
+  // Answering countdown ticks: gentle alternating woodblock tick-tock above 5s,
+  // escalating bright beeps for 5..1, and a pleasant double-chime gong at 0.
+  function playCountdownTick(left) {
+    if (sfxMuted()) return;
+    try {
+      resultAudioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = resultAudioContext;
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      const now = ctx.currentTime + 0.01;
+      if (left === 0) {
+        playChime([[880, 0], [659, 0.11]], { decay: 0.55, level: 1.0 });
+        return;
+      }
+      if (left <= 5) {
+        const pitches = [1175, 1046, 932, 830, 740]; // 1..5 -> rising urgency as left drops
+        const freq = pitches[left - 1] || 880;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+        return;
+      }
+      // Subtle clock tick-tock above 5s so the countdown feels alive without tiring the ear
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(left % 2 === 0 ? 860 : 660, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.075, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    } catch {
+      /* no Web Audio */
+    }
+  }
+
   function playResultSound(situation) {
+    if (sfxMuted()) return;
     for (const name of RESULT_SOUNDS[situation] || []) {
       if (RESULT_SOUND_FILES[name]) {
         const { src, volume } = RESULT_SOUND_FILES[name];

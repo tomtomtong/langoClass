@@ -258,6 +258,53 @@
       audioHoldKind = el ? hold : null;
     }
 
+    let sfxCtx = null;
+
+    function playTone(notes, { decay = 0.45, level = 0.9 } = {}) {
+      try {
+        sfxCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = sfxCtx;
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const start = ctx.currentTime + 0.01;
+        for (const [freq, at] of notes) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, start + at);
+          gain.gain.setValueAtTime(0.0001, start + at);
+          gain.gain.linearRampToValueAtTime(0.14 * level, start + at + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + at + decay);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(start + at);
+          osc.stop(start + at + decay + 0.05);
+        }
+      } catch {
+        /* no Web Audio */
+      }
+    }
+
+    function playSwoosh() {
+      try {
+        sfxCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = sfxCtx;
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const now = ctx.currentTime + 0.01;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.35);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.07, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.42);
+      } catch {
+        /* no Web Audio */
+      }
+    }
+
     // A soft page turn when a new card comes up. Under Tommy, not instead of him.
     function pop() {
       const a = new Audio(PAGE_SFX);
@@ -590,7 +637,14 @@
       const svg = stageEl.querySelector(".ls-city-svg");
       let dive = null;
       const goIn = () => {
-        dive ??= (frame.classList.add("is-diving"), city.zoomTo(svg, scene.spot, 2800, () => stopped)).then(() => frame.classList.add("is-in"));
+        dive ??= (
+          playSwoosh(),
+          frame.classList.add("is-diving"),
+          city.zoomTo(svg, scene.spot, 2800, () => stopped)
+        ).then(() => {
+          frame.classList.add("is-in");
+          if (!stopped) playTone([[659, 0], [988, 0.09]], { decay: 0.45, level: 0.85 });
+        });
         return dive;
       };
       await delay(900);
@@ -1091,6 +1145,7 @@
       await delay(1700); // a beat for the class to guess
       if (stopped) return;
       on("is-revealed");
+      playTone([[523, 0], [659, 0.07], [784, 0.14], [1047, 0.21]], { decay: 0.48, level: 0.9 });
       await speak(scene.say);
       if (stopped) return;
       on("is-why");
@@ -1106,6 +1161,7 @@
       await hooks.onTutorCheck?.();
       if (stopped) return;
       on("is-card");
+      playTone([[784, 0], [1047, 0.07]], { decay: 0.5, level: 0.95 });
       await delay(2600);
     }
 
@@ -1130,6 +1186,10 @@
         </div>
       `);
       useFullBodyTommy();
+      playTone([[523, 0], [659, 0.09], [784, 0.18], [1047, 0.27]], { decay: 0.65, level: 0.95 });
+      const clap = new Audio("/assets/soundeffect/applause-mid.mp3");
+      clap.volume = 0.45;
+      clap.play().catch(() => {});
       await speak(outro.say);
       if (stopped) return;
       await delay(1000);

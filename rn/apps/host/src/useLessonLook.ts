@@ -29,13 +29,22 @@ export function useLessonLook({ origin, active, ended, videoPlaying, talking }: 
     });
   }, []);
 
-  // ---- Music: only while the video is paused, lower while Tommy talks ----
+  // ---- Music: soft bed while Tommy teaches/talks, fuller while the class answers or waits ----
   // The lesson plays its own music, so the app's music stays quiet here.
   useSoundHold("silence", active);
   const music = useBgm({
     origin,
     active,
-    level: () => Autoclass.bgmTarget({ muted: false, ended, videoPlaying, talking }),
+    level: () => {
+      const speaking = talking || videoPlaying;
+      return Autoclass.bgmTarget({
+        muted: false,
+        ended,
+        videoPlaying: false,
+        talking: speaking,
+        volume: speaking ? 0.35 : Autoclass.BGM_VOLUME,
+      });
+    },
   });
 
   return {
