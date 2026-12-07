@@ -262,11 +262,24 @@
 
     let sfxCtx = null;
 
+    function ensureSfxCtx() {
+      try {
+        const Ctor = window.AudioContext || window.webkitAudioContext;
+        if (!Ctor) return null;
+        sfxCtx ||= new Ctor();
+        if (sfxCtx.state === "suspended") sfxCtx.resume().catch(() => {});
+        return sfxCtx;
+      } catch {
+        return null;
+      }
+    }
+    window.addEventListener("pointerdown", ensureSfxCtx, { passive: true });
+    window.addEventListener("keydown", ensureSfxCtx, { passive: true });
+
     function playTone(notes, { decay = 0.45, level = 0.9 } = {}) {
       try {
-        sfxCtx ||= new (window.AudioContext || window.webkitAudioContext)();
-        const ctx = sfxCtx;
-        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const ctx = ensureSfxCtx();
+        if (!ctx) return;
         const start = ctx.currentTime + 0.01;
         for (const [freq, at] of notes) {
           const osc = ctx.createOscillator();
@@ -287,9 +300,8 @@
 
     function playSwoosh() {
       try {
-        sfxCtx ||= new (window.AudioContext || window.webkitAudioContext)();
-        const ctx = sfxCtx;
-        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const ctx = ensureSfxCtx();
+        if (!ctx) return;
         const now = ctx.currentTime + 0.01;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();

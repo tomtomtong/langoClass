@@ -775,6 +775,7 @@
   }
 
   function startBgm() {
+    unlockSfx();
     if (bgm.audio) {
       // A click may be the first moment the browser allows sound. Calling play() here, before any
       // await, is what starts the music; the later ticks are not a click, so they cannot.
@@ -2555,59 +2556,79 @@
   };
   let resultAudioContext = null;
 
+  // Create and unlock the Web Audio context inside a user gesture so countdown ticks, chimes
+  // and gongs play reliably in Chrome and Safari instead of staying suspended.
+  function unlockSfx() {
+    try {
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      resultAudioContext ||= new Ctor();
+      if (resultAudioContext.state === "suspended") resultAudioContext.resume().catch(() => {});
+      return resultAudioContext;
+    } catch {
+      return null;
+    }
+  }
+  window.addEventListener("pointerdown", unlockSfx, { passive: true });
+  window.addEventListener("keydown", unlockSfx, { passive: true });
+
   function sfxMuted() {
-    return Boolean(hostSoundPrefs().soundMuted);
+    return false;
   }
 
   function playGoChime() {
     if (sfxMuted()) return;
-    playChime([[587, 0], [880, 0.08]], { decay: 0.42, level: 0.95 });
+    playChime([[587, 0], [880, 0.08]], { decay: 0.45, level: 1.35 });
   }
 
   function playHandBell() {
     if (sfxMuted()) return;
-    playChime([[1047, 0], [1319, 0.09]], { decay: 0.5, level: 0.85 });
+    playChime([[1047, 0], [1319, 0.09]], { decay: 0.5, level: 1.25 });
   }
 
-  // Answering countdown ticks: gentle alternating woodblock tick-tock above 5s,
-  // escalating bright beeps for 5..1, and a pleasant double-chime gong at 0.
+  // Answering countdown ticks: crisp alternating tick-tock above 5s, punchy rising urgent beeps
+  // for 5..1 (with a double-beep on 3..1), and a clear double-chime gong when time hits 0.
   function playCountdownTick(left) {
     if (sfxMuted()) return;
     try {
-      resultAudioContext ||= new (window.AudioContext || window.webkitAudioContext)();
-      const ctx = resultAudioContext;
-      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      const ctx = unlockSfx();
+      if (!ctx) return;
       const now = ctx.currentTime + 0.01;
       if (left === 0) {
-        playChime([[880, 0], [659, 0.11]], { decay: 0.55, level: 1.0 });
+        playChime([[880, 0], [659, 0.12]], { decay: 0.7, level: 1.6 });
         return;
       }
       if (left <= 5) {
         const pitches = [1175, 1046, 932, 830, 740]; // 1..5 -> rising urgency as left drops
         const freq = pitches[left - 1] || 880;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.18, now + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.13);
+        const hits = left <= 3 ? [0, 0.14] : [0];
+        for (const offset of hits) {
+          for (const [mult, amp, type] of [[1, 0.36, "triangle"], [2, 0.12, "sine"]]) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq * mult, now + offset);
+            gain.gain.setValueAtTime(0.0001, now + offset);
+            gain.gain.linearRampToValueAtTime(amp, now + offset + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.14);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.16);
+          }
+        }
         return;
       }
-      // Subtle clock tick-tock above 5s so the countdown feels alive without tiring the ear
+      // Crisp clock tick-tock above 5s so the countdown feels alive without tiring the ear
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(left % 2 === 0 ? 860 : 660, now);
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(left % 2 === 0 ? 880 : 660, now);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.075, now + 0.005);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+      gain.gain.linearRampToValueAtTime(0.2, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
       osc.connect(gain).connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.055);
+      osc.stop(now + 0.07);
     } catch {
       /* no Web Audio */
     }
