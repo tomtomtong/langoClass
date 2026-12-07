@@ -183,7 +183,9 @@ export async function speak(env, text, { language = "en", purpose = "question", 
 // plain uncle_tommy voice (not the UK one the room uses for English), at normal speed, in
 // English, Cantonese or Mandarin alike. Used where his voice must match a video he is in.
 const TOMMY_VIDEO_SPEAKING_RATE = 1.0;
-export async function speakAsTommy(env, text, { language = "en", speakingRate = TOMMY_VIDEO_SPEAKING_RATE, voice = INWORLD_TTS_VOICE } = {}) {
+// No `voice`: Tommy's own voice, or for Mandarin the Mandarin voice the lesson lines use
+// (video-container/voice.mjs MANDARIN_VOICE), so his feedback in a Mandarin lesson sounds the same.
+export async function speakAsTommy(env, text, { language = "en", speakingRate = TOMMY_VIDEO_SPEAKING_RATE, voice } = {}) {
   const trimmed = String(text || "").trim();
   if (!trimmed) throw new Error("No text to synthesize.");
   const code = speakLangCode(language) || "en";
