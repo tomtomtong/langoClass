@@ -188,9 +188,12 @@ test("pronunciation marking sends the recording and the sentence to the router's
   assert.equal(seen.url, "https://cms.example/api/router/evaluate");
   assert.equal(seen.form.get("refText"), "おはよう");
   assert.equal(seen.form.get("languageCode"), "jp");
-  assert.equal(seen.form.get("exerciseType"), "vocabulary", "one word");
+  assert.equal(seen.form.get("exerciseType"), "sentence", "Japanese: more than 2 characters, the word core would refuse it");
   assert.equal(seen.form.get("sampleRate"), "16000");
   assert.equal(seen.form.get("audio").type, "audio/wav");
+
+  await evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "ねこ", language: "ja" });
+  assert.equal(seen.form.get("exerciseType"), "vocabulary", "Japanese: 2 characters or fewer is a word");
 
   await evaluatePronunciation({}, { audioBase64: `data:audio/wav;base64,${WAV}`, format: "wav", text: "A bird lives in a nest.", language: "en-US" });
   assert.equal(seen.form.get("exerciseType"), "sentence", "more than one word");
