@@ -671,14 +671,14 @@
 /* full-length Tommy (a talking video with a see-through background) stands on the bottom of the picture */
 .live-stage.is-hero .ls-tommy-full {
   width: auto;
-  height: 46cqw;
-  right: 6cqw;
+  height: 40cqw;
+  right: 13cqw; /* left of the room-code card (QR) in the top right, so his hat never covers it */
   bottom: 1cqw;
 }
 
 .live-stage.is-hero .ls-intro,
 .live-stage.is-hero .ls-outro {
-  padding-right: 28cqw;
+  padding-right: 36cqw;
 }
 
 .live-stage.is-hero .ls-intro {
