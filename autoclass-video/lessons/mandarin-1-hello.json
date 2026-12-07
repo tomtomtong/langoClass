@@ -6,7 +6,7 @@
   "eyebrow": "Lango 老友記 · 普通話入門",
   "voice": {
     "language": "yue-HK",
-    "speakingRate": 1.0
+    "speakingRate": 1
   },
   "intro": {
     "title": [
@@ -88,14 +88,14 @@
       "kind": "quiz",
       "q": "朝頭早見到朋友，普通話講乜好？",
       "options": [
-        "早上好",
         "謝謝",
+        "早上好",
         "再見"
       ],
-      "correct": 0,
+      "correct": 1,
       "line": "朝早見面：早上好（zǎoshang hǎo）。",
-      "ask": "第一題！朝頭早見到朋友，普通話講乜好？A，<zh>早上好</zh>。B，<zh>謝謝</zh>。C，<zh>再見</zh>。用手機揀一個！",
-      "reveal": "答案係 A，<zh>早上好</zh>！即係廣東話嘅早晨。",
+      "ask": "第一題！朝頭早見到朋友，普通話講乜好？A，<zh>謝謝</zh>。B，<zh>早上好</zh>。C，<zh>再見</zh>。用手機揀一個！",
+      "reveal": "答案係 B，<zh>早上好</zh>！即係廣東話嘅早晨。",
       "timeLimit": 30,
       "wrongLines": {
         "謝謝": [
@@ -149,14 +149,14 @@
       "kind": "quiz",
       "q": "廣東話嘅「飲水」，普通話點講？",
       "options": [
-        "喝水",
         "吃飯",
-        "看書"
+        "看書",
+        "喝水"
       ],
-      "correct": 0,
+      "correct": 2,
       "line": "飲水：喝水（hē shuǐ）。",
-      "ask": "第二題！廣東話講飲水，普通話點講？A，<zh>喝水</zh>。B，<zh>吃飯</zh>。C，<zh>看書</zh>。",
-      "reveal": "答案係 A，<zh>喝水</zh>！飲水，普通話講喝水。",
+      "ask": "第二題！廣東話講飲水，普通話點講？A，<zh>吃飯</zh>。B，<zh>看書</zh>。C，<zh>喝水</zh>。",
+      "reveal": "答案係 C，<zh>喝水</zh>！飲水，普通話講喝水。",
       "timeLimit": 30,
       "wrongLines": {
         "吃飯": [
