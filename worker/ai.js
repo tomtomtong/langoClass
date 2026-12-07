@@ -127,7 +127,9 @@ export async function evaluatePronunciation(env, { audioBase64, format, text, la
   form.append("refText", refText);
   // A single word is marked as a word, anything longer as a sentence (as in the app).
   // Cantonese (.hk): the word core takes one character, anything longer goes to the sentence core.
-  const single = code === "hk" ? Array.from(refText).length === 1 : !/\s/u.test(refText);
+  // Japanese has no spaces and its word core takes at most 2 characters (4 of おはよう is a sentence).
+  const length = Array.from(refText).length;
+  const single = code === "hk" ? length === 1 : code === "jp" ? length <= 2 : !/\s/u.test(refText);
   form.append("exerciseType", single ? "vocabulary" : "sentence");
   form.append("languageCode", code);
   form.append("sampleRate", String(SUNTONE_SAMPLE_RATE));
