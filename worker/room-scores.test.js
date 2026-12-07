@@ -146,13 +146,13 @@ test("closing a session queues open scores but not an unconfirmed video", () => 
 // Wallet rewards (worker/reward-grants.js) need each student's result, the run and the class list.
 test("a quiz batch carries what the wallet reward needs", () => {
   let state = quizAfterOneQuestion();
-  state.session.studentList = [{ id: "ada", fullName: "Ada" }];
+  state.session.studentList = [{ id: "ada", fullName: "Ada" }, { id: "5001", studentCode: "S-BO", fullName: "Bo" }];
   state = send(state, "end_room_exercise", { exerciseId: 11 }, host(31000));
   const [batch] = state.pendingScores;
   assert.equal(batch.rewardType, "mcquiz");
   assert.equal(batch.rewardRoomId, `123456-${(1000).toString(36)}`);
   assert.equal(batch.run, 1);
-  assert.deepEqual(batch.rosterIds, ["ada"]);
+  assert.deepEqual(batch.rewardIds, { ada: "ada" });
   assert.deepEqual(batch.scores[0].result, { correct: 1 });
 });
 
@@ -188,4 +188,19 @@ test("an open answer batch counts right and partly right answers", () => {
   queueOpenAnswerScores(state, exercise, 9000);
   const results = Object.fromEntries(state.pendingScores[0].scores.map((entry) => [entry.studentUserId, entry.result]));
   assert.deepEqual(results, { ada: { correct: 1, partial: 1 }, bo: { correct: 0, partial: 0 }, cy: { correct: 0, partial: 1 } });
+});
+
+test("a student who joined with their school code (the Lango 3.0 app) is rewarded under their CMS user id", () => {
+  let state = room({ id: 12, type: "video", title: "Clip" });
+  state.session.studentList = [
+    { id: "5001", studentCode: "S2024-07", username: "bo.chan", fullName: "Bo" },
+    { id: "5002", studentCode: null, fullName: "Cy" },
+  ];
+  state.session.participants = [
+    { userId: "s2024-07", displayName: "Bo", online: true, joinedAt: 1 },
+    { userId: "5002", displayName: "Cy", online: true, joinedAt: 2 },
+    { userId: "web_1_ab", displayName: "Guest", online: true, joinedAt: 3 },
+  ];
+  state = send(state, "end_room_exercise", { exerciseId: 12, exerciseType: "video" }, host(5000));
+  assert.deepEqual(state.pendingScores[0].rewardIds, { "s2024-07": "5001", "5002": "5002" });
 });

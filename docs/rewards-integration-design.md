@@ -136,6 +136,8 @@ Batch 只可以喺分數存檔**同**獎勵全部 `applied`／`skipped`／`faile
 - Demo／dev 班（`classId` 非數字、或 dev account）：學生唔係 CMS user。
 - **學生唔喺班名單**：`join_session` 嘅 `userId` 由學生部機自己報，server 冇核實（`worker/room-events.js` `joinSession`），冇填就變 `web_…`。所以只派俾 `userId` 喺 host 帶入嘅 `studentList`（CMS 班名單）入面嘅人；`web_…` 同名單以外一律 skip。同班同學冒認對方嘅風險仍在（課堂分已經係咁），如要再收緊，join link 要帶 server 簽嘅 token（另一項工程）。
 
+**錢包 id（2026-12-07，3.0 團隊確認 `student_id` = CMS user id，即 `/api/me` 嘅 `user.id`）**：3.0 App 入課堂用 `student.student_id`（學校學生編號）先，冇先用 `student.id`；lookup 連結用 user id。所以 room 用班名單嘅 `id`／`studentCode`／`username`（唔分大細楷）搵返學生，grant 一律用名單嘅 `id`（CMS user id）入錢包，部機通知就照用學生入房用嘅 id。假設：CMS 班學生 endpoint 嘅 `id` 就係 user id，UAT 要用測試學生對一次。
+
 `REWARDS_ENABLED` 關閉或者冇 platform key **唔係** skip 原因：grant 照計照記（`pending`），只係唔送去 3.0，方便第 3 步對數。
 
 ### 5.5 部機顯示「+N 粟米」

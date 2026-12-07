@@ -285,7 +285,7 @@ export function resetRewardRatesCache() {
 }
 
 // Works out and saves the grants for one saved score batch (worker/room-scores.js batches carry
-// rewardType, rewardRoomId, run, rosterIds and each student's result).
+// rewardType, rewardRoomId, run, rewardIds and each student's result).
 // { done: true } once the grants are saved, or when the batch has nothing to reward;
 // { done: false } when it should be tried again (the rates are not known yet).
 export async function recordBatchRewards(env, batch, { fetchImpl, now = new Date() } = {}) {
@@ -301,13 +301,20 @@ export async function recordBatchRewards(env, batch, { fetchImpl, now = new Date
     classId: String(batch.classId),
     exerciseType: batch.rewardType,
   };
-  const students = (batch.scores || []).map((entry) => ({ studentId: entry.studentUserId, result: entry.result }));
+  // Grants go to each student's wallet id (their CMS user id); the phone is told under the id it joined with.
+  const walletIds = batch.rewardIds && typeof batch.rewardIds === "object" ? batch.rewardIds : {};
+  const playerOf = new Map();
+  const students = (batch.scores || []).map((entry) => {
+    const studentId = walletIds[entry.studentUserId] ?? entry.studentUserId;
+    if (!playerOf.has(String(studentId))) playerOf.set(String(studentId), String(entry.studentUserId));
+    return { studentId, result: entry.result };
+  });
   const redo = await redoStudents(env.DB, {
     ...exercise,
     studentIds: students.map((student) => student.studentId),
     statuses: live ? ["pending", "applied"] : ["dry_run", "pending", "applied"],
   });
-  const rows = planGrants({ exercise, students, roster: (batch.rosterIds || []).map((id) => ({ id })), rates, redo, now });
+  const rows = planGrants({ exercise, students, roster: Object.values(walletIds).map((id) => ({ id })), rates, redo, now });
   if (!rows) return { done: false, reason: "no_rates" };
   if (!live) for (const row of rows) if (row.status === "pending") row.status = "dry_run";
   const { saved } = await saveGrants(env.DB, rows);
@@ -318,7 +325,9 @@ export async function recordBatchRewards(env, batch, { fetchImpl, now = new Date
     saved,
     // Who to tell on their phone: only the first time the grants are saved, so a retried flush
     // does not say it twice.
-    earned: saved ? granted.filter((row) => row.corn > 0).map((row) => ({ studentId: row.studentId, corn: row.corn, xp: row.xp })) : [],
+    earned: saved
+      ? granted.filter((row) => row.corn > 0).map((row) => ({ studentId: playerOf.get(row.studentId) ?? row.studentId, walletId: row.studentId, corn: row.corn, xp: row.xp }))
+      : [],
     granted: granted.length,
     skipped: rows.length - granted.length,
     xp: granted.reduce((sum, row) => sum + row.xp, 0),

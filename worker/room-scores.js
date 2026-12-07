@@ -1,6 +1,8 @@
 // Score batches a room queues for D1. Points follow server.js: quiz points as
 // earned, 200 for a video, 300 for a buzz-in answer. The Durable Object
 // writes queued batches and removes them once D1 has them.
+import { studentKeys } from "./classes.js";
+
 const VIDEO_POINTS = 200;
 const BUZZIN_POINTS = 300;
 // Everyone Answers marks every student, so points follow the verdict.
@@ -197,16 +199,33 @@ function batchOf(state, exercise, courseId, scores, fallbackType, rewardType) {
     exerciseTitle: exercise.title || exercise.subTitle || "",
     exerciseType: exercise.type || fallbackType,
     roomId: session.roomId,
-    // For the wallet reward (worker/reward-grants.js): the rate group's exercise type, and which
-    // scored students are on the class list the host brought in.
+    // For the wallet reward (worker/reward-grants.js): the rate group's exercise type, and the
+    // wallet id (the CMS user id) of each scored student on the class list the host brought in.
     rewardType,
     // Room ids are claimed again once a room closes, so the reward key also names this session.
     rewardRoomId: `${session.roomId}-${Number(session.createdAt || 0).toString(36)}`,
-    rosterIds: scores
-      .map((entry) => String(entry.studentUserId))
-      .filter((id) => (session.studentList || []).some((student) => student?.id != null && String(student.id) === id)),
+    rewardIds: walletIdsOf(session.studentList, scores),
     scores,
   };
+}
+
+// A phone joins with the id it was given: the Lango 3.0 app sends the school student code
+// (student_id) before the CMS user id, a lookup link the user id, so a student is found on the class
+// list by any of their keys (as room-index.js finds their room). The wallet takes the CMS user id,
+// which is the class list's `id`. { [the id the phone joined with]: CMS user id }
+function walletIdsOf(studentList, scores) {
+  const byKey = new Map();
+  for (const student of studentList || []) {
+    if (student?.id == null) continue;
+    for (const key of studentKeys(student)) if (!byKey.has(key)) byKey.set(key, String(student.id));
+  }
+  const ids = {};
+  for (const entry of scores) {
+    const joined = String(entry.studentUserId ?? "");
+    const wallet = byKey.get(joined.trim().toLowerCase());
+    if (joined && wallet) ids[joined] = wallet;
+  }
+  return ids;
 }
 
 // A new round of play: the host picks or starts an exercise, starts a quiz game or a spelling race.

@@ -197,7 +197,7 @@ function scoreBatch(overrides = {}) {
     rewardType: "mcquiz",
     rewardRoomId: "123456-abc",
     run: 1,
-    rosterIds: ["1001", "1002"],
+    rewardIds: { "1001": "1001", "1002": "1002" },
     scores: [
       { studentUserId: "1001", displayName: "Ada", score: 600, result: { correct: 2 } },
       { studentUserId: "1002", displayName: "Bo", score: 0, result: { correct: 0 } },
@@ -213,7 +213,7 @@ test("with rewards off, grants are worked out and saved as dry runs, even with n
   resetRewardRatesCache();
   const env = { DB: memoryD1(), REWARDS_ENABLED: "false" };
   const outcome = await recordBatchRewards(env, scoreBatch());
-  assert.deepEqual(outcome, { done: true, live: false, saved: 3, earned: [{ studentId: "1001", corn: 6, xp: 40 }], granted: 1, skipped: 2, xp: 40, corn: 6 });
+  assert.deepEqual(outcome, { done: true, live: false, saved: 3, earned: [{ studentId: "1001", walletId: "1001", corn: 6, xp: 40 }], granted: 1, skipped: 2, xp: 40, corn: 6 });
   assert.deepEqual((await recordBatchRewards(env, scoreBatch())).earned, [], "a retried flush tells nobody again");
   const rows = await readGrants(env.DB, { roomId: "123456-abc", exerciseId: "55", run: 1 });
   assert.deepEqual(rows.map((row) => [row.studentId, row.status, row.skipReason]), [
@@ -353,4 +353,16 @@ test("the sweep leaves grants a room made a moment ago to the room", async () =>
   const env = await liveRun(memoryD1());
   const fetchImpl = async () => assert.fail("too new to sweep");
   assert.equal((await sweepPendingGrants(env, { fetchImpl })).tried, 0);
+});
+
+test("the wallet gets the CMS user id; the phone is told under the id it joined with", async () => {
+  resetRewardRatesCache();
+  const env = { DB: memoryD1(), REWARDS_ENABLED: "false" };
+  const outcome = await recordBatchRewards(env, scoreBatch({
+    rewardIds: { "S2024-07": "1001" },
+    scores: [{ studentUserId: "S2024-07", displayName: "Ada", score: 300, result: { correct: 1 } }],
+  }));
+  assert.deepEqual(outcome.earned, [{ studentId: "S2024-07", walletId: "1001", corn: 3, xp: 20 }]);
+  const [row] = await readGrants(env.DB, { roomId: "123456-abc", exerciseId: "55", run: 1 });
+  assert.equal(row.studentId, "1001");
 });
