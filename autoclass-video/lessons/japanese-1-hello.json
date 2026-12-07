@@ -6,7 +6,7 @@
   "eyebrow": "Lango 全家班 · 日文入門",
   "voice": {
     "language": "yue-HK",
-    "speakingRate": 1.0
+    "speakingRate": 1
   },
   "intro": {
     "title": [
@@ -17,9 +17,9 @@
     "hl": 1,
     "sub": "大人細路一齊學：打招呼，仲有你睇得明嘅日文！",
     "emojis": [
-      "🇯🇵",
-      "👋",
-      "🚉"
+      "/uploads/autoclass/_media/jp1-japan.png",
+      "/uploads/autoclass/_media/jp1-hello.png",
+      "/uploads/autoclass/_media/jp1-station.png"
     ],
     "say": [
       "大家好，我係 Tommy 叔叔！今日我哋用廣東話學日文，大人細路一齊玩。",
@@ -34,7 +34,8 @@
       "q": "同 Tommy 講聲早晨，再講你個名！",
       "ask": "大家撳個咪高峰，同我講聲早晨，再講埋你個名！",
       "reveal": "好嘢！好多把聲呀，等我聽下係邊個！",
-      "seconds": 15
+      "seconds": 15,
+      "image": "/uploads/autoclass/_media/jp1-hello.png"
     },
     {
       "kind": "teach",
@@ -50,28 +51,32 @@
           "home": "おはよう",
           "sentence": "早晨",
           "say": "第一句，早晨，日文係「おはよう」。",
-          "repeat": "大家跟我讀：おはよう！"
+          "repeat": "大家跟我讀：おはよう！",
+          "image": "/uploads/autoclass/_media/jp1-sunrise.png"
         },
         {
           "emoji": "👋",
           "home": "こんにちは",
           "sentence": "你好（日頭用）",
           "say": "日頭見到人，講「こんにちは」，即係你好。",
-          "repeat": "大家跟我讀：こんにちは！"
+          "repeat": "大家跟我讀：こんにちは！",
+          "image": "/uploads/autoclass/_media/jp1-hello.png"
         },
         {
           "emoji": "🙏",
           "home": "ありがとう",
           "sentence": "多謝",
           "say": "多謝，日文係「ありがとう」。",
-          "repeat": "大家跟我讀：ありがとう！"
+          "repeat": "大家跟我讀：ありがとう！",
+          "image": "/uploads/autoclass/_media/jp1-thanks.png"
         },
         {
           "emoji": "🙇",
           "home": "すみません",
           "sentence": "唔好意思",
           "say": "想叫人或者道歉，講「すみません」，即係唔好意思。",
-          "repeat": "大家跟我讀：すみません！"
+          "repeat": "大家跟我讀：すみません！",
+          "image": "/uploads/autoclass/_media/jp1-bow.png"
         }
       ]
     },
@@ -82,7 +87,8 @@
       "ask": "輪到你喇！撳咪高峰，大聲講：おはよう！",
       "again": "我哋再一齊講一次：おはよう！講得好呀！",
       "seconds": 15,
-      "language": "ja"
+      "language": "ja",
+      "image": "/uploads/autoclass/_media/jp1-sunrise.png"
     },
     {
       "kind": "quiz",
@@ -142,28 +148,32 @@
           "home": "駅 えき",
           "sentence": "車站",
           "say": "呢個字「駅」，讀「えき」，即係車站。搭車一定要識！",
-          "repeat": "大家跟我讀：えき！"
+          "repeat": "大家跟我讀：えき！",
+          "image": "/uploads/autoclass/_media/jp1-station.png"
         },
         {
           "emoji": "🚪",
           "home": "出口 でぐち",
           "sentence": "出口",
           "say": "「出口」，讀「でぐち」，即係出去嘅門口。",
-          "repeat": "大家跟我讀：でぐち！"
+          "repeat": "大家跟我讀：でぐち！",
+          "image": "/uploads/autoclass/_media/jp1-exit.png"
         },
         {
           "emoji": "➡️",
           "home": "入口 いりぐち",
           "sentence": "入口",
           "say": "「入口」，讀「いりぐち」，即係入去嘅門口。",
-          "repeat": "大家跟我讀：いりぐち！"
+          "repeat": "大家跟我讀：いりぐち！",
+          "image": "/uploads/autoclass/_media/jp1-entrance.png"
         },
         {
           "emoji": "♨️",
           "home": "温泉 おんせん",
           "sentence": "溫泉",
           "say": "「温泉」，讀「おんせん」，去日本一定要浸下溫泉。",
-          "repeat": "大家跟我讀：おんせん！"
+          "repeat": "大家跟我讀：おんせん！",
+          "image": "/uploads/autoclass/_media/jp1-onsen.png"
         }
       ]
     },
@@ -240,7 +250,8 @@
       "ask": "到你講！你最想去日本邊度玩？用手機講俾我聽！",
       "reveal": "好嘢！好多好地方，下次我哋一齊學點樣問路！",
       "seconds": 30,
-      "open": true
+      "open": true,
+      "image": "/uploads/autoclass/_media/jp1-japan.png"
     },
     {
       "kind": "speak",
@@ -249,7 +260,8 @@
       "ask": "最後一句！撳咪高峰，講：ありがとう！",
       "again": "我哋一齊再講：ありがとう！多謝大家今日咁落力！",
       "seconds": 15,
-      "language": "ja"
+      "language": "ja",
+      "image": "/uploads/autoclass/_media/jp1-thanks.png"
     }
   ],
   "outro": {
@@ -258,19 +270,22 @@
         "🙏",
         "多謝",
         "日文係",
-        "ありがとう"
+        "ありがとう",
+        "/uploads/autoclass/_media/jp1-thanks.png"
       ],
       [
         "🚉",
         "車站",
         "日文係",
-        "駅"
+        "駅",
+        "/uploads/autoclass/_media/jp1-station.png"
       ],
       [
         "♨️",
         "溫泉",
         "日文係",
-        "温泉"
+        "温泉",
+        "/uploads/autoclass/_media/jp1-onsen.png"
       ]
     ],
     "say": "今日學咗打招呼，仲識咗好多漢字！大家日文已經入門喇！",

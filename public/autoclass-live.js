@@ -419,11 +419,27 @@
       await hooks.onShowResult?.(cue, payload);
     }
 
-    // A scene swaps in with a short fade (the CSS entry animation). The old scene is not kept as an
-    // overlay: it sat on top of the new one and looked like two pages stacked.
+    // Out, then in: the old scene fades out and drifts up as a ghost while the new one waits invisible
+    // (animation-delay), then the new scene fades in. They never show at the same time, so no stacking.
     function setSceneHtml(html) {
+      const old = stageEl.hidden ? null : stageEl.querySelector(":scope > .ls-scene");
+      // The same kind of scene re-rendered (the next card of a teach scene) is not a scene change: swap
+      // the content in place and let only the card animate, instead of fading the whole page out and in.
+      const tpl = document.createElement("template");
+      tpl.innerHTML = html.trim();
+      const sameKind = old && tpl.content.firstElementChild?.className === old.className;
+      const ghost = old && !sameKind && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? old.cloneNode(true) : null;
       stageEl.hidden = false;
       stageEl.innerHTML = html;
+      if (sameKind) stageEl.querySelector(":scope > .ls-scene")?.style.setProperty("animation", "none");
+      if (ghost) {
+        ghost.classList.add("ls-ghost");
+        ghost.querySelectorAll("video, audio").forEach((n) => n.remove());
+        stageEl.appendChild(ghost);
+        const next = stageEl.querySelector(":scope > .ls-scene:not(.ls-ghost)");
+        if (next) next.style.animationDelay = "0.3s";
+        setTimeout(() => ghost.remove(), 320);
+      }
       tommyEl = null;
       ensureTommy();
     }
