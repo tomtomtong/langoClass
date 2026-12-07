@@ -1268,6 +1268,7 @@ select {
   top: 24cqw;
   bottom: 12cqw;
   pointer-events: none;
+  z-index: 2; /* above the live stage (z-index 1), whose ask card would otherwise hide the names */
 }
 
 .name-pop {
