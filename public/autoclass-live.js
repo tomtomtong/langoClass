@@ -419,19 +419,11 @@
       await hooks.onShowResult?.(cue, payload);
     }
 
-    // The scene being replaced is kept for a moment as a ghost that drifts up and fades out, so scenes
-    // glide into each other instead of swapping; the rendered lessons had a transition like this.
+    // A scene swaps in with a short fade (the CSS entry animation). The old scene is not kept as an
+    // overlay: it sat on top of the new one and looked like two pages stacked.
     function setSceneHtml(html) {
-      const old = stageEl.hidden ? null : stageEl.querySelector(":scope > .ls-scene");
-      const ghost = old && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? old.cloneNode(true) : null;
       stageEl.hidden = false;
       stageEl.innerHTML = html;
-      if (ghost) {
-        ghost.classList.add("ls-ghost");
-        ghost.querySelectorAll("video, audio").forEach((n) => n.remove());
-        stageEl.appendChild(ghost);
-        setTimeout(() => ghost.remove(), 420);
-      }
       tommyEl = null;
       ensureTommy();
     }

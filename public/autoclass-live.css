@@ -720,13 +720,11 @@
 @keyframes ls-scene-in {
   from {
     opacity: 0;
-    transform: translateY(2.4cqw) scale(0.985);
-    filter: blur(6px);
+    transform: translateY(1.2cqw);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
   }
 }
 
