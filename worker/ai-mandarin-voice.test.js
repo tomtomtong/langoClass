@@ -23,20 +23,21 @@ async function callFor(text, options) {
   return req;
 }
 
-test("Mandarin feedback uses the same ElevenLabs voice as Cantonese with eleven_multilingual_v2", async () => {
+test("Mandarin feedback uses the dedicated ElevenLabs v4 voice while Cantonese keeps its own", async () => {
   const zh = await callFor("答对了，你真棒！", { language: "zh" });
   assert.equal(zh.url, "https://cms.example/api/router/elevenlabs-tts");
+  assert.equal(zh.body.voiceId, "3Fu2ba1p3GBAcN99nHTj");
   assert.equal(zh.body.voiceId, MANDARIN_VOICE);
-  assert.equal(zh.body.modelId, "eleven_multilingual_v2");
+  assert.equal(zh.body.modelId, "eleven_v4");
   assert.equal(zh.body.languageCode, "zh");
   const zhCn = await callFor("答对了，你真棒！", { language: "zh-CN", voice: MANDARIN_VOICE });
   assert.equal(zhCn.url, "https://cms.example/api/router/elevenlabs-tts");
-  assert.equal(zhCn.body.voiceId, MANDARIN_VOICE);
-  assert.equal(zhCn.body.modelId, "eleven_multilingual_v2");
+  assert.equal(zhCn.body.voiceId, "3Fu2ba1p3GBAcN99nHTj");
+  assert.equal(zhCn.body.modelId, "eleven_v4");
   assert.equal(zhCn.body.languageCode, "zh");
   const yue = await callFor("答啱晒，好叻！", { language: "yue-HK" });
   assert.equal(yue.url, "https://cms.example/api/router/elevenlabs-tts");
-  assert.equal(yue.body.voiceId, MANDARIN_VOICE);
+  assert.equal(yue.body.voiceId, "SPRXwABrRtJGzRFBpO1H");
   assert.equal(yue.body.modelId, "eleven_v4");
   assert.equal(yue.body.languageCode, "yue");
 });

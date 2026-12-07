@@ -2450,8 +2450,8 @@ function getElevenlabsTtsSettings(speakLangCode) {
   const lang = normalizeSpeakLangCode(speakLangCode);
   if (lang === "yue" || lang === "zh") {
     return {
-      voiceId: elevenlabsTts.HK_ELDERLY_VOICE_ID,
-      modelId: lang === "zh" ? elevenlabsTts.MANDARIN_MODEL_ID : elevenlabsTts.DEFAULT_MODEL_ID,
+      voiceId: lang === "zh" ? elevenlabsTts.MANDARIN_VOICE_ID : elevenlabsTts.HK_ELDERLY_VOICE_ID,
+      modelId: elevenlabsTts.DEFAULT_MODEL_ID,
       stability: settings.elevenlabsStability,
     };
   }
