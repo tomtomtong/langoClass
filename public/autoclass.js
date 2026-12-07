@@ -631,6 +631,7 @@
   }
 
   async function openRoom() {
+    startBgm(); // still inside the click, so the browser will allow the music
     const button = el("open-room");
     button.disabled = true;
     showError("");
@@ -709,11 +710,11 @@
     items: [],
   });
 
-  // ---- Background music: soft music while the class is waiting (answers open, results, a vote), so
-  // the room is never silent. It stays out of the way: silent while the lesson video plays (Tommy
-  // and the song clips need the air) and lower while Tommy talks on a results page or answers a
-  // question. The level and mute come from the host's sound settings on this device, and the
-  // Music button mutes it. ----
+  // ---- Background music: soft music so the room is never silent. A rendered lesson already has
+  // its soundtrack in the video, so this track stays quiet while that video plays. A live lesson
+  // has only Tommy's voice, so the music keeps going and ducks under him, and it goes quiet for a
+  // song or clip. It is also lower while he talks on a results page or answers a question. The
+  // level and mute come from the host's sound settings on this device, and the Music button mutes it. ----
 
   const BGM_TRACKS = [
     { src: "/assets/bgm/BGM_1.mp3", trim: 1 },
@@ -742,8 +743,13 @@
     const prefs = hostSoundPrefs();
     if (prefs.bgmMuted || prefs.soundMuted) return 0;
     const base = Number.isFinite(Number(prefs.bgmVolume)) && prefs.bgmVolume !== undefined ? Math.max(0, Math.min(1, Number(prefs.bgmVolume))) : BGM_DEFAULT_VOLUME;
-    const playing = state.liveMode ? Boolean(state.livePlayer?.isPlaying() && !state.quiz) : !video.paused && !state.quiz;
-    if (playing) return 0;
+    if (state.liveMode) {
+      const hold = state.livePlayer?.audioHold?.();
+      if (hold === "silence") return 0;
+      if (hold === "duck") bgm.talkUntil = Date.now() + BGM_HOLD_MS;
+    } else if (!video.paused && !state.quiz) {
+      return 0;
+    }
     // Tommy's voice always wins: music ducks while he talks on a results page, answers a question, or
     // reads a poll out (its clip plays on the poll's own audio, not through the lesson video), and it
     // stays down for a moment after the last word so it does not pump up between two lines.
@@ -770,7 +776,12 @@
   }
 
   function startBgm() {
-    if (bgm.audio) return;
+    if (bgm.audio) {
+      // A click may be the first moment the browser allows sound. Calling play() here, before any
+      // await, is what starts the music; the later ticks are not a click, so they cannot.
+      if (bgm.audio.paused) bgm.audio.play().catch(() => {});
+      return;
+    }
     try {
       bgm.muted = localStorage.getItem(BGM_MUTE_KEY) === "1";
     } catch {
@@ -811,6 +822,7 @@
   }
 
   async function startClass() {
+    startBgm(); // still inside the click; the room call below is awaited
     el("start-class").disabled = true;
     showError("");
     try {

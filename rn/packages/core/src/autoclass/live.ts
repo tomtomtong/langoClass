@@ -186,7 +186,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       say(base + 2, scene.say);
       pairs.forEach((pair, i) => {
         const t = base + 10 + i * 10;
-        beats.push({ t, view: card(i) });
+        beats.push({ t, view: card(i), sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
         say(t + 1, pair.say);
         const sayWith = sayWithOf(pair);
         if (sayWith) {
@@ -218,7 +218,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
           items: [{ title: scene.q, timeLimit: scene.timeLimit || 25, ...(scene.image ? { image: scene.image } : {}), options: (scene.options || []).map((text: string, i: number) => (i === Number(scene.correct) ? { text, isCorrect: true } : { text })) }],
         } as any,
       });
-      beats.push({ t: base + 2, view: quiz(false) });
+      beats.push({ t: base + 2, view: quiz(false), sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
       say(base + 3, scene.ask);
       beats.push({ t: base + 50, stop: true });
       beats.push({ t: base + 51, view: quiz(true), sfx: "/assets/soundeffect/correct.mp3" });
@@ -241,7 +241,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
           items: [{ topic: scene.q, correctAnswer: scene.answer || "", sttLanguage: script.tutor?.sttLanguage || "en", timeLimit: scene.seconds || 20 }],
         } as any,
       });
-      beats.push({ t: base + 1, view: { kind: "ask", badge: warm ? "Warm-up" : scene.open ? "Share your idea" : "Open question", emoji: String(scene.emoji || ""), q: String(scene.q || "") } });
+      beats.push({ t: base + 1, view: { kind: "ask", badge: warm ? "Warm-up" : scene.open ? "Share your idea" : "Open question", emoji: String(scene.emoji || ""), q: String(scene.q || "") }, sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
       say(base + 2, scene.ask);
       beats.push({ t: base + 50, stop: true });
       say(base + 51, scene.reveal);
@@ -272,7 +272,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         lit,
         done: done ? L.wellDone : "",
       });
-      beats.push({ t: base + 1, view: view(false, false, false) });
+      beats.push({ t: base + 1, view: view(false, false, false), sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
       say(base + 2, scene.ask);
       beats.push({ t: base + 49, view: view(true, false, false) });
       beats.push({ t: base + 50, stop: true });
@@ -324,7 +324,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       beats.push({ t: base + 90, wait: 400 });
     } else if (scene.kind === "city") {
       const view = (step: number): LiveView => ({ kind: "city", spot: String(scene.spot || ""), title: words(scene.title).join(""), step });
-      beats.push({ t: base + 1, view: view(0), wait: 900 }); // the street, a moment to take it in
+      beats.push({ t: base + 1, view: view(0), wait: 900, sfx: "/assets/soundeffect/Page_nextbutton.mp3" }); // the street, a moment to take it in
       // The dive starts while Tommy is still talking (about half way through the line), as on the web page.
       say(base + 2, scene.say, { marks: [{ at: 0.55, view: view(1) }] });
       beats.push({ t: base + 3, view: view(1), wait: 1200 }); // the rest of the dive
@@ -347,7 +347,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         kids: scene.detectives !== false,
         step,
       });
-      beats.push({ t: base + 1, view: view(0) });
+      beats.push({ t: base + 1, view: view(0), sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
       say(base + 2, scene.hookSay);
       beats.push({ t: base + 3, wait: 1700 }); // a beat for the class to guess
       beats.push({ t: base + 4, view: view(1) });

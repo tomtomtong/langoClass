@@ -10,6 +10,7 @@
   const FULL_TOMMY = "/assets/tommy/tommy-full-talking.webm";
   const TOMMY_LOOP = "/assets/tommy/tommy-happy.webm";
   const CORRECT_SFX = "/assets/soundeffect/correct.mp3";
+  const PAGE_SFX = "/assets/soundeffect/Page_nextbutton.mp3";
 
   const esc = (s) =>
     String(s ?? "")
@@ -237,10 +238,31 @@
     let paused = false;
     let pauseResolvers = [];
     let currentAudio = null;
+    let audioHoldKind = null; // "duck" under Tommy's voice, "silence" under a song or clip
     let tommyEl = null;
 
     function isPlaying() {
       return !stopped && !paused;
+    }
+
+    // What the lesson is sounding right now, so background music can duck under Tommy and
+    // stay out of a song. Null when nothing of the lesson is audible (a pause, a gap, a quiz wait).
+    function audioHold() {
+      const audio = currentAudio;
+      if (!audio || audio.paused || audio.ended) return null;
+      return audioHoldKind;
+    }
+
+    function setCurrentAudio(el, hold) {
+      currentAudio = el;
+      audioHoldKind = el ? hold : null;
+    }
+
+    // A soft page turn when a new card comes up. Under Tommy, not instead of him.
+    function pop() {
+      const a = new Audio(PAGE_SFX);
+      a.volume = 0.25;
+      a.play().catch(() => {});
     }
 
     function waitIfPaused() {
@@ -280,7 +302,7 @@
       list.forEach((fn) => fn());
       if (currentAudio) {
         currentAudio.pause();
-        currentAudio = null;
+        setCurrentAudio(null);
       }
       if (tommyEl && tommyEl.tagName === "VIDEO") tommyEl.pause();
       stageEl.hidden = true;
@@ -390,7 +412,7 @@
           saidAny = true;
           await new Promise((resolve) => {
             const audio = new Audio(url);
-            currentAudio = audio;
+            setCurrentAudio(audio, "duck");
             const fire = () => {
               const d = audio.duration;
               fireUpTo(from + (span * (k + (d ? audio.currentTime / d : 1))) / urls.length);
@@ -399,7 +421,7 @@
             const done = () => {
               clearInterval(timer);
               fire();
-              if (currentAudio === audio) currentAudio = null;
+              if (currentAudio === audio) setCurrentAudio(null);
               resolve();
             };
             audio.addEventListener("ended", done, { once: true });
@@ -554,6 +576,7 @@
         return;
       }
       const words = Array.isArray(scene.title) ? scene.title : [scene.title || ""];
+      pop();
       setSceneHtml(`
         <div class="ls-scene ls-city">
           <div class="ls-city-frame">
@@ -585,8 +608,6 @@
     // Text may mark a key word with **double stars**: it gets a highlighter sweep once it shows.
     const rich = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<mark class="ls-mark">$1</mark>');
     const plain = (t) => String(t || "").replace(/\*\*/g, "");
-    const POP_SFX = "/assets/soundeffect/Page_nextbutton.mp3";
-
     async function playTeachBuild(scene) {
       const words = Array.isArray(scene.title) ? scene.title : [scene.title || ""];
       const hl = Number(scene.hl) || 0;
@@ -615,11 +636,7 @@
           </div>
         </div>
       `);
-      const tick = () => {
-        const a = new Audio(POP_SFX);
-        a.volume = 0.25;
-        a.play().catch(() => {});
-      };
+      const tick = () => pop();
       const show = (el) => {
         if (!el) return;
         el.classList.add("is-in");
@@ -701,12 +718,16 @@
         `);
       };
       renderCard(0);
+      pop();
       if (scene.say) {
         await speak(scene.say);
         if (stopped) return;
       }
       for (let i = 0; i < pairs.length; i++) {
-        renderCard(i);
+        if (i > 0) {
+          renderCard(i);
+          pop();
+        }
         await speak(pairs[i].say);
         if (stopped) return;
         await sayWithMe(pairs[i]);
@@ -722,7 +743,7 @@
       if (stopped) return;
       await waitIfPaused();
       if (stopped) return;
-      currentAudio = el;
+      setCurrentAudio(el, "silence");
       await new Promise((resolve) => {
         let timer = 0;
         let finished = false;
@@ -731,7 +752,7 @@
           finished = true;
           clearInterval(timer);
           el.pause();
-          if (currentAudio === el) currentAudio = null;
+          if (currentAudio === el) setCurrentAudio(null);
           resolve();
         };
         el.addEventListener("ended", done, { once: true });
@@ -810,6 +831,7 @@
         `);
       };
       renderQuiz(false);
+      pop();
       hooks.onPreviewQuiz?.(cue);
       await speak(scene.ask);
       if (stopped) return;
@@ -869,6 +891,7 @@
       }
       // The poll overlay is its own page: hide the stage so the previous scene (e.g. the warm-up card)
       // does not sit on top of the voting and results pages.
+      pop();
       stageEl.hidden = true;
       let picks = [];
       try {
@@ -898,6 +921,7 @@
           </div>
         </div>
       `);
+      pop();
       const rows = [...stageEl.querySelectorAll(".ls-explain-line")];
       for (const [k, line] of item.say.entries()) {
         rows[k]?.classList.add("is-in");
@@ -919,6 +943,7 @@
           </div>
         </div>
       `);
+      pop();
       await speak(scene.ask);
       if (stopped) return;
       stageEl.classList.add("is-answering");
@@ -945,6 +970,7 @@
           <p class="ls-done">${esc(L.wellDone)}</p>
         </div>
       `);
+      pop();
       const scn = stageEl.querySelector(".ls-speak");
       await speak(scene.ask);
       if (stopped) return;
@@ -1058,6 +1084,7 @@
         </div>
       `);
       const scn = stageEl.querySelector(".ls-fact");
+      pop();
       const on = (cls) => scn?.classList.add(cls);
       await speak(scene.hookSay);
       if (stopped) return;
@@ -1167,7 +1194,7 @@
       hooks.onEnded?.();
     }
 
-    return { start, pause, resume, togglePause, stop, isPlaying };
+    return { start, pause, resume, togglePause, stop, isPlaying, audioHold };
   }
 
   window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson };
