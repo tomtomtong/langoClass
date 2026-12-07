@@ -9,7 +9,7 @@
 //
 // Privacy: the picks name students in front of the class, so they go to the host only (the big
 // screen), and only answers the model judged kind and safe to share are picked.
-import { audioRef, clip, done, isHost, languageOf } from "./room-core.js";
+import { audioRef, clip, done, dropRomanisation, isHost, languageOf, NO_ROMANISATION } from "./room-core.js";
 
 export const MAX_HIGHLIGHTS = 3;
 // The model sees at most this many answers (the longest first is no better; the first in are kept).
@@ -63,7 +63,7 @@ export function applyHighlightsJob(state, job, outcome) {
 
 export function highlightsPrompt(job) {
   const reply = job.language === "yue"
-    ? "Cantonese, in Traditional Chinese characters, the way people speak in Hong Kong"
+    ? `Cantonese, in Traditional Chinese characters, the way people speak in Hong Kong. ${NO_ROMANISATION}`
     : "simple English";
   const audience = job.lesson?.audience || "a class";
   return [
@@ -112,5 +112,5 @@ export function parseHighlights(text, job) {
 }
 
 function spoken(value, max) {
-  return clip(String(value || "").replace(/[*_#`>~]+/g, "").replace(/\s+/g, " ").trim(), max);
+  return clip(dropRomanisation(String(value || "")).replace(/[*_#`>~]+/g, "").replace(/\s+/g, " ").trim(), max);
 }

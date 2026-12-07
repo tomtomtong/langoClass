@@ -13,7 +13,7 @@
 //
 // The host page decides when to play an answer (autoclass.js waits for a quiet moment in the
 // video); the worker only makes it. Nothing here is saved beyond the counters below.
-import { audioRef, clip, done, isHost, isStudent, languageOf } from "./room-core.js";
+import { audioRef, clip, done, dropRomanisation, isHost, isStudent, languageOf, NO_ROMANISATION } from "./room-core.js";
 
 // One question per student this often, and this many for the whole class: each costs a
 // speech-to-text, a model and a voice call.
@@ -239,7 +239,7 @@ export function tutorPrompt(job) {
   const lesson = job.lesson || {};
   const language = job.language || tutorLanguage(job.question, job.lesson);
   const reply = language === "yue"
-    ? "Cantonese, in Traditional Chinese characters, the way people speak in Hong Kong"
+    ? `Cantonese, in Traditional Chinese characters, the way people speak in Hong Kong. ${NO_ROMANISATION}`
     : "simple English";
   const audience = lesson.audience || "young children (about 6 to 10 years old)";
   return [
@@ -280,7 +280,7 @@ export function parseTutorReply(text) {
 
 function spoken(value, max) {
   return clip(
-    String(value || "")
+    dropRomanisation(String(value || ""))
       .replace(/[*_#`>~]+/g, "")
       .replace(/\s+/g, " ")
       .trim(),

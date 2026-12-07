@@ -54,3 +54,26 @@ export function languageOf(value) {
 export function clip(value, max) {
   return String(value || "").trim().slice(0, max);
 }
+
+// A line Tommy says in Chinese is read by a voice that cannot read romanisation (Jyutping such as
+// "syun1 coi3 jyu4", or pinyin), and the class sees it on screen too. The prompts ask for none
+// (NO_ROMANISATION) and dropRomanisation takes out any that slips through.
+export const NO_ROMANISATION =
+  "Chinese characters only: never add Jyutping, Yale or pinyin (letters with tone numbers like syun1 coi3, or tone marks like nǐ hǎo) to show how a word sounds. A voice reads this aloud and cannot read them.";
+const TONE_MARK = "āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ";
+const SYLLABLE = `(?:[a-z]{1,6}[1-6]|[a-zü]*[${TONE_MARK}][a-zü${TONE_MARK}]*)`;
+const ROMANISED = new RegExp(`(?<![A-Za-z0-9])${SYLLABLE}(?:[\\s'-]+${SYLLABLE})*(?![A-Za-z0-9])`, "g");
+
+export function dropRomanisation(text) {
+  const line = String(text || "");
+  if (!/[㐀-鿿]/.test(line)) return line; // English (or other) lines are left alone
+  return line
+    .replace(ROMANISED, "")
+    .replace(/[（(]\s*[）)]|「\s*」|“\s*”/g, "")
+    .replace(/\s+([，。！？、；：」』）)])/g, "$1")
+    .replace(/([「『（(])\s+/g, "$1")
+    .replace(/([㐀-鿿])\s+(?=[㐀-鿿])/g, "$1")
+    .replace(/([，、])(?=[，。！？、])/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
