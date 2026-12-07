@@ -2449,12 +2449,17 @@ function getElevenlabsTtsSettings(speakLangCode) {
   const settings = settingsStore.readSettings();
   const lang = normalizeSpeakLangCode(speakLangCode);
   if (lang === "yue" || lang === "zh") {
-    return { voiceId: elevenlabsTts.HK_ELDERLY_VOICE_ID, stability: settings.elevenlabsStability };
+    return {
+      voiceId: elevenlabsTts.HK_ELDERLY_VOICE_ID,
+      modelId: lang === "zh" ? elevenlabsTts.MANDARIN_MODEL_ID : elevenlabsTts.DEFAULT_MODEL_ID,
+      stability: settings.elevenlabsStability,
+    };
   }
   return {
     voiceId:
       settings.elevenlabsVoiceId ||
       (IS_HK_ELDERLY_VARIANT ? elevenlabsTts.HK_ELDERLY_VOICE_ID : elevenlabsTts.DEFAULT_VOICE_ID),
+    modelId: elevenlabsTts.DEFAULT_MODEL_ID,
     stability: settings.elevenlabsStability,
   };
 }
@@ -2463,7 +2468,7 @@ function buildQuestionTtsCacheMeta(speakLangCode) {
   const provider = getGameplayTtsProviderForLang(speakLangCode);
   if (provider === "elevenlabs") {
     const settings = getElevenlabsTtsSettings(speakLangCode);
-    return { provider: "elevenlabs", model: elevenlabsTts.DEFAULT_MODEL_ID, voice: settings.voiceId, stability: settings.stability };
+    return { provider: "elevenlabs", model: settings.modelId, voice: settings.voiceId, stability: settings.stability };
   }
   if (provider === "openrouter") {
     return {

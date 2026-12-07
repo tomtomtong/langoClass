@@ -23,15 +23,22 @@ async function callFor(text, options) {
   return req;
 }
 
-test("Mandarin feedback uses the same ElevenLabs voice as Cantonese", async () => {
+test("Mandarin feedback uses the same ElevenLabs voice as Cantonese with eleven_multilingual_v2", async () => {
   const zh = await callFor("答对了，你真棒！", { language: "zh" });
   assert.equal(zh.url, "https://cms.example/api/router/elevenlabs-tts");
   assert.equal(zh.body.voiceId, MANDARIN_VOICE);
+  assert.equal(zh.body.modelId, "eleven_multilingual_v2");
   assert.equal(zh.body.languageCode, "zh");
   const zhCn = await callFor("答对了，你真棒！", { language: "zh-CN", voice: MANDARIN_VOICE });
   assert.equal(zhCn.url, "https://cms.example/api/router/elevenlabs-tts");
   assert.equal(zhCn.body.voiceId, MANDARIN_VOICE);
+  assert.equal(zhCn.body.modelId, "eleven_multilingual_v2");
   assert.equal(zhCn.body.languageCode, "zh");
+  const yue = await callFor("答啱晒，好叻！", { language: "yue-HK" });
+  assert.equal(yue.url, "https://cms.example/api/router/elevenlabs-tts");
+  assert.equal(yue.body.voiceId, MANDARIN_VOICE);
+  assert.equal(yue.body.modelId, "eleven_v4");
+  assert.equal(yue.body.languageCode, "yue");
 });
 
 test("English keeps Tommy's own voice, and a custom Inworld voice is still respected", async () => {

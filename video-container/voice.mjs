@@ -22,6 +22,9 @@ function reasoningContextFor(language) {
 const SPEAKING_RATE = 1.12;
 const ELEVENLABS_CANTONESE_VOICE = "SPRXwABrRtJGzRFBpO1H";
 const ELEVENLABS_MODEL = "eleven_v4";
+// eleven_v4 / eleven_v3 slip into Cantonese with this Cantonese voice even when languageCode is "zh";
+// eleven_multilingual_v2 keeps the exact same voice timbre while speaking pure Mandarin.
+const ELEVENLABS_MANDARIN_MODEL = "eleven_multilingual_v2";
 const ELEVENLABS_STABILITY = 0.5;
 // Mandarin in an autoclass lesson uses the same ElevenLabs voice as Cantonese, as in
 // worker/ai.js, so mixed Cantonese/Mandarin lines sound like one lively host.
@@ -35,7 +38,7 @@ export function voiceKey(text, language, speakingRate = SPEAKING_RATE, voice = V
     return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_CANTONESE_VOICE}|${ELEVENLABS_MODEL}|${text}`).digest("hex").slice(0, 24);
   }
   if (isMandarin(language) && (voice === MANDARIN_VOICE || voice === VOICE)) {
-    return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_CANTONESE_VOICE}|${ELEVENLABS_MODEL}|zh|${text}`).digest("hex").slice(0, 24);
+    return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_CANTONESE_VOICE}|${ELEVENLABS_MANDARIN_MODEL}|zh|${text}`).digest("hex").slice(0, 24);
   }
   return createHash("sha1")
     .update(`v1|${voice}|${MODEL}|${reasoningContextFor(language)}|${language}|${speakingRate}|${text}`)
@@ -61,7 +64,13 @@ export async function speak(routerBase, text, language, speakingRate = SPEAKING_
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(
           useElevenLabs
-            ? { text, voiceId: ELEVENLABS_CANTONESE_VOICE, modelId: ELEVENLABS_MODEL, languageCode: cantonese ? "yue" : "zh", stability: ELEVENLABS_STABILITY }
+            ? {
+                text,
+                voiceId: ELEVENLABS_CANTONESE_VOICE,
+                modelId: cantonese ? ELEVENLABS_MODEL : ELEVENLABS_MANDARIN_MODEL,
+                languageCode: cantonese ? "yue" : "zh",
+                stability: ELEVENLABS_STABILITY,
+              }
             : {
                 text,
                 voice,

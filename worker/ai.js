@@ -29,6 +29,9 @@ const GROK_TTS_SPEED = 1.12;
 const ELEVENLABS_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb";
 const ELEVENLABS_STABILITY = 0.5;
 const ELEVENLABS_MODEL_ID = "eleven_v4";
+// eleven_v4 reads Chinese in Cantonese when given the Cantonese voice; eleven_multilingual_v2 keeps the
+// same voice timbre while speaking standard Mandarin.
+const ELEVENLABS_MANDARIN_MODEL_ID = "eleven_multilingual_v2";
 // Cantonese is always read by ElevenLabs v4 with this voice.
 const ELEVENLABS_CANTONESE_VOICE_ID = "SPRXwABrRtJGzRFBpO1H";
 // Mandarin is always read by Inworld with this designed voice.
@@ -371,7 +374,7 @@ async function speakWithElevenLabs(env, text, code) {
     body: {
       text,
       voiceId: code === "yue" || code === "zh" ? ELEVENLABS_CANTONESE_VOICE_ID : setting(env, "ELEVENLABS_VOICE_ID", ELEVENLABS_VOICE_ID),
-      modelId: ELEVENLABS_MODEL_ID,
+      modelId: code === "zh" ? ELEVENLABS_MANDARIN_MODEL_ID : ELEVENLABS_MODEL_ID,
       languageCode: code,
       stability: Number.isFinite(stability) ? stability : ELEVENLABS_STABILITY,
     },
