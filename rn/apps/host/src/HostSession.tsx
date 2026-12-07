@@ -32,7 +32,7 @@ type OpenRoom = { roomId: string; classItem: ClassItem | null; course: CourseSum
 // What the teacher used last, kept after the room ends: the home tab offers it again and the app
 // opens on the tab it was left on.
 const LAST_KEY = "lango_host_next_last";
-export type HomeTab = "home" | "classes" | "account";
+export type HomeTab = "home" | "courses" | "classes" | "account";
 export type Last = { tab: HomeTab; classItem: ClassItem | null; course: CourseSummary | null };
 
 // audioIsolation: the music goes quiet under videos and speech; upNextCards: the "Up next" card
