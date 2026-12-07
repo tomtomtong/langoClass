@@ -31,5 +31,10 @@ test("every Chinese prompt asks for characters only", () => {
   assert.ok(pollSummaryPrompt({ language: "yue", lesson, options: ["A"], counts: [1], voters: 1 }).includes(NO_ROMANISATION));
   assert.ok(pollSummaryPrompt({ language: "zh", lesson, options: ["A"], counts: [1], voters: 1 }).includes(NO_ROMANISATION));
   assert.ok(highlightsPrompt({ language: "yue", lesson, question: "?", answers: [], count: 2 }).includes(NO_ROMANISATION));
+  assert.ok(highlightsPrompt({ language: "zh", lesson, question: "?", answers: [], count: 2 }).includes(NO_ROMANISATION));
+  assert.match(highlightsPrompt({ language: "zh", lesson, question: "?", answers: [], count: 2 }), /natural spoken Mandarin/);
+  assert.doesNotMatch(highlightsPrompt({ language: "zh", lesson, question: "?", answers: [], count: 2 }), /simple English/);
+  assert.ok(tutorPrompt({ question: "酸菜鱼用广东话怎么说？", lesson: { ...lesson, language: "zh" } }).includes(NO_ROMANISATION));
+  assert.match(tutorPrompt({ question: "酸菜鱼用广东话怎么说？", lesson: { ...lesson, language: "zh" } }), /natural spoken Mandarin/);
   assert.ok(!tutorPrompt({ question: "How do I say fish?", lesson }).includes(NO_ROMANISATION), "English answers are unchanged");
 });

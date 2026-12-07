@@ -9,6 +9,8 @@ const state = () => ({ session: { variant: "" } });
 test("the line names everyone, in the lesson's language", () => {
   assert.equal(cheerLine(["Ada"], "yue"), "Ada，答得好呀，好叻！");
   assert.equal(cheerLine(["Ada", "Bo", "Cy"], "yue"), "多謝 Ada、Bo 同 Cy，答得又快又啱！");
+  assert.equal(cheerLine(["Ada"], "zh"), "Ada，答得真好，太棒了！");
+  assert.equal(cheerLine(["Ada", "Bo", "Cy"], "zh"), "太棒了，Ada、Bo 和 Cy，答得又快又准！");
   assert.equal(cheerLine(["Ada", "Bo"], "en"), "Well done Ada and Bo! Great answers!");
 });
 

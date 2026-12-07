@@ -183,6 +183,8 @@ test("Buzz In feedback splits the host lines from the spoken line", () => {
   assert.match(parsed.analysis, /^✅ Correctness/);
   assert.doesNotMatch(parsed.analysis, /Verdict|Spoken/);
   assert.match(parseBuzzFeedback("", "Bo").spokenFeedback, /Thanks for your answer, Bo!/);
+  assert.match(parseBuzzFeedback("", "小明", "zh").spokenFeedback, /谢谢你的回答，小明/);
+  assert.match(buzzFeedbackPrompt({ topic: "茶餐厅点餐", studentName: "小明", responseText: "不知道", hasAudio: true, language: "zh" }), /普通话口语（绝不用英文）/);
 });
 
 test("the Cantonese marking prompt is chosen for yue rooms", () => {

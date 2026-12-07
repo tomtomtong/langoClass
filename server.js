@@ -819,24 +819,35 @@ async function analyzeBuzzinStudentResponse({
     .trim()
     .toLowerCase();
   const isCantonese = lang === "yue" || lang.startsWith("yue-") || lang === "zh-hk";
+  const isMandarin = !isCantonese && (lang === "zh" || lang.startsWith("zh-") || lang === "cmn" || lang.startsWith("cmn-"));
   const fluencyInstruction = audioBase64
     ? isCantonese
       ? "學生有錄音，下面係轉寫文字。根據文字稿嘅停頓、重複、完整程度同信心評估流利度。唔好假設聽過原聲。"
-      : "A recording was captured and transcribed below. Assess fluency from hesitation, repetition, completeness, and confidence in the transcript. Do not assume you heard the original audio."
+      : isMandarin
+        ? "学生有录音，下面是转写文字。根据文字稿中的停顿、重复、完整程度和信心评估流利度。不要假设听过原声。"
+        : "A recording was captured and transcribed below. Assess fluency from hesitation, repetition, completeness, and confidence in the transcript. Do not assume you heard the original audio."
     : isCantonese
       ? "冇提供錄音。流利度 (0)：未能評估 — 冇錄音。唔好只靠文字稿推斷。"
-      : "No recording was supplied. Return Fluency (0): Not assessed — no recording supplied. Do not infer delivery from the transcript.";
+      : isMandarin
+        ? "未提供录音。流利度 (0)：未能评估 — 未提供录音。不要只靠文字稿推断。"
+        : "No recording was supplied. Return Fluency (0): Not assessed — no recording supplied. Do not infer delivery from the transcript.";
   const correctnessInstruction = expectedAnswer
     ? isCantonese
       ? `預期正確答案（老師參考）：${expectedAnswer}
 
 根據預期答案判斷正確性。接受意思相同嘅改寫。只有學生答案符合預期意思先標為 Correct。Partially correct 用於相關但唔完整嘅答案。Incorrect 用於答錯或離題。`
-      : `Expected correct answer (teacher key): ${expectedAnswer}
+      : isMandarin
+        ? `预期正确答案（老师参考）：${expectedAnswer}
+
+根据预期答案判断正确性。接受意思相同的改写。只有学生答案符合预期意思才标为 Correct。Partially correct 用于相关但不完整的答案。Incorrect 用于答错、离题或表示不知道。`
+        : `Expected correct answer (teacher key): ${expectedAnswer}
 
 Judge Correctness against that expected answer. Accept clear paraphrases and equivalent meaning. Mark Verdict as Correct only when the student's answer matches the expected meaning. Use Partially correct for incomplete but related answers. Use Incorrect when the answer conflicts with or misses the expected answer.`
     : isCantonese
       ? "冇提供老師參考答案。根據學生答案是否切合討論題目同合理嚟判斷正確性。"
-      : `No teacher answer key was provided. Judge Correctness by whether the transcript is a relevant, sensible answer to the discussion topic.`;
+      : isMandarin
+        ? "未提供老师参考答案。根据学生回答是否切合讨论题目且合理来判断正确性。"
+        : `No teacher answer key was provided. Judge Correctness by whether the transcript is a relevant, sensible answer to the discussion topic.`;
 
   const prompt = isCantonese
     ? `你係一位香港廣東話老師助手，評估學生嘅口語回答。
@@ -857,7 +868,26 @@ Verdict: <Correct|Incorrect|Partially correct>
 Spoken Feedback: <12-25字，用自然香港廣東話口語，俾Uncle Tommy讀出>
 
 評語行必須用繁體中文。Spoken Feedback 必須用香港廣東話口語（唔係普通話），包含學生姓名，直接回應佢講嘅內容。如果答錯或部分正確，溫柔引導佢接近正確方向，但唔好逐字讀出參考答案。Spoken Feedback 唔好提及分數、emoji、Verdict、Correctness、Completeness 或 Fluency。`
-    : `Review this student's spoken answer as a helpful English teacher assistant.
+    : isMandarin
+      ? `你是一位幽默亲切的中文老师助手，评估学生的口语回答。
+
+讨论题目：${topic}
+学生姓名：${studentName}
+文字稿：${responseText}
+
+${correctnessInstruction}
+
+${fluencyInstruction}
+
+请严格按以下格式回复，刚好五行：
+Verdict: <Correct|Incorrect|Partially correct>
+✅ Correctness (<0-100分>): <2-5个字评语，用中文>
+🧩 Completeness (<0-100分>): <2-5个字评语，用中文>
+🗣️ Fluency (<0-100分>): <2-5个字评语，用中文>
+Spoken Feedback: <12-25字，用自然幽默的普通话口语，给 Uncle Tommy 读出>
+
+评语行必须用中文。Spoken Feedback 必须用自然普通话口语（绝不用英文），包含学生姓名，直接回应他刚才说的内容。如果学生说不知道、答错或部分正确，用轻松温暖的语气鼓励并稍微点拨方向，但不要逐字照念参考答案。Spoken Feedback 不要提及分数、emoji、Verdict、Correctness、Completeness 或 Fluency。`
+      : `Review this student's spoken answer as a helpful English teacher assistant.
 
 Discussion topic: ${topic}
 Student name: ${studentName}

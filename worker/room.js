@@ -293,7 +293,7 @@ export class RoomDurableObject extends DurableObject {
           220,
           { title: job.kind === "open-analyze" ? "Lango Everyone Answers" : "Lango Buzz In" }
         );
-        const feedback = parseBuzzFeedback(reply, job.studentName);
+        const feedback = parseBuzzFeedback(reply, job.studentName, job.language);
         if (!job.speech) return { ok: true, ...feedback };
         try {
           const speech = await speak(env, feedback.spokenFeedback, {

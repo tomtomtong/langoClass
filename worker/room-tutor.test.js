@@ -157,6 +157,13 @@ test("a question asked in the room carries the language the answer is written an
     assert.match(prompt, /Cantonese/);
     assert.doesNotMatch(prompt, /simple English/);
   }
+  // A Mandarin lesson: Mandarin, whether the question is in Chinese or English letters.
+  for (const text of ["有落怎么用？", "I don't know this word"]) {
+    const { job, prompt } = ask("zh", text);
+    assert.equal(job.language, "zh");
+    assert.match(prompt, /natural spoken Mandarin/);
+    assert.doesNotMatch(prompt, /simple English/);
+  }
   // An English lesson: English, unless the question was asked in Chinese.
   assert.match(ask("en", "Why do birds build nests?").prompt, /simple English/);
   assert.equal(ask("en", "雀仔點解起竇？").job.language, "yue");

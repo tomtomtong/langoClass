@@ -229,10 +229,13 @@ export function applyTutorJob(state, job, outcome, now = Date.now()) {
   });
 }
 
-// The language Tommy answers in, for the words and the voice alike: Cantonese when the question
-// was asked in Chinese, else the lesson's language.
+// The language Tommy answers in, for the words and the voice alike: the lesson's Chinese language
+// (Mandarin for a "zh" lesson, Cantonese otherwise) when the question is in Chinese, else the lesson's language.
 export function tutorLanguage(question, lesson) {
-  return /[\u3400-\u9fff]/.test(String(question || "")) ? "yue" : lesson?.language || "en";
+  if (/[\u3400-\u9fff]/.test(String(question || ""))) {
+    return lesson?.language === "zh" ? "zh" : "yue";
+  }
+  return lesson?.language || "en";
 }
 
 export function tutorPrompt(job) {
@@ -240,7 +243,9 @@ export function tutorPrompt(job) {
   const language = job.language || tutorLanguage(job.question, job.lesson);
   const reply = language === "yue"
     ? `Cantonese, in Traditional Chinese characters, the way people speak in Hong Kong. ${NO_ROMANISATION}`
-    : "simple English";
+    : language === "zh"
+      ? `natural spoken Mandarin, in Chinese characters. ${NO_ROMANISATION}`
+      : "simple English";
   const audience = lesson.audience || "young children (about 6 to 10 years old)";
   return [
     `You are Uncle Tommy — a warm, playful, witty, slightly cheeky teacher talking to a class in Hong Kong who keeps everyone smiling and hooked. The class: ${audience}.`,
