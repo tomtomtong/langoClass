@@ -6,6 +6,7 @@
 // Defaults match server.js so the room sounds the same as it did on Node.
 
 import gameplayTtsStyle from "../lib/gameplay-tts-style.js";
+import { dropRomanisation } from "./room-core.js";
 
 const OPENROUTER_API_BASE = "https://openrouter.ai/api/v1";
 const INWORLD_API_BASE = "https://api.inworld.ai";
@@ -168,7 +169,7 @@ export function speechLanguageFor(text, language) {
 
 // Returns { audioContent, format } with base64 MP3 audio.
 export async function speak(env, text, { language = "en", purpose = "question", variant = "" } = {}) {
-  const trimmed = String(text || "").trim();
+  const trimmed = dropRomanisation(String(text || "").trim());
   if (!trimmed) throw new Error("No text to synthesize.");
   const code = speakLangCode(speechLanguageFor(trimmed, language)) || "en";
   const spoken = await cantoneseSpeech(env, trimmed, code);
@@ -185,7 +186,7 @@ const TOMMY_VIDEO_SPEAKING_RATE = 1.0;
 // No `voice`: Tommy's own voice, or for Mandarin the Mandarin voice the lesson lines use
 // (video-container/voice.mjs MANDARIN_VOICE), so his feedback in a Mandarin lesson sounds the same.
 export async function speakAsTommy(env, text, { language = "en", speakingRate = TOMMY_VIDEO_SPEAKING_RATE, voice } = {}) {
-  const trimmed = String(text || "").trim();
+  const trimmed = dropRomanisation(String(text || "").trim());
   if (!trimmed) throw new Error("No text to synthesize.");
   const code = speakLangCode(language) || "en";
   // Cantonese and Mandarin both use ElevenLabs v4 with their respective voices.
