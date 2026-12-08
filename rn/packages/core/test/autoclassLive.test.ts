@@ -124,3 +124,19 @@ test("liveLesson plays a city scene: the street, a dive that starts while Tommy 
   assert.ok(live.lines.includes("到了！"));
   assert.ok(live.beats.find((b) => b.say === "到了！")!.t > said!.t, "arrive comes after the line");
 });
+
+test("liveLesson gives the class time to say a phrase back, more for a longer one, stretched by pace", () => {
+  assert.ok(Autoclass.sayBackMs("早晨") < Autoclass.sayBackMs("唔該，一杯凍檸茶，少甜"));
+  assert.ok(Autoclass.sayBackMs("<zh>你好</zh>！") >= 2500);
+  assert.ok(Autoclass.sayBackMs("Good morning") > Autoclass.sayBackMs("Hi"));
+  assert.equal(Autoclass.sayBackMs("一".repeat(100)), 8000);
+  const script = lessons.find((l) => l.id === "cantonese-trial-daily-life");
+  const waits = (pace?: number) => Autoclass.liveLesson({ id: "c", script: { ...script, pace }, voices: {} });
+  const usual = waits();
+  const slow = waits(1.5);
+  assert.equal(usual.pace, 1);
+  assert.equal(slow.pace, 1.5);
+  const total = (l: typeof usual) => l.beats.reduce((n, b) => n + (b.wait || 0), 0);
+  assert.ok(Math.abs(total(slow) - total(usual) * 1.5) < usual.beats.length, "every wait stretched");
+  assert.equal(waits(9).pace, 2);
+});
