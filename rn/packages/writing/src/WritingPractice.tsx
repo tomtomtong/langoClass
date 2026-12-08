@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { useTokens, type Tokens } from "@lango/ui";
 import { WritingCanvas, type StrokeInk } from "./WritingCanvas.tsx";
-import { bundledCharacters, resolveTarget } from "./dataset.ts";
+import { bundledCharacters, lookupCharacter, resolveTarget, type CharacterLookup } from "./dataset.ts";
 import type { Point } from "./geometry.ts";
 import { gradeTrace, type StrokeProblem, type WritingGrade } from "./gradeTrace.ts";
 import { isChineseLocale, writingT, type WritingT } from "./messages.ts";
@@ -45,12 +45,21 @@ export type WritingPracticeProps = {
   maxCanvas?: number;
   // The word list's own heading; a host screen that already has a title turns it off.
   showTitle?: boolean;
+  // A class activity (an autoclass `write` scene): `initialWord` is the whole job. No word list, no
+  // back arrow, the characters come in the order given (one that cannot be drawn is skipped with a
+  // note, not dropped), and every character is reported once the learner has checked it.
+  fixed?: boolean;
+  // Where a fixed word starts, for a phone that comes back part way.
+  startIndex?: number;
+  onGraded?: (result: { index: number; character: string; score: number }) => void;
+  // A fixed word has been written to its last character.
+  onFinish?: () => void;
 };
 
 // Whether this build can draw the writing canvas (native builds need react-native-svg).
 export const writingAvailable = svgAvailable;
 
-export function WritingPractice({ locale, onExit, initialWord, maxCanvas = 360, showTitle = true }: WritingPracticeProps) {
+export function WritingPractice({ locale, onExit, initialWord, maxCanvas = 360, showTitle = true, fixed = false, startIndex = 0, onGraded, onFinish }: WritingPracticeProps) {
   const t = useMemo(() => writingT(locale), [locale]);
   const tokens = useTokens();
   const s = useMemo(() => makeStyles(tokens), [tokens]);
@@ -63,8 +72,21 @@ export function WritingPractice({ locale, onExit, initialWord, maxCanvas = 360, 
       </View>
     );
   }
-  if (word === null) return <WordList t={t} s={s} locale={locale} onPick={setWord} onExit={onExit} showTitle={showTitle} />;
-  return <Practice key={word} word={word} t={t} s={s} tokens={tokens} maxCanvas={maxCanvas} onDone={() => setWord(null)} />;
+  if (word === null && !fixed) return <WordList t={t} s={s} locale={locale} onPick={setWord} onExit={onExit} showTitle={showTitle} />;
+  return (
+    <Practice
+      key={word ?? ""}
+      word={word ?? ""}
+      t={t}
+      s={s}
+      tokens={tokens}
+      maxCanvas={maxCanvas}
+      fixed={fixed}
+      startIndex={startIndex}
+      onGraded={onGraded}
+      onDone={() => (fixed ? onFinish?.() : setWord(null))}
+    />
+  );
 }
 
 function WordList({ t, s, locale, onPick, onExit, showTitle }: { t: WritingT; s: Styles; locale?: string; onPick: (word: string) => void; onExit?: () => void; showTitle: boolean }) {
@@ -110,11 +132,26 @@ function WordList({ t, s, locale, onPick, onExit, showTitle }: { t: WritingT; s:
   );
 }
 
-function Practice({ word, t, s, tokens, maxCanvas, onDone }: { word: string; t: WritingT; s: Styles; tokens: Tokens; maxCanvas: number; onDone: () => void }) {
+type PracticeProps = {
+  word: string;
+  t: WritingT;
+  s: Styles;
+  tokens: Tokens;
+  maxCanvas: number;
+  fixed: boolean;
+  startIndex: number;
+  onGraded?: WritingPracticeProps["onGraded"];
+  onDone: () => void;
+};
+
+function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, onDone }: PracticeProps) {
   const { width, height } = useWindowDimensions();
-  const targets = useMemo(() => resolveTarget(word), [word]);
-  const [index, setIndex] = useState(0);
-  const current = targets.characters[index] ?? null;
+  // A fixed word keeps every character in its place, so the index is the class's step number.
+  const slots = useMemo<CharacterLookup[]>(() => (fixed ? [...word].map(lookupCharacter) : resolveTarget(word).characters.map((c) => ({ ok: true as const, ...c }))), [fixed, word]);
+  const unsupported = useMemo(() => (fixed ? [] : resolveTarget(word).unsupported), [fixed, word]);
+  const [index, setIndex] = useState(() => Math.max(0, Math.min(startIndex, slots.length - 1)));
+  const slot = slots[index];
+  const current = slot?.ok ? slot : null;
 
   const [strokes, setStrokes] = useState<StrokeInk[]>([]);
   const [active, setActive] = useState<Point[] | null>(null);
@@ -200,41 +237,83 @@ function Practice({ word, t, s, tokens, maxCanvas, onDone }: { word: string; t: 
       })
     );
     setGrade(result);
-  }, [canvasSize, current, strokes]);
+    onGraded?.({ index, character: current.character, score: result.overall });
+  }, [canvasSize, current, index, onGraded, strokes]);
 
   const next = useCallback(() => {
-    if (index + 1 < targets.characters.length) {
+    if (index + 1 < slots.length) {
       setIndex((value) => value + 1);
       reset();
     } else onDone();
-  }, [index, onDone, reset, targets.characters.length]);
+  }, [index, onDone, reset, slots.length]);
 
   if (!current) {
-    const missing = targets.unsupported[0] ?? word;
+    const missing = slot?.character ?? unsupported[0] ?? word;
+    // In a class a character that cannot be drawn must not hold the lesson up: it is reported as
+    // done (score 0, nobody is marked on it) and the learner moves on.
+    const skip = () => {
+      onGraded?.({ index, character: missing, score: 0 });
+      next();
+    };
     return (
       <View style={s.panel}>
         <Text style={s.body}>{t("unsupported", { character: missing })}</Text>
-        <Btn s={s} label={t("back")} onPress={onDone} />
+        {fixed ? <Btn s={s} label={index + 1 >= slots.length ? t("finish") : t("nextCharacter")} onPress={skip} testID="write-skip" /> : <Btn s={s} label={t("back")} onPress={onDone} />}
       </View>
     );
   }
 
   const total = current.strokes.length;
   const strokeNo = Math.min(strokes.length + 1, total);
-  const isLast = index + 1 >= targets.characters.length;
+  const isLast = index + 1 >= slots.length;
+
+  const actions = grade ? (
+    <View style={s.row}>
+      <Btn s={s} label={t("tryAgain")} onPress={reset} quiet flex />
+      <Btn s={s} label={isLast ? t("finish") : t("nextCharacter")} onPress={next} flex testID="write-next" />
+    </View>
+  ) : !writing ? (
+    <View style={s.row}>
+      <Btn s={s} label={t("watchAgain")} onPress={playDemo} quiet flex />
+      <Btn s={s} label={t("startWriting")} onPress={startWriting} flex testID="write-begin" />
+    </View>
+  ) : (
+    // "Check" gets its own full-width row: three buttons side by side clip their words on a narrow phone.
+    <>
+      <Btn s={s} label={t("check")} onPress={check} disabled={strokes.length === 0} testID="write-check" />
+      <View style={s.row}>
+        <Btn s={s} label={t("undo")} onPress={() => setStrokes((previous) => previous.slice(0, -1))} disabled={strokes.length === 0} quiet flex />
+        <Btn
+          s={s}
+          label={t("watchAgain")}
+          onPress={() => {
+            reset();
+            playDemo();
+          }}
+          quiet
+          flex
+        />
+      </View>
+    </>
+  );
+  const result = grade ? <ResultCard grade={grade} t={t} s={s} tokens={tokens} onRetry={reset} /> : null;
 
   return (
     <View style={s.panel}>
       <View style={s.headerRow}>
-        <Pressable onPress={onDone} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("back")} testID="write-back" style={s.backHit}>
-          <Text style={s.backArrow}>‹</Text>
-        </Pressable>
+        {fixed ? (
+          <View style={s.backHit} />
+        ) : (
+          <Pressable onPress={onDone} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("back")} testID="write-back" style={s.backHit}>
+            <Text style={s.backArrow}>‹</Text>
+          </Pressable>
+        )}
         <Text style={s.character} accessibilityRole="header">
           {current.character}
         </Text>
         <View style={s.backHit} />
       </View>
-      {targets.characters.length > 1 && <Text style={s.muted}>{t("characterOf", { index: index + 1, total: targets.characters.length })}</Text>}
+      {slots.length > 1 && <Text style={s.muted}>{t("characterOf", { index: index + 1, total: slots.length })}</Text>}
 
       <View style={s.canvasBox} onLayout={(event) => setRoom(Math.floor(event.nativeEvent.layout.width))}>
         <WritingCanvas
@@ -262,33 +341,17 @@ function Practice({ word, t, s, tokens, maxCanvas, onDone }: { word: string; t: 
         </Pressable>
       )}
 
-      {grade && <ResultCard grade={grade} t={t} s={s} tokens={tokens} onRetry={reset} />}
-
-      {grade ? (
-        <View style={s.row}>
-          <Btn s={s} label={t("tryAgain")} onPress={reset} quiet flex />
-          <Btn s={s} label={isLast ? t("finish") : t("nextCharacter")} onPress={next} flex testID="write-next" />
-        </View>
-      ) : !writing ? (
-        <View style={s.row}>
-          <Btn s={s} label={t("watchAgain")} onPress={playDemo} quiet flex />
-          <Btn s={s} label={t("startWriting")} onPress={startWriting} flex testID="write-begin" />
-        </View>
+      {/* In a class the buttons sit above the score, so "Next" never scrolls off a small phone. */}
+      {fixed ? (
+        <>
+          {actions}
+          {result}
+        </>
       ) : (
-        <View style={s.row}>
-          <Btn s={s} label={t("undo")} onPress={() => setStrokes((previous) => previous.slice(0, -1))} disabled={strokes.length === 0} quiet flex />
-          <Btn
-            s={s}
-            label={t("watchAgain")}
-            onPress={() => {
-              reset();
-              playDemo();
-            }}
-            quiet
-            flex
-          />
-          <Btn s={s} label={t("check")} onPress={check} disabled={strokes.length === 0} flex testID="write-check" />
-        </View>
+        <>
+          {result}
+          {actions}
+        </>
       )}
     </View>
   );

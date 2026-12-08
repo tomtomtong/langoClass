@@ -28,7 +28,7 @@ export type LiveView =
   | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number; sayWith?: LiveSayWith }
   | { kind: "speak"; tag: string; emoji: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
   | { kind: "spell"; tag: string; hint: string; words: { emoji: string; word: string }[]; answering: boolean; revealed: boolean }
-  | { kind: "appliance"; tag: string; hint: string; figure: string; inside: boolean; title: string; answering: boolean; revealed: boolean }
+  | { kind: "appliance"; tag: string; hint: string; figure: string; inside: boolean; title: string; query?: string; answering: boolean; revealed: boolean }
   | {
       kind: "fact";
       badge: string;
@@ -82,8 +82,8 @@ function shareOf(line: string, phrase: unknown, fallback: number): number {
 
 // The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
 const LABELS = {
-  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" },
-  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
+  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" },
+  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
 };
 // A fact card's hand-drawn scenes are drawn only in a rendered video: live, the animal stands in.
 const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
@@ -301,20 +301,35 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       say(base + 52, scene.reveal);
       beats.push({ t: base + 60, wait: 800 });
       beats.push({ t: base + 90, wait: 400 });
-    } else if (scene.kind === "appliance") {
+    } else if (scene.kind === "appliance" || scene.kind === "write") {
+      // A stroke-order writing scene runs as an appliance one (worker/room-appliance.js): each
+      // character is a step, finished when a student has traced it (@lango/writing).
+      const writing = scene.kind === "write";
+      const figure = writing ? "write" : String(scene.figure);
+      const steps = writing ? [...String(scene.characters)].map((text, n) => ({ id: `c${n + 1}`, text })) : (scene.steps || []).map(({ id, text }: any) => ({ id, text }));
       machines += 1;
       cues.push({
         at: base + 50,
         resumeAt: base + 50,
         appliance: {
           id: `autoclass-${script.id}-machine${machines}`,
-          figure: scene.figure,
+          figure,
           title: scene.title,
           seconds: scene.seconds || 120,
-          steps: (scene.steps || []).map(({ id, text }: any) => ({ id, text })),
+          steps,
         },
       });
-      const view = (answering: boolean, revealed: boolean): LiveView => ({ kind: "appliance", tag: L.machineTag, hint: L.machineHint, figure: String(scene.figure), inside: scene.inside === true, title: String(scene.title || ""), answering, revealed });
+      const view = (answering: boolean, revealed: boolean): LiveView => ({
+        kind: "appliance",
+        tag: writing ? L.writeTag : L.machineTag,
+        hint: writing ? L.writeHint : L.machineHint,
+        figure,
+        inside: scene.inside === true,
+        title: String(scene.title || ""),
+        ...(writing ? { query: `chars=${encodeURIComponent(String(scene.characters))}` } : {}),
+        answering,
+        revealed,
+      });
       beats.push({ t: base + 1, view: view(false, false) });
       say(base + 2, scene.ask);
       beats.push({ t: base + 49, view: view(true, false) });

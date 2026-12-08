@@ -439,3 +439,68 @@ test("every city spot the script accepts is one the street can zoom to, and the 
     assert.ok(window.LangoCity.markup({ spot }).includes("city-pin"), `${spot} has a pin`);
   }
 });
+
+const writeScene = () => ({
+  kind: "write",
+  title: "Write 明 and 休",
+  characters: "明休",
+  ask: "Now you write! Watch me, then trace it.",
+  reveal: "Beautiful writing, everyone!",
+  seconds: 120,
+});
+
+test("a write scene: validated, its lines spoken, in the outline", () => {
+  const script = copy();
+  script.scenes.push(writeScene());
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  const scene = result.script.scenes.at(-1);
+  assert.equal(scene.kind, "write");
+  assert.equal(scene.characters, "明休");
+  assert.equal(scene.seconds, 120);
+  assert.ok(spokenLines(result.script).includes("Now you write! Watch me, then trace it."));
+  assert.ok(spokenLines(result.script).includes("Beautiful writing, everyone!"));
+  assert.match(result.script.tutor.outline, /Writing practice: Write 明 and 休\. Characters: 明休\./);
+});
+
+test("a write scene: 1 to 4 Chinese characters only", () => {
+  const bad = (characters) => { const script = copy(); script.scenes.push({ ...writeScene(), characters }); return paths(validateLessonScript(script)); };
+  assert.ok(bad("").includes("scenes[7].characters"));
+  assert.ok(bad("明休家字好").includes("scenes[7].characters"));
+  assert.ok(bad("abc").includes("scenes[7].characters"));
+  assert.ok(bad("明 休").includes("scenes[7].characters"));
+  assert.deepEqual(bad("明"), []);
+  assert.deepEqual(bad(["明", "休"]), []);
+});
+
+test("a write scene gives at least 45 seconds a character, a warning and not a refusal", () => {
+  const script = copy();
+  script.scenes.push({ ...writeScene(), seconds: 60 });
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  assert.ok(lessonWarnings(result.script).some((w) => /at least 45 seconds for each character/.test(w)));
+  const fine = copy();
+  fine.scenes.push(writeScene());
+  assert.ok(!lessonWarnings(validateLessonScript(fine).script).some((w) => /45 seconds/.test(w)));
+});
+
+test("a write scene without seconds gets a minute a character", () => {
+  const script = copy();
+  const scene = writeScene();
+  delete scene.seconds;
+  script.scenes.push(scene);
+  assert.equal(validateLessonScript(script).script.scenes.at(-1).seconds, 120);
+});
+
+test("every character a lesson file asks students to write has stroke data on the big screen and the phone", async () => {
+  const { readdirSync } = await import("node:fs");
+  const strokes = JSON.parse(readFileSync(new URL("../public/figures/hanzi-strokes.json", import.meta.url), "utf8")).characters;
+  const dir = new URL("../autoclass-video/lessons/", import.meta.url);
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
+    const script = JSON.parse(readFileSync(new URL(file, dir), "utf8"));
+    for (const scene of script.scenes || []) {
+      if (scene.kind !== "write") continue;
+      for (const character of [...scene.characters]) assert.ok(strokes[character], `${file}: no stroke data for ${character} (rn/packages/writing/build-hanzi-data.mjs)`);
+    }
+  }
+});
