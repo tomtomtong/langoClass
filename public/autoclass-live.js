@@ -577,10 +577,10 @@
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
     const L = mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
     const SCENE_EMOJI = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
     const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
@@ -1136,16 +1136,26 @@
       const kids = scene.detectives === false ? "" : DETECTIVES.map((src, i) => `<img class="ls-fact-kid is-k${i + 1}" src="${src}" alt="" />`).join("");
       setSceneHtml(`
         <div class="ls-scene ls-fact">
-          <div class="ls-fact-art">${pic}</div>
-          <div class="ls-fact-veil"><span class="ls-fact-q">?</span><h2 class="ls-fact-hook">${esc(scene.hook)}</h2></div>
-          <span class="ls-eyebrow is-gold ls-fact-badge">${esc(L.factTag(n))}</span>
-          ${kids}
-          <div class="ls-fact-bubble">${esc(scene.bubble)}</div>
-          <div class="ls-fact-bars">
-            <div class="ls-fact-bar is-why"><b>${esc(L.whyTag)}</b> ${esc(scene.why)}</div>
-            ${scene.doIt ? `<div class="ls-fact-bar is-do"><b>${esc(L.doTag)}</b> ${esc(scene.doIt)}</div>` : ""}
+          <div class="ls-fact-head">
+            <span class="ls-eyebrow is-gold ls-fact-badge">${esc(L.factTag(n))}</span>
+            <h2 class="ls-fact-hook">${esc(scene.hook)}</h2>
           </div>
-          <div class="ls-fact-card"><small>${esc(L.cardTag)}</small>${esc(scene.card)}</div>
+          <div class="ls-fact-body">
+            <div class="ls-fact-stage">
+              <div class="ls-fact-art">${pic}</div>
+              <div class="ls-fact-veil"><span class="ls-fact-q">?</span></div>
+              ${kids}
+              <div class="ls-fact-card"><small>${esc(L.cardTag)}</small>${esc(scene.card)}</div>
+            </div>
+            <div class="ls-fact-side">
+              <div class="ls-fact-guess">🤔 ${esc(L.guessPrompt)}</div>
+              <div class="ls-fact-bubble">${esc(scene.bubble)}</div>
+              <div class="ls-fact-bars">
+                <div class="ls-fact-bar is-why"><b>${esc(L.whyTag)}</b><span>${esc(scene.why)}</span></div>
+                ${scene.doIt ? `<div class="ls-fact-bar is-do"><b>${esc(L.doTag)}</b><span>${esc(scene.doIt)}</span></div>` : ""}
+              </div>
+            </div>
+          </div>
         </div>
       `);
       const scn = stageEl.querySelector(".ls-fact");
