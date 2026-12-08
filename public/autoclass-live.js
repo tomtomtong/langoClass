@@ -896,31 +896,36 @@
         await delay(500);
         if (stopped) return;
       }
-      const renderQuiz = (revealed) => {
-        setSceneHtml(`
-          <div class="ls-scene ls-quiz">
+      const correctIdx = Number(scene.correct);
+      setSceneHtml(`
+        <div class="ls-scene ls-quiz">
+          <div>
+            <span class="ls-eyebrow">${esc(L.quizTag)}</span>
+            <h2 class="ls-quiz-q">${esc(scene.q || "")}</h2>
+          </div>
+          <div class="ls-quiz-body ${hasMedia ? "" : "no-media"}">
+            ${hasMedia ? `<div class="ls-quiz-media${clip ? " is-record" : ""}">${clip ? recordMarkup(false) : mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
             <div>
-              <span class="ls-eyebrow">${esc(L.quizTag)}</span>
-              <h2 class="ls-quiz-q">${esc(scene.q || "")}</h2>
-            </div>
-            <div class="ls-quiz-body ${hasMedia ? "" : "no-media"}">
-              ${hasMedia ? `<div class="ls-quiz-media${clip ? " is-record" : ""}">${clip ? recordMarkup(false) : mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
-              <div>
-                <ol class="ls-opts">
-                  ${options
-                    .map((opt, idx) => {
-                      const cls = revealed ? (idx === Number(scene.correct) ? "ls-opt is-correct" : "ls-opt is-dim") : "ls-opt";
-                      return `<li class="${cls}"><span class="ls-opt-letter">${LETTERS[idx] || idx + 1}</span><span>${esc(opt)}</span></li>`;
-                    })
-                    .join("")}
-                </ol>
-                ${revealed && scene.line ? `<p class="ls-quiz-line">✓ ${esc(scene.line)}</p>` : ""}
-              </div>
+              <ol class="ls-opts">
+                ${options
+                  .map(
+                    (opt, idx) =>
+                      `<li class="ls-opt" style="--opt-i:${idx}" data-idx="${idx}">` +
+                      `<span class="ls-opt-letter">${LETTERS[idx] || idx + 1}</span>` +
+                      `<span class="ls-opt-text">${esc(opt)}</span>` +
+                      `<span class="ls-opt-tick" aria-hidden="true">✓</span>` +
+                      (idx === correctIdx
+                        ? `<span class="ls-opt-spark s1" aria-hidden="true">✦</span><span class="ls-opt-spark s2" aria-hidden="true">✦</span><span class="ls-opt-spark s3" aria-hidden="true">✦</span>`
+                        : "") +
+                      `</li>`
+                  )
+                  .join("")}
+              </ol>
+              ${scene.line ? `<p class="ls-quiz-line">✓ ${esc(scene.line)}</p>` : ""}
             </div>
           </div>
-        `);
-      };
-      renderQuiz(false);
+        </div>
+      `);
       pop();
       hooks.onPreviewQuiz?.(cue);
       await speak(scene.ask);
@@ -929,7 +934,13 @@
       const quizPayload = await hooks.onRunQuiz?.(cue);
       stageEl.classList.remove("is-answering");
       if (stopped) return;
-      renderQuiz(true);
+      const quizEl = stageEl.querySelector(".ls-quiz");
+      if (quizEl) {
+        quizEl.querySelectorAll(".ls-opt").forEach((el, idx) => {
+          el.classList.add(idx === correctIdx ? "is-correct" : "is-dim");
+        });
+        quizEl.classList.add("is-revealed");
+      }
       playSfx(CORRECT_SFX, 0.9);
       await speak(scene.reveal);
       if (stopped) return;
