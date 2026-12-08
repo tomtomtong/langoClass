@@ -5,8 +5,20 @@
 // to the host page's existing room engine (public/autoclass.js).
 (() => {
   const LETTERS = ["A", "B", "C", "D"];
-  // A breath between two of Tommy's lines (pauses inside a line come with the lesson: payload.chunks).
-  const BEAT_GAP_MS = 600;
+  // A breath between two of Tommy's lines (pauses inside a line come with the lesson: payload.chunks),
+  // both stretched by the lesson's `pace` (as rn/packages/core/src/autoclass/live.ts).
+  const BEAT_GAP_MS = 1000;
+  const lessonPace = (script) => {
+    const p = Number(script?.pace);
+    return Number.isFinite(p) && p > 0 ? Math.min(2, Math.max(0.6, p)) : 1;
+  };
+  // Time for the class to say a phrase back: a longer phrase gets longer (as sayBackMs in live.ts).
+  const sayBackMs = (text) => {
+    const said = String(text ?? "").replace(/<\/?(zh|yue)>|⏸|\*\*/g, "").replace(/[\p{P}\p{S}\s]+/gu, " ");
+    const cjk = (said.match(/[\u3400-\u9fff\u3040-\u30ff]/g) || []).length;
+    const latin = (said.replace(/[\u3400-\u9fff\u3040-\u30ff]/g, " ").match(/[\p{L}\p{N}]+/gu) || []).length;
+    return Math.min(8000, 2500 + cjk * 400 + latin * 700);
+  };
   const FULL_TOMMY = "/assets/tommy/tommy-full-talking.webm";
   const TOMMY_LOOP = "/assets/tommy/tommy-happy.webm";
   const START_SFX = "/assets/soundeffect/Start.mp3";
@@ -245,6 +257,7 @@
 
   function createLivePlayer({ stageEl, lessonId, payload, hooks }) {
     const script = payload.script;
+    const PACE = lessonPace(script);
     const voiceMap = { ...(payload.voices || {}) };
     const inflightVoice = new Map();
     const orderedLines = collectOrderedLines(script);
@@ -514,10 +527,10 @@
         }
         fireUpTo(from + span);
         // The pause after the chunk, as a teacher stops after a sentence, a question or an option.
-        if (urls.length && chunk.pause && c < chunks.length - 1 && !stopped) await delay(chunk.pause);
+        if (urls.length && chunk.pause && c < chunks.length - 1 && !stopped) await delay(chunk.pause * PACE);
       }
       pending.splice(0).forEach((m) => m.fn());
-      if (saidAny && !stopped) await delay(BEAT_GAP_MS);
+      if (saidAny && !stopped) await delay(BEAT_GAP_MS * PACE);
     }
 
     // Where in a line a phrase starts, as 0..1 (the phrase's position in the text; a bit early so it lands as he says it).
@@ -615,7 +628,7 @@
       requestAnimationFrame(() => box.classList.add("is-in"));
       await speak(line);
       if (stopped) return;
-      await delay(1400);
+      await delay(sayBackMs(pair.chant || pair.home || pair.repeat) * PACE);
       box.remove();
     }
 
@@ -760,6 +773,7 @@
         if (stopped) return;
         await hooks.onTutorCheck?.();
         if (stopped) return;
+        await delay(1200 * PACE); // a quiet moment before the next step
       }
       stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => n.classList.remove("is-now"));
       // a little wave over the finished steps: everything on this page, once more, before moving on
@@ -823,6 +837,7 @@
         if (stopped) return;
         await hooks.onTutorCheck?.();
         if (stopped) return;
+        await delay(1200 * PACE); // a quiet moment before the next card
       }
     }
 
@@ -1528,6 +1543,7 @@
           facts += 1;
           await playFact(scene, facts);
         }
+        if (!stopped) await delay(1500 * PACE); // a breath before the next scene
       }
       if (stopped) return;
       hooks.onMood?.("warm");

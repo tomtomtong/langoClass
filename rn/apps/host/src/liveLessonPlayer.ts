@@ -12,8 +12,9 @@ import { Autoclass } from "@lango/core";
 import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
 
 type Listener = (payload: any) => void;
-// A breath between two of Tommy's lines (pauses inside a line come with the lesson: payload.chunks).
-const BEAT_GAP_MS = 600;
+// A breath between two of Tommy's lines (pauses inside a line come with the lesson: payload.chunks),
+// both stretched by the lesson's `pace`.
+const BEAT_GAP_MS = 1000;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export class LiveLessonPlayer {
@@ -27,6 +28,7 @@ export class LiveLessonPlayer {
   private pending = new Map<string, Promise<string[]>>();
   private origin = "";
   private lessonId = "";
+  private pace = 1;
   private gen = 0;
   private running = false;
   private audio: HTMLAudioElement | null = null;
@@ -40,6 +42,7 @@ export class LiveLessonPlayer {
     this.chunks = payload.chunks || {};
     this.beats = live.beats;
     this.lines = live.lines;
+    this.pace = live.pace || 1;
     this.gen += 1;
     this.time = 0;
     this.setView(live.beats.find((b) => b.view)?.view ?? null); // the intro, before Start
@@ -186,7 +189,7 @@ export class LiveLessonPlayer {
     if (!live()) return false;
     if (beat.say) {
       if (!(await this.say(beat.say, beat.marks || [], live))) return false;
-      await sleep(BEAT_GAP_MS);
+      await sleep(BEAT_GAP_MS * this.pace);
     }
     if (beat.wait) await sleep(beat.wait);
     return live();
@@ -243,7 +246,7 @@ export class LiveLessonPlayer {
       fire(from + span);
       // The pause after the chunk, as a teacher stops after a sentence, a question or an option.
       if (urls.length && chunk.pause && c < chunks.length - 1) {
-        await sleep(chunk.pause);
+        await sleep(chunk.pause * this.pace);
         if (!live()) return false;
       }
     }
