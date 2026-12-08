@@ -97,7 +97,7 @@ export function pollSummaryPrompt(job) {
   const reply = job.language === "yue"
     ? `Cantonese, in Traditional Chinese characters, the way people speak in Hong Kong. ${NO_ROMANISATION}`
     : job.language === "zh"
-      ? `natural spoken Mandarin, in Chinese characters. ${NO_ROMANISATION}`
+      ? `natural spoken Mandarin in Simplified Chinese characters ONLY (普通话口语、简体中文) — NEVER switch into Cantonese words or particles (such as 係、嘅、話、唔、咗、啲、咁、咩). ${NO_ROMANISATION}`
       : "clear, natural English";
   const audience = job.lesson?.audience || "a class";
   const rows = (job.options || []).map((option, i) => {

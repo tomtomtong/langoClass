@@ -230,9 +230,9 @@
       "image": "/uploads/autoclass/_media/ct-roleplay-lobby.jpg",
       "role": "角色扮演 · 大廈大堂",
       "cue": "早晨呀！出門返學呀？",
-      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-lobby-cue.mp3",
+      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-lobby-cue-v2.mp3",
       "reply": "食咗啦！返學加油呀！",
-      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-lobby-reply.mp3",
+      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-lobby-reply-v2.mp3",
       "sentence": "早晨！食咗飯未呀？",
       "language": "yue",
       "ask": "轮到你演香港街坊！听保安叔叔跟你打招呼，点开麦克风热情回他：<yue>早晨！食咗飯未呀？</yue>",
@@ -353,9 +353,9 @@
       "image": "/uploads/autoclass/_media/ct-roleplay-order.jpg",
       "role": "角色扮演 · 茶餐廳阿姐",
       "cue": "飲咩呀？快啲講！",
-      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-order-cue.mp3",
+      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-order-cue-v2.mp3",
       "reply": "好！凍奶茶走冰一杯！",
-      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-order-reply.mp3",
+      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-order-reply-v2.mp3",
       "sentence": "唔該，一杯凍奶茶走冰。",
       "language": "yue",
       "ask": "现在阿姐已经站在你桌边，笔都举起来了！三秒内开口，大声说：<yue>唔該，一杯凍奶茶走冰</yue>！",
@@ -533,26 +533,42 @@
       "turns": [
         {
           "cue": "<yue>嚟啦嚟啦，睇下要啲咩呀？</yue>",
+          "cueAudio": "/uploads/autoclass/_media/ct-roleplay-market-t1-cue.mp3",
           "sentence": "老闆，呢個幾錢呀？",
           "reply": "<yue>廿蚊一斤，啱啱到嘅！</yue>",
+          "replyAudio": "/uploads/autoclass/_media/ct-roleplay-market-t1-reply.mp3",
           "pick": "来，先抽一位同学上场！",
           "again": "问价问得漂亮！"
         },
         {
           "cue": "<yue>廿蚊一斤，新鮮架！</yue>",
+          "cueAudio": "/uploads/autoclass/_media/ct-roleplay-market-t2-cue.mp3",
           "sentence": "平啲啦，老闆！",
           "reply": "<yue>好啦好啦，算你十八蚊！</yue>",
+          "replyAudio": "/uploads/autoclass/_media/ct-roleplay-market-t2-reply.mp3",
           "pick": "下一位，看看轮到谁！",
           "again": "杀价成功！老板都笑了。"
         },
         {
           "cue": "<yue>仲要啲咩呀？</yue>",
+          "cueAudio": "/uploads/autoclass/_media/ct-roleplay-market-t3-cue.mp3",
           "sentence": "唔要喇，唔該。可以碌卡嗎？",
           "reply": "<yue>可以可以，多謝晒！</yue>",
+          "replyAudio": "/uploads/autoclass/_media/ct-roleplay-market-t3-reply.mp3",
           "pick": "最后一轮，抽谁呢？",
           "again": "完美收尾，礼貌满分！"
         }
       ]
+    },
+    {
+      "kind": "ask",
+      "open": true,
+      "bgm": "playful",
+      "emoji": "💬",
+      "q": "想象你在香港街市，你最想对老板说什么？",
+      "ask": "自由发挥时间！想象你站在街市摊位前，老板正笑着看你。你想买什么？想问什么？说广东话、说普通话都行。点手机麦克风开始，说完再点一下！",
+      "reveal": "哈哈，老板都被你们逗笑了！我来念几位同学的精彩发挥。",
+      "seconds": 30
     },
     {
       "kind": "quiz",
@@ -610,9 +626,9 @@
       "image": "/uploads/autoclass/_media/ct-roleplay-boss.jpg",
       "role": "終極 Boss · 茶餐廳阿姐",
       "cue": "靚仔，食咩呀？快啲啦！",
-      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-boss-cue.mp3",
+      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-boss-cue-v2.mp3",
       "reply": "好！牛河凍茶走冰，即刻嚟！",
-      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-boss-reply.mp3",
+      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-boss-reply-v2.mp3",
       "language": "yue",
       "sentence": "唔該，一碟乾炒牛河，一杯凍奶茶走冰。",
       "ask": "终极 Boss 来了！茶餐厅阿姐手里拿着笔盯着你，等她开口就一口气回答：<yue>唔該，一碟乾炒牛河，一杯凍奶茶走冰</yue>！",
@@ -760,7 +776,7 @@
     "language": "zh",
     "sttLanguage": "zh",
     "outline": "这堂是“香港生存广东话·避坑实战”体验课，对象是在香港读书的内地硕士生，零基础，用普通话讲解。内容：声调避坑（買买 vs 賣卖、水餃 vs 睡觉）；唔該（求人帮忙）vs 多謝（收礼/被夸）；大厦大堂打招呼：早晨、食咗飯未、早唞（晚安）；茶餐厅暗号：凍奶茶走冰、走甜/走青、靚仔（白米饭）/靚女（白粥）、唔該埋單、夾埋幾錢、飛沙走奶（黑咖啡不加糖奶）、乾炒牛河；小巴保命：有落、唔該前面落車、有冇散紙；街市购物：幾錢呀、平啲啦、可以碌卡嗎、唔要喇唔該、香港一斤等于16两约605克（半斤八两）。Lango 3.0 有免费粤语入门八课；英语课程的价钱和安排不要回答，说课后会有人说明。",
-    "audience": "mainland Chinese master's students studying in Hong Kong, zero Cantonese; answer in lively, witty Mandarin with traditional Cantonese words",
+    "audience": "mainland Chinese master's students studying in Hong Kong, zero Cantonese; ALWAYS speak in lively, witty Simplified-Chinese Mandarin (普通话), even if a student speaks Cantonese",
     "leadIns": [
       "哦，有人举手！我听听你问什么好玩的！",
       "暂停一下，有同学有疑问！",
