@@ -1081,26 +1081,41 @@
   opacity: 1;
 }
 
-/* ---- Speak with first-person POV role-play illustration + living animation ---- */
+/* ---- Speak: full-frame first-person role-play. The picture is the room; the line sits on it. ---- */
+.live-stage:has(.ls-speak.has-roleplay) {
+  padding: 0;
+}
+
 .ls-speak.has-roleplay {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-  gap: 2.6cqw;
-  align-items: center;
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
   text-align: left;
-  padding-right: 14.5cqw;
+  animation: none;
 }
 
 .ls-rp-stage {
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 36cqw;
-  border-radius: 2.4cqw;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
   overflow: hidden;
-  background: var(--cream);
-  box-shadow: 0 1.4cqw 3.4cqw rgba(80, 40, 120, 0.18);
-  transition: box-shadow 0.35s ease, transform 0.35s ease;
+  background: #120e18;
+  box-shadow: none;
+}
+
+.ls-rp-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(8, 6, 14, 0.42) 0%, rgba(8, 6, 14, 0.05) 22%, rgba(8, 6, 14, 0) 46%, rgba(8, 6, 14, 0.55) 78%, rgba(8, 6, 14, 0.82) 100%);
 }
 
 .ls-rp-pic {
@@ -1108,8 +1123,8 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  transform-origin: center 38%;
-  animation: ls-rp-breathe 9s ease-in-out infinite alternate;
+  transform-origin: center 42%;
+  animation: ls-rp-breathe 14s ease-in-out infinite alternate;
 }
 
 @keyframes ls-rp-breathe {
@@ -1119,25 +1134,104 @@
 
 .ls-rp-role {
   position: absolute;
-  top: 1.3cqw;
-  left: 1.3cqw;
-  padding: 0.45cqw 1.25cqw;
+  z-index: 3;
+  top: 2.6cqw;
+  left: 2.8cqw;
+  padding: 0.55cqw 1.5cqw;
   border-radius: 999px;
-  background: rgba(43, 29, 58, 0.8);
+  background: rgba(43, 29, 58, 0.72);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #fff;
-  font-size: 1.35cqw;
+  font-size: 1.7cqw;
   font-weight: 900;
   letter-spacing: 0.02em;
-  box-shadow: 0 0.5cqw 1.2cqw rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0.5cqw 1.2cqw rgba(0, 0, 0, 0.28);
+}
+
+.ls-rp-turn:empty {
+  display: none;
+}
+
+.ls-rp-turn {
+  position: absolute;
+  z-index: 3;
+  top: 2.6cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.5cqw 1.8cqw;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  font-size: 1.7cqw;
+  font-weight: 900;
+  box-shadow: 0 0.6cqw 1.6cqw rgba(0, 0, 0, 0.22);
+}
+
+.ls-rp-turn.is-pop {
+  animation: ls-rp-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ls-rp-pick {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 42%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4cqw;
+  min-width: 28cqw;
+  padding: 1.6cqw 3.2cqw;
+  border-radius: 2.2cqw;
+  background: rgba(16, 12, 24, 0.78);
+  color: #fff;
+  text-align: center;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
+}
+
+.ls-rp-pick.is-on {
+  display: flex;
+  animation: ls-rp-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ls-rp-pick-who {
+  font-size: 1.6cqw;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.82;
+}
+
+.ls-rp-pick-name {
+  font-size: 4.4cqw;
+  line-height: 1.1;
+}
+
+.ls-speak.has-roleplay.is-settled .ls-rp-pick.is-on {
+  top: 8.4cqw;
+  left: 2.8cqw;
+  min-width: 0;
+  flex-direction: row;
+  gap: 0.8cqw;
+  padding: 0.55cqw 1.5cqw;
+  transform: none;
+  animation: none;
+}
+
+.ls-speak.has-roleplay.is-settled .ls-rp-pick-name {
+  font-size: 1.8cqw;
 }
 
 .ls-rp-npc {
   position: absolute;
-  left: 1.4cqw;
-  right: 1.4cqw;
-  bottom: 1.4cqw;
+  z-index: 3;
+  left: 4.2cqw;
+  right: auto;
+  bottom: 32cqw;
+  max-width: 62cqw;
   display: flex;
   justify-content: flex-start;
   pointer-events: none;
@@ -1151,11 +1245,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.9cqw;
-  padding: 0.9cqw 1.6cqw;
-  border-radius: 1.6cqw 1.6cqw 1.6cqw 0.4cqw;
+  padding: 1.1cqw 1.8cqw;
+  border-radius: 1.8cqw 1.8cqw 1.8cqw 0.4cqw;
   background: rgba(255, 255, 255, 0.96);
   color: var(--ink);
-  font-size: 1.9cqw;
+  font-size: 2.5cqw;
   font-weight: 900;
   line-height: 1.25;
   box-shadow: 0 0.8cqw 2cqw rgba(43, 29, 58, 0.28);
@@ -1181,7 +1275,7 @@
 }
 
 .ls-speak.has-roleplay.is-npc-speaking .ls-rp-stage {
-  box-shadow: 0 0 0 0.42cqw rgba(242, 185, 47, 0.95), 0 1.6cqw 4cqw rgba(242, 185, 47, 0.42);
+  box-shadow: inset 0 0 0 0.45cqw rgba(242, 185, 47, 0.95);
 }
 
 .ls-speak.has-roleplay.is-npc-speaking .ls-rp-npc-bubble {
@@ -1228,15 +1322,20 @@
 }
 
 @keyframes ls-rp-live {
-  0%, 100% { box-shadow: 0 0 0 0.28cqw rgba(47, 156, 150, 0.7), 0 1.4cqw 3.4cqw rgba(47, 156, 150, 0.28); }
-  50% { box-shadow: 0 0 0 0.6cqw rgba(242, 185, 47, 0.92), 0 1.6cqw 4.2cqw rgba(242, 185, 47, 0.45); }
+  0%, 100% { box-shadow: inset 0 0 0 0.4cqw rgba(47, 156, 150, 0.85); }
+  50% { box-shadow: inset 0 0 0 0.7cqw rgba(242, 185, 47, 0.95); }
 }
 
 .ls-rp-side {
+  position: absolute;
+  z-index: 3;
+  left: 4.2cqw;
+  right: 18cqw;
+  bottom: 11.4cqw;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1.4cqw;
+  gap: 0.9cqw;
   min-width: 0;
 }
 
@@ -1268,9 +1367,16 @@
 }
 
 .ls-speak.has-roleplay .ls-speak-line {
-  font-size: 3.1cqw;
-  line-height: 1.26;
+  font-size: 3.6cqw;
+  line-height: 1.22;
   text-align: left;
+}
+
+.ls-speak.has-roleplay .ls-hint {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 1.7cqw;
+  text-shadow: 0 0.2cqw 0.6cqw rgba(0, 0, 0, 0.45);
 }
 
 .ls-rp-wave {
