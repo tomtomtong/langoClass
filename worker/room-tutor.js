@@ -256,7 +256,7 @@ export function tutorPrompt(job) {
   const reply = language === "yue"
     ? `Cantonese, in Traditional Chinese characters, the way people speak in Hong Kong. ${NO_ROMANISATION}`
     : language === "zh"
-      ? `natural spoken Mandarin, in Chinese characters. ${NO_ROMANISATION}`
+      ? `natural spoken Mandarin in Simplified Chinese characters ONLY (普通话口语、简体中文). Even if the student spoke Cantonese or Traditional Chinese, ALWAYS reply in pure spoken Mandarin — NEVER switch into Cantonese sentences or particles (such as 係、嘅、話、唔、咗、啲、咁、咩). ${NO_ROMANISATION}`
       : "simple English";
   const audience = lesson.audience || "young children (about 6 to 10 years old)";
   const name = clip(String(job.name || "").replace(/\s+/g, " ").trim(), 40);
