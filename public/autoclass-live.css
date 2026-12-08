@@ -1532,12 +1532,22 @@
 
 .ls-speak.has-roleplay .ls-done {
   align-self: flex-end;
-  margin: 0;
-  font-size: 1.5cqw;
+  margin: 0.4cqw 0 0;
+  padding: 0.55cqw 1.45cqw;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 1.75cqw;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  box-shadow: 0 0.5cqw 1.4cqw rgba(10, 48, 38, 0.35), 0 0 0 0.14cqw rgba(255, 255, 255, 0.85);
+  transform: translateY(0.6cqw) scale(0.9);
+  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .ls-speak.has-roleplay.is-done .ls-done {
   opacity: 1;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
