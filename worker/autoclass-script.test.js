@@ -38,6 +38,16 @@ test("defaults are filled in: banks, tutor lines, outline, voice, timings", () =
   assert.equal(script.scenes[2].timeLimit, 20);
 });
 
+test("pace keeps the pause lengths and rejects one that is not a few seconds", () => {
+  const input = copy();
+  input.pace = { echo: 3.6, teach: 2.4, city: 2.6, between: 2, guess: 3 };
+  assert.deepEqual(validateLessonScript(input).script.pace, { echo: 3.6, teach: 2.4, city: 2.6, between: 2, guess: 3 });
+  input.pace = { echo: 30 };
+  assert.deepEqual(paths(validateLessonScript(input)), ["pace.echo"]);
+  delete input.pace;
+  assert.equal(validateLessonScript(input).script.pace, undefined);
+});
+
 test("a bank given in the script replaces only that bank", () => {
   const input = copy();
   input.analysis = { allRight: ["Yes!"] };

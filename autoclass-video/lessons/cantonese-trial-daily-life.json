@@ -8,6 +8,13 @@
     "language": "zh-CN",
     "speakingRate": 1.08
   },
+  "pace": {
+    "echo": 3.6,
+    "teach": 2.4,
+    "city": 2.6,
+    "between": 2,
+    "guess": 3
+  },
   "intro": {
     "title": [
       "香港生存",

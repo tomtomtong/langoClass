@@ -1028,6 +1028,38 @@
   transform: none;
 }
 
+.ls-saywith.is-hold {
+  animation: ls-breath-pulse 1.15s ease-in-out infinite;
+}
+
+@keyframes ls-breath-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(242, 185, 47, 0); }
+  50% { box-shadow: 0 0 0 0.45cqw rgba(242, 185, 47, 0.7); }
+}
+
+.ls-breath {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: 12.4cqw;
+  transform: translateX(-50%) translateY(0.8cqw);
+  padding: 0.7cqw 2.1cqw;
+  border-radius: 999px;
+  background: rgba(16, 12, 24, 0.82);
+  color: #fff;
+  font-size: 1.9cqw;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.3s ease;
+}
+
+.ls-breath.is-in {
+  opacity: 1;
+  transform: translateX(-50%);
+}
+
 /* ---- Speak: say it with me ---- */
 .ls-speak {
   align-items: center;
@@ -1430,6 +1462,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ls-saywith.is-hold {
+    animation: none;
+  }
+
   .ls-rp-pic,
   .ls-rp-npc-bubble,
   .ls-speak.has-roleplay.is-npc-speaking .ls-rp-eq i,
