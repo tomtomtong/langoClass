@@ -32,6 +32,9 @@ const SOURCE_URL =
 const CACHE_DIR = join(ROOT, 'node_modules', '.cache', 'animcjk');
 const CACHE_FILE = join(CACHE_DIR, 'graphicsZhHant.txt');
 const OUT_FILE = join(ROOT, 'src', 'data', 'strokes.zhHant.ts');
+// The big-screen demo page (public/figures/write.html) is plain JavaScript: it reads the same medians
+// from this JSON, so the two never disagree.
+const PAGE_FILE = join(ROOT, '..', '..', '..', 'public', 'figures', 'hanzi-strokes.json');
 
 /** The square animCJK authors every character inside: 0..1024 on both axes. */
 const UNIT = 1024;
@@ -167,6 +170,9 @@ async function main() {
       `// A .ts module rather than .json: Node and Metro both load it without import attributes.\n` +
       `const data = ${json};\nexport default data;\n`,
   );
+
+  mkdirSync(dirname(PAGE_FILE), { recursive: true });
+  writeFileSync(PAGE_FILE, json);
 
   const digest = createHash('sha256').update(json).digest('hex').slice(0, 12);
   const kb = (Buffer.byteLength(json) / 1024).toFixed(1);

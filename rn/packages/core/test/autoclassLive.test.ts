@@ -92,6 +92,23 @@ test("liveLesson plays an appliance scene: a cue with the steps, a machine view,
   assert.ok(live.lines.includes("Let's wash!") && live.lines.includes("Clean!"));
 });
 
+test("liveLesson plays a write scene as an appliance one: a step per character, the pad's page in the view", () => {
+  const base = lessons.find((l) => l.id === "animal-homes");
+  const script = { ...base, scenes: [{ kind: "write", title: "Write ming", characters: "明休", ask: "Trace it!", reveal: "Well done!", seconds: 120 }] };
+  const live = Autoclass.liveLesson({ id: "wr", script, voices: {} });
+  const cue = live.lesson.cues[0];
+  assert.equal(Autoclass.cueKind(cue), "appliance");
+  const machine = cue.appliance as any;
+  assert.equal(machine.figure, "write");
+  assert.equal(machine.seconds, 120);
+  assert.deepEqual(machine.steps, [{ id: "c1", text: "明" }, { id: "c2", text: "休" }]);
+  const views = live.beats.map((b) => b.view).filter(Boolean) as any[];
+  const answering = views.find((v) => v.kind === "appliance" && v.answering);
+  assert.equal(answering.figure, "write");
+  assert.equal(answering.query, `chars=${encodeURIComponent("明休")}`);
+  assert.ok(live.lines.includes("Trace it!") && live.lines.includes("Well done!"));
+});
+
 test("liveLesson plays a city scene: the street, a dive that starts while Tommy talks, then landed", () => {
   const base = lessons.find((l) => l.id === "animal-homes");
   const script = { ...base, scenes: [{ kind: "city", spot: "cha-chaan-teng", title: ["第二组：", "茶餐厅点餐"], say: "你看，这里有一家茶餐厅！", arrive: "到了！" }] };
