@@ -11,16 +11,21 @@
   },
   "dependencies": {
     "@lango/core": "*",
-    "@lango/ui": "*"
+    "@lango/ui": "*",
+    "@lango/writing": "*"
   },
   "peerDependencies": {
     "react": "19.2.x",
     "react-native": "0.86.x",
     "expo-audio": "~57.0.5",
-    "expo-keep-awake": "~57.0.2"
+    "expo-keep-awake": "~57.0.2",
+    "react-native-svg": "*"
   },
   "peerDependenciesMeta": {
     "expo-audio": {
+      "optional": true
+    },
+    "react-native-svg": {
       "optional": true
     }
   }

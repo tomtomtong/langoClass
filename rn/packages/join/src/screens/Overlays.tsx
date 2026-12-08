@@ -4,6 +4,7 @@
 import { createElement, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { spellAllSolved } from "@lango/core";
+import { WritingPractice, writingAvailable } from "@lango/writing";
 import { useI18n, type Tokens } from "@lango/ui";
 import type { ApplianceRoom, PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
 import type { MicCardRoom } from "../activities/useMicCard.ts";
@@ -59,7 +60,7 @@ export function PollPanel({ room }: { room: PollRoom }) {
 // The play-along machine: the machine on top, then every step as a big button. Only the next one is
 // lit; the ones done are ticked and the ones to come wait.
 export function AppliancePanel({ room }: { room: ApplianceRoom }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
   const { run, msLeft, busy } = room;
@@ -67,6 +68,33 @@ export function AppliancePanel({ room }: { room: ApplianceRoom }) {
   const total = run.steps.length;
   const finished = run.done >= total;
   const over = msLeft <= 0;
+  // An autoclass `write` scene: the steps are the characters, and the "machine" is the writing pad
+  // on this phone (the big screen shows the stroke order). Without the pad (an app build with no SVG)
+  // it falls through to the plain step buttons, which still tell the room the characters are done.
+  if (run.figure === "write" && writingAvailable) {
+    return (
+      <Sheet label={run.title || t("join.applianceTitle")}>
+        <Text style={s.small}>{t("join.applianceCount", { n: run.done, total })}</Text>
+        <View style={s.track}>
+          <View style={[s.fill, { width: `${Math.min(100, Math.round((run.done / total) * 100))}%` }]} />
+        </View>
+        {over && !finished ? (
+          <Body live>{t("join.applianceTimeUp")}</Body>
+        ) : (
+          <WritingPractice
+            key={`${run.id}@${run.startedAt}`}
+            fixed
+            locale={locale}
+            initialWord={run.steps.map((step) => step.text).join("")}
+            startIndex={Math.min(run.done, total - 1)}
+            onGraded={({ index }) => room.finish(index)}
+            maxCanvas={420}
+          />
+        )}
+        {finished && <Body live>{t("join.applianceAllDone")}</Body>}
+      </Sheet>
+    );
+  }
   return (
     <Sheet label={run.title || t("join.applianceTitle")}>
       <Text style={s.small}>{t("join.applianceCount", { n: run.done, total })}</Text>

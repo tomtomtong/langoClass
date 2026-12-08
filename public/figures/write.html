@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Write the character</title>
+<style>
+  /* The big screen's side of an autoclass `write` scene (rn/packages/writing is the phone's side).
+     It shows the character the class is on being written stroke by stroke, again and again, and moves
+     to the next when the first student has finished the one before.
+     ?embed=view&chars=明休 . The page around it sends { cf:"do", step:"c1" } when the class has finished
+     that character (steps c1, c2, ... in the order of `chars`) and hears { cf:"step", step } back. */
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#fffdf8;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;color:#344356}
+  .page{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vmin;padding:2.5vmin}
+  .chips{display:flex;gap:1.6vmin}
+  .chip{min-width:9vmin;height:9vmin;padding:0 1.6vmin;border-radius:2.2vmin;border:.5vmin solid #c8d5e6;background:#fff;display:flex;align-items:center;justify-content:center;font-size:6.4vmin;font-weight:900;color:#b4bfcc;transition:all .35s}
+  .chip.now{border-color:#46178f;color:#46178f;transform:scale(1.08);box-shadow:0 1vmin 2.4vmin rgba(70,23,143,.18)}
+  .chip.done{border-color:#007f78;background:#e6f6f4;color:#007f78}
+  .chip.done::after{content:"✓";font-size:3.4vmin;margin-left:.8vmin}
+  .pad{width:min(62vmin,100%);aspect-ratio:1;background:#fff;border-radius:3vmin;border:.5vmin solid #e0e6ef;box-shadow:0 1.4vmin 3.6vmin rgba(52,67,86,.12);overflow:hidden}
+  .pad svg{display:block;width:100%;height:100%}
+  .count{font-size:3.4vmin;font-weight:800;color:#526579;min-height:4.4vmin;text-align:center}
+  .pad.done{border-color:#007f78;box-shadow:0 1.4vmin 3.6vmin rgba(0,127,120,.2)}
+  .all{font-size:5vmin;font-weight:900;color:#007f78}
+</style></head>
+<body>
+<div class="page">
+  <div class="chips" id="chips"></div>
+  <div class="pad" id="pad"><svg id="svg" viewBox="0 0 1024 1024" aria-hidden="true"></svg></div>
+  <div class="count" id="count"></div>
+</div>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const EMBED = params.get("embed");
+  const CHARS = [...(params.get("chars") || "").trim()].slice(0, 4);
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("svg");
+  const chipsEl = document.getElementById("chips");
+  const padEl = document.getElementById("pad");
+  const countEl = document.getElementById("count");
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // The same pacing as rn/packages/writing useStrokeDemo: longer strokes take longer, the whole
+  // character lands in a comfortable total, a short gap keeps the order readable.
+  const MIN_STROKE_MS = 240, MAX_STROKE_MS = 900, GAP_MS = 140, BUDGET_MS = 4200, HOLD_MS = 1800;
+
+  let data = null;
+  let current = 0; // the character the class is on
+  let finished = 0; // how many the class has finished
+  let runId = 0; // bumps to cancel a running demo
+
+  const len = (pts) => pts.reduce((sum, p, i) => (i ? sum + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0);
+  function upTo(pts, progress) {
+    if (progress >= 1) return pts;
+    const target = len(pts) * progress;
+    const out = [pts[0]];
+    let travelled = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const seg = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (travelled + seg >= target) {
+        const r = seg ? (target - travelled) / seg : 0;
+        out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * r, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * r]);
+        return out;
+      }
+      travelled += seg;
+      out.push(pts[i]);
+    }
+    return out;
+  }
+  const pointsAttr = (pts) => pts.map((p) => p[0] + "," + p[1]).join(" ");
+
+  function grid() {
+    svg.innerHTML = "";
+    const line = (x1, y1, x2, y2, w, dash) => {
+      const l = document.createElementNS(NS, "line");
+      l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+      l.setAttribute("stroke", "#d8e4f2"); l.setAttribute("stroke-width", w); l.setAttribute("stroke-dasharray", dash);
+      svg.appendChild(l);
+    };
+    line(512, 0, 512, 1024, 3, "16 22"); line(0, 512, 1024, 512, 3, "16 22");
+    line(0, 0, 1024, 1024, 2, "8 26"); line(1024, 0, 0, 1024, 2, "8 26");
+  }
+  function stroke(pts, color) {
+    const el = document.createElementNS(NS, "polyline");
+    el.setAttribute("points", pointsAttr(pts));
+    el.setAttribute("fill", "none");
+    el.setAttribute("stroke", color);
+    el.setAttribute("stroke-width", 64);
+    el.setAttribute("stroke-linecap", "round");
+    el.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(el);
+    return el;
+  }
+
+  function chips() {
+    chipsEl.innerHTML = "";
+    CHARS.forEach((c, i) => {
+      const el = document.createElement("div");
+      el.className = "chip" + (i < finished ? " done" : i === current ? " now" : "");
+      el.textContent = c;
+      chipsEl.appendChild(el);
+    });
+  }
+
+  async function demo(index, id) {
+    const medians = data.characters[CHARS[index]]?.m;
+    grid();
+    padEl.classList.remove("done");
+    if (!medians) { countEl.textContent = ""; return; }
+    if (reduced) { medians.forEach((m) => stroke(m, "#46178f")); countEl.textContent = medians.length + " 筆"; return; }
+    const lengths = medians.map(len);
+    const total = lengths.reduce((a, b) => a + b, 0) || 1;
+    const durations = lengths.map((l) => Math.min(MAX_STROKE_MS, Math.max(MIN_STROKE_MS, (l / total) * (BUDGET_MS - GAP_MS * medians.length))));
+    while (id === runId) {
+      grid();
+      for (let i = 0; i < medians.length; i++) {
+        if (id !== runId) return;
+        countEl.textContent = "第 " + (i + 1) + " / " + medians.length + " 筆";
+        const el = stroke(medians[i].slice(0, 1).concat(medians[i].slice(0, 1)), "#5aa9f0");
+        const t0 = performance.now();
+        await new Promise((resolve) => {
+          const tick = () => {
+            if (id !== runId) return resolve();
+            const t = Math.min(1, (performance.now() - t0) / durations[i]);
+            el.setAttribute("points", pointsAttr(upTo(medians[i], t)));
+            t < 1 ? requestAnimationFrame(tick) : resolve();
+          };
+          tick();
+        });
+        el.setAttribute("stroke", "#8fa8c4");
+        await sleep(GAP_MS);
+      }
+      await sleep(HOLD_MS);
+    }
+  }
+
+  function show() {
+    chips();
+    runId += 1;
+    if (finished >= CHARS.length) {
+      grid();
+      countEl.innerHTML = '<span class="all">✓</span>';
+      padEl.classList.add("done");
+      return;
+    }
+    demo(current, runId);
+  }
+
+  // The class has finished character `index` (step c<index+1>): tick it, move to the next.
+  async function done(step) {
+    const index = Number(String(step).replace(/^c/, "")) - 1;
+    if (!(index >= 0 && index < CHARS.length) || index < finished) return;
+    finished = index + 1;
+    current = Math.min(finished, CHARS.length - 1);
+    runId += 1;
+    chips();
+    padEl.classList.add("done");
+    await sleep(reduced ? 0 : 900);
+    show();
+  }
+
+  addEventListener("message", async (e) => {
+    if (e.data?.cf !== "do" || !/^c\d$/.test(String(e.data.step))) return;
+    await done(e.data.step);
+    if (EMBED && parent !== window) parent.postMessage({ cf: "step", fig: "write", step: e.data.step }, "*");
+  });
+
+  fetch("/figures/hanzi-strokes.json")
+    .then((r) => r.json())
+    .then((d) => {
+      data = d;
+      show();
+      if (EMBED && parent !== window) parent.postMessage({ cf: "ready", fig: "write" }, "*");
+    })
+    .catch(() => { countEl.textContent = ""; });
+})();
+</script>
+</body></html>

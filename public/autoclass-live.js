@@ -42,6 +42,8 @@
         push([s.ask, s.reveal]);
       } else if (s.kind === "appliance") {
         push([s.ask, s.tour || [], s.reveal, (s.steps || []).map((step) => step.say)]);
+      } else if (s.kind === "write") {
+        push([s.ask, s.reveal]);
       } else if (s.kind === "quiz") {
         push(s.clip ? s.intro : null);
         push(s.ask);
@@ -127,6 +129,21 @@
             title: s.title,
             seconds: s.seconds || 120,
             steps: (s.steps || []).map(({ id, text }) => ({ id, text })),
+          },
+        });
+      } else if (s.kind === "write") {
+        // A stroke-order writing scene runs as an appliance one (worker/room-appliance.js): each
+        // character is a step, finished when a student has traced it (rn/packages/writing).
+        applianceIdx += 1;
+        cues.push({
+          at: i,
+          resumeAt: i,
+          appliance: {
+            id: `autoclass-${script.id}-machine${applianceIdx}`,
+            figure: "write",
+            title: s.title,
+            seconds: s.seconds || 120,
+            steps: [...s.characters].map((text, n) => ({ id: `c${n + 1}`, text })),
           },
         });
       } else if (s.kind === "poll") {
@@ -578,10 +595,10 @@
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
     const L = mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
     const SCENE_EMOJI = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
     const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
@@ -1324,9 +1341,9 @@
     async function playAppliance(scene, cue) {
       setSceneHtml(`
         <div class="ls-scene ls-appliance">
-          <span class="ls-eyebrow is-gold">${esc(L.machineTag)}</span>
-          <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view${scene.inside ? "&xr=1&labels=1" : ""}"></iframe></div>
-          <p class="ls-hint">${esc(L.machineHint)}</p>
+          <span class="ls-eyebrow is-gold">${esc(scene.write ? L.writeTag : L.machineTag)}</span>
+          <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view${scene.inside ? "&xr=1&labels=1" : ""}${scene.query ? `&${scene.query}` : ""}"></iframe></div>
+          <p class="ls-hint">${esc(scene.write ? L.writeHint : L.machineHint)}</p>
         </div>
       `);
       const scn = stageEl.querySelector(".ls-appliance");
@@ -1502,6 +1519,9 @@
         } else if (scene.kind === "appliance") {
           const cue = cues[cuePtr++];
           await playAppliance(scene, cue);
+        } else if (scene.kind === "write") {
+          const cue = cues[cuePtr++];
+          await playAppliance({ ...scene, figure: "write", query: `chars=${encodeURIComponent(scene.characters)}`, write: true }, cue);
         } else if (scene.kind === "city") {
           await playCity(scene);
         } else if (scene.kind === "fact") {

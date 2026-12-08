@@ -1,10 +1,11 @@
 // The Home tab: back to a room that is still open, carry on with the last class and course, or
 // start one of the teacher's classes with one press.
 import { useCallback, useEffect, useState } from "react";
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { formatRoomCode, teacherDisplayName, type ClassItem } from "@lango/core";
 import { useI18n } from "@lango/ui";
+import { writingT } from "@lango/writing";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Heading, Screen } from "../src/kit.tsx";
 import { C, Decor, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "../src/stage/kit.tsx";
@@ -38,7 +39,8 @@ function useLastSection(): string {
 }
 
 export default function Home() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const write = writingT(locale);
   const { api, user, prefs, last, room, classItem, setCourse } = useHostSession();
   const [classes, setClasses] = useState<ClassItem[] | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -91,6 +93,10 @@ export default function Home() {
         ) : (
           <Body tone="muted">{t("home.none")}</Body>
         )}
+        <Card onPress={() => router.replace("/write")} testID="home-write">
+          <Heading>{write("entry")}</Heading>
+          <Body tone="muted">{write("tagline")}</Body>
+        </Card>
         <Heading>{t("home.myClasses")}</Heading>
         {!classes && !loadError && <Body tone="muted">{t("class.loading")}</Body>}
         {classes?.map((item) => (
@@ -157,9 +163,12 @@ export default function Home() {
       </Enter>
 
       <Enter style={[s.panel, s.side, PANEL_SHADOW]} from={{ y: 22 }} delay={120} duration={550} ease="expo">
-        <T w={800} size={26} color={C.teal} style={s.kicker}>
-          {t("home.myClasses")}
-        </T>
+        <View style={s.sideHead}>
+          <T w={800} size={26} color={C.teal} style={[s.kicker, { flex: 1 }]}>
+            {t("home.myClasses")}
+          </T>
+          <PillButton label={write("entry")} onPress={() => nav.replace("/write")} tone="ghost" height={52} size={22} testID="home-write" />
+        </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
           {!classes && !loadError && (
             <T w={700} size={22} color={C.ink}>
@@ -216,6 +225,7 @@ const s = StyleSheet.create({
   side: { left: 940, width: 780, borderColor: "rgba(0,127,120,0.3)" },
   kicker: { letterSpacing: 1, textTransform: "uppercase" },
   grow: { flex: 1 },
+  sideHead: { flexDirection: "row", alignItems: "center", gap: 16 },
   row: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 14, paddingHorizontal: 20, borderRadius: 22, borderWidth: 2, borderColor: C.teal, backgroundColor: C.tealSoft },
   rowFocus: { borderColor: "#2D73B5", transform: [{ scale: 1.02 }] },
   rowStart: { paddingHorizontal: 22, height: 48, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: C.primaryDeep },
