@@ -317,7 +317,7 @@
       "hook": "茶餐厅点咖啡喊“飞沙走奶”，是要喝什么？",
       "hookSay": "来个真正的茶餐厅黑话！有人冲伙计喊了一句：<yue>飛沙走奶</yue>。你猜他点的是什么？先猜三秒！",
       "art": {
-        "image": "/uploads/autoclass/_media/ct-milktea.png"
+        "image": "/uploads/autoclass/_media/ct-fact-coffee.jpg"
       },
       "bubble": "飛沙走奶！",
       "say": "答案揭晓：就是一杯什么都不加的黑咖啡！",
@@ -477,7 +477,7 @@
       "hook": "在香港街市买一斤水果，比内地重还是轻？",
       "hookSay": "来个全香港最容易算错的冷知识！在街市买一斤草莓，香港的一斤，比内地重还是轻？快猜！",
       "art": {
-        "image": "/uploads/autoclass/_media/ct-price.png"
+        "image": "/uploads/autoclass/_media/ct-fact-catty.jpg"
       },
       "bubble": "香港一斤 = 605 克！",
       "say": "答案是：比内地重整整二两！香港一斤有十六两，大约六百克！",
