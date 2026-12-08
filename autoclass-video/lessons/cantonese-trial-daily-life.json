@@ -31,6 +31,7 @@
   "scenes": [
     {
       "kind": "ask",
+      "bgm": "warm",
       "warmup": true,
       "emoji": "👋",
       "q": "报上大名！再说一样你在香港最爱吃的！",
@@ -40,6 +41,7 @@
     },
     {
       "kind": "poll",
+      "bgm": "playful",
       "q": "刚来香港，哪个瞬间最让你当场石化？",
       "options": [
         "茶餐厅阿姐三秒催单",
@@ -148,6 +150,7 @@
     },
     {
       "kind": "quiz",
+      "bgm": "playful",
       "q": "香港朋友送你一份生日礼物，你回哪句才不尴尬？",
       "options": [
         "唔該晒！",
@@ -171,6 +174,7 @@
     },
     {
       "kind": "city",
+      "bgm": "warm",
       "spot": "tenement",
       "title": [
         "第一站：",
@@ -181,6 +185,7 @@
     },
     {
       "kind": "teach",
+      "bgm": "warm",
       "title": [
         "大厦大堂",
         "三句破冰"
@@ -235,6 +240,7 @@
     },
     {
       "kind": "quiz",
+      "bgm": "warm",
       "q": "听 Tommy 说了一句广东话，现在最可能是几点？",
       "options": [
         "早上八点",
@@ -258,6 +264,7 @@
     },
     {
       "kind": "city",
+      "bgm": "stand",
       "spot": "cha-chaan-teng",
       "title": [
         "第二站：",
@@ -268,7 +275,7 @@
     },
     {
       "kind": "teach",
-      "bgm": "energy",
+      "bgm": "stand",
       "title": [
         "茶餐厅",
         "黑话速成"
@@ -323,6 +330,7 @@
     },
     {
       "kind": "fact",
+      "bgm": "stand",
       "hook": "茶餐厅点咖啡喊“飞沙走奶”，是要喝什么？",
       "hookSay": "来个真正的茶餐厅黑话！有人冲伙计喊了一句：<yue>飛沙走奶</yue>。你猜他点的是什么？先猜三秒！",
       "art": {
@@ -339,6 +347,7 @@
     },
     {
       "kind": "speak",
+      "bgm": "stand",
       "emoji": "🧋",
       "image": "/uploads/autoclass/_media/ct-roleplay-order.jpg",
       "role": "角色扮演 · 茶餐廳阿姐",
@@ -354,6 +363,7 @@
     },
     {
       "kind": "city",
+      "bgm": "energy",
       "spot": "minibus",
       "title": [
         "第三站：",
@@ -403,6 +413,7 @@
     },
     {
       "kind": "quiz",
+      "bgm": "boss",
       "q": "听一听！小巴上有人这样喊，他想干嘛？",
       "options": [
         "问司机有没有零钱",
@@ -426,6 +437,7 @@
     },
     {
       "kind": "city",
+      "bgm": "playful",
       "spot": "wet-market",
       "title": [
         "第四站：",
@@ -491,6 +503,7 @@
     },
     {
       "kind": "fact",
+      "bgm": "playful",
       "hook": "在香港街市买一斤水果，比内地重还是轻？",
       "hookSay": "来个全香港最容易算错的冷知识！在街市买一斤草莓，香港的一斤，比内地重还是轻？快猜！",
       "art": {
@@ -506,7 +519,43 @@
       "detectives": false
     },
     {
+      "kind": "speak",
+      "bgm": "playful",
+      "emoji": "🛒",
+      "image": "/uploads/autoclass/_media/ct-card-market.jpg",
+      "role": "街市實戰 · 三輪對話",
+      "language": "yue",
+      "sentence": "老闆，呢個幾錢呀？",
+      "ask": "街市实战开始！老板会一句一句问你，一共三轮。每一轮我随机抽一位同学上场。被抽到的同学，手机会亮起来。别的同学专心听，下一轮就轮到别人。别怕说错，慢慢来，说得几多都好！",
+      "again": "三轮全部通关！街市老板被你们杀价杀得服服帖帖，给自己鼓个掌！",
+      "seconds": 18,
+      "turns": [
+        {
+          "cue": "<yue>嚟啦嚟啦，睇下要啲咩呀？</yue>",
+          "sentence": "老闆，呢個幾錢呀？",
+          "reply": "<yue>廿蚊一斤，啱啱到嘅！</yue>",
+          "pick": "来，先抽一位同学上场！",
+          "again": "问价问得漂亮！"
+        },
+        {
+          "cue": "<yue>廿蚊一斤，新鮮架！</yue>",
+          "sentence": "平啲啦，老闆！",
+          "reply": "<yue>好啦好啦，算你十八蚊！</yue>",
+          "pick": "下一位，看看轮到谁！",
+          "again": "杀价成功！老板都笑了。"
+        },
+        {
+          "cue": "<yue>仲要啲咩呀？</yue>",
+          "sentence": "唔要喇，唔該。可以碌卡嗎？",
+          "reply": "<yue>可以可以，多謝晒！</yue>",
+          "pick": "最后一轮，抽谁呢？",
+          "again": "完美收尾，礼貌满分！"
+        }
+      ]
+    },
+    {
       "kind": "quiz",
+      "bgm": "stand",
       "intro": "进入闪电抢答！每题只有十二秒，手慢无！",
       "q": "闪电抢答！茶餐厅伙计喊“一個靚仔”，端上来的是什么？",
       "options": [
@@ -531,6 +580,7 @@
     },
     {
       "kind": "quiz",
+      "bgm": "playful",
       "q": "闪电抢答！听一听，说话的人现在想干嘛？",
       "options": [
         "刷卡买单",
@@ -554,7 +604,7 @@
     },
     {
       "kind": "speak",
-      "bgm": "boss",
+      "bgm": "stand",
       "emoji": "🧑‍🍳",
       "image": "/uploads/autoclass/_media/ct-roleplay-boss.jpg",
       "role": "終極 Boss · 茶餐廳阿姐",
@@ -570,6 +620,7 @@
     },
     {
       "kind": "ask",
+      "bgm": "warm",
       "open": true,
       "emoji": "🎤",
       "q": "下课后，你最想立刻拿哪句去香港街头实战？",

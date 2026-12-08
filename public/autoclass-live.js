@@ -1211,7 +1211,7 @@
         if (!text && !isMediaUrl(audioUrl)) return;
         if (text) {
           npcWrap.classList.remove("is-hidden", "is-reply");
-          npcText.textContent = text;
+          npcText.textContent = untag(text);
           void npcWrap.offsetWidth;
           if (reply) npcWrap.classList.add("is-reply");
         }
@@ -1449,6 +1449,7 @@
       if (kind === "city") {
         if (scene.spot === "tenement") return "warm";
         if (scene.spot === "wet-market") return "playful";
+        if (scene.spot === "cha-chaan-teng") return "stand";
         return "energy";
       }
       return "warm";

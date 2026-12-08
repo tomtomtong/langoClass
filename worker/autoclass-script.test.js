@@ -476,12 +476,38 @@ test("a speak scene accepts optional role-play image, NPC cue/reply text, and MP
 
 test("any scene may set an optional BGM mood and unknown moods are rejected", () => {
   const script = copy();
-  script.scenes[0].bgm = "boss";
+  script.scenes[0].bgm = "stand";
   const ok = validateLessonScript(script);
   assert.deepEqual(ok.errors, []);
-  assert.equal(ok.script.scenes[0].bgm, "boss");
+  assert.equal(ok.script.scenes[0].bgm, "stand");
 
   const bad = copy();
   bad.scenes[0].bgm = "heavy-metal";
   assert.deepEqual(paths(validateLessonScript(bad)), ["scenes[0].bgm"]);
+});
+
+test("a speak scene may have 1 to 4 role-play turns, each with its own NPC lines", () => {
+  const turn = { cue: "飲咩呀？", sentence: "唔該，一杯凍奶茶。", reply: "好！", pick: "我哋抽一位同學！", again: "好叻！" };
+  const script = copy();
+  script.scenes.push({ kind: "speak", sentence: turn.sentence, language: "yue", ask: "開口！", again: "好！", turns: [turn, { ...turn, cueAudio: "/uploads/autoclass/_media/t2-cue.mp3" }] });
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  const saved = ok.script.scenes.at(-1);
+  assert.equal(saved.turns.length, 2);
+  assert.equal(saved.turns[0].pick, "我哋抽一位同學！");
+  assert.equal(saved.turns[1].cueAudio, "/uploads/autoclass/_media/t2-cue.mp3");
+  // The lines Tommy says for a turn are voiced ahead; an NPC line with a recording is not.
+  const lines = spokenLines(ok.script);
+  assert.ok(lines.includes("我哋抽一位同學！") && lines.includes("好叻！"));
+  assert.ok(lines.includes("飲咩呀？"), "a turn with no recording has Tommy read the NPC line");
+
+  const none = copy();
+  none.scenes.push({ ...script.scenes.at(-1), turns: [] });
+  assert.deepEqual(paths(validateLessonScript(none)), [`scenes[${none.scenes.length - 1}].turns`]);
+  const many = copy();
+  many.scenes.push({ ...script.scenes.at(-1), turns: Array.from({ length: 5 }, () => turn) });
+  assert.deepEqual(paths(validateLessonScript(many)), [`scenes[${many.scenes.length - 1}].turns`]);
+  const bad = copy();
+  bad.scenes.push({ ...script.scenes.at(-1), turns: [{ cue: "x", sentence: "y", cueAudio: "/uploads/autoclass/_media/not-audio.jpg" }] });
+  assert.deepEqual(paths(validateLessonScript(bad)), [`scenes[${bad.scenes.length - 1}].turns[0].cueAudio`]);
 });

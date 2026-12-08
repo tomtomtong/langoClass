@@ -721,6 +721,7 @@
     playful: { src: "/assets/bgm/sneaky-mouse-chase.mp3", trim: 0.9 },
     energy: { src: "/assets/bgm/full-throttle.mp3", trim: 0.85 },
     boss: { src: "/assets/bgm/turbo-overdrive.mp3", trim: 0.85 },
+    stand: { src: "/assets/bgm/final-stand.mp3", trim: 0.85 },
   };
   const BGM_DEFAULT_VOLUME = 0.48; // lively music between lines and while waiting
   const BGM_TALK_VOLUME = 0.24; // warm, clearly audible background bed underneath Uncle Tommy's voice
