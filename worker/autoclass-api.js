@@ -14,6 +14,8 @@
 //                                                     bytes) to /uploads/autoclass/_media/<name>; up to 20 MB
 //   GET  /api/autoclass/library              teacher  published lessons a section can play, own first
 //   GET  /api/autoclass/mine                 teacher  the teacher's own lessons, with what is rendering or live
+//   GET  /api/autoclass/answers?exercise=    teacher  what students said to open questions in the teacher's
+//        own rooms (answer-store.js), newest first; ?exercise= narrows it to one question
 //   GET  /api/autoclass/lessons/:id/template teacher  the script of a published lesson (or the teacher's own), to start from
 //   GET  /api/autoclass/media?q=             teacher  search the picture library (autoclass-media.js)
 //   POST /api/autoclass/media/index          admin    { describe } index new pictures and describe some now
@@ -29,6 +31,7 @@
 //
 // A render (POST .../render, body { maxTokens } optional) is charged when it starts: 402 when the
 // teacher has too few tokens, 409 when it would cost more than maxTokens. A failed job is refunded.
+import { readAnswers } from "./answer-store.js";
 import { autoclassEnabled } from "./autoclass-page.js";
 import { json, readJson, requireAdmin, requireTeacher, sameId } from "./d1-store.js";
 import { VOICE_CACHE_PREFIX, listLessons, publishRender, readLesson, renderFolder, scriptHash, writeLesson } from "./autoclass-lessons.js";
@@ -62,6 +65,7 @@ export function autoclassRoute(method, pathname) {
   if (path === "/api/autoclass/lessons") return method === "GET" ? { kind: "list" } : { kind: "method" };
   if (path === "/api/autoclass/library") return method === "GET" ? { kind: "library" } : { kind: "method" };
   if (path === "/api/autoclass/mine") return method === "GET" ? { kind: "mine" } : { kind: "method" };
+  if (path === "/api/autoclass/answers") return method === "GET" ? { kind: "answers" } : { kind: "method" };
   if (path === "/api/autoclass/media") return method === "GET" ? { kind: "media-search" } : { kind: "method" };
   if (path === "/api/autoclass/media/index") return method === "POST" ? { kind: "media-index" } : { kind: "method" };
   if (path === "/api/autoclass/tokens") return method === "GET" ? { kind: "tokens-list" } : { kind: "method" };
@@ -140,6 +144,7 @@ export async function handleAutoclassApi(request, env, url) {
   if (auth instanceof Response) return auth;
   if (route.kind === "library") return libraryApi(env, auth);
   if (route.kind === "mine") return mineApi(env, auth);
+  if (route.kind === "answers") return answersApi(env, auth, url);
   if (route.kind === "media-search") return json({ ok: true, pictures: await searchPictures(env, url.searchParams.get("q"), url.searchParams.get("limit")) });
   if (route.kind === "template") {
     const lesson = await readLesson(env, route.id);
@@ -520,6 +525,13 @@ async function mineApi(env, auth) {
     });
   }
   return json({ ok: true, lessons: out });
+}
+
+// What students said to the teacher's open questions, for reading after class.
+async function answersApi(env, auth, url) {
+  if (!env.DB) return json({ ok: true, answers: [] });
+  const answers = await readAnswers(env.DB, auth.teacherId, { exerciseId: url.searchParams.get("exercise") || "" });
+  return json({ ok: true, answers });
 }
 
 // What a teacher can put in a section: every published lesson that is not taken down, theirs first.

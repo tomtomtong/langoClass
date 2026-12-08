@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>學員意見 · Lango</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/cms.css" />
+  <link rel="stylesheet" href="/cms-compat.css" />
+  <link rel="stylesheet" href="/autoclass-studio.css" />
+  <link rel="stylesheet" href="/autoclass-answers.css" />
+</head>
+<body class="cms-page studio-page">
+  <!-- What students said to an autoclass open question (a memory, an opinion, feedback on the class),
+       kept after class. Signed in with the CMS login; GET /api/autoclass/answers returns only the
+       signed-in teacher's own rooms (worker/answer-store.js). -->
+  <header class="studio-top">
+    <a class="btn ghost small" href="/autoclass-studio.html">‹ 返回 Autoclass 課堂</a>
+    <h1>學員意見</h1>
+  </header>
+
+  <main class="studio-main">
+    <p class="error" id="answers-error" role="alert"></p>
+
+    <section id="view-signin" class="paper studio-card" hidden>
+      <h2>請先登入</h2>
+      <p>先打開 CMS 登入，再返嚟呢度。</p>
+      <a class="btn primary" href="/cms.html">打開 CMS</a>
+    </section>
+
+    <section id="view-answers" hidden>
+      <div class="studio-row">
+        <p class="hint">學員喺開放題（分享、意見）錄音講嘅說話，會以文字儲存喺度。只有開課嘅老師睇到。</p>
+        <label class="field answers-filter"><span>堂課</span><select id="answers-lesson"></select></label>
+      </div>
+      <p class="hint" id="answers-empty" hidden>仲未有學員意見。上堂時學員喺開放題錄音之後，就會出現喺度。</p>
+      <div id="answers-list" class="answers-list"></div>
+    </section>
+  </main>
+
+  <script src="/autoclass-answers.js"></script>
+</body>
+</html>

@@ -396,6 +396,12 @@ async function clearStudentDatabase(_request, env, auth) {
   } catch (error) {
     if (!/no such table/i.test(errorText(error, ""))) throw error;
   }
+  // What students said to autoclass open questions (answer-store.js) is student data too.
+  try {
+    await env.DB.prepare("DELETE FROM autoclass_answers").run();
+  } catch (error) {
+    if (!/no such table/i.test(errorText(error, ""))) throw error;
+  }
   await writeLog(env, {
     category: "student",
     action: "student_database_cleared",
