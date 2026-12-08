@@ -716,12 +716,12 @@
   // song or clip. It is also lower while he talks on a results page or answers a question. The
   // level and mute come from the host's sound settings on this device, and the Music button mutes it. ----
 
-  const LOBBY_BGM_TRACKS = [
+  const BGM_LOBBY_TRACKS = [
     { src: "/assets/bgm/BGM_1.mp3", trim: 1 },
     { src: "/assets/bgm/BGM_2.mp3", trim: 0.68 }, // mastered hotter than BGM_1
   ];
   const BGM_MOODS = {
-    lobby: LOBBY_BGM_TRACKS[Math.floor(Math.random() * LOBBY_BGM_TRACKS.length)],
+    lobby: BGM_LOBBY_TRACKS[Math.floor(Math.random() * BGM_LOBBY_TRACKS.length)],
     warm: { src: "/assets/bgm/warmth-in-the-morning.mp3", trim: 0.92 },
     playful: { src: "/assets/bgm/sneaky-mouse-chase.mp3", trim: 0.9 },
     energy: { src: "/assets/bgm/full-throttle.mp3", trim: 0.85 },
@@ -839,7 +839,7 @@
     } catch {
       bgm.muted = false;
     }
-    const key = BGM_MOODS[bgm.mood] ? bgm.mood : "lobby";
+    const key = BGM_MOODS[bgm.mood] ? bgm.mood : "warm";
     bgm.mood = key;
     bgm.trim = BGM_MOODS[key].trim;
     bgm.audio = bgmAudioFor(key);
