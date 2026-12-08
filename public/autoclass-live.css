@@ -1774,6 +1774,93 @@
   color: var(--gold);
   text-shadow: 0 0.8cqw 2.2cqw rgba(0, 0, 0, 0.38);
   animation: ls-fact-wobble 1.1s ease-in-out infinite alternate;
+  transition: opacity 0.25s ease, transform 0.3s ease;
+}
+
+.ls-fact.is-counting .ls-fact-q {
+  opacity: 0;
+  transform: scale(0.45);
+  animation: none;
+}
+
+/* Circular SVG countdown ring + punchy 3-2-1 numeral over the veiled picture */
+.ls-fact-timer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.75);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ls-fact.is-counting .ls-fact-timer {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ls-fact-ring {
+  width: 14.5cqw;
+  height: 14.5cqw;
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0.6cqw 1.8cqw rgba(0, 0, 0, 0.38));
+}
+
+.ls-fact-ring-track {
+  fill: rgba(24, 14, 38, 0.42);
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 7;
+}
+
+.ls-fact-ring-fill {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+}
+
+.ls-fact-pulse {
+  position: absolute;
+  width: 13.6cqw;
+  height: 13.6cqw;
+  border-radius: 50%;
+  border: 0.32cqw solid rgba(246, 185, 59, 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ls-fact-pulse.is-tick {
+  animation: ls-fact-ring-pulse 0.82s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ls-fact-count {
+  position: absolute;
+  font-size: 6.4cqw;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 0.4cqw 1.6cqw rgba(0, 0, 0, 0.42);
+}
+
+.ls-fact-count.is-tick {
+  animation: ls-fact-num-pop 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ls-fact-count.is-last {
+  color: var(--gold);
+}
+
+@keyframes ls-fact-num-pop {
+  0% { opacity: 0; transform: scale(1.55); }
+  55% { opacity: 1; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ls-fact-ring-pulse {
+  0% { opacity: 0.85; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.42); }
 }
 
 @keyframes ls-fact-wobble {
@@ -1802,15 +1889,38 @@
 
 .ls-fact-guess {
   align-self: flex-start;
-  padding: 1cqw 1.9cqw;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9cqw;
+  padding: 0.95cqw 1.8cqw;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(106, 58, 147, 0.16);
   box-shadow: 0 0.8cqw 2cqw -0.4cqw rgba(43, 29, 58, 0.12);
   font-size: 2.05cqw;
   font-weight: 800;
   color: var(--purple-deep);
   animation: ls-fact-guess-breathe 2.2s ease-in-out infinite;
+}
+
+.ls-fact-guess-n {
+  display: none;
+  padding: 0.18cqw 0.78cqw;
+  border-radius: 999px;
+  background: var(--purple-deep);
+  color: #fff;
+  font-size: 1.55cqw;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.ls-fact.is-counting .ls-fact-guess-n {
+  display: inline-block;
+}
+
+.ls-fact-guess-n.is-last {
+  background: #e07a16;
 }
 
 @keyframes ls-fact-guess-breathe {

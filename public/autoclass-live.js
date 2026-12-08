@@ -310,6 +310,20 @@
       }
     }
 
+    // Crisp rising countdown tick (3 -> 2 -> 1) for the fun-fact guessing beat.
+    function playCountdownBeat(left, total) {
+      const idx = Math.max(0, total - left);
+      const scale = [587.33, 659.25, 783.99, 880, 987.77]; // D5, E5, G5, A5, B5
+      const freq = scale[Math.min(idx, scale.length - 1)];
+      playTone(
+        [
+          [freq, 0],
+          [freq * 2, 0],
+        ],
+        { decay: left === 1 ? 0.28 : 0.2, level: left === 1 ? 1.05 : 0.85 }
+      );
+    }
+
     function playSwoosh() {
       try {
         const ctx = ensureSfxCtx();
@@ -1445,12 +1459,22 @@
           <div class="ls-fact-body">
             <div class="ls-fact-stage">
               <div class="ls-fact-art">${pic}</div>
-              <div class="ls-fact-veil"><span class="ls-fact-q">?</span></div>
+              <div class="ls-fact-veil">
+                <span class="ls-fact-q">?</span>
+                <div class="ls-fact-timer" aria-hidden="true">
+                  <span class="ls-fact-pulse"></span>
+                  <svg class="ls-fact-ring" viewBox="0 0 120 120">
+                    <circle class="ls-fact-ring-track" cx="60" cy="60" r="52" />
+                    <circle class="ls-fact-ring-fill" cx="60" cy="60" r="52" />
+                  </svg>
+                  <span class="ls-fact-count"></span>
+                </div>
+              </div>
               ${kids}
               <div class="ls-fact-card"><small>${esc(L.cardTag)}</small>${esc(scene.card)}</div>
             </div>
             <div class="ls-fact-side">
-              <div class="ls-fact-guess">🤔 ${esc(L.guessPrompt)}</div>
+              <div class="ls-fact-guess"><span>🤔 ${esc(L.guessPrompt)}</span><span class="ls-fact-guess-n" aria-live="polite"></span></div>
               <div class="ls-fact-bubble">${esc(scene.bubble)}</div>
               <div class="ls-fact-bars">
                 <div class="ls-fact-bar is-why"><b>${esc(L.whyTag)}</b><span>${esc(scene.why)}</span></div>
@@ -1465,8 +1489,50 @@
       const on = (cls) => scn?.classList.add(cls);
       await speak(scene.hookSay);
       if (stopped) return;
-      await delay(paceMs("guess") || 1700); // a beat for the class to guess
-      if (stopped) return;
+      // Animated visual + audio countdown (e.g. 3 -> 2 -> 1) while the class guesses.
+      const guessTotalMs = paceMs("guess") || 3000;
+      const guessSecs = Math.max(2, Math.round(guessTotalMs / 1000));
+      const tickMs = Math.round(guessTotalMs / guessSecs);
+      const ringFill = scn?.querySelector(".ls-fact-ring-fill");
+      const countEl = scn?.querySelector(".ls-fact-count");
+      const pulseEl = scn?.querySelector(".ls-fact-pulse");
+      const guessNumEl = scn?.querySelector(".ls-fact-guess-n");
+      const CIRC = 2 * Math.PI * 52;
+      if (ringFill) {
+        ringFill.style.strokeDasharray = String(CIRC);
+        ringFill.style.strokeDashoffset = "0";
+      }
+      on("is-counting");
+      for (let s = guessSecs; s >= 1; s--) {
+        if (stopped) return;
+        if (countEl) {
+          countEl.textContent = String(s);
+          countEl.classList.remove("is-tick", "is-last");
+          void countEl.offsetWidth;
+          countEl.classList.add("is-tick");
+          if (s === 1) countEl.classList.add("is-last");
+        }
+        if (pulseEl) {
+          pulseEl.classList.remove("is-tick");
+          void pulseEl.offsetWidth;
+          pulseEl.classList.add("is-tick");
+        }
+        if (guessNumEl) {
+          guessNumEl.textContent = `${s}s`;
+          guessNumEl.classList.toggle("is-last", s === 1);
+        }
+        if (ringFill) {
+          ringFill.style.transition = `stroke-dashoffset ${tickMs}ms linear`;
+          const progress = (guessSecs - s + 1) / guessSecs;
+          requestAnimationFrame(() => {
+            ringFill.style.strokeDashoffset = String(CIRC * progress);
+          });
+        }
+        playCountdownBeat(s, guessSecs);
+        await delay(tickMs);
+        if (stopped) return;
+      }
+      scn?.classList.remove("is-counting");
       on("is-revealed");
       playTone([[523, 0], [659, 0.07], [784, 0.14], [1047, 0.21]], { decay: 0.48, level: 0.9 });
       await speak(scene.say);
