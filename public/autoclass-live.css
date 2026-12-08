@@ -481,6 +481,10 @@
   font-size: 1.7cqw;
 }
 
+.ls-build-steps.is-four .ls-step-think {
+  font-size: 1.7cqw;
+}
+
 .ls-step {
   display: flex;
   align-items: flex-start;
@@ -609,7 +613,7 @@
   }
 }
 
-/* "think first": a question shows where the answer will appear */
+/* "think first": the question shows first; the answer then fades in under it, the question never swaps out */
 .ls-step-think {
   display: none;
   font-size: 2cqw;
@@ -638,8 +642,9 @@
   display: none;
 }
 
-.ls-step-think.is-in ~ .ls-step-def {
-  display: none;
+.ls-step-think.is-done {
+  animation: none;
+  opacity: 0.8;
 }
 
 /* the highlighter sweeps across a key word */
@@ -1380,12 +1385,13 @@
   overflow-wrap: anywhere;
 }
 
-/* Once the turn is on, the name slides to the corner so the picture and the NPC are clear again. */
+/* Once the turn is on, the name slides to the top-right corner, under the round badge, so the picture
+   and the NPC's line at the bottom are clear again (the bottom-right corner ran into a long line). */
 .ls-speak.is-turns.is-settled .ls-rp-pick.is-on {
-  top: auto;
-  bottom: 1.4cqw;
+  top: 4.6cqw;
+  bottom: auto;
   left: auto;
-  right: 1.4cqw;
+  right: 1.3cqw;
   padding: 0.6cqw 1.6cqw 0.8cqw;
   flex-direction: row;
   gap: 0.8cqw;
@@ -1394,7 +1400,7 @@
 }
 
 .ls-speak.is-turns.is-settled .ls-rp-pick-who { font-size: 1.5cqw; }
-.ls-speak.is-turns.is-settled .ls-rp-pick-name { font-size: 2.4cqw; }
+.ls-speak.is-turns.is-settled .ls-rp-pick-name { font-size: 2.4cqw; max-width: 20cqw; }
 
 @media (prefers-reduced-motion: reduce) {
   .ls-rp-pick,

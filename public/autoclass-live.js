@@ -762,7 +762,7 @@
         marks.push({
           at: shareOf(say, pair.defCue, pair.think ? 0.4 : 0.1),
           fn: () => {
-            el?.querySelector(".ls-step-think")?.classList.remove("is-in");
+            el?.querySelector(".ls-step-think")?.classList.add("is-done"); // the question stays; the answer shows under it
             show(el?.querySelector(".ls-step-def"));
           },
         });
