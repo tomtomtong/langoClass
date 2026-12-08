@@ -551,7 +551,8 @@
   justify-content: flex-start;
   gap: 1.5cqw;
   padding-top: 0;
-  padding-right: 15cqw;
+  /* clear the corner Tommy (about 20cqw in from the frame's right, on top of the scene) */
+  padding-right: 22cqw;
 }
 
 .ls-build-title {
@@ -858,6 +859,11 @@
 }
 
 .stage:has(.live-stage[hidden]) .ls-tommy {
+  visibility: hidden;
+}
+
+/* He stands outside the frame, so without this he paints over a student's question card. */
+.stage:has(#tutor:not([hidden])) .ls-tommy {
   visibility: hidden;
 }
 
