@@ -716,7 +716,12 @@
   // song or clip. It is also lower while he talks on a results page or answers a question. The
   // level and mute come from the host's sound settings on this device, and the Music button mutes it. ----
 
+  const LOBBY_BGM_TRACKS = [
+    { src: "/assets/bgm/BGM_1.mp3", trim: 1 },
+    { src: "/assets/bgm/BGM_2.mp3", trim: 0.68 }, // mastered hotter than BGM_1
+  ];
   const BGM_MOODS = {
+    lobby: LOBBY_BGM_TRACKS[Math.floor(Math.random() * LOBBY_BGM_TRACKS.length)],
     warm: { src: "/assets/bgm/warmth-in-the-morning.mp3", trim: 0.92 },
     playful: { src: "/assets/bgm/sneaky-mouse-chase.mp3", trim: 0.9 },
     energy: { src: "/assets/bgm/full-throttle.mp3", trim: 0.85 },
@@ -727,7 +732,7 @@
   const BGM_TALK_VOLUME = 0.24; // warm, clearly audible background bed underneath Uncle Tommy's voice
   const BGM_MUTE_KEY = "lango_autoclass_bgm_muted";
   const BGM_HOLD_MS = 1400; // how long it stays ducked after he stops
-  const bgm = { mood: "warm", audio: null, trim: BGM_MOODS.warm.trim, level: 0, pool: {}, fading: [], timer: null, muted: false, talkUntil: 0, unlock: null };
+  const bgm = { mood: "lobby", audio: null, trim: BGM_MOODS.lobby.trim, level: 0, pool: {}, fading: [], timer: null, muted: false, talkUntil: 0, unlock: null };
 
   function bgmAudioFor(mood) {
     const key = BGM_MOODS[mood] ? mood : "warm";
@@ -834,7 +839,7 @@
     } catch {
       bgm.muted = false;
     }
-    const key = BGM_MOODS[bgm.mood] ? bgm.mood : "warm";
+    const key = BGM_MOODS[bgm.mood] ? bgm.mood : "lobby";
     bgm.mood = key;
     bgm.trim = BGM_MOODS[key].trim;
     bgm.audio = bgmAudioFor(key);
