@@ -1,0 +1,418 @@
+// The whole writing practice, as one self-contained view: pick a word, watch each character being
+// written stroke by stroke, trace it, and get it graded (offline, see gradeTrace.ts).
+// No router: the host app and the students' join page both render it and decide what "back" means.
+// It draws on a white panel, so it reads the same on the host's sky, the join page's photo and the
+// plain elderly page. The parent scrolls; nothing in here does.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useTokens, type Tokens } from "@lango/ui";
+import { WritingCanvas, type StrokeInk } from "./WritingCanvas.tsx";
+import { bundledCharacters, resolveTarget } from "./dataset.ts";
+import type { Point } from "./geometry.ts";
+import { gradeTrace, type StrokeProblem, type WritingGrade } from "./gradeTrace.ts";
+import { isChineseLocale, writingT, type WritingT } from "./messages.ts";
+import { svgAvailable } from "./svg.ts";
+import { useStrokeDemo } from "./useStrokeDemo.ts";
+
+const PASS_SCORE = 70;
+const TRACE_SLACK = 1.25;
+
+// Words a learner can pick. Only those whose every character the bundle can draw are shown.
+const SAMPLE_WORDS = [
+  { word: "我", meaning: "I / me" },
+  { word: "你", meaning: "you" },
+  { word: "好", meaning: "good" },
+  { word: "學", meaning: "to learn" },
+  { word: "寫", meaning: "to write" },
+  { word: "字", meaning: "character" },
+  { word: "一二三", meaning: "one two three" },
+  { word: "學校", meaning: "school" },
+  { word: "蘋果", meaning: "apple" },
+  { word: "早餐", meaning: "breakfast" },
+  { word: "香港", meaning: "Hong Kong" },
+  { word: "廣東話", meaning: "Cantonese" },
+  { word: "朋友", meaning: "friend" },
+];
+
+export type WritingPracticeProps = {
+  // The app's language (copy is English, Cantonese or Traditional Chinese).
+  locale?: string;
+  // Leaves the practice from the word list (the host's and the join page's Back).
+  onExit?: () => void;
+  // Opens straight on this word, skipping the list.
+  initialWord?: string;
+  // Biggest canvas edge in points; the host uses a larger one on tablets and TVs.
+  maxCanvas?: number;
+  // The word list's own heading; a host screen that already has a title turns it off.
+  showTitle?: boolean;
+};
+
+// Whether this build can draw the writing canvas (native builds need react-native-svg).
+export const writingAvailable = svgAvailable;
+
+export function WritingPractice({ locale, onExit, initialWord, maxCanvas = 360, showTitle = true }: WritingPracticeProps) {
+  const t = useMemo(() => writingT(locale), [locale]);
+  const tokens = useTokens();
+  const s = useMemo(() => makeStyles(tokens), [tokens]);
+  const [word, setWord] = useState<string | null>(initialWord?.trim() || null);
+  if (!svgAvailable) {
+    return (
+      <View style={s.panel}>
+        <Text style={s.body}>{t("noSvg")}</Text>
+        {!!onExit && <Btn s={s} label={t("back")} onPress={onExit} quiet />}
+      </View>
+    );
+  }
+  if (word === null) return <WordList t={t} s={s} locale={locale} onPick={setWord} onExit={onExit} showTitle={showTitle} />;
+  return <Practice key={word} word={word} t={t} s={s} tokens={tokens} maxCanvas={maxCanvas} onDone={() => setWord(null)} />;
+}
+
+function WordList({ t, s, locale, onPick, onExit, showTitle }: { t: WritingT; s: Styles; locale?: string; onPick: (word: string) => void; onExit?: () => void; showTitle: boolean }) {
+  const available = useMemo(() => new Set(bundledCharacters()), []);
+  const samples = SAMPLE_WORDS.filter(({ word }) => [...word].every((c) => available.has(c)));
+  const [typed, setTyped] = useState("");
+  const typedTarget = useMemo(() => resolveTarget(typed), [typed]);
+  const showMeaning = !isChineseLocale(locale);
+  const missing = typed.trim() && typedTarget.characters.length === 0 ? typedTarget.unsupported[0] || typed.trim()[0] : typedTarget.unsupported[0];
+  return (
+    <View style={s.panel}>
+      {showTitle && (
+        <Text style={s.title} accessibilityRole="header">
+          {t("title")}
+        </Text>
+      )}
+      <Text style={s.body}>{t("tagline")}</Text>
+      <Text style={s.label}>{t("choose")}</Text>
+      <View style={s.grid}>
+        {samples.map(({ word, meaning }) => (
+          <Pressable key={word} style={s.tile} onPress={() => onPick(word)} accessibilityRole="button" accessibilityLabel={word} testID={`write-word-${word}`}>
+            <Text style={s.tileWord}>{word}</Text>
+            {showMeaning && <Text style={s.tileMeaning}>{meaning}</Text>}
+          </Pressable>
+        ))}
+      </View>
+      <Text style={s.label}>{t("typeWord")}</Text>
+      <TextInput
+        style={s.input}
+        value={typed}
+        onChangeText={(text) => setTyped(text.slice(0, 8))}
+        placeholder={t("typePlaceholder")}
+        placeholderTextColor={s.muted.color}
+        maxLength={8}
+        returnKeyType="go"
+        onSubmitEditing={() => typedTarget.characters.length > 0 && onPick(typed.trim())}
+        testID="write-input"
+      />
+      {!!typed.trim() && !!missing && <Text style={s.warn}>{t(/[㐀-䶿一-鿿]/.test(missing) ? "unsupported" : "notChinese", { character: missing })}</Text>}
+      <Btn s={s} label={t("start")} onPress={() => onPick(typed.trim())} disabled={typedTarget.characters.length === 0} testID="write-start" />
+      {!!onExit && <Btn s={s} label={t("back")} onPress={onExit} quiet testID="write-exit" />}
+    </View>
+  );
+}
+
+function Practice({ word, t, s, tokens, maxCanvas, onDone }: { word: string; t: WritingT; s: Styles; tokens: Tokens; maxCanvas: number; onDone: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const targets = useMemo(() => resolveTarget(word), [word]);
+  const [index, setIndex] = useState(0);
+  const current = targets.characters[index] ?? null;
+
+  const [strokes, setStrokes] = useState<StrokeInk[]>([]);
+  const [active, setActive] = useState<Point[] | null>(null);
+  const [grade, setGrade] = useState<WritingGrade | null>(null);
+  const demo = useStrokeDemo(current?.strokes ?? []);
+  // The demonstration runs first, so a learner sees the stroke order before being asked to write it;
+  // touching the canvas unlocks it, and it stays unlocked so a re-watch never traps them.
+  const [writing, setWriting] = useState(false);
+  // Drawing writes to a ref and commits on stroke end: a state write per touch-move drops frames.
+  const activeRef = useRef<Point[]>([]);
+
+  const reset = useCallback(() => {
+    activeRef.current = [];
+    setActive(null);
+    setStrokes([]);
+    setGrade(null);
+  }, []);
+  const playDemo = useCallback(() => {
+    setWriting(false);
+    demo.play();
+  }, [demo]);
+  const startWriting = useCallback(() => {
+    demo.stop();
+    setWriting(true);
+  }, [demo]);
+
+  // Play the demonstration on arrival, so "watch first, then write" is the default path.
+  useEffect(() => {
+    if (current) {
+      setWriting(false);
+      demo.play();
+    }
+    return () => demo.stop();
+    // Keyed to the character only: re-running when `demo` changes would restart the animation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.character]);
+
+  // As wide as the panel lets it be (measured), up to `maxCanvas`; until measured, a guess from the window.
+  const [room, setRoom] = useState(0);
+  // Also short enough that the buttons under it stay on screen.
+  const canvasSize = Math.max(200, Math.min(room || width - tokens.space.md * 4, maxCanvas, height - 330));
+
+  const handleStart = useCallback(
+    (point: Point) => {
+      if (grade) return;
+      if (!writing) startWriting();
+      activeRef.current = [point];
+      setActive([point]);
+    },
+    [grade, writing, startWriting]
+  );
+  const handleMove = useCallback(
+    (point: Point) => {
+      if (grade) return;
+      const points = activeRef.current;
+      const last = points[points.length - 1];
+      if (last && Math.hypot(point.x - last.x, point.y - last.y) < 2) return;
+      points.push(point);
+      setActive([...points]);
+    },
+    [grade]
+  );
+  const handleEnd = useCallback(() => {
+    if (grade) return;
+    const points = activeRef.current;
+    activeRef.current = [];
+    setActive(null);
+    if (points.length === 0) return;
+    setStrokes((previous) => [...previous, { points }]);
+  }, [grade]);
+
+  const check = useCallback(() => {
+    if (!current || strokes.length === 0) return;
+    const result = gradeTrace(
+      current.strokes,
+      strokes.map((stroke) => stroke.points),
+      { canvasSize, slack: TRACE_SLACK }
+    );
+    setStrokes((previous) =>
+      previous.map((stroke, i) => {
+        const entry = result.strokes[i];
+        return entry && entry.problem !== "missing" ? { ...stroke, matchedIndex: i, score: entry.score } : stroke;
+      })
+    );
+    setGrade(result);
+  }, [canvasSize, current, strokes]);
+
+  const next = useCallback(() => {
+    if (index + 1 < targets.characters.length) {
+      setIndex((value) => value + 1);
+      reset();
+    } else onDone();
+  }, [index, onDone, reset, targets.characters.length]);
+
+  if (!current) {
+    const missing = targets.unsupported[0] ?? word;
+    return (
+      <View style={s.panel}>
+        <Text style={s.body}>{t("unsupported", { character: missing })}</Text>
+        <Btn s={s} label={t("back")} onPress={onDone} />
+      </View>
+    );
+  }
+
+  const total = current.strokes.length;
+  const strokeNo = Math.min(strokes.length + 1, total);
+  const isLast = index + 1 >= targets.characters.length;
+
+  return (
+    <View style={s.panel}>
+      <View style={s.headerRow}>
+        <Pressable onPress={onDone} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("back")} testID="write-back" style={s.backHit}>
+          <Text style={s.backArrow}>‹</Text>
+        </Pressable>
+        <Text style={s.character} accessibilityRole="header">
+          {current.character}
+        </Text>
+        <View style={s.backHit} />
+      </View>
+      {targets.characters.length > 1 && <Text style={s.muted}>{t("characterOf", { index: index + 1, total: targets.characters.length })}</Text>}
+
+      <View style={s.canvasBox} onLayout={(event) => setRoom(Math.floor(event.nativeEvent.layout.width))}>
+        <WritingCanvas
+          size={canvasSize}
+          template={current.strokes}
+          strokes={strokes}
+          onStrokeStart={handleStart}
+          onStrokeMove={handleMove}
+          onStrokeEnd={handleEnd}
+          grade={grade}
+          activeStroke={active}
+          interactive={writing && !grade}
+          highlight={!writing || grade ? null : { strokeIndex: strokes.length, ringAtStart: true }}
+          demo={!writing && !grade ? { revealed: demo.state.revealed, active: demo.state.active } : null}
+        />
+      </View>
+
+      {writing ? (
+        <Text style={s.status} accessibilityLiveRegion="polite">
+          {t("strokeProgress", { current: grade ? strokes.length : strokeNo, total: grade ? grade.strokeCount : total })}
+        </Text>
+      ) : (
+        <Pressable style={s.banner} onPress={startWriting} accessibilityRole="button">
+          <Text style={s.bannerText}>{demo.state.playing ? t("watching", { current: Math.min(demo.state.revealed + 1, total), total }) : t("watchDone")}</Text>
+        </Pressable>
+      )}
+
+      {grade && <ResultCard grade={grade} t={t} s={s} tokens={tokens} onRetry={reset} />}
+
+      {grade ? (
+        <View style={s.row}>
+          <Btn s={s} label={t("tryAgain")} onPress={reset} quiet flex />
+          <Btn s={s} label={isLast ? t("finish") : t("nextCharacter")} onPress={next} flex testID="write-next" />
+        </View>
+      ) : !writing ? (
+        <View style={s.row}>
+          <Btn s={s} label={t("watchAgain")} onPress={playDemo} quiet flex />
+          <Btn s={s} label={t("startWriting")} onPress={startWriting} flex testID="write-begin" />
+        </View>
+      ) : (
+        <View style={s.row}>
+          <Btn s={s} label={t("undo")} onPress={() => setStrokes((previous) => previous.slice(0, -1))} disabled={strokes.length === 0} quiet flex />
+          <Btn
+            s={s}
+            label={t("watchAgain")}
+            onPress={() => {
+              reset();
+              playDemo();
+            }}
+            quiet
+            flex
+          />
+          <Btn s={s} label={t("check")} onPress={check} disabled={strokes.length === 0} flex testID="write-check" />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function ResultCard({ grade, t, s, tokens, onRetry }: { grade: WritingGrade; t: WritingT; s: Styles; tokens: Tokens; onRetry: () => void }) {
+  const lines = describeProblems(grade, t);
+  const tone = grade.overall >= 90 ? tokens.color.correct : grade.overall >= PASS_SCORE ? "#8A5A00" : tokens.color.wrong;
+  return (
+    <View style={s.result} accessibilityLiveRegion="polite">
+      <View style={s.scoreRow}>
+        <Text style={[s.score, { color: tone }]}>{grade.overall}</Text>
+        <Text style={s.muted}>/ 100</Text>
+      </View>
+      <Text style={s.headline}>{headline(grade.overall, t)}</Text>
+      {lines.length ? lines.map((line) => <Text key={line} style={s.hint}>{line}</Text>) : <Text style={s.hint}>{t("ledePerfect")}</Text>}
+    </View>
+  );
+}
+
+function headline(score: number, t: WritingT): string {
+  if (score >= 90) return t("headlinePerfect");
+  if (score >= PASS_SCORE) return t("headlineGreat");
+  if (score >= 45) return t("headlineAlmost");
+  return t("headlineRetry");
+}
+
+// At most two complaints: a learner facing six learns nothing.
+function describeProblems(grade: WritingGrade, t: WritingT): string[] {
+  const lines: string[] = [];
+  const seen = new Set<StrokeProblem>();
+  for (const problem of grade.problems) {
+    if (seen.has(problem) || lines.length >= 2) continue;
+    seen.add(problem);
+    switch (problem) {
+      case "missing":
+        lines.push(t("problemMissing", { count: grade.missingStrokes }));
+        break;
+      case "extra":
+        lines.push(t("problemExtra", { count: grade.extraStrokes }));
+        break;
+      case "reversed":
+        lines.push(t("problemReversed"));
+        break;
+      case "out_of_order":
+        lines.push(t("problemOrder"));
+        break;
+      case "shape":
+        lines.push(t("problemShape"));
+        break;
+      case "too_small":
+        lines.push(t("problemSmall"));
+        break;
+      case "start_position":
+        lines.push(t("problemStart"));
+        break;
+      case "end_position":
+        lines.push(t("problemEnd"));
+        break;
+      case "weak_stroke":
+        lines.push(t("problemWeakStroke"));
+        break;
+      default:
+        break;
+    }
+  }
+  return lines;
+}
+
+function Btn({ s, label, onPress, disabled, quiet, flex, testID }: { s: Styles; label: string; onPress: () => void; disabled?: boolean; quiet?: boolean; flex?: boolean; testID?: string }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      testID={testID}
+      style={({ pressed }) => [s.btn, quiet && s.btnQuiet, flex && s.flex, disabled && s.disabled, pressed && s.pressed]}
+    >
+      <Text style={[s.btnText, quiet && s.btnQuietText]} numberOfLines={2}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+type Styles = ReturnType<typeof makeStyles>;
+
+// Sized from the theme tokens, so the elderly look gets 64pt targets and big type for free.
+function makeStyles(tokens: Tokens) {
+  const { color, font, space, radius, minTouch } = tokens;
+  const big = font.body >= 22;
+  return StyleSheet.create({
+    panel: { alignSelf: "stretch", backgroundColor: color.surface, borderRadius: radius.lg, padding: space.md, gap: space.sm + 4, alignItems: "stretch" },
+    title: { fontSize: font.title, fontWeight: "900", color: color.ink },
+    body: { fontSize: font.body, color: color.ink },
+    muted: { fontSize: big ? font.body - 4 : 14, color: color.muted, textAlign: "center" },
+    warn: { fontSize: font.body, color: color.wrong },
+    label: { fontSize: big ? font.body - 4 : 13, fontWeight: "700", letterSpacing: 0.6, color: color.muted, marginTop: space.xs },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+    tile: { minHeight: minTouch, minWidth: big ? 96 : 84, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.page, borderWidth: 2, borderColor: color.line, alignItems: "center", justifyContent: "center" },
+    tileWord: { fontSize: big ? 36 : 26, fontWeight: "900", color: color.primary },
+    tileMeaning: { fontSize: 12, color: color.muted },
+    input: { minHeight: minTouch, borderRadius: radius.md, borderWidth: 2, borderColor: color.line, paddingHorizontal: space.md, fontSize: big ? 32 : 22, color: color.ink, backgroundColor: "#FFFFFF" },
+    canvasBox: { alignSelf: "stretch", alignItems: "center" },
+    headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    backHit: { width: minTouch, height: minTouch, alignItems: "center", justifyContent: "center" },
+    backArrow: { fontSize: 40, lineHeight: 44, color: color.ink },
+    character: { fontSize: big ? 64 : 44, fontWeight: "900", color: color.primary },
+    status: { fontSize: font.body, fontWeight: "700", color: color.muted, textAlign: "center" },
+    banner: { minHeight: minTouch, borderRadius: radius.md, backgroundColor: color.page, paddingVertical: space.sm, paddingHorizontal: space.md, alignItems: "center", justifyContent: "center" },
+    bannerText: { fontSize: font.body, fontWeight: "700", color: color.primary, textAlign: "center" },
+    result: { backgroundColor: color.page, borderRadius: radius.md, padding: space.md, gap: space.xs + 2, alignItems: "center" },
+    scoreRow: { flexDirection: "row", alignItems: "baseline", gap: space.xs },
+    score: { fontSize: big ? 56 : 44, fontWeight: "900" },
+    headline: { fontSize: font.body + 2, fontWeight: "800", color: color.ink, textAlign: "center" },
+    hint: { fontSize: font.body - 1, color: color.muted, textAlign: "center" },
+    row: { flexDirection: "row", gap: space.sm },
+    flex: { flex: 1 },
+    btn: { minHeight: minTouch, borderRadius: 999, backgroundColor: color.primary, paddingHorizontal: space.md, paddingVertical: space.sm, alignItems: "center", justifyContent: "center" },
+    btnQuiet: { backgroundColor: color.surface, borderWidth: 2, borderColor: color.primary },
+    btnText: { fontSize: font.body, fontWeight: "800", color: color.onPrimary, textAlign: "center" },
+    btnQuietText: { color: color.primary },
+    disabled: { opacity: 0.45 },
+    pressed: { opacity: 0.85 },
+  });
+}

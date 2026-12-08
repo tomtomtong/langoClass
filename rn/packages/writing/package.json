@@ -1,0 +1,27 @@
+{
+  "name": "@lango/writing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stroke-order writing practice: watch a character being written, trace it, get it graded offline. Used by the host app and by @lango/join (students' phones). No native module of its own: native builds need react-native-svg (optional; see src/svg.native.ts).",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p .",
+    "hanzi:build": "node build-hanzi-data.mjs"
+  },
+  "dependencies": {
+    "@lango/ui": "*"
+  },
+  "peerDependencies": {
+    "react": "19.2.x",
+    "react-native": "0.86.x",
+    "react-native-svg": "*"
+  },
+  "peerDependenciesMeta": {
+    "react-native-svg": {
+      "optional": true
+    }
+  }
+}
