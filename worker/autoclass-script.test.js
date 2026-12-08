@@ -440,6 +440,78 @@ test("every city spot the script accepts is one the street can zoom to, and the 
   }
 });
 
+test("a speak scene accepts optional role-play image, NPC cue/reply text, and MP3 voice clips", () => {
+  const script = copy();
+  script.scenes.push({
+    kind: "speak",
+    image: "/uploads/autoclass/_media/ct-roleplay-order.jpg",
+    role: "角色扮演 · 茶餐廳阿姐",
+    cue: "飲咩呀？快啲講！",
+    cueAudio: "/uploads/autoclass/_media/ct-roleplay-order-cue.mp3",
+    reply: "好！凍奶茶走冰一杯！",
+    replyAudio: "/uploads/autoclass/_media/ct-roleplay-order-reply.mp3",
+    sentence: "唔該，一杯凍奶茶走冰。",
+    language: "yue",
+    ask: "开口点单！",
+    again: "再来一遍！",
+  });
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  const saved = ok.script.scenes.at(-1);
+  assert.equal(saved.cueAudio, "/uploads/autoclass/_media/ct-roleplay-order-cue.mp3");
+  assert.equal(saved.reply, "好！凍奶茶走冰一杯！");
+  assert.equal(saved.replyAudio, "/uploads/autoclass/_media/ct-roleplay-order-reply.mp3");
+
+  const bad = copy();
+  bad.scenes.push({
+    kind: "speak",
+    cueAudio: "/uploads/autoclass/_media/not-audio.jpg",
+    replyAudio: "https://evil.example/a.mp3",
+    sentence: "Hello",
+    ask: "Say it",
+    again: "Again",
+  });
+  assert.deepEqual(paths(validateLessonScript(bad)).sort(), [`scenes[${bad.scenes.length - 1}].cueAudio`, `scenes[${bad.scenes.length - 1}].replyAudio`]);
+});
+
+test("any scene may set an optional BGM mood and unknown moods are rejected", () => {
+  const script = copy();
+  script.scenes[0].bgm = "stand";
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.script.scenes[0].bgm, "stand");
+
+  const bad = copy();
+  bad.scenes[0].bgm = "heavy-metal";
+  assert.deepEqual(paths(validateLessonScript(bad)), ["scenes[0].bgm"]);
+});
+
+test("a speak scene may have 1 to 4 role-play turns, each with its own NPC lines", () => {
+  const turn = { cue: "飲咩呀？", sentence: "唔該，一杯凍奶茶。", reply: "好！", pick: "我哋抽一位同學！", again: "好叻！" };
+  const script = copy();
+  script.scenes.push({ kind: "speak", sentence: turn.sentence, language: "yue", ask: "開口！", again: "好！", turns: [turn, { ...turn, cueAudio: "/uploads/autoclass/_media/t2-cue.mp3" }] });
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  const saved = ok.script.scenes.at(-1);
+  assert.equal(saved.turns.length, 2);
+  assert.equal(saved.turns[0].pick, "我哋抽一位同學！");
+  assert.equal(saved.turns[1].cueAudio, "/uploads/autoclass/_media/t2-cue.mp3");
+  // The lines Tommy says for a turn are voiced ahead; an NPC line with a recording is not.
+  const lines = spokenLines(ok.script);
+  assert.ok(lines.includes("我哋抽一位同學！") && lines.includes("好叻！"));
+  assert.ok(lines.includes("飲咩呀？"), "a turn with no recording has Tommy read the NPC line");
+
+  const none = copy();
+  none.scenes.push({ ...script.scenes.at(-1), turns: [] });
+  assert.deepEqual(paths(validateLessonScript(none)), [`scenes[${none.scenes.length - 1}].turns`]);
+  const many = copy();
+  many.scenes.push({ ...script.scenes.at(-1), turns: Array.from({ length: 5 }, () => turn) });
+  assert.deepEqual(paths(validateLessonScript(many)), [`scenes[${many.scenes.length - 1}].turns`]);
+  const bad = copy();
+  bad.scenes.push({ ...script.scenes.at(-1), turns: [{ cue: "x", sentence: "y", cueAudio: "/uploads/autoclass/_media/not-audio.jpg" }] });
+  assert.deepEqual(paths(validateLessonScript(bad)), [`scenes[${bad.scenes.length - 1}].turns[0].cueAudio`]);
+});
+
 const writeScene = () => ({
   kind: "write",
   title: "Write 明 and 休",

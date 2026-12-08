@@ -1,6 +1,7 @@
 // The Buzz In marking prompt and reply parsing from server.js
 // analyzeBuzzinStudentResponse. The model returns five lines; the room keeps
 // the score lines for the host and Uncle Tommy reads the spoken line aloud.
+import { dropRomanisation, NO_ROMANISATION } from "./room-core.js";
 
 export function buzzFeedbackPrompt({ topic, correctAnswer = "", studentName, responseText, hasAudio, language }) {
   const expectedAnswer = String(correctAnswer || "").trim();
@@ -54,7 +55,7 @@ Verdict: <Correct|Incorrect|Partially correct>
 🗣️ Fluency (<0-100分>): <2-5個字評語，用繁體中文>
 Spoken Feedback: <12-25字，用自然香港廣東話口語，俾Uncle Tommy讀出>
 
-評語行必須用繁體中文。Spoken Feedback 必須用香港廣東話口語（唔係普通話），包含學生姓名，直接回應佢講嘅內容。如果答錯或部分正確，溫柔引導佢接近正確方向，但唔好逐字讀出參考答案。Spoken Feedback 唔好提及分數、emoji、Verdict、Correctness、Completeness 或 Fluency。`;
+評語行必須用繁體中文。Spoken Feedback 必須用香港廣東話口語（唔係普通話），包含學生姓名，直接回應佢講嘅內容。如果答錯或部分正確，溫柔引導佢接近正確方向，但唔好逐字讀出參考答案。Spoken Feedback 唔好提及分數、emoji、Verdict、Correctness、Completeness 或 Fluency。${NO_ROMANISATION}`;
   }
 
   if (isMandarin) {
@@ -75,7 +76,7 @@ Verdict: <Correct|Incorrect|Partially correct>
 🗣️ Fluency (<0-100分>): <2-5个字评语，用中文>
 Spoken Feedback: <12-25字，用自然幽默的普通话口语，给 Uncle Tommy 读出>
 
-评语行必须用中文。Spoken Feedback 必须用自然普通话口语（绝不用英文），包含学生姓名，直接回应他刚才说的内容。如果学生说不知道、答错或部分正确，用轻松温暖的语气鼓励并稍微点拨方向，但不要逐字照念参考答案。Spoken Feedback 不要提及分数、emoji、Verdict、Correctness、Completeness 或 Fluency。`;
+评语行必须用中文。Spoken Feedback 必须用自然普通话口语（绝不用英文），包含学生姓名，直接回应他刚才说的内容。如果学生说不知道、答错或部分正确，用轻松温暖的语气鼓励并稍微点拨方向，但不要逐字照念参考答案。Spoken Feedback 不要提及分数、emoji、Verdict、Correctness、Completeness 或 Fluency。${NO_ROMANISATION}`;
   }
 
   return `Review this student's spoken answer as a helpful English teacher assistant.
@@ -104,15 +105,19 @@ export function parseBuzzFeedback(reply, studentName, language = "en") {
   const isCantonese = lang === "yue" || lang.startsWith("yue-") || lang === "zh-hk";
   const isMandarin = !isCantonese && (lang === "zh" || lang.startsWith("zh-") || lang === "cmn" || lang.startsWith("cmn-"));
   const spokenMatch = text.match(/(?:^|\n)\s*Spoken Feedback:\s*([\s\S]+)$/i);
-  const spokenFeedback = String(spokenMatch?.[1] || "")
-    .trim()
-    .replace(/^["“]|["”]$/g, "")
-    .slice(0, 300);
+  const spokenFeedback = dropRomanisation(
+    String(spokenMatch?.[1] || "")
+      .trim()
+      .replace(/^["“]|["”]$/g, "")
+  ).slice(0, 300);
   const verdictMatch = text.match(/(?:^|\n)\s*Verdict:\s*(Correct|Incorrect|Partially correct)\b/i);
   const answerVerdict = verdictOf(verdictMatch?.[1]);
   const analysis = text
     .replace(/\n?\s*Spoken Feedback:\s*[\s\S]*$/i, "")
     .replace(/(?:^|\n)\s*Verdict:\s*[^\n]*/i, "")
+    .split("\n")
+    .map((line) => dropRomanisation(line))
+    .join("\n")
     .trim();
   const fallbackSpoken = isCantonese
     ? `多謝你嘅回答，${studentName}！繼續大膽講出嚟就得！`

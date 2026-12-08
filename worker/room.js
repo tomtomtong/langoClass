@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { applyRoomEvent, applyRoomJob, applyRoomTimer, buzzSubmitCheck, markSocketClosed, openAnswerSubmitCheck, tutorAskCheck } from "./room-events.js";
-import { parseTutorReply, tutorDropped, tutorJobFor, tutorLanguage, tutorPrompt } from "./room-tutor.js";
+import { parseTutorReply, tutorDropped, tutorJobFor, tutorLanguage, tutorPrompt, tutorQuestionLine } from "./room-tutor.js";
 import { clearRoomGroup, hostCheck, joinCheck, roomGroupCode, setRoomGroup } from "./room-group.js";
 import { TUTOR_AUDIO_PREFIX } from "./group.js";
 import { highlightsPrompt, parseHighlights } from "./room-highlights.js";
@@ -326,15 +326,18 @@ export class RoomDurableObject extends DurableObject {
     const language = job.language || tutorLanguage(job.question, job.lesson);
     const outcome = { ok: true, question: reply.question, answer: reply.answer, language };
     try {
-      // His voice in the lesson video, so the answer sounds like the same Tommy. He says the
-      // question first, so the room hears what was asked before the answer comes. If only the
-      // question's voice fails, the answer is still read.
+      // His voice in the lesson video, so the answer sounds like the same Tommy. He says who asked
+      // and repeats the question first, so the room hears what was asked before the answer comes.
+      // If only the question's voice fails, the answer is still read.
+      const spokenQuestion = tutorQuestionLine(job.name, reply.question, language);
       const [speech, asked] = await Promise.all([
         speakAsTommy(env, reply.answer, { language }),
-        speakAsTommy(env, reply.question, { language }).catch((error) => {
-          logJobError(job, error, "question speech");
-          return null;
-        }),
+        spokenQuestion
+          ? speakAsTommy(env, spokenQuestion, { language }).catch((error) => {
+              logJobError(job, error, "question speech");
+              return null;
+            })
+          : null,
       ]);
       // Linked to a group: the voice goes to R2 so every room can fetch it, and the answer carries
       // addresses. If R2 will not take it, the asking room still has it the usual way.

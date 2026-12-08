@@ -2,10 +2,11 @@
 // no Jyutping or pinyin: the voice cannot read it, and the class sees it on screen (room-core.js).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dropRomanisation, NO_ROMANISATION } from "./room-core.js";
+import { dropRomanisation, NO_ROMANISATION, stripSpeechTags } from "./room-core.js";
 import { parseTutorReply, tutorPrompt } from "./room-tutor.js";
 import { pollSummaryPrompt } from "./room-poll.js";
 import { highlightsPrompt } from "./room-highlights.js";
+import { buzzFeedbackPrompt, parseBuzzFeedback } from "./buzz-feedback.js";
 
 test("Jyutping and pinyin are taken out of a Chinese line", () => {
   assert.equal(
@@ -13,16 +14,39 @@ test("Jyutping and pinyin are taken out of a Chinese line", () => {
     "好似「唔該」、「凍奶茶」，一齊嚟試吓啦！"
   );
   assert.equal(dropRomanisation("你好（nǐ hǎo）係普通話。"), "你好係普通話。");
+  assert.equal(dropRomanisation("酸菜魚讀 Syun1 coi3 jyu4 好易記！"), "酸菜魚讀好易記！");
 });
 
-test("English words, names and numbers are left alone", () => {
-  assert.equal(dropRomanisation("我哋搭MTR去 Tommy 屋企，買咗3D眼鏡。"), "我哋搭MTR去 Tommy 屋企，買咗3D眼鏡。");
+test("language and markup tags like <yue>, 《yue》, 【yue】 are stripped from AI replies", () => {
+  assert.equal(stripSpeechTags("你講得好，試下講《yue》唔該《/yue》啦！"), "你講得好，試下講唔該啦！");
+  assert.equal(dropRomanisation("做得好！下次點餐講<yue>凍奶茶走冰</yue>或者【zh】不要冰【/zh】！"), "做得好！下次點餐講凍奶茶走冰或者不要冰！");
+  assert.equal(dropRomanisation("Great job saying <yue>hello</yue> today!"), "Great job saying hello today!");
+});
+
+test("English words, names, acronyms and numbers are left alone", () => {
+  assert.equal(dropRomanisation("我哋搭MTR去 Tommy 屋企，買咗3D眼鏡同MP3機。"), "我哋搭MTR去 Tommy 屋企，買咗3D眼鏡同MP3機。");
   assert.equal(dropRomanisation("Say goi1 please"), "Say goi1 please", "an English line is not touched");
 });
 
-test("the tutor's answer keeps no romanisation", () => {
-  const reply = parseTutorReply(JSON.stringify({ ok: true, question: "酸菜魚點講？", answer: "酸菜魚係 syun1 coi3 jyu4，記落去幾易啊！" }));
-  assert.equal(reply.answer, "酸菜魚係，記落去幾易啊！");
+test("the tutor's answer keeps no romanisation or voice tags", () => {
+  const reply = parseTutorReply(
+    JSON.stringify({ ok: true, question: "酸菜魚點講？", answer: "酸菜魚係《yue》酸菜魚《/yue》 syun1 coi3 jyu4，記落去幾易啊！" })
+  );
+  assert.equal(reply.answer, "酸菜魚係酸菜魚，記落去幾易啊！");
+});
+
+test("buzz / open-answer feedback strips Jyutping and 《yue》 tags", () => {
+  const raw = [
+    "Verdict: Correct",
+    "✅ Correctness (95): 答得好準確！",
+    "🧩 Completeness (90): 完整清晰",
+    "🗣️ Fluency (92): 語氣自然",
+    "Spoken Feedback: 小明答得超棒！记住了《yue》凍奶茶走冰《/yue》 dung3 naai5 caa4，下次去茶餐厅稳了！",
+  ].join("\n");
+  const parsed = parseBuzzFeedback(raw, "小明", "zh");
+  assert.equal(parsed.spokenFeedback, "小明答得超棒！记住了凍奶茶走冰，下次去茶餐厅稳了！");
+  assert.ok(buzzFeedbackPrompt({ topic: "点餐", studentName: "小明", responseText: "走冰", hasAudio: true, language: "zh" }).includes(NO_ROMANISATION));
+  assert.ok(buzzFeedbackPrompt({ topic: "點餐", studentName: "阿明", responseText: "走冰", hasAudio: true, language: "yue" }).includes(NO_ROMANISATION));
 });
 
 test("every Chinese prompt asks for characters only", () => {
