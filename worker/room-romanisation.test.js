@@ -21,6 +21,11 @@ test("language and markup tags like <yue>, 《yue》, 【yue】 are stripped fro
   assert.equal(stripSpeechTags("你講得好，試下講《yue》唔該《/yue》啦！"), "你講得好，試下講唔該啦！");
   assert.equal(dropRomanisation("做得好！下次點餐講<yue>凍奶茶走冰</yue>或者【zh】不要冰【/zh】！"), "做得好！下次點餐講凍奶茶走冰或者不要冰！");
   assert.equal(dropRomanisation("Great job saying <yue>hello</yue> today!"), "Great job saying hello today!");
+  assert.equal(dropRomanisation('小明講得好！記住<voice language="yue-HK">凍奶茶走冰</voice>。'), "小明講得好！記住凍奶茶走冰。");
+  assert.equal(dropRomanisation("下次講<粵語>唔該</粵語>，唔好講<普通話>谢谢</普通話>。"), "下次講唔該，唔好講谢谢。");
+  assert.equal(dropRomanisation("<|yue|>早晨！（語言：粵語）"), "早晨！");
+  assert.equal(stripSpeechTags("記住<12-25字，用自然香港廣東話口語>呢句。"), "記住呢句。");
+  assert.equal(dropRomanisation("5 < 10 is fine"), "5 < 10 is fine");
 });
 
 test("English words, names, acronyms and numbers are left alone", () => {

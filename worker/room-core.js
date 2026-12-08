@@ -63,12 +63,27 @@ export const NO_ROMANISATION =
 const TONE_MARK = "āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ";
 const SYLLABLE = `(?:[a-z]{1,6}[1-6]|[A-Z][a-z]{1,5}[1-6]|[a-zA-ZüÜ]*[${TONE_MARK}][a-zA-ZüÜ${TONE_MARK}]*)`;
 const ROMANISED = new RegExp(`(?<![A-Za-z0-9])${SYLLABLE}(?:[\\s'-]+${SYLLABLE})*(?![A-Za-z0-9])`, "g");
-const SPEECH_TAGS = /(?:[<《〈【\[]\s*\/?\s*(?:yue|zh|zh-cn|zh-hk|en|cantonese|mandarin)\s*[>》〉】\]]|<\/?(?:yue|zh|en)\b[^>]*>)/gi;
+// A voice cannot read markup. Models wrap a Cantonese or Mandarin word many ways:
+// <yue>, </voice>, <voice language="yue-HK">, 《粵語》, 【zh】, <|yue|>, （語言：粵語）.
+const LANG_NAME =
+  "yue(?:-hk)?|zh(?:-cn|-hk|-tw)?|cmn|en(?:-us)?|cantonese|mandarin|粵語?|廣東話|广东话|普通話|普通话|國語|国语|中文|語言|语言";
+const SPEECH_TAGS = new RegExp(
+  [
+    `[<《〈【［\\[]\\s*\\/?\\s*(?:${LANG_NAME})\\s*[>》〉】］\\]]`,
+    `<\\|[^|>\\n]{1,24}\\|>`,
+    `[（(]\\s*(?:語言|语言|language|lang)\\s*[:：]\\s*(?:${LANG_NAME})\\s*[）)]`,
+  ].join("|"),
+  "gi"
+);
+// Any leftover <...> is still markup (a <voice> tag, or the prompt's own <12-25字…> placeholder).
+// The words outside the brackets stay. "5 < 10" has no closing bracket, so it is left as it is.
+const ANGLE_TAG = /<[^>\n]{0,120}>|＜[^＞\n]{0,120}＞/g;
 
 export function stripSpeechTags(text) {
   return String(text || "")
     .replace(SPEECH_TAGS, "")
-    .replace(/《\s*》|【\s*】|<\s*>|\[\s*\]/g, "");
+    .replace(ANGLE_TAG, "")
+    .replace(/《\s*》|【\s*】|<\s*>|＜\s*＞|\[\s*\]/g, "");
 }
 
 export function dropRomanisation(text) {

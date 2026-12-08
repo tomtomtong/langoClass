@@ -416,11 +416,11 @@ async function cantoneseSpeech(env, text, code) {
       ],
       120
     );
-    const cleaned = String(rewritten || "")
-      .trim()
-      .replace(/^["'`]+|["'`]+$/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
+    const cleaned = dropRomanisation(
+      String(rewritten || "")
+        .trim()
+        .replace(/^["'`]+|["'`]+$/g, "")
+    ).replace(/\s+/g, " ").trim();
     return cleaned || text;
   } catch {
     return text;
