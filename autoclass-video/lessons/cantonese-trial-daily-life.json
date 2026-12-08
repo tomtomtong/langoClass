@@ -17,10 +17,10 @@
     "hl": 1,
     "sub": "茶餐厅不被催、小巴不坐过站、开口不像机器人",
     "emojis": [
-      "/uploads/autoclass/_media/ct-milktea.png",
-      "/uploads/autoclass/_media/ct-minibus.png",
-      "/uploads/autoclass/_media/ct-noodles.png",
-      "/uploads/autoclass/_media/ct-coins.png"
+      "/uploads/autoclass/_media/ct-fact-coffee.jpg",
+      "/uploads/autoclass/_media/ct-card-minibus.jpg",
+      "/uploads/autoclass/_media/ct-roleplay-order.jpg",
+      "/uploads/autoclass/_media/ct-card-coins.jpg"
     ],
     "say": [
       "同学们好，我是 Tommy 叔叔！放心，今天不背课文，也不考默写。",
@@ -59,7 +59,7 @@
             "阿姐真不是凶你，她是效率拉满。",
             "只要你三秒甩出暗号，她立马笑脸端菜！"
           ],
-          "image": "/uploads/autoclass/_media/ct-rice.png"
+          "image": "/uploads/autoclass/_media/ct-roleplay-order.jpg"
         },
         {
           "emoji": "🚐",
@@ -68,7 +68,7 @@
             "小巴没有报站，不敢喊停，分分钟从旺角坐到总站。",
             "今天教你两个字保命，喊出来司机秒踩刹车！"
           ],
-          "image": "/uploads/autoclass/_media/ct-minibus.png"
+          "image": "/uploads/autoclass/_media/ct-card-minibus.jpg"
         },
         {
           "emoji": "🛍️",
@@ -77,7 +77,7 @@
             "阿姨语速飞快报完价，你只能疯狂点头付钱。",
             "今天学会问价、砍价和撤退，马上变身老香港！"
           ],
-          "image": "/uploads/autoclass/_media/ct-coins.png"
+          "image": "/uploads/autoclass/_media/ct-fact-catty.jpg"
         },
         {
           "emoji": "👂",
@@ -86,7 +86,7 @@
             "香港人说话语速快、语气词又重，听着像吵架。",
             "其实人家可能只是关心你吃饱没，听懂就不慌了！"
           ],
-          "image": "/uploads/autoclass/_media/ct-chat.png"
+          "image": "/uploads/autoclass/_media/ct-card-meal.jpg"
         }
       ]
     },
@@ -194,7 +194,7 @@
           "big": "早晨",
           "say": "早上迷迷糊糊出电梯，别低头装没看见，冲楼下保安叔叔笑一下说：<yue>早晨</yue>！在香港这可比说早安亲切十倍，保安立马记住你，下次顺手帮你按电梯、拿快递都特别积极！",
           "chant": "跟我说：<yue>早晨</yue>！",
-          "image": "/uploads/autoclass/_media/ct-sunrise.png"
+          "image": "/uploads/autoclass/_media/ct-card-morning.jpg"
         },
         {
           "emoji": "🍚",
@@ -203,7 +203,7 @@
           "big": "食飯未",
           "say": "街坊熟人见面最爱问：<yue>食咗飯未</yue>？哈哈放心，他不是突然要请你吃大餐，就像咱们问“吃了吗”一样，纯属打招呼！笑着回一句：<yue>食咗喇</yue>，就是吃过了，特别自然！",
           "chant": "跟我说：<yue>食咗飯未</yue>？",
-          "image": "/uploads/autoclass/_media/ct-bowl.png"
+          "image": "/uploads/autoclass/_media/ct-card-meal.jpg"
         },
         {
           "emoji": "🌙",
@@ -212,7 +212,7 @@
           "big": "晚安",
           "say": "晚上回家在楼下道别，香港人不说晚安，说：<yue>早唞</yue>。别看它带个早字，其实是叫你早点休息！千万别大清早冲邻居喊早唞，不然人家以为你刚起床就赶他回去睡回笼觉！",
           "chant": "跟我说：<yue>早唞</yue>！",
-          "image": "/uploads/autoclass/_media/ct-walk.png"
+          "image": "/uploads/autoclass/_media/ct-card-goodnight.jpg"
         }
       ]
     },
@@ -364,7 +364,7 @@
       "pairs": [
         {
           "emoji": "📢",
-          "image": "/uploads/autoclass/_media/ct-minibus.png",
+          "image": "/uploads/autoclass/_media/ct-card-minibus.jpg",
           "home": "有落！",
           "sentence": "jau5 lok6 · 有人下车！",
           "big": "有落",
@@ -373,7 +373,7 @@
         },
         {
           "emoji": "🚕",
-          "image": "/uploads/autoclass/_media/ct-taxi.png",
+          "image": "/uploads/autoclass/_media/ct-card-taxi.jpg",
           "home": "唔該，前面落車",
           "sentence": "m4 goi1 cin4 min6 lok6 ce1 · 麻烦前面下车",
           "big": "前面落",
@@ -382,7 +382,7 @@
         },
         {
           "emoji": "🪙",
-          "image": "/uploads/autoclass/_media/ct-coins.png",
+          "image": "/uploads/autoclass/_media/ct-card-coins.jpg",
           "home": "有冇散紙？",
           "sentence": "jau5 mou5 saan3 zi2 · 有零钱吗？",
           "big": "散紙",
