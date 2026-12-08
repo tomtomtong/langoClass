@@ -351,7 +351,7 @@
       if (paused || stopped) return;
       paused = true;
       currentAudio?.pause();
-      if (tommyEl && tommyEl.tagName === "VIDEO") tommyEl.pause();
+      tommyEl?.querySelectorAll("video").forEach((v) => v.pause());
       hooks.onPlayState?.(false);
     }
 
@@ -359,9 +359,7 @@
       if (!paused || stopped) return;
       paused = false;
       currentAudio?.play().catch(() => {});
-      if (tommyEl && tommyEl.tagName === "VIDEO" && !(tommyEl.classList.contains("ls-tommy-full") && !tommyTalking)) {
-        tommyEl.play().catch(() => {});
-      }
+      applyTommyFace();
       const list = pauseResolvers;
       pauseResolvers = [];
       list.forEach((fn) => fn());
@@ -383,6 +381,7 @@
         currentAudio.pause();
         setCurrentAudio(null);
       }
+      clearTimeout(talkOffTimer);
       tommyEl?.remove();
       tommyEl = null;
       tommyTalking = false;
@@ -562,22 +561,33 @@
       return stageEl.closest(".stage") || stageEl;
     }
 
+    let talkOffTimer = 0;
+
+    function makeTommyClip(src, kind) {
+      const v = document.createElement("video");
+      v.className = `ls-tommy-clip is-${kind}`;
+      v.src = src;
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.preload = "auto";
+      v.play().catch(() => {});
+      return v;
+    }
+
+    // Idle and talking stay loaded together. Swapping a video's src blanks it for a frame, which
+    // read as a flicker every time a sentence started or ended.
     function placeTommy(full) {
       const host = tommyHost();
       if (!tommyEl || !host.contains(tommyEl)) {
-        const v = document.createElement("video");
-        v.className = "ls-tommy";
-        v.muted = true;
-        v.loop = true;
-        v.playsInline = true;
-        tommyEl = v;
-        host.appendChild(v);
+        const box = document.createElement("div");
+        box.className = "ls-tommy";
+        box.append(makeTommyClip(TOMMY_IDLE, "idle"), makeTommyClip(TOMMY_TALK, "talk"), makeTommyClip(FULL_TOMMY, "full"));
+        tommyEl = box;
+        host.appendChild(box);
       }
-      tommyEl.classList.toggle("ls-tommy-full", Boolean(full));
-      const src = full ? FULL_TOMMY : tommyTalking ? TOMMY_TALK : TOMMY_IDLE;
-      if (!String(tommyEl.src || "").endsWith(src)) tommyEl.src = src;
-      if (full && !tommyTalking) tommyEl.pause();
-      else if (!paused) tommyEl.play().catch(() => {});
+      tommyEl.classList.toggle("is-full", Boolean(full));
+      applyTommyFace();
       return tommyEl;
     }
 
@@ -585,19 +595,32 @@
       return placeTommy(stageEl.classList.contains("is-hero"));
     }
 
-    // The talking bust plays only while Tommy's own voice is going. NPC lines and quiet holds stay on the idle clip.
+    function applyTommyFace() {
+      if (!tommyEl || paused) return;
+      const full = tommyEl.classList.contains("is-full");
+      tommyEl.classList.toggle("is-talking", Boolean(tommyTalking) && !full);
+      for (const v of tommyEl.querySelectorAll("video")) {
+        const isFull = v.classList.contains("is-full");
+        const shouldPlay = isFull ? full && tommyTalking : true;
+        if (shouldPlay) {
+          if (v.paused) v.play().catch(() => {});
+        } else if (!v.paused) v.pause();
+      }
+    }
+
+    // The talking bust shows only while Tommy's own voice is going. A short gap between two
+    // pieces of one line does not swap, or his hands would jump down and straight back up.
     function setTommyTalking(on) {
       tommyTalking = Boolean(on);
+      clearTimeout(talkOffTimer);
       if (!tommyEl) return;
-      const full = tommyEl.classList.contains("ls-tommy-full");
-      if (full) {
-        if (tommyTalking && !paused) tommyEl.play().catch(() => {});
-        else tommyEl.pause();
+      if (on) {
+        applyTommyFace();
         return;
       }
-      const src = tommyTalking ? TOMMY_TALK : TOMMY_IDLE;
-      if (!String(tommyEl.src || "").endsWith(src)) tommyEl.src = src;
-      if (!paused) tommyEl.play().catch(() => {});
+      talkOffTimer = setTimeout(() => {
+        if (!tommyTalking) applyTommyFace();
+      }, 280);
     }
 
     // Intro and outro show Tommy full length (the corner video is only head and shoulders).

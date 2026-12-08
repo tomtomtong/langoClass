@@ -782,8 +782,8 @@
 }
 
 /* Intro and outro: full-length Tommy stands on the bottom edge, left of the room-code card. */
-.stage:has(.live-stage.is-hero) .ls-tommy-full {
-  width: auto;
+.stage:has(.live-stage.is-hero) .ls-tommy.is-full {
+  width: calc(var(--frame-w) * 0.226);
   height: calc(var(--frame-w) * 0.4);
   right: calc((100% - var(--frame-w)) / 2 + var(--frame-w) * 0.13);
   bottom: 0;
@@ -818,6 +818,38 @@
   object-position: center bottom;
   pointer-events: none;
   transition: opacity 0.25s, transform 0.25s;
+}
+
+/* Idle and talking are both already playing. Only opacity changes, so the picture never goes blank. */
+.ls-tommy-clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  opacity: 0;
+}
+
+.ls-tommy .is-idle {
+  opacity: 1;
+}
+
+.ls-tommy.is-talking .is-idle {
+  opacity: 0;
+}
+
+.ls-tommy.is-talking .is-talk {
+  opacity: 1;
+}
+
+.ls-tommy.is-full .is-idle,
+.ls-tommy.is-full .is-talk {
+  opacity: 0;
+}
+
+.ls-tommy.is-full .is-full {
+  opacity: 1;
 }
 
 .stage:has(.live-stage.is-answering) .ls-tommy {
