@@ -219,6 +219,9 @@
     {
       "kind": "speak",
       "emoji": "👋",
+      "image": "/uploads/autoclass/_media/ct-roleplay-lobby.jpg",
+      "role": "角色扮演 · 大廈大堂",
+      "cue": "早晨呀！出門返學呀？",
       "sentence": "早晨！食咗飯未呀？",
       "language": "yue",
       "ask": "轮到你演香港街坊！点开麦克风，热情一点说：<yue>早晨！食咗飯未呀？</yue>",
@@ -331,6 +334,9 @@
     {
       "kind": "speak",
       "emoji": "🧋",
+      "image": "/uploads/autoclass/_media/ct-roleplay-order.jpg",
+      "role": "角色扮演 · 茶餐廳阿姐",
+      "cue": "飲咩呀？快啲講！",
       "sentence": "唔該，一杯凍奶茶走冰。",
       "language": "yue",
       "ask": "现在阿姐已经站在你桌边，笔都举起来了！三秒内开口，大声说：<yue>唔該，一杯凍奶茶走冰</yue>！",
@@ -538,6 +544,9 @@
     {
       "kind": "speak",
       "emoji": "🧑‍🍳",
+      "image": "/uploads/autoclass/_media/ct-roleplay-boss.jpg",
+      "role": "終極 Boss · 茶餐廳阿姐",
+      "cue": "靚仔，食咩呀？快啲啦！",
       "language": "yue",
       "sentence": "唔該，一碟乾炒牛河，一杯凍奶茶走冰。",
       "ask": "终极 Boss 来了！我是茶餐厅阿姐，手里拿着笔盯着你：<yue>靚仔，食咩呀？快啲啦！</yue>……一口气回答我：<yue>唔該，一碟乾炒牛河，一杯凍奶茶走冰</yue>！",

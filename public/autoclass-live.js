@@ -1030,15 +1030,41 @@
     // "Say it with me": the sentence on screen, Tommy asks, every phone records it (the room engine's
     // speak round), then Tommy says it again with the words lighting up, and how the class did.
     async function playSpeak(scene, cue) {
-      setSceneHtml(`
-        <div class="ls-scene ls-speak">
-          <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
-          <div class="ls-speak-emoji">${esc(scene.emoji || "🎤")}</div>
-          <h2 class="ls-speak-line">${esc(untag(scene.sentence)).split(" ").map((w) => `<span class="ls-word">${w}</span>`).join(" ")}</h2>
-          <p class="ls-hint">${esc(L.speakHint)}</p>
-          <p class="ls-done">${esc(L.wellDone)}</p>
-        </div>
-      `);
+      const wordsHtml = esc(untag(scene.sentence))
+        .split(" ")
+        .map((w) => `<span class="ls-word">${w}</span>`)
+        .join(" ");
+      if (isMediaUrl(scene.image)) {
+        const roleLabel = scene.role || L.speakTag;
+        setSceneHtml(`
+          <div class="ls-scene ls-speak has-roleplay">
+            <div class="ls-rp-stage">
+              <img class="ls-rp-pic" src="${esc(scene.image)}" alt="" />
+              <span class="ls-rp-role">🎭 ${esc(roleLabel)}</span>
+              ${scene.cue ? `<div class="ls-rp-npc"><span>${esc(scene.cue)}</span></div>` : ""}
+            </div>
+            <div class="ls-rp-side">
+              <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
+              <div class="ls-rp-card">
+                <h2 class="ls-speak-line">${wordsHtml}</h2>
+                <div class="ls-rp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+              </div>
+              <p class="ls-hint">${esc(L.speakHint)}</p>
+              <p class="ls-done">✨ ${esc(L.wellDone)}</p>
+            </div>
+          </div>
+        `);
+      } else {
+        setSceneHtml(`
+          <div class="ls-scene ls-speak">
+            <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
+            <div class="ls-speak-emoji">${esc(scene.emoji || "🎤")}</div>
+            <h2 class="ls-speak-line">${wordsHtml}</h2>
+            <p class="ls-hint">${esc(L.speakHint)}</p>
+            <p class="ls-done">${esc(L.wellDone)}</p>
+          </div>
+        `);
+      }
       pop();
       const scn = stageEl.querySelector(".ls-speak");
       await speak(scene.ask);
