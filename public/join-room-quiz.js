@@ -1101,19 +1101,10 @@ function setupRoomPlayerQuiz(socket) {
       typeof resolvedMediaUrl === "function" ? resolvedMediaUrl(data.image) : data.image
     );
     $("#player-question-text").textContent = formatQuestionText(data.text);
-    // The answers can be read now but not tapped: they open when Uncle Tommy has finished reading.
-    const viewOnly = Array.isArray(data.options) && data.options.length > 0;
-    screen?.classList.toggle("is-viewing", viewOnly);
-    if (viewOnly) {
-      renderOptions($("#player-options"), data.options, {
-        clickable: false,
-        optionLabels: isHkElderlyVariant() ? undefined : ["A.", "B.", "C.", "D.", "E.", "F."],
-      });
-    } else {
-      $("#player-options").innerHTML = "";
-    }
-    // Answers on show are greyed and say they cannot be tapped yet, so nobody takes them for live buttons.
-    $("#answer-feedback").textContent = viewOnly ? uiT("mcq.viewOnlyHint") : uiT("buzzin.uncleReading");
+    // Keep MC options hidden while Uncle Tommy is reading; they appear once answers open.
+    screen?.classList.remove("is-viewing");
+    $("#player-options").innerHTML = "";
+    $("#answer-feedback").textContent = uiT("buzzin.uncleReading");
     $("#timer-text").textContent = "…";
     $("#timer-ring")?.classList.remove("urgent");
   });

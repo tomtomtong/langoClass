@@ -22,12 +22,15 @@ test("the marking prompt is generous: key idea, other number forms, speech slips
   assert.match(buzzFeedbackPrompt({ topic: "x", studentName: "A", responseText: "y", language: "en" }), /relevant, sensible answer/);
 });
 
-test("answers shown while Tommy reads are greyed and carry a hint in every language", () => {
-  const css = read("../public/style.css");
-  assert.match(css, /#screen-player-question\.is-viewing \.player-options \.option \{[^}]*pointer-events: none;[^}]*opacity: 0\.5;[^}]*grayscale/s);
+test("MC options stay hidden on phones while Tommy reads the question", () => {
   const quiz = read("../public/join-room-quiz.js");
-  assert.match(quiz, /viewOnly \? uiT\("mcq\.viewOnlyHint"\)/);
-  assert.equal(read("../public/i18n-exercise.js").match(/"mcq\.viewOnlyHint"/g).length, 4, "English, two Traditional, Simplified");
+  const speaking = quiz.slice(quiz.indexOf('socket.on("question_speaking"'), quiz.indexOf('socket.on("question_start"'));
+  assert.match(speaking, /\$\("#player-options"\)\.innerHTML = ""/);
+  assert.doesNotMatch(speaking, /renderOptions\(/);
+  assert.match(speaking, /uiT\("buzzin\.uncleReading"\)/);
+
+  const rnQuestion = read("../rn/packages/join/src/screens/QuestionScreen.tsx");
+  assert.match(rnQuestion, /const options = phase === "open" \? question\.options \|\| \[\] : \[\];/);
 });
 
 test("a refreshed host page is offered its room back, and the saved room is dropped when the class ends", () => {

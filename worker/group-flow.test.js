@@ -212,6 +212,16 @@ test("a linked room answers its own student, shares the answer, and another room
 
 test("a room that is not linked answers as before, with the voice in the message", async () => {
   models();
+  const spoken = [];
+  const prompts = [];
+  globalThis.__ai.completeText = async (_env, messages) => {
+    prompts.push(messages[0].content);
+    return JSON.stringify({ ok: true, question: "Why do birds build nests?", answer: "Great question, ada! Birds build nests to keep their eggs safe." });
+  };
+  globalThis.__ai.speakAsTommy = async (_env, text) => {
+    spoken.push(text);
+    return { audioContent: Buffer.from("tommy-voice").toString("base64"), format: "mp3" };
+  };
   mock.timers.enable({ apis: ["Date"], now: T0 });
   try {
     const w = world();
@@ -222,6 +232,8 @@ test("a room that is not linked answers as before, with the voice in the message
     assert.equal("audioUrl" in answer, false);
     assert.equal(w.r2.objects.size, 0);
     assert.equal((await solo.send(solo.host, "group_pull", {})).ok, false);
+    assert.ok(prompts[0].includes('"ada"'), "prompt carries the student's name");
+    assert.ok(spoken.includes("ada asks: Why do birds build nests?"), "Tommy names who asked when reading the question");
   } finally {
     mock.timers.reset();
   }

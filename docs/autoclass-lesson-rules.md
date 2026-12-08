@@ -39,8 +39,8 @@ into the live player.
   sharing question: an `ask` scene with `open: true` and no `answer`. Nobody is marked or scored;
   phones only say thank you; the results page has no donut or right/wrong count, only names popping
   up and Tommy reading a few answers by name. Only questions with a real answer are marked.
-- **Multiple-choice questions** show on the phones, view only, while Tommy reads them
-  (`previewAt` in the cue); the options can be tapped only once answers open.
+- **Multiple-choice questions** show the question on the phones while Tommy reads it
+  (`previewAt` in the cue); the answer options stay hidden until answers open.
 - **Polls have a voting page, a results page, then a teaching scene on what the class picked.**
   When voting closes, the screen switches to the Poll Results page (bars + percentages on the left,
   Uncle Tommy on the right, no bottom voting strip) and Tommy says one short line on the top choice
