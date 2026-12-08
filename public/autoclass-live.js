@@ -1027,6 +1027,42 @@
       }
     }
 
+    // Plays a short voice clip (e.g. a role-play NPC line) end-to-end while ducking background music,
+    // respecting lesson pause/stop so the scene never stalls on a missing or slow clip.
+    async function playVoiceClip(elOrSrc) {
+      if (stopped || !elOrSrc) return;
+      await waitIfPaused();
+      if (stopped) return;
+      const el = typeof elOrSrc === "string" ? new Audio(elOrSrc) : elOrSrc;
+      setCurrentAudio(el, "duck");
+      await new Promise((resolve) => {
+        let finished = false;
+        let poll = 0;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          clearInterval(poll);
+          clearTimeout(cap);
+          el.pause();
+          if (currentAudio === el) setCurrentAudio(null);
+          resolve();
+        };
+        const cap = setTimeout(done, 15000);
+        el.addEventListener("ended", done, { once: true });
+        el.addEventListener("error", done, { once: true });
+        try {
+          el.currentTime = 0;
+        } catch {
+          /* not yet seekable */
+        }
+        el.volume = 1;
+        el.play().catch(done);
+        poll = setInterval(() => {
+          if (stopped) done();
+        }, 80);
+      });
+    }
+
     // "Say it with me": the sentence on screen, Tommy asks, every phone records it (the room engine's
     // speak round), then Tommy says it again with the words lighting up, and how the class did.
     async function playSpeak(scene, cue) {
@@ -1034,6 +1070,10 @@
         .split(" ")
         .map((w) => `<span class="ls-word">${w}</span>`)
         .join(" ");
+      const cueAudioEl = isMediaUrl(scene.cueAudio) ? new Audio(scene.cueAudio) : null;
+      const replyAudioEl = isMediaUrl(scene.replyAudio) ? new Audio(scene.replyAudio) : null;
+      if (cueAudioEl) cueAudioEl.preload = "auto";
+      if (replyAudioEl) replyAudioEl.preload = "auto";
       if (isMediaUrl(scene.image)) {
         const roleLabel = scene.role || L.speakTag;
         setSceneHtml(`
@@ -1041,7 +1081,16 @@
             <div class="ls-rp-stage">
               <img class="ls-rp-pic" src="${esc(scene.image)}" alt="" />
               <span class="ls-rp-role">🎭 ${esc(roleLabel)}</span>
-              ${scene.cue ? `<div class="ls-rp-npc"><span>${esc(scene.cue)}</span></div>` : ""}
+              ${
+                scene.cue || scene.reply
+                  ? `<div class="ls-rp-npc${scene.cue ? "" : " is-hidden"}">
+                      <span class="ls-rp-npc-bubble">
+                        <span class="ls-rp-npc-text">${esc(scene.cue || "")}</span>
+                        <span class="ls-rp-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                      </span>
+                    </div>`
+                  : ""
+              }
             </div>
             <div class="ls-rp-side">
               <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
@@ -1061,7 +1110,7 @@
             <div class="ls-speak-emoji">${esc(scene.emoji || "🎤")}</div>
             <h2 class="ls-speak-line">${wordsHtml}</h2>
             <p class="ls-hint">${esc(L.speakHint)}</p>
-            <p class="ls-done">${esc(L.wellDone)}</p>
+            <p class="ls-done">✨ ${esc(L.wellDone)}</p>
           </div>
         `);
       }
@@ -1069,12 +1118,38 @@
       const scn = stageEl.querySelector(".ls-speak");
       await speak(scene.ask);
       if (stopped) return;
+      if (cueAudioEl) {
+        scn?.classList.add("is-npc-speaking");
+        await playVoiceClip(cueAudioEl);
+        scn?.classList.remove("is-npc-speaking");
+        if (stopped) return;
+        await delay(180);
+        if (stopped) return;
+      }
       scn?.classList.add("is-answering");
       stageEl.classList.add("is-answering");
       const payload = await hooks.onRunSpeak?.(cue);
       stageEl.classList.remove("is-answering");
       scn?.classList.remove("is-answering");
       if (stopped) return;
+      if (scene.reply || replyAudioEl) {
+        const npcWrap = scn?.querySelector(".ls-rp-npc");
+        const npcText = scn?.querySelector(".ls-rp-npc-text");
+        if (npcWrap && scene.reply) {
+          npcWrap.classList.remove("is-hidden", "is-reply");
+          if (npcText) npcText.textContent = scene.reply;
+          void npcWrap.offsetWidth;
+          npcWrap.classList.add("is-reply");
+        }
+        if (replyAudioEl) {
+          scn?.classList.add("is-npc-speaking");
+          await playVoiceClip(replyAudioEl);
+          scn?.classList.remove("is-npc-speaking");
+          if (stopped) return;
+          await delay(220);
+          if (stopped) return;
+        }
+      }
       await speak(scene.again, [
         { at: 0.3, fn: () => scn?.classList.add("is-lit") },
         { at: 0.8, fn: () => scn?.classList.add("is-done") },

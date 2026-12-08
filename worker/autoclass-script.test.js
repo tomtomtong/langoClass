@@ -439,3 +439,37 @@ test("every city spot the script accepts is one the street can zoom to, and the 
     assert.ok(window.LangoCity.markup({ spot }).includes("city-pin"), `${spot} has a pin`);
   }
 });
+
+test("a speak scene accepts optional role-play image, NPC cue/reply text, and MP3 voice clips", () => {
+  const script = copy();
+  script.scenes.push({
+    kind: "speak",
+    image: "/uploads/autoclass/_media/ct-roleplay-order.jpg",
+    role: "角色扮演 · 茶餐廳阿姐",
+    cue: "飲咩呀？快啲講！",
+    cueAudio: "/uploads/autoclass/_media/ct-roleplay-order-cue.mp3",
+    reply: "好！凍奶茶走冰一杯！",
+    replyAudio: "/uploads/autoclass/_media/ct-roleplay-order-reply.mp3",
+    sentence: "唔該，一杯凍奶茶走冰。",
+    language: "yue",
+    ask: "开口点单！",
+    again: "再来一遍！",
+  });
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  const saved = ok.script.scenes.at(-1);
+  assert.equal(saved.cueAudio, "/uploads/autoclass/_media/ct-roleplay-order-cue.mp3");
+  assert.equal(saved.reply, "好！凍奶茶走冰一杯！");
+  assert.equal(saved.replyAudio, "/uploads/autoclass/_media/ct-roleplay-order-reply.mp3");
+
+  const bad = copy();
+  bad.scenes.push({
+    kind: "speak",
+    cueAudio: "/uploads/autoclass/_media/not-audio.jpg",
+    replyAudio: "https://evil.example/a.mp3",
+    sentence: "Hello",
+    ask: "Say it",
+    again: "Again",
+  });
+  assert.deepEqual(paths(validateLessonScript(bad)).sort(), [`scenes[${bad.scenes.length - 1}].cueAudio`, `scenes[${bad.scenes.length - 1}].replyAudio`]);
+});

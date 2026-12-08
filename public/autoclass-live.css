@@ -1143,8 +1143,14 @@
   pointer-events: none;
 }
 
-.ls-rp-npc span {
-  display: inline-block;
+.ls-rp-npc.is-hidden {
+  display: none;
+}
+
+.ls-rp-npc-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9cqw;
   padding: 0.9cqw 1.6cqw;
   border-radius: 1.6cqw 1.6cqw 1.6cqw 0.4cqw;
   background: rgba(255, 255, 255, 0.96);
@@ -1155,6 +1161,61 @@
   box-shadow: 0 0.8cqw 2cqw rgba(43, 29, 58, 0.28);
   border: 0.18cqw solid var(--gold);
   animation: ls-rp-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both 0.28s;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+
+.ls-rp-eq {
+  display: none;
+  align-items: flex-end;
+  gap: 0.26cqw;
+  height: 1.5cqw;
+  flex-shrink: 0;
+}
+
+.ls-rp-eq i {
+  display: block;
+  width: 0.3cqw;
+  height: 0.45cqw;
+  border-radius: 999px;
+  background: var(--purple-deep);
+}
+
+.ls-speak.has-roleplay.is-npc-speaking .ls-rp-stage {
+  box-shadow: 0 0 0 0.42cqw rgba(242, 185, 47, 0.95), 0 1.6cqw 4cqw rgba(242, 185, 47, 0.42);
+}
+
+.ls-speak.has-roleplay.is-npc-speaking .ls-rp-npc-bubble {
+  background: #fff9e6;
+  border-color: #f09a1a;
+  transform: scale(1.04);
+  box-shadow: 0 0 0 0.3cqw rgba(242, 185, 47, 0.5), 0 1cqw 2.4cqw rgba(43, 29, 58, 0.32);
+}
+
+.ls-speak.has-roleplay.is-npc-speaking .ls-rp-eq {
+  display: inline-flex;
+}
+
+.ls-speak.has-roleplay.is-npc-speaking .ls-rp-eq i {
+  background: #e07b00;
+  animation: ls-rp-npc-bar 0.45s ease-in-out infinite alternate;
+}
+
+.ls-speak.has-roleplay.is-npc-speaking .ls-rp-eq i:nth-child(2) { animation-delay: 0.14s; }
+.ls-speak.has-roleplay.is-npc-speaking .ls-rp-eq i:nth-child(3) { animation-delay: 0.26s; }
+
+@keyframes ls-rp-npc-bar {
+  from { height: 0.42cqw; opacity: 0.65; }
+  to { height: 1.5cqw; opacity: 1; }
+}
+
+.ls-rp-npc.is-reply .ls-rp-npc-bubble {
+  border-color: var(--teal);
+  background: #eefcf9;
+  animation: ls-rp-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ls-speak.has-roleplay.is-npc-speaking .ls-rp-npc.is-reply .ls-rp-eq i {
+  background: var(--teal);
 }
 
 @keyframes ls-rp-pop {
@@ -1264,7 +1325,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ls-rp-pic,
-  .ls-rp-npc span,
+  .ls-rp-npc-bubble,
+  .ls-speak.has-roleplay.is-npc-speaking .ls-rp-eq i,
   .ls-speak.has-roleplay.is-answering .ls-rp-stage,
   .ls-speak.has-roleplay.is-answering .ls-rp-wave i {
     animation: none;
