@@ -393,6 +393,10 @@
   box-shadow: 0 0.8cqw 2cqw rgba(80, 40, 120, 0.1);
 }
 
+.ls-outro-card:has(img) {
+  grid-template-columns: 14cqw minmax(0, 1fr);
+}
+
 .ls-outro-thumb {
   width: 7.4cqw;
   height: 5.6cqw;
@@ -402,6 +406,11 @@
   display: grid;
   place-items: center;
   font-size: 3cqw;
+}
+
+.ls-outro-thumb:has(img) {
+  width: 14cqw;
+  height: 10.5cqw;
 }
 
 .ls-outro-thumb img {
