@@ -173,6 +173,7 @@ select {
 .live {
   overflow: hidden;
   position: absolute;
+  z-index: 3; /* above the full-frame scene (z-index 1), or only the words and the countdown show on the picture */
   left: 7.8cqw;
   right: 7.8cqw;
   bottom: 2.6cqw;
