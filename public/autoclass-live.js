@@ -1101,6 +1101,8 @@
             <div class="ls-rp-stage">
               <img class="ls-rp-pic" src="${esc(scene.image)}" alt="" />
               <span class="ls-rp-role">🎭 ${esc(roleLabel)}</span>
+            </div>
+            <div class="ls-rp-side">
               ${
                 scene.cue || scene.reply
                   ? `<div class="ls-rp-npc${scene.cue ? "" : " is-hidden"}">
@@ -1111,14 +1113,13 @@
                     </div>`
                   : ""
               }
-            </div>
-            <div class="ls-rp-side">
-              <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
-              <div class="ls-rp-card">
-                <h2 class="ls-speak-line">${wordsHtml}</h2>
-                <div class="ls-rp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="ls-rp-out">
+                <div class="ls-rp-card">
+                  <span class="ls-rp-you">${esc(L.speakTag)}</span>
+                  <h2 class="ls-speak-line">${wordsHtml}</h2>
+                  <div class="ls-rp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
               </div>
-              <p class="ls-hint">${esc(L.speakHint)}</p>
               <p class="ls-done">✨ ${esc(L.wellDone)}</p>
             </div>
           </div>
@@ -1196,21 +1197,22 @@
             ${isMediaUrl(scene.image) ? `<img class="ls-rp-pic" src="${esc(scene.image)}" alt="" />` : ""}
             <span class="ls-rp-role">🎭 ${esc(scene.role || L.speakTag)}</span>
             <span class="ls-rp-turn"></span>
+            <div class="ls-rp-pick" aria-live="polite"><span class="ls-rp-pick-who">${esc(L.pickWho)}</span><b class="ls-rp-pick-name"></b></div>
+          </div>
+          <div class="ls-rp-side">
             <div class="ls-rp-npc is-hidden">
               <span class="ls-rp-npc-bubble">
                 <span class="ls-rp-npc-text"></span>
                 <span class="ls-rp-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               </span>
             </div>
-            <div class="ls-rp-pick" aria-live="polite"><span class="ls-rp-pick-who">${esc(L.pickWho)}</span><b class="ls-rp-pick-name"></b></div>
-          </div>
-          <div class="ls-rp-side">
-            <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
-            <div class="ls-rp-card">
-              <h2 class="ls-speak-line"></h2>
-              <div class="ls-rp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="ls-rp-out">
+              <div class="ls-rp-card">
+                <span class="ls-rp-you">${esc(L.speakTag)}</span>
+                <h2 class="ls-speak-line"></h2>
+                <div class="ls-rp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+              </div>
             </div>
-            <p class="ls-hint">${esc(L.speakHint)}</p>
             <p class="ls-done">✨ ${esc(L.wellDone)}</p>
           </div>
         </div>
