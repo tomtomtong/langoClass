@@ -21,6 +21,7 @@
 // the lesson video has just asked. Each answer is marked by the model as usual, but the room does
 // not read the question aloud again (the video did) and no points or semester scores are saved.
 import { audioRef, clip, done, isHost, isStudent, languageOf } from "./room-core.js";
+import { queueAnswerRecord } from "./room-answers.js";
 import { awardOpenAnswer, openAnswerPoints } from "./room-scores.js";
 
 const DEFAULT_ANSWER_SECONDS = 30;
@@ -246,6 +247,7 @@ export function submitOpenAnswer(state, data, ctx) {
     analysisStatus: "pending",
   };
   round.responses.push(entry);
+  queueAnswerRecord(state, round, entry);
 
   const broadcasts = [frame("openanswer_update", state, round, ctx.now)];
   const jobs = [];

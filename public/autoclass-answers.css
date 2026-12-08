@@ -1,0 +1,13 @@
+/* What students said to autoclass open questions (autoclass-answers.html). */
+.answers-filter { min-width: 16rem; margin: 0; }
+.answers-list { display: grid; gap: 1rem; margin-top: 1rem; }
+.answers-group { padding: 1rem 1.2rem; }
+.answers-group h3 { margin: 0 0 0.15rem; font-size: 1.05rem; }
+.answers-group .hint { margin: 0 0 0.6rem; }
+.answers-item { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.3rem 1rem; padding: 0.55rem 0; border-top: 1px solid var(--line, #e5e1f0); align-items: baseline; }
+.answers-item b { font-weight: 800; overflow-wrap: anywhere; }
+.answers-item span { overflow-wrap: anywhere; }
+.answers-item time { color: #6b6578; font-size: 0.85rem; white-space: nowrap; }
+@media (max-width: 640px) {
+  .answers-item { grid-template-columns: 1fr; }
+}
