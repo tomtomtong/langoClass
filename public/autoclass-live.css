@@ -1380,12 +1380,13 @@
   overflow-wrap: anywhere;
 }
 
-/* Once the turn is on, the name slides to the corner so the picture and the NPC are clear again. */
+/* Once the turn is on, the name slides to the top-right corner, under the round badge, so the picture
+   and the NPC's line at the bottom are clear again (the bottom-right corner ran into a long line). */
 .ls-speak.is-turns.is-settled .ls-rp-pick.is-on {
-  top: auto;
-  bottom: 1.4cqw;
+  top: 4.6cqw;
+  bottom: auto;
   left: auto;
-  right: 1.4cqw;
+  right: 1.3cqw;
   padding: 0.6cqw 1.6cqw 0.8cqw;
   flex-direction: row;
   gap: 0.8cqw;
@@ -1394,7 +1395,7 @@
 }
 
 .ls-speak.is-turns.is-settled .ls-rp-pick-who { font-size: 1.5cqw; }
-.ls-speak.is-turns.is-settled .ls-rp-pick-name { font-size: 2.4cqw; }
+.ls-speak.is-turns.is-settled .ls-rp-pick-name { font-size: 2.4cqw; max-width: 20cqw; }
 
 @media (prefers-reduced-motion: reduce) {
   .ls-rp-pick,
