@@ -55,6 +55,7 @@
         (s.explain || []).forEach((item) => push(item.say));
       } else if (s.kind === "speak") {
         push(s.ask);
+        (s.turns || []).forEach((turn) => push([turn.pick, turn.cueAudio ? "" : turn.cue, turn.replyAudio ? "" : turn.reply, turn.again]));
         push(s.again);
       }
     }
@@ -577,10 +578,10 @@
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
     const L = mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
     const SCENE_EMOJI = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
     const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
@@ -1066,6 +1067,7 @@
     // "Say it with me": the sentence on screen, Tommy asks, every phone records it (the room engine's
     // speak round), then Tommy says it again with the words lighting up, and how the class did.
     async function playSpeak(scene, cue) {
+      if (Array.isArray(scene.turns) && scene.turns.length) return playRoleplayTurns(scene, cue);
       const wordsHtml = esc(untag(scene.sentence))
         .split(" ")
         .map((w) => `<span class="ls-word">${w}</span>`)
@@ -1156,6 +1158,126 @@
       ]);
       if (stopped) return;
       if (payload) await showResultPage(cue, payload);
+    }
+
+    // A role-play of several turns (scene.turns): the NPC speaks, one student is picked by lot (the room engine,
+    // exercise.pickOne), their name lights up and only their phone records, then the NPC answers back. Nobody gets
+    // a second turn before everyone online has had one, and a student who stays quiet is never remarked on.
+    async function playRoleplayTurns(scene, cue) {
+      const turns = scene.turns;
+      const seconds = scene.seconds || 15;
+      const picked = [];
+      const wordsOf = (sentence) =>
+        esc(untag(sentence))
+          .split(" ")
+          .map((w) => `<span class="ls-word">${w}</span>`)
+          .join(" ");
+      setSceneHtml(`
+        <div class="ls-scene ls-speak has-roleplay is-turns">
+          <div class="ls-rp-stage">
+            ${isMediaUrl(scene.image) ? `<img class="ls-rp-pic" src="${esc(scene.image)}" alt="" />` : ""}
+            <span class="ls-rp-role">🎭 ${esc(scene.role || L.speakTag)}</span>
+            <span class="ls-rp-turn"></span>
+            <div class="ls-rp-npc is-hidden">
+              <span class="ls-rp-npc-bubble">
+                <span class="ls-rp-npc-text"></span>
+                <span class="ls-rp-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+              </span>
+            </div>
+            <div class="ls-rp-pick" aria-live="polite"><span class="ls-rp-pick-who">${esc(L.pickWho)}</span><b class="ls-rp-pick-name"></b></div>
+          </div>
+          <div class="ls-rp-side">
+            <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
+            <div class="ls-rp-card">
+              <h2 class="ls-speak-line"></h2>
+              <div class="ls-rp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <p class="ls-hint">${esc(L.speakHint)}</p>
+            <p class="ls-done">✨ ${esc(L.wellDone)}</p>
+          </div>
+        </div>
+      `);
+      pop();
+      const scn = stageEl.querySelector(".ls-speak");
+      const npcWrap = scn.querySelector(".ls-rp-npc");
+      const npcText = scn.querySelector(".ls-rp-npc-text");
+      const lineEl = scn.querySelector(".ls-speak-line");
+      const turnEl = scn.querySelector(".ls-rp-turn");
+      const pickEl = scn.querySelector(".ls-rp-pick");
+      const pickName = scn.querySelector(".ls-rp-pick-name");
+
+      // What the NPC says: its recording, or Tommy's voice when the turn has none.
+      const npcSays = async (text, audioUrl, reply) => {
+        if (!text && !isMediaUrl(audioUrl)) return;
+        if (text) {
+          npcWrap.classList.remove("is-hidden", "is-reply");
+          npcText.textContent = text;
+          void npcWrap.offsetWidth;
+          if (reply) npcWrap.classList.add("is-reply");
+        }
+        scn.classList.add("is-npc-speaking");
+        if (isMediaUrl(audioUrl)) {
+          await playVoiceClip(audioUrl);
+          await delay(200);
+        } else {
+          await speak(text);
+        }
+        scn.classList.remove("is-npc-speaking");
+      };
+
+      await speak(scene.ask);
+      for (const [i, turn] of turns.entries()) {
+        if (stopped) return;
+        await hooks.onTutorCheck?.();
+        if (stopped) return;
+        scn.classList.remove("is-done", "is-lit", "is-picked", "is-settled");
+        pickEl.classList.remove("is-on");
+        lineEl.innerHTML = wordsOf(turn.sentence);
+        turnEl.textContent = L.turnOf(i + 1, turns.length);
+        turnEl.classList.remove("is-pop");
+        void turnEl.offsetWidth;
+        turnEl.classList.add("is-pop");
+        await npcSays(turn.cue, turn.cueAudio, false);
+        if (stopped) return;
+        if (turn.pick) await speak(turn.pick);
+        if (stopped) return;
+        const turnCue = {
+          ...cue,
+          speak: { sentence: turn.sentence, seconds },
+          exercise: {
+            ...cue.exercise,
+            id: `${cue.exercise.id}-t${i + 1}`,
+            pickOne: true,
+            pickExclude: picked.slice(),
+            items: [{ topic: turn.sentence, correctAnswer: turn.sentence, sttLanguage: scene.language || "en", timeLimit: seconds }],
+          },
+        };
+        const onTarget = async (target) => {
+          if (target.playerId != null) picked.push(String(target.playerId));
+          pickName.textContent = target.displayName || "";
+          scn.classList.add("is-picked");
+          pickEl.classList.add("is-on");
+          playSfx(START_SFX, 0.7);
+          await delay(2200);
+          scn.classList.add("is-settled"); // the name moves to the corner while they speak
+        };
+        scn.classList.add("is-answering");
+        stageEl.classList.add("is-answering");
+        const outcome = await hooks.onRunSpeak?.(turnCue, { onTarget });
+        stageEl.classList.remove("is-answering");
+        scn.classList.remove("is-answering");
+        if (stopped) return;
+        scn.classList.add("is-lit");
+        await npcSays(turn.reply, turn.replyAudio, true);
+        if (stopped) return;
+        scn.classList.add("is-done");
+        if (outcome?.turn?.spoke) playSfx(CORRECT_SFX, 0.8);
+        if (turn.again) await speak(turn.again);
+        else await delay(600);
+        pickEl.classList.remove("is-on");
+      }
+      if (stopped) return;
+      await speak(scene.again);
     }
 
     // A spelling race: each word's picture with a blank per letter; the phones spell (the room engine's
@@ -1316,11 +1438,28 @@
       await delay(1000);
     }
 
+    // Picks a BGM mood for each scene: explicit `scene.bgm` wins, otherwise each scene kind gets a
+    // fitting feel (warm morning, playful comedy/trivia, full-throttle game energy, or boss hype).
+    function moodForScene(scene) {
+      if (scene?.bgm) return scene.bgm;
+      const kind = scene?.kind;
+      if (kind === "fact" || kind === "poll" || kind === "appliance") return "playful";
+      if (kind === "quiz" || kind === "spell") return "energy";
+      if (kind === "speak") return /boss|終極|终极/i.test(`${scene.role || ""} ${scene.ask || ""}`) ? "boss" : "energy";
+      if (kind === "city") {
+        if (scene.spot === "tenement") return "warm";
+        if (scene.spot === "wet-market") return "playful";
+        return "energy";
+      }
+      return "warm";
+    }
+
     async function start(cues) {
       stopped = false;
       paused = false;
       stageEl.hidden = false;
       hooks.onPlayState?.(true);
+      hooks.onMood?.("warm");
       // Warm first 3 lines immediately
       for (let i = 0; i < Math.min(orderedLines.length, 3); i++) warmLine(orderedLines[i]);
       // Tommy's lines on the results pages (how the class did, a wrong answer) are not in the scene order: make any
@@ -1341,6 +1480,7 @@
         if (stopped) return;
         await hooks.onTutorCheck?.();
         if (stopped) return;
+        hooks.onMood?.(moodForScene(scene));
         if (scene.kind === "teach") {
           await playTeach(scene);
         } else if (scene.kind === "quiz") {
@@ -1369,6 +1509,7 @@
         }
       }
       if (stopped) return;
+      hooks.onMood?.("warm");
       await playOutro();
       if (stopped) return;
       stageEl.hidden = true;

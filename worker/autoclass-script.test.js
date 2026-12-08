@@ -473,3 +473,15 @@ test("a speak scene accepts optional role-play image, NPC cue/reply text, and MP
   });
   assert.deepEqual(paths(validateLessonScript(bad)).sort(), [`scenes[${bad.scenes.length - 1}].cueAudio`, `scenes[${bad.scenes.length - 1}].replyAudio`]);
 });
+
+test("any scene may set an optional BGM mood and unknown moods are rejected", () => {
+  const script = copy();
+  script.scenes[0].bgm = "boss";
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.script.scenes[0].bgm, "boss");
+
+  const bad = copy();
+  bad.scenes[0].bgm = "heavy-metal";
+  assert.deepEqual(paths(validateLessonScript(bad)), ["scenes[0].bgm"]);
+});

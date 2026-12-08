@@ -716,15 +716,51 @@
   // song or clip. It is also lower while he talks on a results page or answers a question. The
   // level and mute come from the host's sound settings on this device, and the Music button mutes it. ----
 
-  const BGM_TRACKS = [
-    { src: "/assets/bgm/BGM_1.mp3", trim: 1 },
-    { src: "/assets/bgm/BGM_2.mp3", trim: 0.68 }, // mastered hotter than BGM_1
-  ];
+  const BGM_MOODS = {
+    warm: { src: "/assets/bgm/warmth-in-the-morning.mp3", trim: 0.92 },
+    playful: { src: "/assets/bgm/sneaky-mouse-chase.mp3", trim: 0.9 },
+    energy: { src: "/assets/bgm/full-throttle.mp3", trim: 0.85 },
+    boss: { src: "/assets/bgm/turbo-overdrive.mp3", trim: 0.85 },
+  };
   const BGM_DEFAULT_VOLUME = 0.48; // lively music between lines and while waiting
   const BGM_TALK_VOLUME = 0.24; // warm, clearly audible background bed underneath Uncle Tommy's voice
   const BGM_MUTE_KEY = "lango_autoclass_bgm_muted";
   const BGM_HOLD_MS = 1400; // how long it stays ducked after he stops
-  const bgm = { audio: null, trim: 1, level: 0, timer: null, muted: false, talkUntil: 0, unlock: null };
+  const bgm = { mood: "warm", audio: null, trim: BGM_MOODS.warm.trim, level: 0, pool: {}, fading: [], timer: null, muted: false, talkUntil: 0, unlock: null };
+
+  function bgmAudioFor(mood) {
+    const key = BGM_MOODS[mood] ? mood : "warm";
+    if (!bgm.pool[key]) {
+      const a = new Audio(BGM_MOODS[key].src);
+      a.loop = true;
+      a.preload = "auto";
+      bgm.pool[key] = a;
+    }
+    return bgm.pool[key];
+  }
+
+  function setBgmMood(nextMood) {
+    const key = BGM_MOODS[nextMood] ? nextMood : "warm";
+    if (bgm.mood === key && bgm.audio) return;
+    if (bgm.audio && !bgm.fading.some((f) => f.audio === bgm.audio)) {
+      bgm.fading.push({ audio: bgm.audio, level: bgm.level });
+    }
+    bgm.mood = key;
+    bgm.trim = BGM_MOODS[key].trim;
+    const incoming = bgmAudioFor(key);
+    const reuseIdx = bgm.fading.findIndex((f) => f.audio === incoming);
+    if (reuseIdx >= 0) {
+      bgm.level = bgm.fading[reuseIdx].level;
+      bgm.fading.splice(reuseIdx, 1);
+    } else {
+      bgm.level = 0;
+    }
+    bgm.audio = incoming;
+    bgm.audio.volume = Math.max(0, Math.min(1, bgm.level));
+    if (bgm.timer && !bgm.muted && bgmTarget() > 0 && bgm.audio.paused) {
+      bgm.audio.play().catch(() => {});
+    }
+  }
 
   function hostSoundPrefs() {
     for (const key of PREF_KEYS) {
@@ -759,27 +795,37 @@
   }
 
   function bgmTick() {
+    // Smoothly fade out any previous mood tracks during a scene crossfade (~0.8-1s).
+    for (let i = bgm.fading.length - 1; i >= 0; i--) {
+      const f = bgm.fading[i];
+      f.level = Math.max(0, f.level - (bgm.muted ? 0.12 : 0.045));
+      f.audio.volume = Math.max(0, Math.min(1, f.level));
+      if (f.level <= 0.002) {
+        if (!f.audio.paused) f.audio.pause();
+        bgm.fading.splice(i, 1);
+      }
+    }
     const audio = bgm.audio;
     if (!audio) return;
     const target = bgmTarget();
     // A gentle fade: about a second from silence to full.
     // down quickly when he starts (a voice must never fight the music), up slowly afterwards
-    bgm.level += Math.max(-0.08, Math.min(0.025, target - bgm.level));
+    bgm.level += Math.max(-0.08, Math.min(0.03, target - bgm.level));
     audio.volume = Math.max(0, Math.min(1, bgm.level));
     if (bgm.level < 0.002 && target === 0) {
       if (!audio.paused) audio.pause();
     } else if (audio.paused) {
       audio.play().catch(() => {});
     }
-    if (state.ended && bgm.level < 0.002) stopBgm();
+    if (state.ended && bgm.level < 0.002 && !bgm.fading.length) stopBgm();
   }
 
   function startBgm() {
     unlockSfx();
-    if (bgm.audio) {
+    if (bgm.audio && bgm.timer) {
       // A click may be the first moment the browser allows sound. Calling play() here, before any
       // await, is what starts the music; the later ticks are not a click, so they cannot.
-      if (bgm.audio.paused) bgm.audio.play().catch(() => {});
+      if (bgm.audio.paused && !bgm.muted) bgm.audio.play().catch(() => {});
       return;
     }
     try {
@@ -787,10 +833,10 @@
     } catch {
       bgm.muted = false;
     }
-    const track = BGM_TRACKS[Math.floor(Math.random() * BGM_TRACKS.length)];
-    bgm.trim = track.trim;
-    bgm.audio = new Audio(track.src);
-    bgm.audio.loop = true;
+    const key = BGM_MOODS[bgm.mood] ? bgm.mood : "warm";
+    bgm.mood = key;
+    bgm.trim = BGM_MOODS[key].trim;
+    bgm.audio = bgmAudioFor(key);
     const initial = bgmTarget();
     bgm.level = initial;
     bgm.audio.volume = Math.max(0, Math.min(1, initial));
@@ -813,6 +859,8 @@
       window.removeEventListener("keydown", bgm.unlock);
       bgm.unlock = null;
     }
+    for (const f of bgm.fading) f.audio.pause();
+    bgm.fading = [];
     bgm.audio?.pause();
     bgm.audio = null;
   }
@@ -863,6 +911,7 @@
           onPlayState: (playing) => {
             el("btn-pause").textContent = playing ? "Pause" : "Play";
           },
+          onMood: (mood) => setBgmMood(mood),
           onPreviewQuiz: (cue) => {
             if (isMcCue(cue)) startPreview(cue);
           },
@@ -881,10 +930,10 @@
               state.liveDone = resolve;
               void runSpeak(cue);
             }),
-          onRunSpeak: (cue) =>
+          onRunSpeak: (cue, opts) =>
             new Promise((resolve) => {
               state.liveDone = resolve;
-              void runSpeak(cue);
+              void runSpeak(cue, opts);
             }),
           onRunSpell: (cue) =>
             new Promise((resolve) => {
@@ -1679,11 +1728,13 @@
   // A warm-up, or a sharing question with no right answer: nobody is marked or scored.
   const unmarked = (cue) => Boolean(cue.ask?.warmup || cue.ask?.open);
 
-  async function runSpeak(cue) {
+  // A role-play turn (cue.exercise.pickOne): the room picks one student by lot, `opts.onTarget(target)` lets the
+  // lesson show who it is (and waits for that), then only that phone records. Nobody online: it is open to all.
+  async function runSpeak(cue, opts = {}) {
     const ask = !!cue.ask;
     const seconds = (ask ? cue.ask.seconds : cue.speak.seconds) || (ask ? 30 : 15);
-    const prompt = ask ? "Answer on your phone" : "Say it on your phone";
-    const run = { cue, speak: true, ask, timer: null, endsAt: 0, clockOffset: 0, closing: false, settled: false, responses: [], finishTimer: null, capTimer: null };
+    let prompt = ask ? "Answer on your phone" : "Say it on your phone";
+    const run = { cue, speak: true, ask, target: null, timer: null, endsAt: 0, clockOffset: 0, closing: false, settled: false, responses: [], finishTimer: null, capTimer: null };
     state.quiz = run;
     clearLost();
     el("btn-skip").textContent = ask ? "Skip question" : "Skip speaking";
@@ -1692,7 +1743,15 @@
     try {
       // A warm-up or sharing question has no marking: the room just counts each go (room-open-answer.js).
       await emit("start_next_exercise", { exercise: unmarked(cue) ? { ...cue.exercise, warmup: true } : cue.exercise });
-      await emit("start_openanswer_round");
+      const started = await emit("start_openanswer_round");
+      if (state.quiz !== run) return; // skipped meanwhile
+      run.target = cue.exercise?.pickOne && started.target?.playerId ? started.target : null;
+      if (run.target) {
+        prompt = `${run.target.displayName || "A student"}'s turn`;
+        setLive(prompt, "");
+        await opts.onTarget?.(run.target);
+        if (state.quiz !== run) return;
+      }
       const opened = await emit("open_openanswer_window");
       if (state.quiz !== run) return; // skipped meanwhile
       run.clockOffset = Number(opened.serverNow || Date.now()) - Date.now();
@@ -1716,9 +1775,11 @@
         if (lastLeft !== null && !run.closing) playCountdownTick(left);
         lastLeft = left;
       }
-      setLiveFill(run.responses.length / Math.max(1, onlineCount(), run.responses.length));
+      setLiveFill(run.target ? Math.min(1, run.responses.length) : run.responses.length / Math.max(1, onlineCount(), run.responses.length));
       el("live-text").textContent = !run.closing
-        ? `${prompt} · ${run.responses.length} of ${Math.max(onlineCount(), run.responses.length)}`
+        ? run.target
+          ? prompt
+          : `${prompt} · ${run.responses.length} of ${Math.max(onlineCount(), run.responses.length)}`
         : ask
           ? "Thank you! Marking the answers…"
           : "Thank you for speaking!";
@@ -1787,7 +1848,7 @@
   // After the close: wait for any answer still being marked, then for latecomers a little while.
   function settleSpeak(run, closeReason) {
     if (!marked(run)) return;
-    if (closeReason === "all" || run.responses.length >= onlineCount()) scheduleSpeakFinish(run, SPEAK_ALL_IN_MS);
+    if (closeReason === "all" || run.responses.length >= (run.target ? 1 : onlineCount())) scheduleSpeakFinish(run, SPEAK_ALL_IN_MS);
     else if (!run.settled) scheduleSpeakFinish(run, SPEAK_LATE_MS);
     run.settled = true;
   }
@@ -1808,6 +1869,22 @@
     state.cueIndex += 1;
     el("btn-skip").hidden = true;
     el("name-pops").replaceChildren();
+
+    // A picked turn has no results page (one student, no class to compare): the phone keeps its kind word
+    // through the hold, then the lesson goes on with what the NPC says back.
+    if (run.target) {
+      const spoke = run.responses.some((r) => r.playerId === run.target.playerId);
+      setLive(spoke ? `${run.target.displayName || "A student"} had a go` : "", "", true);
+      state.pendingResult = null;
+      if (run.closing === false) emit("close_openanswer_window").catch(() => {}); // skipped: stop the phone recording
+      setTimeout(() => {
+        if (state.ended) return;
+        phonesToWatch();
+        if (!state.quiz) el("live").hidden = true;
+        notifyLiveDone({ turn: { target: run.target, spoke } });
+      }, RESULT_HOLD_MS);
+      return;
+    }
 
     // Everyone in the class, as a quiz's results are: a student who did not speak is a silent row.
     const byId = new Map(run.responses.map((r) => [r.playerId, r]));

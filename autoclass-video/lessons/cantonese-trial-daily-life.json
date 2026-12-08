@@ -92,6 +92,7 @@
     },
     {
       "kind": "teach",
+      "bgm": "playful",
       "title": [
         "先避开",
         "三个",
@@ -218,6 +219,7 @@
     },
     {
       "kind": "speak",
+      "bgm": "warm",
       "emoji": "👋",
       "image": "/uploads/autoclass/_media/ct-roleplay-lobby.jpg",
       "role": "角色扮演 · 大廈大堂",
@@ -266,6 +268,7 @@
     },
     {
       "kind": "teach",
+      "bgm": "energy",
       "title": [
         "茶餐厅",
         "黑话速成"
@@ -361,6 +364,7 @@
     },
     {
       "kind": "teach",
+      "bgm": "energy",
       "title": [
         "小巴保命",
         "三句话"
@@ -432,6 +436,7 @@
     },
     {
       "kind": "teach",
+      "bgm": "playful",
       "title": [
         "街市购物",
         "省钱三招"
@@ -549,6 +554,7 @@
     },
     {
       "kind": "speak",
+      "bgm": "boss",
       "emoji": "🧑‍🍳",
       "image": "/uploads/autoclass/_media/ct-roleplay-boss.jpg",
       "role": "終極 Boss · 茶餐廳阿姐",
