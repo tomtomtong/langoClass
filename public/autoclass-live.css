@@ -481,6 +481,10 @@
   font-size: 1.7cqw;
 }
 
+.ls-build-steps.is-four .ls-step-think {
+  font-size: 1.7cqw;
+}
+
 .ls-step {
   display: flex;
   align-items: flex-start;
@@ -609,7 +613,7 @@
   }
 }
 
-/* "think first": a question shows where the answer will appear */
+/* "think first": the question shows first; the answer then fades in under it, the question never swaps out */
 .ls-step-think {
   display: none;
   font-size: 2cqw;
@@ -638,8 +642,9 @@
   display: none;
 }
 
-.ls-step-think.is-in ~ .ls-step-def {
-  display: none;
+.ls-step-think.is-done {
+  animation: none;
+  opacity: 0.8;
 }
 
 /* the highlighter sweeps across a key word */
