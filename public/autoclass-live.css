@@ -1323,7 +1323,82 @@
   font-size: 2.3cqw;
 }
 
+/* Role-play with turns: the round badge, and the name of the student picked by lot. */
+.ls-rp-turn {
+  position: absolute;
+  top: 1.3cqw;
+  right: 1.3cqw;
+  padding: 0.45cqw 1.25cqw;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 1.35cqw;
+  font-weight: 900;
+  box-shadow: 0 0.5cqw 1.2cqw rgba(0, 0, 0, 0.25);
+}
+
+.ls-rp-turn.is-pop {
+  animation: ls-rp-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ls-rp-pick {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3cqw;
+  padding: 1.2cqw 3.2cqw 1.6cqw;
+  border-radius: 2.2cqw;
+  background: rgba(255, 255, 255, 0.97);
+  border: 0.3cqw solid var(--gold);
+  box-shadow: 0 0 0 0.8cqw rgba(242, 185, 47, 0.35), 0 1.6cqw 4cqw rgba(43, 29, 58, 0.4);
+  color: var(--ink);
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ls-rp-pick.is-on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.ls-rp-pick-who {
+  font-size: 1.9cqw;
+  font-weight: 900;
+}
+
+.ls-rp-pick-name {
+  font-size: 4.6cqw;
+  font-weight: 900;
+  line-height: 1.15;
+  max-width: 28cqw;
+  overflow-wrap: anywhere;
+}
+
+/* Once the turn is on, the name slides to the corner so the picture and the NPC are clear again. */
+.ls-speak.is-turns.is-settled .ls-rp-pick.is-on {
+  top: auto;
+  bottom: 1.4cqw;
+  left: auto;
+  right: 1.4cqw;
+  padding: 0.6cqw 1.6cqw 0.8cqw;
+  flex-direction: row;
+  gap: 0.8cqw;
+  align-items: baseline;
+  transform: none;
+}
+
+.ls-speak.is-turns.is-settled .ls-rp-pick-who { font-size: 1.5cqw; }
+.ls-speak.is-turns.is-settled .ls-rp-pick-name { font-size: 2.4cqw; }
+
 @media (prefers-reduced-motion: reduce) {
+  .ls-rp-pick,
+  .ls-rp-turn.is-pop,
   .ls-rp-pic,
   .ls-rp-npc-bubble,
   .ls-speak.has-roleplay.is-npc-speaking .ls-rp-eq i,

@@ -13,11 +13,11 @@ export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title:
   const s = makeStyles(tokens);
   const { round, mine, record } = room;
   const answering = round?.phase === "answering";
-  const status = openAnswerStatusKey(round, mine);
+  const status = openAnswerStatusKey(round, mine, room.myId);
   const n = Number(round?.questionIndex);
   const total = Number(round?.totalQuestions);
   const seconds = Math.ceil(room.remainingMs / 1000);
-  const canRecord = answering && !mine && (seconds > 0 || record.phase !== "idle");
+  const canRecord = answering && !mine && room.turn !== "other" && (seconds > 0 || record.phase !== "idle");
   const result = mine ? openAnswerResult(mine) : null;
   const toneColor = result?.tone === "correct" ? tokens.color.correct : result?.tone === "partial" ? tokens.color.selection : tokens.color.ink;
   const glass = useGlass();
@@ -38,7 +38,7 @@ export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title:
               {t(status.key, status.vars)}
             </Text>
           )}
-          {answering && !mine && record.phase === "idle" && (
+          {answering && !mine && room.turn !== "other" && record.phase === "idle" && (
             <View style={o.ring} accessibilityLabel={`${seconds}`}>
               <Text style={[o.ringText, seconds <= 5 && { color: "#E11D48" }]}>{seconds}</Text>
             </View>
@@ -82,7 +82,7 @@ export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title:
       <Title>{t("openAnswer.title")}</Title>
       {Number.isFinite(n) && total > 1 && <Text style={s.meta}>{t("openAnswer.questionOf", { n: n + 1, total })}</Text>}
       {!!(round?.topic || title) && <Text style={s.topic}>{round?.topic || title}</Text>}
-      {answering && !mine && record.phase === "idle" && (
+      {answering && !mine && room.turn !== "other" && record.phase === "idle" && (
         <Text style={[s.timer, seconds <= 5 && { color: tokens.color.wrong }]} accessibilityLabel={`${seconds}`}>
           {seconds}s
         </Text>
@@ -127,7 +127,7 @@ export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title:
 export function OpenAnswerBar({ room }: { room: OpenAnswerRoom }) {
   const { round, mine, record } = room;
   const seconds = Math.ceil(room.remainingMs / 1000);
-  const canRecord = round?.phase === "answering" && !mine && (seconds > 0 || record.phase !== "idle");
+  const canRecord = round?.phase === "answering" && !mine && room.turn !== "other" && (seconds > 0 || record.phase !== "idle");
   if (!canRecord) return <ListenBar hintKey="join.barSoon" />;
   return (
     <ListenBar>

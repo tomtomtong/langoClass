@@ -25,7 +25,16 @@ export type OpenAnswerPayload = {
   totalStudents?: number;
   mine?: OpenAnswerMine | null;
   active?: boolean;
+  // A role-play turn: the one student who answers (the rest listen). Null or missing: everyone answers.
+  target?: { playerId: string; displayName: string } | null;
 };
+
+// Whose turn it is on this phone: everyone's, mine, or another student's (this phone only listens).
+export function openAnswerTurn(state: OpenAnswerPayload | null, myId: string | null | undefined): "all" | "mine" | "other" {
+  const target = state?.target;
+  if (!target) return "all";
+  return String(target.playerId) === String(myId ?? "") ? "mine" : "other";
+}
 
 export type ScoreRow = { metric: string; key: string; score: number | null; note: string };
 
@@ -91,15 +100,21 @@ export function openAnswerResult(mine: OpenAnswerMine): OpenAnswerResult {
 }
 
 // The status line under the question.
-export function openAnswerStatusKey(state: OpenAnswerPayload | null, mine: OpenAnswerMine | null): { key: string; vars?: Record<string, number> } {
+export function openAnswerStatusKey(
+  state: OpenAnswerPayload | null,
+  mine: OpenAnswerMine | null,
+  myId?: string | null
+): { key: string; vars?: Record<string, number | string> } {
   const phase = state?.phase || "ready";
+  const turn = openAnswerTurn(state, myId);
+  if (turn === "other") return { key: "openAnswer.listenTo", vars: { name: state?.target?.displayName || "" } };
   if (mine) {
     if (phase === "answering" && state?.totalStudents) {
       return { key: "openAnswer.waitingOthers", vars: { n: state.submittedCount || 0, total: state.totalStudents } };
     }
     return { key: phase === "done" ? "openAnswer.waitNext" : "openAnswer.submitted" };
   }
-  if (phase === "ready") return { key: "openAnswer.waitTeacher" };
-  if (phase === "answering") return { key: "openAnswer.answerNow" };
+  if (phase === "ready") return { key: turn === "mine" ? "openAnswer.yourTurnReady" : "openAnswer.waitTeacher" };
+  if (phase === "answering") return { key: turn === "mine" ? "openAnswer.yourTurnNow" : "openAnswer.answerNow" };
   return { key: "openAnswer.noAnswer" };
 }
