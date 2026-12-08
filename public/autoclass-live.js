@@ -63,8 +63,17 @@
     return out;
   }
 
+  // The warm-up and sharing-question tags, in the lesson's language (the same words as the labels in createLivePlayer).
+  function askTagsOf(script) {
+    const lang = String(script?.voice?.language || "");
+    if (/^(yue|zh-hk)/i.test(lang)) return { warm: "熱身", share: "講下你嘅諗法" };
+    if (/^(zh|cmn)/i.test(lang)) return { warm: "热身", share: "说说你的想法" };
+    return { warm: "Warm-up", share: "Share your idea" };
+  }
+
   function buildSyntheticLesson(payload) {
     const script = payload.script;
+    const askTags = askTagsOf(script);
     const voices = payload.voices || {};
     const voiceUrl = (text) => {
       const v = text ? voices[String(text).trim()] : null;
@@ -184,8 +193,8 @@
             question: s.q,
             answer: s.answer || "",
             seconds: s.seconds || 20,
-            ...(warm ? { warmup: true, tag: "Warm-up" } : {}),
-            ...(s.open && !warm ? { open: true, tag: "Share your idea" } : {}),
+            ...(warm ? { warmup: true, tag: askTags.warm } : {}),
+            ...(s.open && !warm ? { open: true, tag: askTags.share } : {}),
           },
           result: { at: i, key: id, wrong: {} },
           exercise: {
@@ -578,10 +587,10 @@
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
     const L = mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
     const SCENE_EMOJI = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
     const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
@@ -763,7 +772,7 @@
         setSceneHtml(`
           <div class="ls-scene ls-teach">
             <div class="ls-teach-head">
-              <span class="ls-eyebrow is-purple">Key takeaway</span>
+              <span class="ls-eyebrow is-purple">${esc(L.takeawayTag)}</span>
               <h2 class="ls-teach-title">${words.map((w, i) => `<span class="${i === hl ? "is-hl" : ""}">${esc(w)}</span>`).join(" ")}</h2>
               ${
                 pairs.length > 1
@@ -1003,7 +1012,7 @@
     }
 
     async function playAsk(scene, cue) {
-      const badge = scene.warmup ? "Warm-up" : scene.open ? "Share your idea" : "Open question";
+      const badge = scene.warmup ? L.warmTag : scene.open ? L.shareTag : L.openTag;
       setSceneHtml(`
         <div class="ls-scene ls-ask">
           <div class="ls-ask-card">
@@ -1415,7 +1424,7 @@
       const rows = outro.rows || [];
       setSceneHtml(`
         <div class="ls-scene ls-outro">
-          <span class="ls-eyebrow is-purple">${esc(outro.badge || "Lesson complete")}</span>
+          <span class="ls-eyebrow is-purple">${esc(outro.badge || L.doneBadge)}</span>
           <div class="ls-outro-grid">
             ${rows
               .map(

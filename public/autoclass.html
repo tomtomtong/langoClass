@@ -28,15 +28,15 @@
       <img class="lw-float lw-float--star-2" src="/assets/login/star-2.png" alt="" />
 
       <div class="lw-left">
-        <h1 class="lw-title">等候室</h1>
+        <h1 class="lw-title" data-ac>Waiting room</h1>
         <div class="lw-code-card">
-          <p class="lw-code-label">房間編號</p>
+          <p class="lw-code-label" data-ac>Room code</p>
           <p id="scene-pin" class="lw-code-digits"></p>
-          <img id="scene-qr" class="lw-qr" alt="用手機掃描加入" />
-          <p class="lw-qr-label">用手機掃描加入</p>
+          <img id="scene-qr" class="lw-qr" alt="Scan with your phone to join" data-ac-attr="alt" />
+          <p class="lw-qr-label" data-ac>Scan with your phone to join</p>
         </div>
         <div class="lw-timer-ring" role="timer" aria-live="off">
-          <p id="scene-timer-label" class="lw-timer-label">開始倒數</p>
+          <p id="scene-timer-label" class="lw-timer-label" data-ac>Countdown starts</p>
           <p id="scene-timer" class="lw-timer-value">00 : 00</p>
         </div>
       </div>
@@ -45,69 +45,69 @@
       <div class="lw-panel">
         <header class="lw-panel-head">
           <div>
-            <h2 class="lw-panel-title">已入場同學</h2>
+            <h2 class="lw-panel-title" data-ac>Students in</h2>
             <p id="scene-lesson" class="lw-panel-sub"></p>
           </div>
-          <div class="lw-count" aria-label="已入場人數"><span id="scene-count">0</span></div>
+          <div class="lw-count" aria-label="Number of students in" data-ac-attr="aria-label"><span id="scene-count">0</span></div>
         </header>
         <p id="scene-error" class="lw-error" role="alert"></p>
         <ul id="scene-players" class="lw-grid" aria-live="polite"></ul>
-        <p id="scene-wait" class="lw-wait">等緊同學入場……</p>
+        <p id="scene-wait" class="lw-wait" data-ac>Waiting for students…</p>
       </div>
-      <div class="lw-footer"><button id="scene-music" class="lw-music" type="button">🎵 Music</button><button id="scene-start" class="lw-start" type="button" disabled>即刻開始</button></div>
+      <div class="lw-footer"><button id="scene-music" class="lw-music" type="button" data-ac>🎵 Music</button><button id="scene-start" class="lw-start" type="button" disabled data-ac>Start now</button></div>
     </div>
     <div class="setup-card">
-      <p class="eyebrow">Internal test · Autoclass</p>
-      <h1>Self-running class</h1>
-      <p id="setup-lesson" class="muted">Loading lesson…</p>
+      <p class="eyebrow" data-ac>Internal test · Autoclass</p>
+      <h1 data-ac>Self-running class</h1>
+      <p id="setup-lesson" class="muted" data-ac>Loading lesson…</p>
 
-      <div id="signin-needed" class="notice" hidden>
+      <div id="signin-needed" class="notice" hidden data-ac-html>
         Sign in on <a href="/host.html">the host page</a> first, then come back here.
       </div>
 
       <!-- How the students' phones look. Can be changed after the room is open: phones follow. -->
       <div id="look-step">
-        <label for="look-select">Students' phones</label>
+        <label for="look-select" data-ac>Students' phones</label>
         <select id="look-select">
-          <option value="">Lesson default</option>
-          <option value="standard">Standard</option>
-          <option value="mist">Standard, light-blue background</option>
-          <option value="elderly">Elderly (big type, light-blue background)</option>
+          <option value="" data-ac>Lesson default</option>
+          <option value="standard" data-ac>Standard</option>
+          <option value="mist" data-ac>Standard, light-blue background</option>
+          <option value="elderly" data-ac>Elderly (big type, light-blue background)</option>
         </select>
       </div>
 
       <!-- Colour or blurred photo behind the lesson. Only when the lesson has a see-through video. -->
       <div id="bg-step" hidden>
-        <label for="bg-select">Background</label>
+        <label for="bg-select" data-ac>Background</label>
         <select id="bg-select"></select>
         <input id="bg-file" type="file" accept="image/*" hidden />
-        <label for="bg-blur">Photo blur</label>
+        <label for="bg-blur" data-ac>Photo blur</label>
         <input id="bg-blur" class="blur-range" type="range" min="0" max="24" step="1" value="8" />
       </div>
 
       <div id="class-step" hidden>
-        <label for="class-select">Class</label>
+        <label for="class-select" data-ac>Class</label>
         <div class="row">
           <select id="class-select"></select>
-          <button id="open-room" class="btn">Open room</button>
+          <button id="open-room" class="btn" data-ac>Open room</button>
         </div>
-        <label for="group-code">Group code (empty: places on the same lesson and day link up by themselves)</label>
-        <input id="group-code" class="group-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Auto" autocomplete="off" />
+        <label for="group-code" data-ac>Group code (empty: places on the same lesson and day link up by themselves)</label>
+        <input id="group-code" class="group-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Auto" data-ac-attr="placeholder" autocomplete="off" />
       </div>
 
       <div id="room-step" hidden>
         <div class="room">
-          <img id="room-qr" alt="Join QR code" />
+          <img id="room-qr" alt="Join QR code" data-ac-attr="alt" />
           <div>
-            <p class="muted">Students join at</p>
+            <p class="muted" data-ac>Students join at</p>
             <p><a id="room-link" target="_blank" rel="noopener"></a></p>
-            <p class="muted">Room PIN</p>
+            <p class="muted" data-ac>Room code</p>
             <p id="room-pin" class="pin"></p>
           </div>
         </div>
-        <p class="muted joined-line"><span id="joined-count">0</span> joined: <span id="joined-names"></span></p>
-        <button id="start-class" class="btn btn-primary">Start class</button>
-        <button id="lobby-music" class="btn" type="button">🎵 Music</button>
+        <p class="muted joined-line"><span id="joined-count">0</span> <span data-ac>joined:</span> <span id="joined-names"></span></p>
+        <button id="start-class" class="btn btn-primary" data-ac>Start class</button>
+        <button id="lobby-music" class="btn" type="button" data-ac>🎵 Music</button>
       </div>
 
       <p id="setup-error" class="error" role="alert"></p>
@@ -122,7 +122,7 @@
 
       <div id="poll" class="poll" hidden>
         <div class="poll-head">
-          <span id="poll-tag" class="poll-tag">Class vote · no wrong answer</span>
+          <span id="poll-tag" class="poll-tag" data-ac>Class vote · no wrong answer</span>
           <span id="poll-voters" class="poll-voters" aria-live="polite"></span>
         </div>
         <div class="poll-body">
@@ -156,7 +156,7 @@
       <button id="lost" class="lost-chip" type="button" hidden>
         <span aria-hidden="true">🤔</span>
         <span id="lost-text" aria-live="polite"></span>
-        <span class="lost-replay">Replay</span>
+        <span class="lost-replay" data-ac>Replay</span>
       </button>
 
       <!-- How the class answered a question, with Uncle Tommy's words about it (autoclass.js "Results").
@@ -196,7 +196,7 @@
       <div id="group-chip" class="group-chip" hidden>
         <span aria-hidden="true">🔗</span>
         <span id="group-chip-text" aria-live="polite"></span>
-        <button id="group-retry" type="button" class="group-retry" hidden>Try again</button>
+        <button id="group-retry" type="button" class="group-retry" hidden data-ac>Try again</button>
       </div>
 
       <div id="hands" class="hands-chip" hidden>
@@ -223,16 +223,16 @@
       <!-- Always there once the class starts, so anyone can scan in late. Tap to fold it down to the code. -->
       <div id="roomcard" class="roomcard" hidden>
         <div class="roomcard-chips">
-          <button id="roomcard-toggle" class="rc-chip rc-chip--code" type="button" aria-expanded="true" title="撳一下收埋／展開 QR code">
-            <span class="rc-eyebrow">房間編號</span>
+          <button id="roomcard-toggle" class="rc-chip rc-chip--code" type="button" aria-expanded="true" title="Tap to fold or unfold the QR code" data-ac-attr="title">
+            <span class="rc-eyebrow" data-ac>Room code</span>
             <strong id="roomcard-code" class="rc-value"></strong>
           </button>
           <span class="rc-chip rc-chip--online" aria-live="polite">
-            <span class="rc-eyebrow">上線</span>
+            <span class="rc-eyebrow" data-ac>Online</span>
             <strong id="roomcard-online-count" class="rc-value">0</strong>
           </span>
         </div>
-        <img id="roomcard-qr" class="roomcard-qr" alt="用手機掃描加入" />
+        <img id="roomcard-qr" class="roomcard-qr" alt="Scan with your phone to join" data-ac-attr="alt" />
       </div>
 
       <!-- The end of class: the host's own leaderboard (common.js showExerciseLeaderboards). -->
@@ -264,12 +264,12 @@
       </section>
 
       <div class="controls">
-        <button id="btn-pause" class="ctl" type="button">Pause</button>
-        <button id="btn-skip" class="ctl" type="button" hidden>Skip question</button>
-        <select id="bg-live" class="ctl" title="Background" hidden></select>
-        <input id="bg-blur-live" class="blur-range" type="range" min="0" max="24" step="1" value="8" title="Photo blur" hidden />
-        <button id="btn-music" class="ctl" type="button">🎵 Music</button>
-        <button id="btn-end" class="ctl" type="button">End class</button>
+        <button id="btn-pause" class="ctl" type="button" data-ac>Pause</button>
+        <button id="btn-skip" class="ctl" type="button" hidden data-ac>Skip question</button>
+        <select id="bg-live" class="ctl" title="Background" data-ac-attr="title" hidden></select>
+        <input id="bg-blur-live" class="blur-range" type="range" min="0" max="24" step="1" value="8" title="Photo blur" data-ac-attr="title" hidden />
+        <button id="btn-music" class="ctl" type="button" data-ac>🎵 Music</button>
+        <button id="btn-end" class="ctl" type="button" data-ac>End class</button>
       </div>
     </div>
   </section>
@@ -280,6 +280,7 @@
   <script src="/common.js"></script>
   <script src="/i18n.js"></script>
   <script src="/i18n-exercise.js"></script>
+  <script src="/autoclass-i18n.js"></script>
   <script src="/exercise-utils.js"></script>
   <script src="/autoclass-analysis.js"></script>
   <script src="/autoclass-group-code.js"></script>

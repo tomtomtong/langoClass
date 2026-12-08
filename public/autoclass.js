@@ -99,7 +99,7 @@
     } catch {
       data = null;
     }
-    if (!res.ok) throw new Error(data?.message || data?.error || `Request failed (${res.status}).`);
+    if (!res.ok) throw new Error(data?.message || data?.error || acT("Request failed ({status}).", { status: res.status }));
     return data;
   }
 
@@ -118,7 +118,7 @@
     const socket = io({ transports: ["websocket", "polling"] });
     state.socket = socket;
     socket.on("session_lobby_update", (data) => renderParticipants(data?.participants || []));
-    socket.on("question_preview", () => setLive("Get ready…", ""));
+    socket.on("question_preview", () => setLive(acT("Get ready…"), ""));
     // The video already shows the question, so open answers straight away instead of waiting
     // for Uncle Tommy's reading.
     socket.on("question_speaking", (data) => {
@@ -128,7 +128,7 @@
         state.preview.speaking = data;
         return;
       }
-      setLive("Get ready…", "");
+      setLive(acT("Get ready…"), "");
       state.socket.emit("question_tts_done", { questionIndex: data?.questionIndex });
     });
     socket.on("question_start", onQuestionStart);
@@ -157,7 +157,7 @@
           })
           .catch(reject);
       });
-      socket.once("connect_error", () => reject(new Error("Could not connect to the class server.")));
+      socket.once("connect_error", () => reject(new Error(acT("Could not connect to the class server."))));
       socket.connect(roomId);
     });
   }
@@ -173,7 +173,7 @@
       void onlineEl.offsetWidth;
       onlineEl.classList.add("pop");
     }
-    el("joined-names").textContent = online.map((p) => p.displayName || p.name).join(", ") || "nobody yet";
+    el("joined-names").textContent = online.map((p) => p.displayName || p.name).join(", ") || acT("nobody yet");
     renderLobbyPlayers(online);
   }
 
@@ -244,15 +244,15 @@
 
   const BG_KEY = "lango_autoclass_bg";
   const BACKGROUNDS = [
-    ["Light blue (default)", ""],
-    ["Cream", "color:#fff3df"],
-    ["Mint", "color:#e1f6ec"],
-    ["Rose", "color:#ffe6f0"],
-    ["Lavender", "color:#eee8ff"],
-    ["Sunny yellow", "color:#fff4c2"],
-    ["Photo: classroom (blurred)", "photo:/assets/waiting/bg.jpg"],
-    ["Photo: meadow and sky (blurred)", "photo:/assets/class/bg.jpg"],
-    ["Your own photo…", "custom"],
+    [acT("Light blue (default)"), ""],
+    [acT("Cream"), "color:#fff3df"],
+    [acT("Mint"), "color:#e1f6ec"],
+    [acT("Rose"), "color:#ffe6f0"],
+    [acT("Lavender"), "color:#eee8ff"],
+    [acT("Sunny yellow"), "color:#fff4c2"],
+    [acT("Photo: classroom (blurred)"), "photo:/assets/waiting/bg.jpg"],
+    [acT("Photo: meadow and sky (blurred)"), "photo:/assets/class/bg.jpg"],
+    [acT("Your own photo…"), "custom"],
   ];
 
   // Chrome, Edge and Firefox play a WebM with a see-through background; Safari does not.
@@ -387,7 +387,7 @@
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || `No lesson "${LESSON}".`);
+        throw new Error(data.message || acT('No lesson "{id}".', { id: LESSON }));
       }
       if (useLive) {
         state.liveMode = true;
@@ -402,10 +402,10 @@
       const speaks = state.lesson.cues.filter((cue) => cue.speak).length;
       const spells = state.lesson.cues.filter((cue) => cue.spell).length;
       el("setup-lesson").textContent =
-        `Lesson: ${state.lesson.title} · ${state.lesson.cues.length - polls - speaks - spells} questions` +
-        (speaks ? ` · ${speaks} speaking` : "") +
-        (spells ? ` · ${spells} spelling race${spells > 1 ? "s" : ""}` : "") +
-        (polls ? ` · ${polls} poll${polls > 1 ? "s" : ""}` : "") +
+        acT("Lesson: {title} · {n} questions", { title: state.lesson.title, n: state.lesson.cues.length - polls - speaks - spells }) +
+        (speaks ? acT(" · {n} speaking", { n: speaks }) : "") +
+        (spells ? acT(spells > 1 ? " · {n} spelling races" : " · {n} spelling race", { n: spells }) : "") +
+        (polls ? acT(polls > 1 ? " · {n} polls" : " · {n} poll", { n: polls }) : "") +
         (state.liveMode ? " · Live JSON" : "");
       if (state.liveMode) {
         initBackground(true);
@@ -430,11 +430,11 @@
     try {
       state.classes = extractClassList(await api("/api/lango/classList"));
     } catch (err) {
-      showError(`Could not load classes: ${err.message}`);
+      showError(acT("Could not load classes: {error}", { error: err.message }));
       return;
     }
     if (!state.classes.length) {
-      showError("This account has no classes.");
+      showError(acT("This account has no classes."));
       return;
     }
     const select = el("class-select");
@@ -505,9 +505,9 @@
     const box = document.createElement("div");
     box.id = "resume-box";
     box.style.cssText = "margin:0 0 16px;padding:14px 16px;border-radius:16px;background:#fff7d6;border:2px solid #f3c969";
-    box.innerHTML = `<p style="margin:0 0 10px;font-weight:700">呢堂仲開緊（房號 ${escapeText(rec.roomId)}）。要接返嗎？</p>
-      <button id="resume-room" type="button" class="btn">接返呢堂</button>
-      <button id="resume-new" type="button" class="btn" style="margin-left:8px">開新房間</button>`;
+    box.innerHTML = `<p style="margin:0 0 10px;font-weight:700">${escapeText(acT("This class is still open (room {code}). Carry on with it?", { code: rec.roomId }))}</p>
+      <button id="resume-room" type="button" class="btn">${escapeText(acT("Carry on with this class"))}</button>
+      <button id="resume-new" type="button" class="btn" style="margin-left:8px">${escapeText(acT("Open a new room"))}</button>`;
     el("class-step").prepend(box);
     el("resume-new").addEventListener("click", () => {
       forgetHost();
@@ -555,7 +555,7 @@
       state.roomId = "";
       forgetHost();
       box.remove();
-      showError("呢個房已經冇咗，請開新房間。");
+      showError(acT("That room has closed. Please open a new one."));
     }
   }
 
@@ -584,7 +584,7 @@
       if (el("setup").hidden) return; // someone pressed Start class
       const left = Math.max(0, deadline - Date.now());
       const secs = Math.ceil(left / 1000);
-      label.textContent = left > 0 || state.videoReady ? "開始倒數" : "準備緊";
+      label.textContent = left > 0 || state.videoReady ? acT("Countdown starts") : acT("Getting ready…");
       timer.textContent = `${String(Math.floor(secs / 60)).padStart(2, "0")} : ${String(secs % 60).padStart(2, "0")}`;
       if (left <= 0 && state.videoReady) break;
       await new Promise((resolve) => setTimeout(resolve, 250));
@@ -611,15 +611,15 @@
       if (state.videoReady) return;
       state.videoReady = true;
       start.disabled = false;
-      label.textContent = `${base} · video ready`;
+      label.textContent = `${base}${acT(" · video ready")}`;
     };
     video.addEventListener("canplaythrough", ready, { once: true });
     video.addEventListener("progress", () => {
       if (state.videoReady || !video.duration || !video.buffered.length) return;
       const loaded = video.buffered.end(video.buffered.length - 1) / video.duration;
-      label.textContent = `${base} · loading video ${Math.round(loaded * 100)}%`;
+      label.textContent = `${base}${acT(" · loading video {pct}%", { pct: Math.round(loaded * 100) })}`;
     });
-    video.addEventListener("error", () => showError(`Could not load the lesson video (${video.error?.code ?? "?"}).`), { once: true });
+    video.addEventListener("error", () => showError(acT("Could not load the lesson video ({code}).", { code: video.error?.code ?? "?" })), { once: true });
     video.preload = "auto";
     video.src = url;
   }
@@ -663,7 +663,7 @@
     el("room-link").href = joinUrl;
     el("room-link").textContent = joinUrl;
     el("room-pin").textContent = state.roomId;
-    el("live-pin").textContent = `PIN ${state.roomId}`;
+    el("live-pin").textContent = acT("PIN {code}", { code: state.roomId });
     el("room-qr").src = `/api/room-qr.svg?url=${encodeURIComponent(joinUrl)}`;
     el("roomcard-qr").src = el("room-qr").src;
     el("roomcard-code").textContent = formatRoomCode(state.roomId);
@@ -690,7 +690,7 @@
     el("scene-qr").src = el("room-qr").src;
     showLobbyLesson();
     const start = el("scene-start");
-    start.textContent = AUTOSTART ? "即刻開始" : "開始上堂";
+    start.textContent = AUTOSTART ? acT("Start now") : acT("Start class");
     if (waitingRoomWired) return;
     waitingRoomWired = true;
     start.addEventListener("click", () => el("start-class").click());
@@ -706,7 +706,7 @@
   const WATCH_EXERCISE = () => ({
     id: `autoclass-watch-${LESSON}`,
     type: "video",
-    title: state.lesson?.title || "Watch the big screen",
+    title: state.lesson?.title || acT("Watch the big screen"),
     items: [],
   });
 
@@ -872,7 +872,7 @@
   }
 
   function renderMusicButton() {
-    const label = bgm.muted ? "🔇 Music off" : "🎵 Music";
+    const label = bgm.muted ? acT("🔇 Music off") : acT("🎵 Music");
     el("btn-music").textContent = label;
     el("lobby-music").textContent = label;
     el("scene-music").textContent = label;
@@ -915,7 +915,7 @@
         payload: state.livePayload,
         hooks: {
           onPlayState: (playing) => {
-            el("btn-pause").textContent = playing ? "Pause" : "Play";
+            el("btn-pause").textContent = playing ? acT("Pause") : acT("Play");
           },
           onMood: (mood) => setBgmMood(mood),
           onPreviewQuiz: (cue) => {
@@ -1016,9 +1016,9 @@
     state.preview = null;
     state.quiz = { cue, endsAt: 0, clockOffset: 0, timer: null };
     clearLost();
-    el("btn-skip").textContent = "Skip question";
+    el("btn-skip").textContent = acT("Skip question");
     el("btn-skip").hidden = false;
-    setLive("Get ready…", "");
+    setLive(acT("Get ready…"), "");
     try {
       if (pre) {
         // The phones have had the question for a few seconds already: open the answers now. If the
@@ -1033,7 +1033,7 @@
       await emit("start_room_game");
     } catch (err) {
       console.warn("autoclass: could not start the quiz", err);
-      setLive(`Could not send the question (${err.message}). Carrying on.`, "");
+      setLive(acT("Could not send the question ({error}). Carrying on.", { error: err.message }), "");
       setTimeout(() => finishCue(null), 2500);
     }
   }
@@ -1061,7 +1061,7 @@
     state.quiz.clockOffset = Number(data.serverNow || Date.now()) - Date.now();
     state.quiz.endsAt = Number(data.endsAt) || Date.now() + (data.timeLimit || 15) * 1000;
     el("live").dataset.answered = "0";
-    setLive(`0 of ${Math.max(1, onlineCount())} answered`, "");
+    setLive(acT("{n} of {total} answered", { n: 0, total: Math.max(1, onlineCount()) }), "");
     playGoChime();
     clearInterval(state.quiz.timer);
     const totalMs = Math.max(1000, state.quiz.endsAt - (Date.now() + state.quiz.clockOffset));
@@ -1085,7 +1085,7 @@
   function onAnswerCount({ answered = 0, total = 0 } = {}) {
     const run = state.quiz;
     if (!run || run.speak || run.tutor || run.result || !total) return;
-    const text = answered >= total ? `Everyone answered! ${answered} of ${total} 🎉` : `${answered} of ${total} answered`;
+    const text = answered >= total ? acT("Everyone answered! {n} of {total} 🎉", { n: answered, total }) : acT("{n} of {total} answered", { n: answered, total });
     const label = el("live-text");
     label.textContent = text;
     const live = el("live");
@@ -1137,7 +1137,7 @@
     if (results.length) {
       // How many took part, the same count the strip showed while the answers came in. Who got it
       // right is for the results page, after the reveal, so this strip does not give it away.
-      setLive(`${answered} of ${results.length} answered`, "", true, answered / results.length);
+      setLive(acT("{n} of {total} answered", { n: answered, total: results.length }), "", true, answered / results.length);
     } else {
       setLive("", "");
     }
@@ -1191,10 +1191,10 @@
     };
     state.quiz = run; // a poll holds the video the same way a question does
     clearLost();
-    el("btn-skip").textContent = "Skip poll";
+    el("btn-skip").textContent = acT("Skip poll");
     el("btn-skip").hidden = false;
     el("poll").classList.remove("is-result");
-    el("poll-tag").textContent = "Class vote · no wrong answer";
+    el("poll-tag").textContent = acT("Class vote · no wrong answer");
     el("poll-stage").hidden = true;
     el("poll-tommy").hidden = true;
     el("poll-tommy").pause();
@@ -1206,12 +1206,12 @@
       .join("");
     renderPollVotes({ counts: [], voters: 0 });
     el("poll").hidden = false;
-    setLive("Vote on your phone", "");
+    setLive(acT("Vote on your phone"), "");
     playGoChime();
     playPollAudio(run, poll.askAudio);
     emit("start_poll", { id: poll.id, question: poll.question, options: poll.options }).catch((err) => {
       console.warn("autoclass: could not start the poll", err);
-      setLive(`Could not send the poll (${err.message}). Carrying on.`, "");
+      setLive(acT("Could not send the poll ({error}). Carrying on.", { error: err.message }), "");
       setTimeout(() => finishPoll(cue), 2500);
     });
     const totalMs = Math.max(1000, run.endsAt - Date.now());
@@ -1257,7 +1257,7 @@
       row.querySelector(".poll-fill").style.width = `${(count / everyone) * 100}%`;
       row.querySelector(".poll-count").textContent = String(count);
     });
-    el("poll-voters").textContent = `${voters} of ${everyone} voted`;
+    el("poll-voters").textContent = acT("{n} of {total} voted", { n: voters, total: everyone });
     if (state.quiz?.poll) {
       state.quiz.voters = voters;
       state.quiz.counts = rows.map((_, i) => counts[i] || 0);
@@ -1280,7 +1280,7 @@
   function showPollResultPage(captionText) {
     el("live").hidden = true;
     el("poll").classList.add("is-result");
-    el("poll-tag").textContent = "Poll results";
+    el("poll-tag").textContent = acT("Poll results");
     el("poll-stage").hidden = false;
     el("poll-caption").textContent = captionText;
     el("poll-caption").hidden = !captionText;
@@ -1304,7 +1304,7 @@
     run.closing = true;
     clearInterval(run.timer);
     run.audio?.pause();
-    el("btn-skip").textContent = "Continue";
+    el("btn-skip").textContent = acT("Continue");
     el("btn-skip").hidden = false;
     run.summaryReady = new Promise((resolve) => (run.resolveSummary = resolve));
     const tutor = state.lesson?.tutor || {};
@@ -1324,7 +1324,7 @@
       await teachPollPick(run, cue).catch((err) => err !== ABORT && finishPoll(cue));
       return;
     }
-    showPollResultPage(run.voters ? "Sharing the results…" : "No votes this time!");
+    showPollResultPage(run.voters ? acT("Sharing the results…") : acT("No votes this time!"));
     try {
       if (run.voters && ended?.summaryPending) {
         await Promise.race([run.summaryReady, wait(run, POLL_SUMMARY_WAIT_MS)]);
@@ -1342,7 +1342,7 @@
           return;
         }
       }
-      el("poll-caption").textContent = run.voters ? "💬 Thank you for voting!" : "No votes this time — jump in on the next one!";
+      el("poll-caption").textContent = run.voters ? acT("💬 Thank you for voting!") : acT("No votes this time — jump in on the next one!");
       el("poll-caption").hidden = false;
       if (cue.poll.doneAudio) await playClip(run, cue.poll.doneAudio);
       await wait(run, cue.poll.doneAudio ? 800 : POLL_HOLD_MS);
@@ -1419,7 +1419,7 @@
     el("poll-caption").hidden = true;
     el("poll-caption").textContent = "";
     el("poll").classList.remove("is-result");
-    el("poll-tag").textContent = "Class vote · no wrong answer";
+    el("poll-tag").textContent = acT("Class vote · no wrong answer");
     el("poll").hidden = true;
     el("live").hidden = true;
     if (state.ended) return;
@@ -1450,9 +1450,9 @@
   const SPELL_LATE_MS = 1500; // the room still takes answers sent just as the time runs out
   const SPELL_ALL_IN_MS = 1200; // after the last student has spelled every word
   const SPELL_OPTIONS = [
-    { text: "Spelled them all", letter: "🏆" },
-    { text: "Spelled some", letter: "✏️" },
-    { text: "None yet", letter: "💪" },
+    { text: acT("Spelled them all"), letter: "🏆" },
+    { text: acT("Spelled some"), letter: "✏️" },
+    { text: acT("None yet"), letter: "💪" },
   ];
 
   async function runSpell(cue) {
@@ -1460,13 +1460,13 @@
     const run = { cue, spell: true, timer: null, endsAt: Date.now() + (spell.seconds || 60) * 1000, closing: false, progress: null, allInTimer: null };
     state.quiz = run;
     clearLost();
-    el("btn-skip").textContent = "Skip spelling";
+    el("btn-skip").textContent = acT("Skip spelling");
     el("btn-skip").hidden = false;
-    setLive("Get ready…", "");
+    setLive(acT("Get ready…"), "");
     try {
       const started = await emit("start_spellrace", {
         id: spell.id,
-        title: cue.exercise?.title || "Spelling race",
+        title: cue.exercise?.title || acT("Spelling race"),
         seconds: spell.seconds,
         words: spell.words,
       });
@@ -1475,7 +1475,7 @@
       run.endsAt = Date.now() + (Number(started?.msLeft) || (spell.seconds || 60) * 1000);
     } catch (err) {
       console.warn("autoclass: could not start the spelling race", err);
-      setLive(`Could not send the race (${err.message}). Carrying on.`, "");
+      setLive(acT("Could not send the race ({error}). Carrying on.", { error: err.message }), "");
       setTimeout(() => finishSpell(cue, null), 2500);
       return;
     }
@@ -1493,8 +1493,8 @@
       }
       const p = run.progress;
       el("live-text").textContent = run.closing
-        ? "Time's up!"
-        : `Spell on your phone · ${p?.spelled || 0} words spelled` + (p?.finished ? ` · ${p.finished} spelled them all` : "");
+        ? acT("Time's up!")
+        : acT("Spell on your phone · {n} words spelled", { n: p?.spelled || 0 }) + (p?.finished ? acT(" · {n} spelled them all", { n: p.finished }) : "");
       if (!left && !run.closing) setTimeout(() => closeSpell(cue), SPELL_LATE_MS);
     };
     tick();
@@ -1557,7 +1557,7 @@
         correct: p.solved >= total,
       }));
     const done = results.filter((r) => r.correct).length;
-    setLive(results.length ? `${done} of ${results.length} spelled them all` : "", "", true);
+    setLive(results.length ? acT("{done} of {total} spelled them all", { done, total: results.length }) : "", "", true);
     state.pendingResult = ended && results.length && cue.result && window.LangoAutoclassAnalysis
       ? { cue, payload: { results, correctIndex: 0, words: ended.words || [] } }
       : null;
@@ -1589,16 +1589,16 @@
     const run = { cue, appliance: true, timer: null, endsAt: Date.now() + (machine.seconds || 120) * 1000, closing: false, progress: null, allInTimer: null, frame, applied: 0, chain: Promise.resolve() };
     state.quiz = run;
     clearLost();
-    el("btn-skip").textContent = "Skip";
+    el("btn-skip").textContent = acT("Skip");
     el("btn-skip").hidden = false;
-    setLive("Get ready…", "");
+    setLive(acT("Get ready…"), "");
     try {
       const started = await emit("start_appliance", { id: machine.id, figure: machine.figure, title: machine.title, seconds: machine.seconds, steps: machine.steps });
       if (state.quiz !== run) return; // skipped meanwhile
       run.endsAt = Date.now() + (Number(started?.msLeft) || (machine.seconds || 120) * 1000);
     } catch (err) {
       console.warn("autoclass: could not start the play-along", err);
-      setLive(`Could not send the machine (${err.message}). Carrying on.`, "");
+      setLive(acT("Could not send the machine ({error}). Carrying on.", { error: err.message }), "");
       setTimeout(() => finishAppliance(cue), 2500);
       return;
     }
@@ -1616,8 +1616,8 @@
       }
       const p = run.progress;
       el("live-text").textContent = run.closing
-        ? "Time's up!"
-        : `Follow the steps on your phone · step ${p?.lead || 0} of ${machine.steps.length}` + (p?.finished ? ` · ${p.finished} finished` : "");
+        ? acT("Time's up!")
+        : acT("Follow the steps on your phone · step {n} of {total}", { n: p?.lead || 0, total: machine.steps.length }) + (p?.finished ? acT(" · {n} finished", { n: p.finished }) : "");
       if (!left && !run.closing) closeAppliance(cue);
     };
     tick();
@@ -1688,7 +1688,7 @@
     el("btn-skip").hidden = true;
     const done = run.progress?.finished || 0;
     const total = run.progress?.players?.length || 0;
-    setLive(total ? `${done} of ${total} finished` : "", "", true);
+    setLive(total ? acT("{done} of {total} finished", { done, total }) : "", "", true);
     setTimeout(() => {
       if (state.ended) return;
       if (state.liveMode) {
@@ -1716,15 +1716,15 @@
   const SPEAK_ALL_IN_MS = 1000; // after the last student has had a go
   const SPEAK_VERDICTS = ["great", "almost", "tried"];
   const SPEAK_OPTIONS = [
-    { text: "Great", letter: "🌟" },
-    { text: "Almost", letter: "👍" },
-    { text: "Good try", letter: "💪" },
+    { text: acT("Great"), letter: "🌟" },
+    { text: acT("Almost"), letter: "👍" },
+    { text: acT("Good try"), letter: "💪" },
   ];
   const ASK_VERDICTS = ["correct", "partial", "incorrect"];
   const ASK_OPTIONS = [
-    { text: "Got it", letter: "✅" },
-    { text: "Partly", letter: "👍" },
-    { text: "Not yet", letter: "💪" },
+    { text: acT("Got it"), letter: "✅" },
+    { text: acT("Partly"), letter: "👍" },
+    { text: acT("Not yet"), letter: "💪" },
   ];
   const ASK_MARK_MAX_MS = 20000; // never wait longer than this for the model to mark the answers
 
@@ -1739,13 +1739,13 @@
   async function runSpeak(cue, opts = {}) {
     const ask = !!cue.ask;
     const seconds = (ask ? cue.ask.seconds : cue.speak.seconds) || (ask ? 30 : 15);
-    let prompt = ask ? "Answer on your phone" : "Say it on your phone";
+    let prompt = ask ? acT("Answer on your phone") : acT("Say it on your phone");
     const run = { cue, speak: true, ask, target: null, timer: null, endsAt: 0, clockOffset: 0, closing: false, settled: false, responses: [], finishTimer: null, capTimer: null };
     state.quiz = run;
     clearLost();
-    el("btn-skip").textContent = ask ? "Skip question" : "Skip speaking";
+    el("btn-skip").textContent = ask ? acT("Skip question") : acT("Skip speaking");
     el("btn-skip").hidden = false;
-    setLive("Get ready…", "");
+    setLive(acT("Get ready…"), "");
     try {
       // A warm-up or sharing question has no marking: the room just counts each go (room-open-answer.js).
       await emit("start_next_exercise", { exercise: unmarked(cue) ? { ...cue.exercise, warmup: true } : cue.exercise });
@@ -1753,7 +1753,7 @@
       if (state.quiz !== run) return; // skipped meanwhile
       run.target = cue.exercise?.pickOne && started.target?.playerId ? started.target : null;
       if (run.target) {
-        prompt = `${run.target.displayName || "A student"}'s turn`;
+        prompt = acT("{name}'s turn", { name: run.target.displayName || acT("A student") });
         setLive(prompt, "");
         await opts.onTarget?.(run.target);
         if (state.quiz !== run) return;
@@ -1764,7 +1764,7 @@
       run.endsAt = Number(opened.endsAt) || Date.now() + seconds * 1000;
     } catch (err) {
       console.warn("autoclass: could not start speaking", err);
-      setLive(`Could not send it to the phones (${err.message}). Carrying on.`, "");
+      setLive(acT("Could not send it to the phones ({error}). Carrying on.", { error: err.message }), "");
       setTimeout(() => finishSpeak(cue, false), 2500);
       return;
     }
@@ -1785,10 +1785,10 @@
       el("live-text").textContent = !run.closing
         ? run.target
           ? prompt
-          : `${prompt} · ${run.responses.length} of ${Math.max(onlineCount(), run.responses.length)}`
+          : `${prompt} · ${run.responses.length} / ${Math.max(onlineCount(), run.responses.length)}`
         : ask
-          ? "Thank you! Marking the answers…"
-          : "Thank you for speaking!";
+          ? acT("Thank you! Marking the answers…")
+          : acT("Thank you for speaking!");
       // Never wait on the room's close: if it is lost, the class still goes on.
       if (!left && !run.finishTimer) run.finishTimer = setTimeout(() => finishSpeak(cue, true), (ask ? ASK_MARK_MAX_MS : SPEAK_LATE_MS) + 1500);
     };
@@ -1829,7 +1829,7 @@
       const [col, row] = run.popSlots.pop();
       const chip = document.createElement("span");
       chip.className = "name-pop";
-      chip.textContent = `👋 ${r.displayName || "Student"}`;
+      chip.textContent = `👋 ${r.displayName || acT("Student")}`;
       chip.style.left = `${((col + 0.5) / NAME_POP_COLS) * 100 + (Math.random() - 0.5) * 6}%`;
       chip.style.top = `${((row + 0.5) / NAME_POP_ROWS) * 100 + (Math.random() - 0.5) * 8}%`;
       chip.style.setProperty("--tilt", `${(Math.random() - 0.5) * 8}deg`);
@@ -1880,7 +1880,7 @@
     // through the hold, then the lesson goes on with what the NPC says back.
     if (run.target) {
       const spoke = run.responses.some((r) => r.playerId === run.target.playerId);
-      setLive(spoke ? `${run.target.displayName || "A student"} had a go` : "", "", true);
+      setLive(spoke ? acT("{name} had a go", { name: run.target.displayName || acT("A student") }) : "", "", true);
       state.pendingResult = null;
       if (run.closing === false) emit("close_openanswer_window").catch(() => {}); // skipped: stop the phone recording
       setTimeout(() => {
@@ -1903,7 +1903,7 @@
       return { playerId, name, answerIndex: index < 0 ? (answer ? 2 : null) : index, correct: index === 0 };
     });
     const spoke = results.filter((r) => r.answerIndex !== null).length;
-    setLive(results.length && heard ? `${spoke} of ${results.length} had a go` : "", "", true);
+    setLive(results.length && heard ? acT("{n} of {total} had a go", { n: spoke, total: results.length }) : "", "", true);
     // The phones keep showing each student's "great speaking!" while Tommy says the sentence again,
     // and go back to "watch" when the results page opens (runResult).
     // A warm-up has no marks to show: only the answers Tommy reads out, so nobody spoke, no page.
@@ -2059,7 +2059,7 @@
     el("hands").hidden = !count;
     if (!count) return;
     const [first] = state.hands.values();
-    el("hands-text").textContent = count === 1 ? `${first.name || "A student"} has a question` : `${count} students have questions`;
+    el("hands-text").textContent = count === 1 ? acT("{name} has a question", { name: first.name || acT("A student") }) : acT("{n} students have questions", { n: count });
   }
 
   function onAskReceived({ id, name } = {}) {
@@ -2149,15 +2149,15 @@
       }
     }
     state.group = null;
-    state.groupError = failure?.message || "Could not link.";
+    state.groupError = failure?.message || acT("Could not link.");
     showLobbyLesson();
-    showGroup(`未連到：${state.groupError}`, { error: true, retry: true });
+    showGroup(acT("Not linked: {error}", { error: state.groupError }), { error: true, retry: true });
   }
 
   // "已連 3 個地方 · Animal Homes · 組 1234": the code lets a host check that everyone is in the same group.
   function groupText() {
     const group = state.group;
-    return `已連 ${group.members} 個地方${group.title ? ` · ${group.title}` : ""} · 組 ${group.code}`;
+    return acT("Linked: {n} places{title} · group {code}", { n: group.members, title: group.title ? ` · ${group.title}` : "", code: group.code });
   }
 
   let watchTimer = null;
@@ -2297,7 +2297,7 @@
     clearLost();
     el("live").hidden = true; // the card owns the bottom right
     el("hands").hidden = true;
-    el("btn-skip").textContent = "Skip answer";
+    el("btn-skip").textContent = acT("Skip answer");
     el("btn-skip").hidden = false;
 
     const layer = el("tutor");
@@ -2308,7 +2308,7 @@
     layer.style.setProperty("--ah", `${a.h / 19.2}cqw`);
     const tommy = el("tutor-tommy");
     if (!tommy.src) tommy.src = tutor.tommyVideo;
-    el("tutor-name").textContent = item.name ? `${item.name} asks` : "A question";
+    el("tutor-name").textContent = item.name ? acT("{name} asks", { name: item.name }) : acT("A question");
     el("tutor-question").textContent = item.question ? `“${item.question}”` : "";
     el("tutor-answer").innerHTML = answerWords(item.answer);
 
@@ -2474,7 +2474,7 @@
     const ask = !!cue.ask;
     const spell = !!cue.spell;
     const colors = typeof LANGO_MCQ_OPTION_COLORS !== "undefined" ? LANGO_MCQ_OPTION_COLORS : ["#E838A8", "#FFE566", "#5C3A9E", "#45E0E8"];
-    el("result-tag").textContent = speak ? "Speaking results" : spell ? "Spelling race" : t("mcq.resultsTitle", null, "Results");
+    el("result-tag").textContent = speak ? acT("Speaking results") : spell ? acT("Spelling race") : t("mcq.resultsTitle", null, "Results");
     el("result-question").textContent = speak
       ? `“${cue.speak.sentence}”`
       : ask
@@ -2485,7 +2485,7 @@
     el("result-summary").textContent = !summary.total
       ? ""
       : speak
-        ? `${summary.answered} / ${summary.total} had a go`
+        ? acT("{n} / {total} had a go", { n: summary.answered, total: summary.total })
         : `${summary.right} / ${summary.total} ${spell ? "🏆" : "✓"}`;
 
     const options = resultOptions(cue);
@@ -2498,7 +2498,7 @@
       // The word the class found hardest is worth a look; if everyone got every word, nothing is.
       correct.hidden = !hardest;
       if (hardest) {
-        el("result-correct-text").innerHTML = `Hardest word: <span class="result-correct-highlight">${escapeText(`${hardest.emoji || ""} ${hardest.word}`.trim())}</span>`;
+        el("result-correct-text").innerHTML = `${escapeText(acT("Hardest word: "))}<span class="result-correct-highlight">${escapeText(`${hardest.emoji || ""} ${hardest.word}`.trim())}</span>`;
       }
     } else if (ask) {
       el("result-correct-text").innerHTML = `${escapeText(t("mcq.correctAnswer", null, "Correct Answer:"))} <span class="result-correct-highlight">${escapeText(cue.ask.answer)}</span>`;
@@ -2514,7 +2514,7 @@
       right: !speak && index === payload.correctIndex,
     }));
     // Students who did not answer are a grey slice of their own: it is not a wrong answer.
-    if (summary.silent > 0) rows.push({ letter: "–", text: "No answer", count: summary.silent, color: RESULT_SILENT_COLOR, silent: true });
+    if (summary.silent > 0) rows.push({ letter: "–", text: acT("No answer"), count: summary.silent, color: RESULT_SILENT_COLOR, silent: true });
 
     const whole = Math.max(rows.reduce((sum, row) => sum + row.count, 0), 1);
     let offset = 0;
@@ -2551,7 +2551,7 @@
     count.hidden = !summary.total;
     count.textContent = `${speak ? summary.answered : summary.right} / ${summary.total}`;
     if (names.length) {
-      el("result-got-title").textContent = speak ? "🌟 Great speaking" : spell ? "🏆 Top spellers" : t("mcq.correctResponses", null, "Correct Responses");
+      el("result-got-title").textContent = speak ? acT("🌟 Great speaking") : spell ? acT("🏆 Top spellers") : t("mcq.correctResponses", null, "Correct Responses");
       const shown = names.slice(0, extra0(names));
       const extra = names.length - shown.length;
       const cells = shown.length + (extra ? 1 : 0);
@@ -2799,7 +2799,7 @@
     clearLost();
     el("live").hidden = true;
     el("hands").hidden = true;
-    el("btn-skip").textContent = "Skip results";
+    el("btn-skip").textContent = acT("Skip results");
     el("btn-skip").hidden = false;
 
     const layer = el("result");
@@ -2829,7 +2829,7 @@
         ? analysis.plan(summary, banks, cue.result.wrong || {}, state.picker, { questionKey: cue.result.key }).lines
         : [];
       renderResult(cue, payload, summary);
-      if (warm) el("result-tag").textContent = `${cue.ask.open ? "💬" : "👋"} ${cue.ask.tag || (cue.ask.open ? "Share" : "Warm-up")}`;
+      if (warm) el("result-tag").textContent = `${cue.ask.open ? "💬" : "👋"} ${cue.ask.tag || (cue.ask.open ? acT("Share") : acT("Warm-up"))}`;
       setAnchor(layer, tutor);
       setTommyMood("neutral");
       layer.classList.remove("is-open", "is-revealed", "is-step-2");
@@ -2957,7 +2957,7 @@
     const count = lost.size;
     el("lost").hidden = !count;
     if (count) {
-      el("lost-text").textContent = count === 1 ? "1 student doesn't get this part" : `${count} students don't get this part`;
+      el("lost-text").textContent = count === 1 ? acT("1 student doesn't get this part") : acT("{n} students don't get this part", { n: count });
       if (!lostTicker) lostTicker = setInterval(renderLost, 1000);
     } else {
       clearInterval(lostTicker);
@@ -3111,12 +3111,12 @@
       semesterWrapEl: el("final-board-overall"),
     });
     if (el("host-leaderboard-title").textContent === "leaderboard.exerciseResults") {
-      el("host-leaderboard-title").textContent = "Class complete!";
+      el("host-leaderboard-title").textContent = acT("Class complete!");
     }
   }
 
   async function endClass() {
-    if (!confirm("End this class for everyone?")) return;
+    if (!confirm(acT("End this class for everyone?"))) return;
     state.ended = true;
     clearInterval(hostSaveTimer);
     forgetHost();
@@ -3146,8 +3146,8 @@
     else video.pause();
   }
 
-  video.addEventListener("play", () => (el("btn-pause").textContent = "Pause"));
-  video.addEventListener("pause", () => (el("btn-pause").textContent = "Play"));
+  video.addEventListener("play", () => (el("btn-pause").textContent = acT("Pause")));
+  video.addEventListener("pause", () => (el("btn-pause").textContent = acT("Play")));
   video.addEventListener("ended", onVideoEnded);
   el("open-room").addEventListener("click", openRoom);
   el("start-class").addEventListener("click", startClass);
@@ -3168,7 +3168,7 @@
   if (/^\d{4}$/.test(params.get("group") || "")) el("group-code").value = params.get("group");
   if ((params.get("group") || "").trim().toLowerCase() === "off") {
     el("group-code").disabled = true;
-    el("group-code").placeholder = "Off";
+    el("group-code").placeholder = acT("Off");
   }
   el("scene-music").addEventListener("click", toggleMusic);
 

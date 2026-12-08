@@ -24,7 +24,7 @@ export type LiveStep = { chip: string; tone: string; name: string; emoji: string
 export type LiveSayWith = { lead: string; word: string; end: string };
 export type LiveView =
   | { kind: "intro"; eyebrow: string; title: string[]; hl: number; sub: string; tiles: string[] }
-  | { kind: "teach"; title: string[]; hl: number; dots: number; active: number; pair: { media: string; big: string; home: string; sentence: string } | null; sayWith?: LiveSayWith }
+  | { kind: "teach"; tag: string; title: string[]; hl: number; dots: number; active: number; pair: { media: string; big: string; home: string; sentence: string } | null; sayWith?: LiveSayWith }
   | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number; sayWith?: LiveSayWith }
   | { kind: "speak"; tag: string; emoji: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
   | { kind: "spell"; tag: string; hint: string; words: { emoji: string; word: string }[]; answering: boolean; revealed: boolean }
@@ -42,7 +42,7 @@ export type LiveView =
       // 0 the question, 1 the answer, 2 why, 3 try it, 4 the card
       step: number;
     }
-  | { kind: "quiz"; q: string; media: string; options: { letter: string; text: string }[]; correct: number; revealed: boolean; line: string }
+  | { kind: "quiz"; tag: string; q: string; media: string; options: { letter: string; text: string }[]; correct: number; revealed: boolean; line: string }
   | { kind: "ask"; badge: string; emoji: string; q: string }
   // The little street (public/autoclass-city.js): `step` 0 the whole street with a pin, 1 the camera dives onto
   // `spot`, 2 it has landed (the name of the place shows).
@@ -82,8 +82,9 @@ function shareOf(line: string, phrase: unknown, fallback: number): number {
 
 // The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
 const LABELS = {
-  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" },
-  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
+  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", quizTag: "Quick quiz", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", pickedTag: "You picked", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" },
+  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", quizTag: "小測驗", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", pickedTag: "大家揀咗", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
+  zh: { sayWith: ["跟我说：", "！"], speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", quizTag: "小测验", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", pickedTag: "大家选了", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n: number) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" },
 };
 // A fact card's hand-drawn scenes are drawn only in a rendered video: live, the animal stands in.
 const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
@@ -95,7 +96,8 @@ export function liveLesson(payload: LivePayload): LiveLesson {
     const v = text ? voices[String(text).trim()] : null;
     return v?.url || v?.parts?.[0]?.url || null;
   };
-  const L = /^(yue|zh-hk)/i.test(String(script.voice?.language || "")) ? LABELS.yue : LABELS.en;
+  const voiceLang = String(script.voice?.language || "");
+  const L = /^(yue|zh-hk)/i.test(voiceLang) ? LABELS.yue : /^(zh|cmn)/i.test(voiceLang) ? LABELS.zh : LABELS.en;
   const sayWithOf = (pair: any): LiveSayWith | undefined =>
     pair.chant ? { lead: untag(pair.chant), word: "", end: "" } : pair.repeat ? { lead: L.sayWith[0], word: String(pair.home || ""), end: L.sayWith[1] } : undefined;
   const bank = (b: Record<string, unknown> = {}): Record<string, Line[]> => {
@@ -181,7 +183,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       const pairs: any[] = scene.pairs || [];
       const card = (i: number): LiveView => {
         const p = pairs[i];
-        return { kind: "teach", title, hl, dots: pairs.length, active: i, pair: p ? { media: String(p.image || p.emoji || "💡"), big: String(p.big || ""), home: String(p.home || ""), sentence: plain(p.sentence) } : null };
+        return { kind: "teach", tag: L.takeawayTag, title, hl, dots: pairs.length, active: i, pair: p ? { media: String(p.image || p.emoji || "💡"), big: String(p.big || ""), home: String(p.home || ""), sentence: plain(p.sentence) } : null };
       };
       beats.push({ t: base + 1, view: card(0) });
       say(base + 2, scene.say);
@@ -201,7 +203,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
     } else if (scene.kind === "quiz") {
       q += 1;
       const options = (scene.options || []).map((text: string, i: number) => ({ letter: LETTERS[i] || String(i + 1), text: String(text) }));
-      const quiz = (revealed: boolean): LiveView => ({ kind: "quiz", q: String(scene.q || ""), media: String(scene.image || scene.emoji || ""), options, correct: Number(scene.correct), revealed, line: revealed ? String(scene.line || "") : "" });
+      const quiz = (revealed: boolean): LiveView => ({ kind: "quiz", tag: L.quizTag, q: String(scene.q || ""), media: String(scene.image || scene.emoji || ""), options, correct: Number(scene.correct), revealed, line: revealed ? String(scene.line || "") : "" });
       const wrong: Record<string, Line[]> = {};
       for (const [option, texts] of Object.entries(scene.wrongLines || {})) {
         const i = (scene.options || []).indexOf(option);
@@ -232,7 +234,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       cues.push({
         at: base + 50,
         resumeAt: base + 50,
-        ask: { question: scene.q, answer: scene.answer || "", seconds: scene.seconds || 20, ...(warm ? { warmup: true, tag: "Warm-up" } : {}), ...(scene.open && !warm ? { open: true, tag: "Share your idea" } : {}) },
+        ask: { question: scene.q, answer: scene.answer || "", seconds: scene.seconds || 20, ...(warm ? { warmup: true, tag: L.warmTag } : {}), ...(scene.open && !warm ? { open: true, tag: L.shareTag } : {}) },
         result: { at: base + 90, key: id, wrong: {} },
         exercise: {
           id: `autoclass-${script.id}-${id}`,
@@ -242,7 +244,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
           items: [{ topic: scene.q, correctAnswer: scene.answer || "", sttLanguage: script.tutor?.sttLanguage || "en", timeLimit: scene.seconds || 20 }],
         } as any,
       });
-      beats.push({ t: base + 1, view: { kind: "ask", badge: warm ? "Warm-up" : scene.open ? "Share your idea" : "Open question", emoji: String(scene.emoji || ""), q: String(scene.q || "") }, sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
+      beats.push({ t: base + 1, view: { kind: "ask", badge: warm ? L.warmTag : scene.open ? L.shareTag : L.openTag, emoji: String(scene.emoji || ""), q: String(scene.q || "") }, sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
       say(base + 2, scene.ask);
       beats.push({ t: base + 50, stop: true });
       say(base + 51, scene.reveal);
@@ -393,7 +395,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       explain.forEach((item, i) => {
         const { at, end } = parts[i];
         const sayLines: string[] = list(item.say);
-        const view = (shown: number): LiveView => ({ kind: "explain", eyebrow: /^(yue|zh-hk)/i.test(String(script.voice?.language || "")) ? "大家揀咗" : "You picked", option: String(scene.options[i] || ""), media: String(item.image || item.emoji || "💡"), lines: sayLines.map(untag), shown });
+        const view = (shown: number): LiveView => ({ kind: "explain", eyebrow: L.pickedTag, option: String(scene.options[i] || ""), media: String(item.image || item.emoji || "💡"), lines: sayLines.map(untag), shown });
         beats.push({ t: at + 1, view: view(0) });
         sayLines.forEach((line, k) => {
           beats.push({ t: at + 2 + k * 2, view: view(k + 1) });
@@ -412,7 +414,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
     t: end + 1,
     view: {
       kind: "outro",
-      badge: String(outro.badge || "Lesson complete"),
+      badge: String(outro.badge || L.doneBadge),
       rows: (outro.rows || []).map((r: any[]) => ({ media: String((r[4] && !String(r[4]).startsWith("scene:") ? r[4] : r[0]) || "✨"), word: String(r[1] || ""), rest: [r[2], r[3]].filter(Boolean).join(" ") })),
       bye: String(outro.bye || ""),
     },

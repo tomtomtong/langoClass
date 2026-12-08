@@ -297,7 +297,7 @@ function QuizStageScreen({ leave, askStop, left, isLast }: { leave: () => void; 
         .map((r) => {
           const correct = Math.max(0, Number(r.correctAnswers) || 0);
           const percent = Math.max(0, Math.min(100, Number((r as { accuracyPercent?: number }).accuracyPercent) || (total ? Math.round((correct / total) * 100) : 0)));
-          return { id: r.id, name: r.name || "Student", correct, percent };
+          return { id: r.id, name: r.name || t("host.studentFallback"), correct, percent };
         })
         .sort((a, b) => b.correct - a.correct || b.percent - a.percent || a.name.localeCompare(b.name));
       const perfect = rows.filter((row) => total && row.correct >= total).length;

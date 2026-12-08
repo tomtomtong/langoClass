@@ -111,8 +111,10 @@ function Stage({
     origin: lessonOrigin,
     active: ac.status !== "loading" && ac.status !== "error",
     ended: ac.status === "ended",
-    videoPlaying: isPlaying,
-    talking: ac.status === "result" || ac.status === "tutor",
+    // A live lesson has no soundtrack in a video, so the music stays on and ducks while it plays.
+    // A rendered video would pass videoPlaying and go quiet, because that file already has music.
+    videoPlaying: false,
+    talking: isPlaying || ac.status === "result" || ac.status === "tutor",
   });
 
   // ---- The students' phones: the teacher's choice, else the lesson's own look; they follow at once ----
@@ -414,10 +416,13 @@ function TutorCard({ view }: { view: TutorView }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
+  const [cardW, setCardW] = useState(0);
   let n = 0;
+  const tommyW = cardW * 0.34;
   return (
     <View
-      style={{ position: "absolute", right: tokens.space.md, top: tokens.space.md, bottom: tokens.space.md, width: "62%", overflow: "hidden", backgroundColor: tokens.color.surface, borderRadius: tokens.radius.lg, padding: tokens.space.lg, gap: tokens.space.sm, borderWidth: 2, borderColor: tokens.color.primary }}
+      onLayout={(e) => setCardW(e.nativeEvent.layout.width)}
+      style={{ position: "absolute", right: tokens.space.md, top: tokens.space.md, bottom: tokens.space.md, width: "62%", overflow: "hidden", backgroundColor: tokens.color.surface, borderRadius: tokens.radius.lg, padding: tokens.space.lg, paddingRight: "36%", gap: tokens.space.sm, borderWidth: 2, borderColor: tokens.color.primary }}
       testID="tutor-card"
     >
       <Text style={[s.status, { color: tokens.color.primary, textAlign: "left" }]}>🐻 {view.name ? t("host.autoclassAsks", { name: view.name }) : t("host.autoclassAQuestion")}</Text>
@@ -437,6 +442,9 @@ function TutorCard({ view }: { view: TutorView }) {
           </Text>
         </>
       )}
+      {tommyW > 0 && (
+        <Image source={TOMMY.happy} style={{ position: "absolute", right: 0, bottom: 0, width: tommyW, height: tommyW * (540 / 504) }} contentFit="contain" autoplay accessibilityIgnoresInvertColors testID="tutor-tommy" />
+      )}
     </View>
   );
 }
@@ -447,33 +455,47 @@ function PollBoard({ poll }: { poll: PollView }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
+  const [boardH, setBoardH] = useState(0);
   const isResult = poll.phase === "result";
   const max = Math.max(0, ...poll.counts);
   const total = poll.voters || poll.counts.reduce((sum, n) => sum + (n || 0), 0);
-  return (
-    <View style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: tokens.space.lg, gap: tokens.space.md, justifyContent: "center" }} testID="poll">
-      <Text style={[s.status, { color: tokens.color.primary }]}>{isResult ? "Poll results" : t("host.autoclassPollTag")}</Text>
-      <Heading>{poll.question}</Heading>
-      {poll.options.map((text, index) => {
-        const count = poll.counts[index] || 0;
-        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-        const isTop = isResult && max > 0 && count === max;
-        return (
-          <View key={index} style={[s.barRow, isTop && { backgroundColor: "rgba(254, 202, 87, 0.22)", borderRadius: tokens.radius.md, paddingHorizontal: tokens.space.xs }]}>
-            <Text style={s.barLabel} numberOfLines={2}>
-              {text}
-            </Text>
-            <View style={s.barTrack}>
-              <View style={[s.barFill, { width: `${(poll.shares[index] || 0) * 100}%`, backgroundColor: tokens.color.primary }]} />
-            </View>
-            <Text style={s.barCount}>{isResult && total > 0 ? `${count} (${pct}%)` : count}</Text>
-          </View>
-        );
-      })}
-      {isResult && (
-        <View style={{ marginTop: tokens.space.sm, padding: tokens.space.md, borderRadius: tokens.radius.md, backgroundColor: tokens.color.page }}>
-          <Text style={{ color: tokens.color.ink, fontSize: 18, fontWeight: "700" }}>{poll.summary ? `💬 ${poll.summary}` : "Sharing the results…"}</Text>
+  const bars = poll.options.map((text, index) => {
+    const count = poll.counts[index] || 0;
+    const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+    const isTop = isResult && max > 0 && count === max;
+    return (
+      <View key={index} style={[s.barRow, isTop && { backgroundColor: "rgba(254, 202, 87, 0.22)", borderRadius: tokens.radius.md, paddingHorizontal: tokens.space.xs }]}>
+        <Text style={s.barLabel} numberOfLines={2}>
+          {text}
+        </Text>
+        <View style={s.barTrack}>
+          <View style={[s.barFill, { width: `${(poll.shares[index] || 0) * 100}%`, backgroundColor: tokens.color.primary }]} />
         </View>
+        <Text style={s.barCount}>{isResult && total > 0 ? `${count} (${pct}%)` : count}</Text>
+      </View>
+    );
+  });
+  return (
+    <View onLayout={(e) => setBoardH(e.nativeEvent.layout.height)} style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: tokens.space.lg, gap: tokens.space.md, justifyContent: "center" }} testID="poll">
+      <Text style={[s.status, { color: tokens.color.primary }]}>{isResult ? t("host.autoclassPollResults") : t("host.autoclassPollTag")}</Text>
+      {isResult ? (
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: tokens.space.lg }}>
+          <View style={{ flex: 1.35, gap: tokens.space.md }}>
+            <Heading>{poll.question}</Heading>
+            {bars}
+            <View style={{ marginTop: tokens.space.sm, padding: tokens.space.md, borderRadius: tokens.radius.md, backgroundColor: tokens.color.page }}>
+              <Text style={{ color: tokens.color.ink, fontSize: 18, fontWeight: "700" }}>{poll.summary ? `💬 ${poll.summary}` : t("host.autoclassPollSharing")}</Text>
+            </View>
+          </View>
+          {boardH > 0 && (
+            <Image source={TOMMY.happy} style={{ width: boardH * 0.5 * (504 / 540), height: boardH * 0.5 }} contentFit="contain" autoplay accessibilityIgnoresInvertColors testID="poll-tommy" />
+          )}
+        </View>
+      ) : (
+        <>
+          <Heading>{poll.question}</Heading>
+          {bars}
+        </>
       )}
     </View>
   );
@@ -486,6 +508,7 @@ function ResultPage({ view }: { view: ResultView }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = exerciseStyles(tokens);
+  const [boxH, setBoxH] = useState(0);
   const own: Partial<Record<ResultView["kind"], string[]>> = {
     ask: [`✅ ${t("host.autoclassGot")}`, `👍 ${t("host.autoclassPartly")}`, `💪 ${t("host.autoclassNotYet")}`],
     speak: [`🌟 ${t("host.autoclassGreat")}`, `👍 ${t("host.autoclassAlmost")}`, `💪 ${t("host.autoclassGoodTry")}`],
@@ -511,7 +534,7 @@ function ResultPage({ view }: { view: ResultView }) {
         ? `${t("host.autoclassTopSpellers")} · ${view.summary.right} / ${total}`
         : t("host.autoclassRight", { n: view.summary.right, total });
   return (
-    <View style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: tokens.space.lg, gap: tokens.space.md, justifyContent: "center" }} testID={`result-page-${view.page}`}>
+    <View onLayout={(e) => setBoxH(e.nativeEvent.layout.height)} style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: tokens.space.lg, gap: tokens.space.md, justifyContent: "center" }} testID={`result-page-${view.page}`}>
       {!!tag && <Text style={[s.status, { color: tokens.color.primary }]}>{tag}</Text>}
       {view.kind === "warm" ? (
         <>
@@ -559,7 +582,16 @@ function ResultPage({ view }: { view: ResultView }) {
           {view.caption}
         </Text>
       )}
-      <Image source={TOMMY[view.mood]} style={{ position: "absolute", right: tokens.space.sm, bottom: 0, height: "42%", aspectRatio: 504 / 540 }} contentFit="contain" autoplay accessibilityIgnoresInvertColors testID={`tommy-${view.mood}`} />
+      {boxH > 0 && (
+        <Image
+          source={TOMMY[view.mood]}
+          style={{ position: "absolute", right: tokens.space.sm, bottom: 0, height: boxH * 0.42, width: boxH * 0.42 * (504 / 540), zIndex: 2 }}
+          contentFit="contain"
+          autoplay
+          accessibilityIgnoresInvertColors
+          testID={`tommy-${view.mood}`}
+        />
+      )}
     </View>
   );
 }

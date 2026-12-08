@@ -143,7 +143,7 @@ export default function Sections() {
               <Text style={s.kicker}>{t("section.transitionKicker", { n: card.number })}</Text>
               <Heading>
                 {card.complete ? "✓ " : card.unlocked ? "" : "🔒 "}
-                {card.section.title || "Section"}
+                {card.section.title || t("host.sectionFallback")}
               </Heading>
               <Body tone="muted">
                 {card.unlocked
@@ -156,7 +156,7 @@ export default function Sections() {
       )}
       {selected && (
         <Card>
-          <Heading>{selected.section.title || "Section"}</Heading>
+          <Heading>{selected.section.title || t("host.sectionFallback")}</Heading>
           {exercises.map((exercise, index) => {
             const sub = exerciseSubtitleKey(exercise);
             const done = exerciseDone(progress, exercise.id);

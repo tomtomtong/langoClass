@@ -1,11 +1,13 @@
 // The stage of a lesson played from its script (Autoclass.LiveView, walked by LiveLessonPlayer):
 // the intro, teaching cards, a question with its options, an open question, a poll's teaching scene
-// and the recap, like public/autoclass-live.js draws them. Everything is sized from the stage's own
-// width (u = 1% of it), so it reads the same on a laptop and a projector, with big type for the
+// and the recap, with Uncle Tommy in the corner, like public/autoclass-live.js draws them.
+// Everything is sized from the stage's own width (u = 1% of it), so it reads the same on a laptop
+// and a projector, with big type for the
 // older learners (docs/autoclass-lesson-rules.md). Things come in as on the web page, gently
 // (src/motion.tsx).
 import { createElement, useEffect, useRef, useState } from "react";
 import { Image, Platform, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import { Image as ExpoImage } from "expo-image";
 import { Autoclass } from "@lango/core";
 import { useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
@@ -15,6 +17,70 @@ const C = { cream: "#FFFDF8", ink: "#1F1A24", purple: "#A1268E", deep: "#743C9B"
 const TONES: Record<string, string> = { pink: "#E84C8A", purple: "#743C9B", teal: "#0F8C8C", gold: "#C98A12" };
 const isUrl = (s: string) => /^(\/|https?:)/.test(s);
 const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
+// The corner loop (public/autoclass-live.js ensureTommy). Intro and outro use the full-length clip.
+const TOMMY_CORNER = require("../assets/tommy/tommy-happy.webp");
+const FULL_TOMMY = "/assets/tommy/tommy-full-talking.webm";
+
+function sceneAnswering(view: Autoclass.LiveView) {
+  return "answering" in view && view.answering;
+}
+
+// Uncle Tommy in the corner, as .ls-tommy on the web page. He steps aside while the class answers.
+function Tommy({ view, u, origin }: { view: Autoclass.LiveView; u: number; origin: string }) {
+  const hero = view.kind === "intro" || view.kind === "outro";
+  const hidden = sceneAnswering(view);
+  if (hero && Platform.OS === "web") {
+    const height = 40 * u;
+    const width = height * (640 / 1130);
+    return createElement("video", {
+      src: Autoclass.lessonMediaUrl(origin, FULL_TOMMY),
+      muted: true,
+      loop: true,
+      playsInline: true,
+      autoPlay: true,
+      ref: (node: HTMLVideoElement | null) => {
+        if (!node) return;
+        node.muted = true;
+        void node.play().catch(() => {});
+      },
+      "aria-hidden": true,
+      "data-testid": "live-tommy",
+      style: {
+        position: "absolute",
+        right: 13 * u,
+        bottom: u,
+        width,
+        height,
+        zIndex: 4,
+        objectFit: "contain",
+        backgroundColor: "transparent",
+        pointerEvents: "none",
+        opacity: hidden ? 0 : 1,
+      },
+    });
+  }
+  const width = hero ? 22 * u : 18 * u;
+  return (
+    <ExpoImage
+      source={TOMMY_CORNER}
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        right: hero ? 13 * u : 2.2 * u,
+        bottom: hero ? u : 1.8 * u,
+        width,
+        height: width * (360 / 336),
+        zIndex: 4,
+        opacity: hidden ? 0 : 1,
+        transform: [{ translateY: hidden ? 2 * u : 0 }],
+      }}
+      contentFit="contain"
+      autoplay
+      accessibilityIgnoresInvertColors
+      testID="live-tommy"
+    />
+  );
+}
 
 export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin: string }) {
   const view = useLiveView(player);
@@ -24,9 +90,12 @@ export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin
   return (
     <View onLayout={onLayout} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} testID="live-scene">
       {!!view && u > 0 && (
-        <Enter key={view.kind} rise={2 * u} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
-          <Scene view={view} u={u} origin={origin} />
-        </Enter>
+        <>
+          <Enter key={view.kind} rise={2 * u} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+            <Scene view={view} u={u} origin={origin} />
+          </Enter>
+          <Tommy view={view} u={u} origin={origin} />
+        </>
       )}
     </View>
   );
@@ -112,7 +181,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
 
   if (view.kind === "intro")
     return (
-      <View style={pad}>
+      <View style={[pad, { paddingRight: 36 * u }]}>
         {eyebrow(view.eyebrow)}
         {heading(view.title, view.hl, 6 * u)}
         {!!view.sub && <Text style={{ fontSize: 2.4 * u, color: C.muted, fontWeight: "700" }}>{view.sub}</Text>}
@@ -129,7 +198,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
   if (view.kind === "teach")
     return (
       <View style={pad}>
-        {eyebrow("Key takeaway")}
+        {eyebrow(view.tag)}
         {heading(view.title, view.hl, 4.2 * u)}
         {view.dots > 1 && (
           <View style={{ flexDirection: "row", gap: 0.6 * u }}>
@@ -197,7 +266,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
   if (view.kind === "quiz")
     return (
       <View style={pad}>
-        {eyebrow("Quick quiz", C.gold)}
+        {eyebrow(view.tag, C.gold)}
         <Text style={{ fontSize: 3.8 * u, fontWeight: "900", color: C.ink }} accessibilityRole="header">
           {view.q}
         </Text>
@@ -386,7 +455,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
 
   // outro
   return (
-    <View style={pad}>
+    <View style={[pad, { paddingRight: 36 * u }]}>
       {eyebrow(view.badge)}
       <View style={{ gap: 1 * u }}>
         {view.rows.map((row, i) => (
