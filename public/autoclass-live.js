@@ -8,7 +8,8 @@
   // A breath between two of Tommy's lines (pauses inside a line come with the lesson: payload.chunks).
   const BEAT_GAP_MS = 600;
   const FULL_TOMMY = "/assets/tommy/tommy-full-talking.webm";
-  const TOMMY_LOOP = "/assets/tommy/tommy-happy.webm";
+  const TOMMY_TALK = "/assets/tommy/tommy-happy.webm"; // bust, mouth open, only while his voice is playing
+  const TOMMY_IDLE = "/assets/tommy/tommy-neutral.webm"; // bust, mouth closed, whenever he is quiet
   const START_SFX = "/assets/soundeffect/Start.mp3";
   const CORRECT_SFX = "/assets/soundeffect/correct.mp3";
   const PAGE_SFX = "/assets/soundeffect/Page_nextbutton.mp3";
@@ -252,6 +253,7 @@
     let currentAudio = null;
     let audioHoldKind = null; // "duck" under Tommy's voice, "silence" under a song or clip
     let tommyEl = null;
+    let tommyTalking = false;
 
     function isPlaying() {
       return !stopped && !paused;
@@ -357,7 +359,9 @@
       if (!paused || stopped) return;
       paused = false;
       currentAudio?.play().catch(() => {});
-      if (tommyEl && tommyEl.tagName === "VIDEO") tommyEl.play().catch(() => {});
+      if (tommyEl && tommyEl.tagName === "VIDEO" && !(tommyEl.classList.contains("ls-tommy-full") && !tommyTalking)) {
+        tommyEl.play().catch(() => {});
+      }
       const list = pauseResolvers;
       pauseResolvers = [];
       list.forEach((fn) => fn());
@@ -379,7 +383,9 @@
         currentAudio.pause();
         setCurrentAudio(null);
       }
-      if (tommyEl && tommyEl.tagName === "VIDEO") tommyEl.pause();
+      tommyEl?.remove();
+      tommyEl = null;
+      tommyTalking = false;
       stageEl.hidden = true;
       stageEl.classList.remove("is-hero");
       stageEl.innerHTML = "";
@@ -485,6 +491,7 @@
         for (const [k, url] of urls.entries()) {
           if (stopped) return;
           saidAny = true;
+          setTommyTalking(true);
           await new Promise((resolve) => {
             const audio = new Audio(url);
             setCurrentAudio(audio, "duck");
@@ -503,6 +510,7 @@
             audio.addEventListener("error", done, { once: true });
             audio.play().catch(done);
           });
+          setTommyTalking(false);
         }
         fireUpTo(from + span);
         // The pause after the chunk, as a teacher stops after a sentence, a question or an option.
@@ -517,22 +525,6 @@
       const at = phrase ? String(line).indexOf(phrase) : -1;
       if (at < 0) return fallback;
       return Math.max(0, at / Math.max(1, String(line).length) - 0.03);
-    }
-
-    function ensureTommy() {
-      if (tommyEl && stageEl.contains(tommyEl)) return tommyEl;
-      // The lesson's own corner video from an old render, else the shared loop (lessons are no longer rendered).
-      const v = document.createElement("video");
-      v.className = "ls-tommy";
-      v.src = payload.tommyVideo || TOMMY_LOOP;
-      v.muted = true;
-      v.loop = true;
-      v.playsInline = true;
-      v.autoplay = true;
-      v.play().catch(() => {});
-      tommyEl = v;
-      stageEl.appendChild(tommyEl);
-      return tommyEl;
     }
 
     // The results page is the host page's own screen (with its own Tommy): hide the stage so the last scene's
@@ -561,23 +553,56 @@
         stageEl.appendChild(ghost);
         setTimeout(() => ghost.remove(), 460);
       }
-      tommyEl = null;
       ensureTommy();
+    }
+
+    // Tommy stands on the screen's bottom edge (outside the 16:9 frame, so the black letterbox
+    // does not leave him floating). The corner bust is the closed-mouth clip until he actually speaks.
+    function tommyHost() {
+      return stageEl.closest(".stage") || stageEl;
+    }
+
+    function placeTommy(full) {
+      const host = tommyHost();
+      if (!tommyEl || !host.contains(tommyEl)) {
+        const v = document.createElement("video");
+        v.className = "ls-tommy";
+        v.muted = true;
+        v.loop = true;
+        v.playsInline = true;
+        tommyEl = v;
+        host.appendChild(v);
+      }
+      tommyEl.classList.toggle("ls-tommy-full", Boolean(full));
+      const src = full ? FULL_TOMMY : tommyTalking ? TOMMY_TALK : TOMMY_IDLE;
+      if (!String(tommyEl.src || "").endsWith(src)) tommyEl.src = src;
+      if (full && !tommyTalking) tommyEl.pause();
+      else if (!paused) tommyEl.play().catch(() => {});
+      return tommyEl;
+    }
+
+    function ensureTommy() {
+      return placeTommy(stageEl.classList.contains("is-hero"));
+    }
+
+    // The talking bust plays only while Tommy's own voice is going. NPC lines and quiet holds stay on the idle clip.
+    function setTommyTalking(on) {
+      tommyTalking = Boolean(on);
+      if (!tommyEl) return;
+      const full = tommyEl.classList.contains("ls-tommy-full");
+      if (full) {
+        if (tommyTalking && !paused) tommyEl.play().catch(() => {});
+        else tommyEl.pause();
+        return;
+      }
+      const src = tommyTalking ? TOMMY_TALK : TOMMY_IDLE;
+      if (!String(tommyEl.src || "").endsWith(src)) tommyEl.src = src;
+      if (!paused) tommyEl.play().catch(() => {});
     }
 
     // Intro and outro show Tommy full length (the corner video is only head and shoulders).
     function useFullBodyTommy() {
-      const v = document.createElement("video");
-      v.className = "ls-tommy ls-tommy-full";
-      v.src = FULL_TOMMY;
-      v.muted = true;
-      v.loop = true;
-      v.playsInline = true;
-      v.autoplay = true;
-      v.play().catch(() => {});
-      if (tommyEl && stageEl.contains(tommyEl)) tommyEl.replaceWith(v);
-      else stageEl.appendChild(v);
-      tommyEl = v;
+      placeTommy(true);
     }
 
     // The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
@@ -1505,6 +1530,7 @@
       })();
       await playIntro();
       stageEl.classList.remove("is-hero");
+      placeTommy(false);
       if (stopped) return;
       let cuePtr = 0;
       let facts = 0;

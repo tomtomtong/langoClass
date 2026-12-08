@@ -781,20 +781,12 @@
   box-shadow: 0 0 0 0.45cqw rgba(116, 60, 155, 0.28), 0 0.8cqw 1.8cqw rgba(80, 40, 120, 0.16);
 }
 
-/* Intro and outro: a big Uncle Tommy (the lecture videos' title and closing cards). */
-.live-stage.is-hero .ls-tommy {
-  width: 30cqw;
-  height: 30cqw;
-  right: 4cqw;
-  bottom: 9cqw;
-}
-
-/* full-length Tommy (a talking video with a see-through background) stands on the bottom of the picture */
-.live-stage.is-hero .ls-tommy-full {
+/* Intro and outro: full-length Tommy stands on the bottom edge, left of the room-code card. */
+.stage:has(.live-stage.is-hero) .ls-tommy-full {
   width: auto;
-  height: 40cqw;
-  right: 13cqw; /* left of the room-code card (QR) in the top right, so his hat never covers it */
-  bottom: 1cqw;
+  height: calc(var(--frame-w) * 0.4);
+  right: calc((100% - var(--frame-w)) / 2 + var(--frame-w) * 0.13);
+  bottom: 0;
 }
 
 .live-stage.is-hero .ls-intro,
@@ -814,22 +806,27 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* ---- Uncle Tommy in the corner ---- */
+/* ---- Uncle Tommy: on the screen's bottom edge, not floating above the black bar ---- */
 .ls-tommy {
   position: absolute;
-  right: 2.2cqw;
-  bottom: 1.8cqw;
-  width: 18cqw;
-  height: 18cqw;
+  z-index: 1; /* above the scene; the answer strip (z-index 3) and name cards stay on top */
+  right: calc((100% - var(--frame-w)) / 2 + var(--frame-w) * 0.022);
+  bottom: 0;
+  width: calc(var(--frame-w) * 0.18);
+  height: calc(var(--frame-w) * 0.18);
   object-fit: contain;
+  object-position: center bottom;
   pointer-events: none;
-  z-index: 3;
   transition: opacity 0.25s, transform 0.25s;
 }
 
-.live-stage.is-answering .ls-tommy {
+.stage:has(.live-stage.is-answering) .ls-tommy {
   opacity: 0;
-  transform: translateY(2cqw);
+  transform: translateY(8%);
+}
+
+.stage:has(.live-stage[hidden]) .ls-tommy {
+  visibility: hidden;
 }
 
 /* ---- Scene glide, and the picture / big word / sparks of a teaching card ---- */

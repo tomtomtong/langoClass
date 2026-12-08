@@ -146,6 +146,7 @@ select {
 
 /* Stage: the video fills the window at 16:9; the overlays are placed in the frame's own units. */
 .stage {
+  --frame-w: min(100%, calc(100vh * 16 / 9));
   position: fixed;
   inset: 0;
   background: #0d0b12;
