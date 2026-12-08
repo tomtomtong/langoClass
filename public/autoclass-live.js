@@ -712,9 +712,9 @@
                   <span class="ls-chip is-${tone}${[...String(chip)].length > 3 ? " is-long" : ""}">${esc(chip)}</span>
                   <div class="ls-step-body">
                     <div class="ls-step-name">${esc(pair.home || "")}${emoji ? `<span class="ls-step-emoji">${esc(emoji)}</span>` : ""}</div>
-                    ${pair.think ? `<div class="ls-step-think is-in">🤔 ${esc(pair.think)}</div>` : ""}
-                    <div class="ls-step-def">${rich(pair.def || pair.sentence || "")}</div>
-                    ${pair.quote ? `<div class="ls-step-quote">&ldquo;${rich(pair.quote)}&rdquo;</div>` : ""}
+                    ${pair.think ? `<div class="ls-step-think is-in"><span>🤔 ${esc(pair.think)}</span></div>` : ""}
+                    <div class="ls-step-def"><span>${rich(pair.def || pair.sentence || "")}</span></div>
+                    ${pair.quote ? `<div class="ls-step-quote"><span>&ldquo;${rich(pair.quote)}&rdquo;</span></div>` : ""}
                   </div>
                 </div>`;
               })
@@ -737,7 +737,10 @@
       for (let i = 0; i < pairs.length; i++) {
         const pair = pairs[i];
         const el = stepEl(i);
-        stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => n.classList.remove("is-now"));
+        stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => {
+          n.classList.remove("is-now");
+          n.querySelector(".ls-step-think")?.classList.remove("is-in");
+        });
         show(el);
         el?.classList.add("is-now");
         tick();
@@ -745,10 +748,7 @@
         const say = String(pair.say || "");
         marks.push({
           at: shareOf(say, pair.defCue, pair.think ? 0.4 : 0.1),
-          fn: () => {
-            el?.querySelector(".ls-step-think")?.classList.remove("is-in");
-            show(el?.querySelector(".ls-step-def"));
-          },
+          fn: () => show(el?.querySelector(".ls-step-def")),
         });
         if (pair.quote) marks.push({ at: shareOf(say, pair.quoteCue, 0.55), fn: () => show(el?.querySelector(".ls-step-quote")) });
         await speak(pair.say, marks);
@@ -758,7 +758,10 @@
         await hooks.onTutorCheck?.();
         if (stopped) return;
       }
-      stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => n.classList.remove("is-now"));
+      stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => {
+        n.classList.remove("is-now");
+        n.querySelector(".ls-step-think")?.classList.remove("is-in");
+      });
       // a little wave over the finished steps: everything on this page, once more, before moving on
       stageEl.querySelectorAll(".ls-step").forEach((n, i) => {
         n.style.setProperty("--wave", `${i * 140}ms`);
