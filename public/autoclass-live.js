@@ -218,7 +218,7 @@
     const tutor = script.tutor
       ? {
           ...script.tutor,
-          tommyVideo: payload.tommyVideo || null,
+          tommyVideo: payload.tommyVideo || "/assets/tommy/tommy-happy.webm",
           leadIns: (script.tutor.leadIns || []).map((t) => voiceUrl(t)).filter(Boolean),
           leadOuts: (script.tutor.leadOuts || []).map((t) => voiceUrl(t)).filter(Boolean),
           breaks: [],

@@ -2307,7 +2307,8 @@
     layer.style.setProperty("--aw", `${a.w / 19.2}cqw`);
     layer.style.setProperty("--ah", `${a.h / 19.2}cqw`);
     const tommy = el("tutor-tommy");
-    if (!tommy.src) tommy.src = tutor.tommyVideo;
+    const tommySrc = tutor.tommyVideo || "/assets/tommy/tommy-happy.webm";
+    if (!tommy.getAttribute("src") || tommy.getAttribute("src") === "null") tommy.src = tommySrc;
     el("tutor-name").textContent = item.name ? acT("{name} asks", { name: item.name }) : acT("A question");
     el("tutor-question").textContent = item.question ? `“${item.question}”` : "";
     el("tutor-answer").innerHTML = answerWords(item.answer);
