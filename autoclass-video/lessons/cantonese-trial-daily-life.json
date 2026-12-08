@@ -173,15 +173,15 @@
       "spot": "tenement",
       "title": [
         "第一站：",
-        "大厦门口"
+        "大厦大堂"
       ],
-      "say": "好，我们出门上街！第一站先去楼下大厦门口，看街坊每天怎么打招呼。",
-      "arrive": "到了！楼下保安和邻居都在门口，三句话就能混成自己人。"
+      "say": "好，我们出门上街！第一站先下楼到大厦大堂，看街坊每天怎么打招呼。",
+      "arrive": "到了！电梯一开，保安叔叔和邻居都在大堂里，三句话就能混成自己人。"
     },
     {
       "kind": "teach",
       "title": [
-        "大厦门口",
+        "大厦大堂",
         "三句破冰"
       ],
       "hl": 1,
@@ -683,7 +683,7 @@
     "maxAnswers": 3,
     "language": "zh",
     "sttLanguage": "zh",
-    "outline": "这堂是“香港生存广东话·避坑实战”体验课，对象是在香港读书的内地硕士生，零基础，用普通话讲解。内容：声调避坑（買maai5买 vs 賣maai6卖、水餃seoi2 gaau2 vs 睡觉）；唔該m4 goi1（求人帮忙）vs 多謝do1 ze6（收礼/被夸）；大厦门口打招呼：早晨zou2 san4、食咗飯未sik6 zo2 faan6 mei6、早唞zou2 tau2（晚安）；茶餐厅暗号：凍奶茶走冰dung3 naai5 caa4 zau2 bing1、走甜/走青、靚仔（白米饭）/靚女（白粥）、唔該埋單m4 goi1 maai4 daan1、夾埋幾錢gaap3 maai4 gei2 cin2、飛沙走奶（黑咖啡不加糖奶）、乾炒牛河gon1 caau2 ngau4 ho2；小巴保命：有落jau5 lok6、唔該前面落車m4 goi1 cin4 min6 lok6 ce1、有冇散紙jau5 mou5 saan3 zi2；街市购物：幾錢呀gei2 cin2 aa3、平啲啦peng4 di1 laa1、可以碌卡嗎ho2 ji5 luk1 kaat1 maa3、唔要喇唔該m4 jiu3 laa3 m4 goi1、香港一斤等于16两约605克（半斤八两）。Lango 3.0 有免费粤语入门八课；英语课程的价钱和安排不要回答，说课后会有人说明。",
+    "outline": "这堂是“香港生存广东话·避坑实战”体验课，对象是在香港读书的内地硕士生，零基础，用普通话讲解。内容：声调避坑（買maai5买 vs 賣maai6卖、水餃seoi2 gaau2 vs 睡觉）；唔該m4 goi1（求人帮忙）vs 多謝do1 ze6（收礼/被夸）；大厦大堂打招呼：早晨zou2 san4、食咗飯未sik6 zo2 faan6 mei6、早唞zou2 tau2（晚安）；茶餐厅暗号：凍奶茶走冰dung3 naai5 caa4 zau2 bing1、走甜/走青、靚仔（白米饭）/靚女（白粥）、唔該埋單m4 goi1 maai4 daan1、夾埋幾錢gaap3 maai4 gei2 cin2、飛沙走奶（黑咖啡不加糖奶）、乾炒牛河gon1 caau2 ngau4 ho2；小巴保命：有落jau5 lok6、唔該前面落車m4 goi1 cin4 min6 lok6 ce1、有冇散紙jau5 mou5 saan3 zi2；街市购物：幾錢呀gei2 cin2 aa3、平啲啦peng4 di1 laa1、可以碌卡嗎ho2 ji5 luk1 kaat1 maa3、唔要喇唔該m4 jiu3 laa3 m4 goi1、香港一斤等于16两约605克（半斤八两）。Lango 3.0 有免费粤语入门八课；英语课程的价钱和安排不要回答，说课后会有人说明。",
     "audience": "mainland Chinese master's students studying in Hong Kong, zero Cantonese; answer in lively, witty Mandarin with traditional Cantonese words",
     "leadIns": [
       "哦，有人举手！我听听你问什么好玩的！",

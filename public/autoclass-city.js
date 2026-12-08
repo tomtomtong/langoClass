@@ -4,7 +4,7 @@
 (() => {
   const VB_W = 1100;
   const VB_H = 620;
-  const V = "v3";
+  const V = "v4";
   const f = (n) => Math.round(n * 100) / 100;
 
   // Each spot's photo, label, and subtle Ken Burns landed viewBox `[x, y, w, h]` inside 1100x620.
@@ -25,7 +25,7 @@
       view: [64, 34, 972, 548],
     },
     tenement: {
-      label: "大廈門口",
+      label: "大廈大堂",
       image: `/assets/autoclass/hk-scene-tenement.jpg?${V}`,
       view: [66, 37, 968, 546],
     },
