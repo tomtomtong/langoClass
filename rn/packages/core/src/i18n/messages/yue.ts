@@ -132,6 +132,7 @@ const messages: Record<string, string> = {
  "library.pickClass": "邊個班上？",
  "library.noClass": "冇班可以用呢個課程。",
  "library.preview": "課程內容",
+ "library.advanced": "進階",
  "library.exercises": "{n} 個練習",
  "class.step": "步驟 1 · 揀班",
  "class.studentCount": "{n} 個學生",

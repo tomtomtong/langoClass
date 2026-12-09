@@ -34,14 +34,17 @@ export default function AutoclassScreen() {
   const { t } = useI18n();
   const { user, room, origin, run, prefs } = useHostSession();
   // A course section's autoclass item brings its lesson (sections.tsx); a dev build may set one.
-  const { lesson } = useLocalSearchParams<{ lesson?: string }>();
+  // go=1: the class's course is this lesson (waiting room Start); it plays at once and leaving it
+  // goes back to the waiting room. Without it, the form below picks the lesson (dev builds).
+  const { lesson, group, go: goNow } = useLocalSearchParams<{ lesson?: string; group?: string; go?: string }>();
+  const direct = goNow === "1" && !!lesson;
   const [lessonId, setLessonId] = useState(String(lesson || LESSON_ID));
-  const [chosen, setChosen] = useState("");
-  const [groupCode, setGroupCode] = useState("");
+  const [chosen, setChosen] = useState(direct ? String(lesson) : "");
+  const [groupCode, setGroupCode] = useState(String(group || ""));
   if (!user) return <Redirect href="/" />;
   if (!room.roomId) return <Redirect href="/classes" />;
 
-  if (chosen) return <Stage lessonId={chosen} groupCode={groupCode.trim()} hostLook={{ uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" }} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => setChosen("")} />;
+  if (chosen) return <Stage lessonId={chosen} groupCode={groupCode.trim()} hostLook={{ uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" }} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => (direct ? router.replace("/waiting") : setChosen(""))} />;
 
   const go = () => {
     const id = lessonId.trim();

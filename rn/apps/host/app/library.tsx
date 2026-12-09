@@ -1,21 +1,19 @@
-// The Courses tab (docs/host-tabs-plan.md, Phase 2): every course and autoclass lesson, with no room
-// open. A course shows what is inside it (its units and exercises) before the class starts; then
-// the teacher picks the class and starts it, and the course is already chosen in the waiting room.
-// An autoclass lesson starts the same way and opens straight on its screen.
+// The Courses tab (docs/host-tabs-plan.md, Phase 2): every course, with no room open. An autoclass
+// lesson is one of them, a course with no units. A course shows what is inside it before the class
+// starts; then the teacher picks the class and starts it, and the course is already chosen in the
+// waiting room, where Start opens its units or plays the lesson.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Redirect } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { exerciseSubtitleKey, sectionExercises, type AutoclassSummary, type ClassItem, type CmsExercise, type CmsSection, type CourseSummary } from "@lango/core";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Autoclass, autoclassCourse, courseKey, exerciseSubtitleKey, sectionExercises, type ClassItem, type CmsExercise, type CmsSection, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
-import { Body, Button, Card, Chip, Grid, Heading, Screen } from "../src/kit.tsx";
+import { Body, Button, Card, Chip, Field, Grid, Heading, Screen } from "../src/kit.tsx";
 import { C, Decor, Dock, PillButton, Stage, StepTitle, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
 import { Enter } from "../src/stage/Impact.tsx";
 import { web } from "../src/stage/css.ts";
 import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
 import { useStartClass } from "../src/startClass.ts";
-
-type Picked = { kind: "course"; course: CourseSummary } | { kind: "lesson"; lesson: AutoclassSummary };
 
 // The classes a course is for; a course with no classes set is for all of them (worker courseMatchesClass).
 function classesFor(classes: ClassItem[], course: CourseSummary | null): ClassItem[] {
@@ -26,11 +24,14 @@ function classesFor(classes: ClassItem[], course: CourseSummary | null): ClassIt
 export default function Library() {
   const { t } = useI18n();
   const { api, user, prefs, last, setCourse } = useHostSession();
+  // The teacher's courses, then the autoclass lessons as courses (own lessons first).
   const [courses, setCourses] = useState<CourseSummary[] | null>(null);
-  const [lessons, setLessons] = useState<AutoclassSummary[]>([]);
   const [classes, setClasses] = useState<ClassItem[]>([]);
   const [loadError, setLoadError] = useState("");
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const [picked, setPicked] = useState<CourseSummary | null>(null);
+  // An autoclass lesson's group code (rooms on the same lesson play together); "" links today's.
+  const [groupCode, setGroupCode] = useState("");
+  const [advanced, setAdvanced] = useState(false);
   const [sections, setSections] = useState<CmsSection[] | null>(null);
   const [classId, setClassId] = useState("");
   const { start, opening, error: startError } = useStartClass();
@@ -39,17 +40,19 @@ export default function Library() {
   const load = useCallback(() => {
     setLoadError("");
     setCourses(null);
-    api.courses().then(setCourses, (err) => setLoadError(String(err?.message || err)));
-    // Lessons and classes are extras here: the list still shows without them.
-    api.autoclassLibrary().then(setLessons, () => setLessons([]));
+    // Autoclass lessons and classes are extras here: the list still shows without them.
+    Promise.all([api.courses(), api.autoclassLibrary().catch(() => [])]).then(
+      ([list, lessons]) => setCourses([...list, ...lessons.map((lesson) => autoclassCourse(lesson))]),
+      (err) => setLoadError(String(err?.message || err))
+    );
     api.classes().then(setClasses, () => setClasses([]));
   }, [api]);
   useEffect(() => {
     if (user) load();
   }, [user, load]);
 
-  // The course's units, for the preview.
-  const pickedCourse = picked?.kind === "course" ? picked.course : null;
+  // The course's units, for the preview (an autoclass lesson has none).
+  const pickedCourse = picked && !picked.lessonId ? picked : null;
   useEffect(() => {
     setSections(null);
     if (!pickedCourse) return;
@@ -63,22 +66,30 @@ export default function Library() {
     };
   }, [api, pickedCourse]);
 
-  const choices = useMemo(() => classesFor(classes, pickedCourse), [classes, pickedCourse]);
+  const choices = useMemo(() => classesFor(classes, picked), [classes, picked]);
   // The class used last, when it can take this; else the first one.
   useEffect(() => {
     if (!picked) return;
+    setGroupCode("");
+    setAdvanced(false);
     const lastId = String(last.classItem?.id ?? "");
     setClassId(choices.some((item) => String(item.id) === lastId) ? lastId : String(choices[0]?.id ?? ""));
   }, [picked, choices]);
   if (!user) return <Redirect href="/" />;
 
   const chosenClass = choices.find((item) => String(item.id) === classId) || null;
+  const isLesson = !!picked?.lessonId;
+  const groupOk = !isLesson || Autoclass.groupInputOk(groupCode);
+  // Into the waiting room with the course chosen; there Start opens its units or plays the lesson.
   const startPicked = () => {
-    if (!picked || !chosenClass) return;
-    if (picked.kind === "course") void start(chosenClass, () => setCourse(picked.course));
-    else void start(chosenClass, undefined, `/autoclass?lesson=${encodeURIComponent(picked.lesson.id)}`);
+    if (!picked || !chosenClass || !groupOk) return;
+    const course = isLesson ? { ...picked, groupCode: groupCode.trim() } : picked;
+    void start(chosenClass, () => setCourse(course));
   };
-  const title = picked ? (picked.kind === "course" ? picked.course.name : picked.lesson.title || picked.lesson.id) : "";
+  const title = picked?.name || "";
+  const kicker = isLesson ? t("host.autoclass") : t("tabs.courses");
+  const countLine = (course: CourseSummary) =>
+    course.lessonId ? t("library.scenes", { n: course.sceneCount || 0 }) : `${t("library.sections", { n: course.sectionCount })} · ${t("library.exercises", { n: course.exerciseCount })}`;
   const exerciseLabel = (exercise: CmsExercise) => {
     const sub = exerciseSubtitleKey(exercise);
     return sub.text || (sub.key ? t(sub.key) : "");
@@ -88,9 +99,9 @@ export default function Library() {
     if (picked) {
       return (
         <Screen title={title} onBack={() => setPicked(null)} footer={<PlainTabBar active="courses" />}>
-          {picked.kind === "course" ? (
+          {!isLesson ? (
             <>
-              {!!picked.course.description && <Body tone="muted">{picked.course.description}</Body>}
+              {!!picked.description && <Body tone="muted">{picked.description}</Body>}
               <Heading>{t("library.preview")}</Heading>
               {!sections && <Body tone="muted">{t("section.loading")}</Body>}
               {sections && !sections.length && <Body tone="muted">{t("section.none")}</Body>}
@@ -102,7 +113,11 @@ export default function Library() {
               ))}
             </>
           ) : (
-            <Body tone="muted">{t("library.scenes", { n: picked.lesson.scenes })}</Body>
+            <>
+              <Body tone="muted">{`${t("host.autoclass")} · ${t("library.scenes", { n: picked.sceneCount || 0 })}`}</Body>
+              <Field label={t("host.autoclassGroupCode")} value={groupCode} onChangeText={setGroupCode} placeholder="1234" autoCapitalize="none" autoCorrect={false} maxLength={4} testID="library-group" />
+              <Body tone={groupOk ? "muted" : "wrong"}>{t("host.autoclassGroupHint")}</Body>
+            </>
           )}
           <Heading>{t("library.pickClass")}</Heading>
           {!choices.length && <Body tone="muted">{t("library.noClass")}</Body>}
@@ -116,7 +131,7 @@ export default function Library() {
               {error}
             </Body>
           )}
-          <Button label={opening ? t("class.creating") : t("class.start")} onPress={startPicked} disabled={!chosenClass || !!opening} preferred testID="library-start" />
+          <Button label={opening ? t("class.creating") : t("class.start")} onPress={startPicked} disabled={!chosenClass || !groupOk || !!opening} preferred testID="library-start" />
         </Screen>
       );
     }
@@ -135,20 +150,9 @@ export default function Library() {
         {courses && courses.length > 0 && (
           <Grid>
             {courses.map((course) => (
-              <Card key={course.id} onPress={() => setPicked({ kind: "course", course })} testID={`library-course-${course.id}`}>
+              <Card key={courseKey(course)} onPress={() => setPicked(course)} testID={`library-course-${courseKey(course)}`}>
                 <Heading>{course.name || t("common.course")}</Heading>
-                <Body tone="muted">{`${t("library.sections", { n: course.sectionCount })} · ${t("library.exercises", { n: course.exerciseCount })}`}</Body>
-              </Card>
-            ))}
-          </Grid>
-        )}
-        {lessons.length > 0 && <Heading>{t("host.autoclass")}</Heading>}
-        {lessons.length > 0 && (
-          <Grid>
-            {lessons.map((lesson) => (
-              <Card key={lesson.id} onPress={() => setPicked({ kind: "lesson", lesson })} testID={`library-lesson-${lesson.id}`}>
-                <Heading>{lesson.title || lesson.id}</Heading>
-                <Body tone="muted">{t("library.scenes", { n: lesson.scenes })}</Body>
+                <Body tone="muted">{course.lessonId ? `${t("host.autoclass")} · ${countLine(course)}` : countLine(course)}</Body>
               </Card>
             ))}
           </Grid>
@@ -162,17 +166,17 @@ export default function Library() {
       <Stage background="sky" onBack={() => setPicked(null)}>
         <Decor />
         <Enter style={[s.panel, s.detail, PANEL_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
-          <T w={800} size={22} color={picked.kind === "course" ? C.primary : C.teal} style={s.kicker}>
-            {picked.kind === "course" ? t("tabs.courses") : t("host.autoclass")}
+          <T w={800} size={22} color={isLesson ? C.teal : C.primary} style={s.kicker}>
+            {kicker}
           </T>
           <T size={50} color={C.title} lines={2} style={{ lineHeight: 58 }} accessibilityRole="header">
             {title}
           </T>
-          {picked.kind === "course" ? (
+          {!isLesson ? (
             <>
-              {!!picked.course.description && (
+              {!!picked.description && (
                 <T w={700} size={22} color={C.ink} lines={2}>
-                  {picked.course.description}
+                  {picked.description}
                 </T>
               )}
               <T w={800} size={22} color={C.magenta} style={{ marginTop: 6 }}>
@@ -208,9 +212,39 @@ export default function Library() {
               </ScrollView>
             </>
           ) : (
-            <T w={700} size={26} color={C.ink}>
-              {t("library.scenes", { n: picked.lesson.scenes })}
-            </T>
+            <>
+              <T w={700} size={26} color={C.ink}>
+                {countLine(picked)}
+              </T>
+              <View style={{ flex: 1 }} />
+              {/* The group code is rarely needed: rooms on the same lesson today join on their own. */}
+              <Pressable onPress={() => setAdvanced((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: advanced }} testID="library-advanced" style={s.advanced}>
+                <T w={800} size={20} color={C.primaryDeep}>
+                  {`${advanced ? "▾" : "▸"} ${t("library.advanced")}`}
+                </T>
+              </Pressable>
+              {advanced && (
+                <View style={{ gap: 8 }}>
+                  <T w={800} size={20} color={C.ink}>
+                    {t("host.autoclassGroupCode")}
+                  </T>
+                  <TextInput
+                    value={groupCode}
+                    onChangeText={setGroupCode}
+                    placeholder="1234"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    maxLength={4}
+                    accessibilityLabel={t("host.autoclassGroupCode")}
+                    testID="library-group"
+                    style={[s.input, !groupOk && { borderColor: "#DC2626" }]}
+                  />
+                  <T w={700} size={18} color={groupOk ? C.ink : "#DC2626"}>
+                    {t("host.autoclassGroupHint")}
+                  </T>
+                </View>
+              )}
+            </>
           )}
         </Enter>
 
@@ -245,7 +279,7 @@ export default function Library() {
           <PillButton
             label={opening ? t("class.creating") : t("class.start")}
             onPress={startPicked}
-            disabled={!chosenClass || !!opening}
+            disabled={!chosenClass || !groupOk || !!opening}
             height={76}
             size={30}
             next
@@ -283,44 +317,26 @@ export default function Library() {
           </T>
         )}
         {courses?.map((course, index) => (
-          <Enter key={course.id} from={{ y: 16, scale: 0.94 }} delay={120 + Math.min(index, 8) * 60} duration={450}>
+          <Enter key={courseKey(course)} from={{ y: 16, scale: 0.94 }} delay={120 + Math.min(index, 8) * 60} duration={450}>
             <Pressable
-              onPress={() => setPicked({ kind: "course", course })}
+              onPress={() => setPicked(course)}
               accessibilityRole="button"
-              accessibilityLabel={course.name}
-              testID={`library-course-${course.id}`}
-              style={({ pressed, focused }: any) => [s.card, (pressed || focused) && s.cardFocus]}
+              accessibilityLabel={course.lessonId ? `${course.name} · ${t("host.autoclass")}` : course.name}
+              testID={`library-course-${courseKey(course)}`}
+              style={({ pressed, focused }: any) => [s.card, !!course.lessonId && s.lessonCard, (pressed || focused) && s.cardFocus]}
             >
+              {!!course.lessonId && (
+                <View style={s.tag}>
+                  <T w={800} size={15} color="#FFFFFF">
+                    {t("host.autoclass")}
+                  </T>
+                </View>
+              )}
               <T size={28} color={C.ink} lines={2} style={{ lineHeight: 34 }}>
                 {course.name || t("common.course")}
               </T>
               <T w={800} size={18} color={C.inkStrong}>
-                {`${t("library.sections", { n: course.sectionCount })} · ${t("library.exercises", { n: course.exerciseCount })}`}
-              </T>
-            </Pressable>
-          </Enter>
-        ))}
-        {lessons.length > 0 && (
-          <View style={s.heading}>
-            <T w={800} size={30} color={C.title}>
-              {t("host.autoclass")}
-            </T>
-          </View>
-        )}
-        {lessons.map((lesson, index) => (
-          <Enter key={lesson.id} from={{ y: 16, scale: 0.94 }} delay={200 + Math.min(index, 8) * 60} duration={450}>
-            <Pressable
-              onPress={() => setPicked({ kind: "lesson", lesson })}
-              accessibilityRole="button"
-              accessibilityLabel={lesson.title || lesson.id}
-              testID={`library-lesson-${lesson.id}`}
-              style={({ pressed, focused }: any) => [s.card, s.lessonCard, (pressed || focused) && s.cardFocus]}
-            >
-              <T size={28} color={C.ink} lines={2} style={{ lineHeight: 34 }}>
-                {lesson.title || lesson.id}
-              </T>
-              <T w={800} size={18} color={C.inkStrong}>
-                {lesson.mine ? `${t("library.scenes", { n: lesson.scenes })} · ${t("library.mine")}` : t("library.scenes", { n: lesson.scenes })}
+                {countLine(course)}
               </T>
             </Pressable>
           </Enter>
@@ -343,7 +359,9 @@ const PANEL_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0
 const s = StyleSheet.create({
   scroll: { position: "absolute", top: 340, left: 120, right: 120, height: 590 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 22, paddingVertical: 16 },
-  heading: { width: "100%", alignItems: "center", marginTop: 12 },
+  tag: { alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: C.teal },
+  advanced: { alignSelf: "flex-start", paddingVertical: 8 },
+  input: { height: 56, width: 220, borderRadius: 16, borderWidth: 2, borderColor: C.line, backgroundColor: "#FFFFFF", paddingHorizontal: 16, fontSize: 24, color: C.ink },
   card: { width: 400, minHeight: 150, padding: 24, gap: 10, borderRadius: 26, borderWidth: 2, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.94)", justifyContent: "space-between" },
   lessonCard: { borderColor: C.teal, backgroundColor: C.tealSoft },
   cardFocus: { borderColor: "#2D73B5", borderWidth: 3, transform: [{ translateY: -4 }, { scale: 1.02 }] },

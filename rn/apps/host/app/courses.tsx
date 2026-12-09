@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
-import { lobbyRows, type CourseSummary } from "@lango/core";
+import { autoclassCourse, autoclassHref, courseKey, lobbyRows, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Grid, Heading, Screen } from "../src/kit.tsx";
@@ -19,13 +19,17 @@ export default function Courses() {
     if (!classItem) return;
     setError("");
     setCourses(null);
-    api.courses(classItem.id).then(setCourses, (err) => setError(String(err?.message || err)));
+    // The class's courses, then the autoclass lessons (each is a course with no units).
+    Promise.all([api.courses(classItem.id), api.autoclassLibrary().catch(() => [])]).then(
+      ([list, lessons]) => setCourses([...list, ...lessons.map((lesson) => autoclassCourse(lesson))]),
+      (err) => setError(String(err?.message || err))
+    );
   }, [api, classItem]);
   useEffect(load, [load]);
 
   const pick = (item: CourseSummary) => {
     setCourse(item);
-    nav.replace("/sections");
+    nav.replace((item.lessonId ? autoclassHref(item) : "/sections") as any);
   };
   // /host.html?course=12 picks that course when the teacher starts the class.
   useEffect(() => {
@@ -43,7 +47,7 @@ export default function Courses() {
         roomCode={room.roomId}
         courses={courses}
         error={error}
-        activeId={course?.id}
+        activeId={course ? courseKey(course) : undefined}
         online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }}
         onPick={pick}
         onRetry={load}
@@ -67,14 +71,16 @@ export default function Courses() {
         <Grid>
           {courses.map((item) => (
             <Card
-              key={item.id}
-              active={course?.id === item.id}
+              key={courseKey(item)}
+              active={!!course && courseKey(course) === courseKey(item)}
               onPress={() => pick(item)}
-              testID={`course-${item.id}`}
+              testID={`course-${courseKey(item)}`}
             >
               <Heading>{item.name || t("common.course")}</Heading>
               {!!item.description && <Body tone="muted">{item.description}</Body>}
-              <Body tone="muted">{item.exerciseCount === 1 ? t("course.exerciseCountOne", { n: 1 }) : t("course.exerciseCount", { n: item.exerciseCount })}</Body>
+              <Body tone="muted">
+                {item.lessonId ? `${t("host.autoclass")} · ${t("library.scenes", { n: item.sceneCount || 0 })}` : item.exerciseCount === 1 ? t("course.exerciseCountOne", { n: 1 }) : t("course.exerciseCount", { n: item.exerciseCount })}
+              </Body>
             </Card>
           ))}
         </Grid>
