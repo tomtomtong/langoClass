@@ -6,7 +6,7 @@ const assets = { fetch: async (request) => new Response(`asset ${new URL(request
 const get = (path) => new Request(`https://class.lango.ai${path}`);
 
 test("the autoclass page and its files are the autoclass paths", () => {
-  for (const path of ["/autoclass.html", "/autoclass.js", "/autoclass.css", "/autoclass-analysis.js", "/autoclass/animal-homes.cues.json"]) {
+  for (const path of ["/autoclass.html", "/autoclass.js", "/autoclass.css", "/autoclass-analysis.js", "/autoclass-scenes/index.js", "/autoclass/animal-homes.cues.json"]) {
     assert.equal(isAutoclassPath(path), true, path);
   }
   for (const path of ["/host.html", "/join.html", "/autoclassroom/x", "/uploads/autoclass/a.mp3", "/api/autoclass"]) {

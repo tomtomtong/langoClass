@@ -4,7 +4,7 @@
 // Turn it on with `wrangler dev --var AUTOCLASS:1`, or add "AUTOCLASS": "1" to the vars.
 
 export function isAutoclassPath(pathname) {
-  return /^\/autoclass(?:[.-][^/]*|\/.*)$/.test(String(pathname || ""));
+  return /^\/autoclass(?:[.-].*|\/.*)$/.test(String(pathname || ""));
 }
 
 export function autoclassEnabled(env) {
