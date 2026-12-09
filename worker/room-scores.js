@@ -1,6 +1,8 @@
 // Score batches a room queues for D1. Points follow server.js: quiz points as
 // earned, 200 for a video, 300 for a buzz-in answer. The Durable Object
 // writes queued batches and removes them once D1 has them.
+import { studentKeys } from "./classes.js";
+
 const VIDEO_POINTS = 200;
 const BUZZIN_POINTS = 300;
 // Everyone Answers marks every student, so points follow the verdict.
@@ -28,9 +30,11 @@ export function queueQuizScores(state, now) {
       studentUserId: player.id,
       displayName: displayNameOf(state, player.id, player.name),
       score: player.score,
+      result: { correct: player.correctAnswers || 0 },
     }));
   const exercise = game.exercise || state.session.exercise;
-  return queue(state, batchOf(state, exercise, game.courseId, scores, "mcquiz"), now);
+  const rewardType = game.fastMode ? "fastmcquiz" : "mcquiz";
+  return queue(state, batchOf(state, exercise, game.courseId, scores, "mcquiz", rewardType), now);
 }
 
 export function queueVideoScores(state, exercise, now) {
@@ -39,8 +43,9 @@ export function queueVideoScores(state, exercise, now) {
     studentUserId: participant.userId,
     displayName: participant.displayName || "Student",
     score: VIDEO_POINTS,
+    result: { finished: true },
   }));
-  return queue(state, batchOf(state, exercise, state.session.courseId, scores, "video"), now);
+  return queue(state, batchOf(state, exercise, state.session.courseId, scores, "video", "video"), now);
 }
 
 // Everyone in the room, 300 for each student who buzzed in or was drawn.
@@ -52,10 +57,11 @@ function buzzScoresOf(state) {
     studentUserId: participant.userId,
     displayName: participant.displayName || "Student",
     score: awarded.has(participant.userId) ? BUZZIN_POINTS : 0,
+    result: { won: awarded.has(participant.userId) },
   }));
   for (const [playerId, displayName] of awarded) {
     if (!scores.some((entry) => entry.studentUserId === playerId)) {
-      scores.push({ studentUserId: playerId, displayName: displayName || "Student", score: BUZZIN_POINTS });
+      scores.push({ studentUserId: playerId, displayName: displayName || "Student", score: BUZZIN_POINTS, result: { won: true } });
     }
   }
   return scores;
@@ -75,7 +81,7 @@ export function queueBuzzScores(state, exercise, now) {
   const scores = buzzScoresOf(state);
   state.session.buzzinExerciseId = null;
   state.session.buzzinAwardedPlayers = [];
-  return queue(state, batchOf(state, exercise, state.session.courseId, scores, "buzzin"), now);
+  return queue(state, batchOf(state, exercise, state.session.courseId, scores, "buzzin", "buzzin"), now);
 }
 
 export function openAnswerPoints(verdict) {
@@ -91,6 +97,9 @@ export function awardOpenAnswer(state, playerId, displayName, points) {
   }
   const entry = state.session.openAnswerPoints[playerId] || { name: displayName || "Student", points: 0 };
   entry.points += points;
+  // Counted for the wallet reward (worker/reward-grants.js): a partly right answer earns half.
+  if (points === OPEN_ANSWER_POINTS.correct) entry.correct = (entry.correct || 0) + 1;
+  else if (points === OPEN_ANSWER_POINTS.partial) entry.partial = (entry.partial || 0) + 1;
   if (displayName) entry.name = displayName;
   state.session.openAnswerPoints[playerId] = entry;
 }
@@ -108,15 +117,20 @@ export function queueOpenAnswerScores(state, exercise, now) {
     studentUserId: participant.userId,
     displayName: participant.displayName || "Student",
     score: earned[participant.userId]?.points || 0,
+    result: openResultOf(earned[participant.userId]),
   }));
   for (const [playerId, entry] of Object.entries(earned)) {
     if (!scores.some((item) => item.studentUserId === playerId)) {
-      scores.push({ studentUserId: playerId, displayName: entry.name || "Student", score: entry.points });
+      scores.push({ studentUserId: playerId, displayName: entry.name || "Student", score: entry.points, result: openResultOf(entry) });
     }
   }
   state.session.openAnswerExerciseId = null;
   state.session.openAnswerPoints = {};
-  return queue(state, batchOf(state, exercise, state.session.courseId, scores, "openanswer"), now);
+  return queue(state, batchOf(state, exercise, state.session.courseId, scores, "openanswer", "openanswer"), now);
+}
+
+function openResultOf(entry) {
+  return { correct: entry?.correct || 0, partial: entry?.partial || 0 };
 }
 
 // Practice and autoclass questions (the autoclass page's open questions) save no scores.
@@ -158,13 +172,14 @@ export function queueSpellScores(state, now) {
     studentUserId: participant.userId,
     displayName: participant.displayName || "Student",
     score: race.players[participant.userId]?.points || 0,
+    result: { correct: race.players[participant.userId]?.solved?.length || 0 },
   }));
   for (const [playerId, entry] of Object.entries(race.players)) {
     if (!scores.some((item) => item.studentUserId === playerId)) {
-      scores.push({ studentUserId: playerId, displayName: entry.name || "Student", score: entry.points });
+      scores.push({ studentUserId: playerId, displayName: entry.name || "Student", score: entry.points, result: { correct: entry.solved?.length || 0 } });
     }
   }
-  return queue(state, batchOf(state, exercise, state.session.courseId, scores, "spellrace"), now);
+  return queue(state, batchOf(state, exercise, state.session.courseId, scores, "spellrace", "spellrace"), now);
 }
 
 export function awardBuzz(state, playerId, displayName) {
@@ -173,7 +188,7 @@ export function awardBuzz(state, playerId, displayName) {
   state.session.buzzinAwardedPlayers = awarded;
 }
 
-function batchOf(state, exercise, courseId, scores, fallbackType) {
+function batchOf(state, exercise, courseId, scores, fallbackType, rewardType) {
   const session = state.session;
   if (session.teacherId == null || session.teacherId === "" || session.classId == null || !exercise?.id) return null;
   return {
@@ -184,12 +199,57 @@ function batchOf(state, exercise, courseId, scores, fallbackType) {
     exerciseTitle: exercise.title || exercise.subTitle || "",
     exerciseType: exercise.type || fallbackType,
     roomId: session.roomId,
+    // For the wallet reward (worker/reward-grants.js): the rate group's exercise type, and the
+    // wallet id (the CMS user id) of each scored student on the class list the host brought in.
+    rewardType,
+    // Room ids are claimed again once a room closes, so the reward key also names this session.
+    rewardRoomId: `${session.roomId}-${Number(session.createdAt || 0).toString(36)}`,
+    rewardIds: walletIdsOf(session.studentList, scores),
     scores,
   };
 }
 
+// A phone joins with the id it was given: the Lango 3.0 app sends the school student code
+// (student_id) before the CMS user id, a lookup link the user id, so a student is found on the class
+// list by any of their keys (as room-index.js finds their room). The wallet takes the CMS user id,
+// which is the class list's `id`. { [the id the phone joined with]: CMS user id }
+function walletIdsOf(studentList, scores) {
+  const byKey = new Map();
+  for (const student of studentList || []) {
+    if (student?.id == null) continue;
+    for (const key of studentKeys(student)) if (!byKey.has(key)) byKey.set(key, String(student.id));
+  }
+  const ids = {};
+  for (const entry of scores) {
+    const joined = String(entry.studentUserId ?? "");
+    const wallet = byKey.get(joined.trim().toLowerCase());
+    if (joined && wallet) ids[joined] = wallet;
+  }
+  return ids;
+}
+
+// A new round of play: the host picks or starts an exercise, starts a quiz game or a spelling race.
+// A batch queued in a later round of the same exercise is a new run of it, and a run is rewarded
+// again (design decision 4); a second batch in the same round (an exercise ended twice) is not.
+export function startRewardRound(state) {
+  if (!state?.session) return;
+  state.rewardRound = (state.rewardRound || 0) + 1;
+}
+
+function runOf(state, exerciseId) {
+  if (!state.rewardRuns || typeof state.rewardRuns !== "object") state.rewardRuns = {};
+  const round = state.rewardRound || 0;
+  const key = String(exerciseId);
+  const last = state.rewardRuns[key];
+  if (last && last.round === round) return last.run;
+  const run = (last?.run || 0) + 1;
+  state.rewardRuns[key] = { round, run };
+  return run;
+}
+
 function queue(state, batch, now) {
   if (!batch || !batch.scores.length) return false;
+  batch.run = runOf(state, batch.exerciseId);
   if (!Array.isArray(state.pendingScores)) state.pendingScores = [];
   state.pendingScores.push({ id: `${batch.exerciseId}:${batch.exerciseType}:${now}:${state.pendingScores.length}`, ...batch });
   return true;

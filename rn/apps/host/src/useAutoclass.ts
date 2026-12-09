@@ -22,6 +22,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { Autoclass, createServerClock, quizFromExercise, type LeaderboardRow, type Participant, type RoomSocket } from "@lango/core";
 import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
+import { playCountdownTick, playGoChime, playHandBell } from "./audio/sfx";
 import { doApplianceStep } from "./applianceFrame.ts";
 
 const RESULT_HOLD_MS = 1500;
@@ -1064,6 +1065,7 @@ export function useAutoclass({
     const onAsk = ({ id, name }: any = {}) => {
       if (!id) return;
       s.hands.set(id, { name: name || "" });
+      playHandBell();
       showHands();
       void syncAsking();
     };
@@ -1370,6 +1372,25 @@ export function useAutoclass({
       finishCue(null);
     }
   }, [emit, finishCue, finishAsk, finishPoll, finishSpell, finishAppliance]);
+
+  // Answering countdown sound effects: "go" chime when an answering timer opens, gentle tick-tock
+  // each second, rising urgent beeps on 5..1, and a warm double-chime when time runs out.
+  const endsAt = live?.endsAt ?? null;
+  useEffect(() => {
+    if (!endsAt) return;
+    playGoChime();
+    let lastLeft: number | null = null;
+    const step = () => {
+      const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      if (left !== lastLeft) {
+        if (lastLeft !== null) playCountdownTick(left);
+        lastLeft = left;
+      }
+    };
+    step();
+    const id = setInterval(step, 200);
+    return () => clearInterval(id);
+  }, [endsAt]);
 
   const togglePause = useCallback(() => {
     if (s.quiz || s.result || s.tutor || !s.started || s.ended) return;

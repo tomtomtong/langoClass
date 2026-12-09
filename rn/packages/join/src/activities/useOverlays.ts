@@ -238,9 +238,23 @@ export function useAppliance(session: RoomSocket, state: PlayerState) {
     waitRef.current = setTimeout(() => setBusy(false), STEP_WAIT_MS); // a page that never answers does not lock the phone
     win.postMessage({ cf: "do", step }, "*");
   }, []);
+  // A step this phone did itself, with no machine page to confirm it: the writing pad
+  // (public/figures/write.html is the big screen's side of the same scene). The room still counts
+  // steps in order, so a character is only reported when it is the next one.
+  const finish = useCallback(
+    (index: number) => {
+      const current = runRef.current;
+      const step = current?.steps[index];
+      if (!current || !step || !state.seat || index !== current.done) return;
+      session.emit("send_appliance_step", { roomId: state.seat.roomId, id: current.id, step: step.id }, (res) => {
+        if (res?.ok && typeof res.done === "number") setRun((prev) => (prev?.id === current.id ? { ...prev, done: Math.max(prev.done, res.done as number) } : prev));
+      });
+    },
+    [session, state.seat]
+  );
   const msLeft = run ? Math.max(0, run.deadline - now) : 0;
 
-  return { run, busy, msLeft, setFrame, press };
+  return { run, busy, msLeft, setFrame, press, finish };
 }
 
 const REACTION_GAP_MS = 700;

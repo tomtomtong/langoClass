@@ -4,8 +4,8 @@
 // width (u = 1% of it), so it reads the same on a laptop and a projector, with big type for the
 // older learners (docs/autoclass-lesson-rules.md). Things come in as on the web page, gently
 // (src/motion.tsx).
-import { createElement, useState } from "react";
-import { Image, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import { createElement, useEffect, useRef, useState } from "react";
+import { Image, Platform, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Autoclass } from "@lango/core";
 import { useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
@@ -28,6 +28,39 @@ export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin
           <Scene view={view} u={u} origin={origin} />
         </Enter>
       )}
+    </View>
+  );
+}
+
+// The little street (public/autoclass-city-frame.html in an iframe, as the play-along machines are): the page draws the
+// street and moves the camera; this tells it which step the lesson is on (0 the street, 1 dive, 2 landed).
+function CityScene({ view, u, origin }: { view: Extract<Autoclass.LiveView, { kind: "city" }>; u: number; origin: string }) {
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const step = useRef(view.step);
+  step.current = view.step;
+  const send = () => frame.current?.contentWindow?.postMessage({ cf: "city", step: step.current }, "*");
+  useEffect(send, [view.step]);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    // The page says it is ready once it has loaded: send it the step the lesson is already on.
+    const ready = (e: MessageEvent) => {
+      if (e.data?.cf === "city-ready" && e.source === frame.current?.contentWindow) send();
+    };
+    addEventListener("message", ready);
+    return () => removeEventListener("message", ready);
+  }, []);
+  const box: ViewStyle = { position: "absolute", top: 3.4 * u, left: 6.8 * u, right: 6.8 * u, bottom: 10.6 * u, borderRadius: 2.4 * u, overflow: "hidden", backgroundColor: "#F6E6CC" };
+  if (Platform.OS !== "web")
+    return (
+      <View style={[box, { alignItems: "center", justifyContent: "center", gap: 1.2 * u }]}>
+        <Text style={{ fontSize: 14 * u, lineHeight: 16 * u }}>🏙️</Text>
+        <Text style={{ fontSize: 4 * u, fontWeight: "900", color: C.ink }}>{view.title}</Text>
+      </View>
+    );
+  const src = `${Autoclass.lessonMediaUrl(origin, "/autoclass-city-frame.html")}?spot=${encodeURIComponent(view.spot)}&title=${encodeURIComponent(view.title)}`;
+  return (
+    <View style={[box, { shadowColor: "#502878", shadowOpacity: 0.14, shadowRadius: 3 * u, shadowOffset: { width: 0, height: u } }]} testID="live-city">
+      {createElement("iframe", { ref: (el: HTMLIFrameElement | null) => (frame.current = el), src, title: view.title, onLoad: send, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
     </View>
   );
 }
@@ -273,13 +306,15 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
     );
   }
 
+  if (view.kind === "city") return <CityScene view={view} u={u} origin={origin} />;
+
   if (view.kind === "appliance") {
     // The play-along machine: a page (public/figures) in a frame, view only, driven by the class.
     return (
       <View style={pad}>
         {eyebrow(view.tag, C.gold)}
         <View style={[card, { flex: 1, overflow: "hidden", borderRadius: 2.4 * u }]}>
-          {createElement("iframe", { ref: setApplianceFrame, src: `/figures/${view.figure}.html?embed=view${view.inside ? "&xr=1&labels=1" : ""}`, title: view.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
+          {createElement("iframe", { ref: setApplianceFrame, src: `/figures/${view.figure}.html?embed=view${view.inside ? "&xr=1&labels=1" : ""}${view.query ? `&${view.query}` : ""}`, title: view.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
         </View>
         {hintPill(view.hint, view.answering)}
       </View>

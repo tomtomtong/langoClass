@@ -1,4 +1,4 @@
-// An MC question: Tommy reads it (options view-only), then answers open.
+// An MC question: Tommy reads it (question only, options hidden), then answers open.
 import { useState } from "react";
 import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { QuestionPayload, QuestionPhase } from "@lango/core";
@@ -39,7 +39,7 @@ export function QuestionScreen({
   const { s: kit, tokens } = useStyles();
   const s = makeStyles(tokens);
   const [imageFailed, setImageFailed] = useState(false);
-  const options = phase === "preview" ? [] : question.options || [];
+  const options = phase === "open" ? question.options || [] : [];
   const open = phase === "open" && answerIndex === null && (secondsLeft === null || secondsLeft > 0);
   const n = question.questionIndex + 1;
   const heading =
@@ -67,37 +67,39 @@ export function QuestionScreen({
             <Text style={[g.ringText, urgent && { color: "#E11D48" }]}>{secondsLeft === null ? "…" : secondsLeft}</Text>
           </View>
         </View>
-        <View style={g.options} accessibilityRole="radiogroup">
-          {options.map((option, index) => {
-            const color = PILLS[index % PILLS.length];
-            const chosen = answerIndex === index;
-            const faded = answerIndex !== null && !chosen;
-            return (
-              <Pressable
-                key={`${index}-${option}`}
-                onPress={() => onAnswer(index)}
-                disabled={!open}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: chosen, disabled: !open }}
-                testID={`option-${index}`}
-                style={({ pressed }) => [
-                  g.option,
-                  { backgroundColor: color.bg },
-                  web({ boxShadow: pressed && open ? "inset 0 -2px 2px rgba(0,0,0,0.1), 0 4px 0 rgba(0,0,0,0.2)" : "inset 0 -2px 2px rgba(0,0,0,0.1), 0 10px 0 rgba(0,0,0,0.2)" }),
-                  pressed && open && { transform: [{ translateY: 6 }] },
-                  chosen && { borderColor: "#FFFFFF", borderWidth: 5 },
-                  faded && s.faded,
-                ]}
-              >
-                <Text style={[g.optionText, { color: color.fg }]}>
-                  {elderly ? "" : `${LABELS[index] || `${index + 1}.`} `}
-                  {option}
-                  {chosen ? "  ✓" : ""}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {options.length > 0 && (
+          <View style={g.options} accessibilityRole="radiogroup">
+            {options.map((option, index) => {
+              const color = PILLS[index % PILLS.length];
+              const chosen = answerIndex === index;
+              const faded = answerIndex !== null && !chosen;
+              return (
+                <Pressable
+                  key={`${index}-${option}`}
+                  onPress={() => onAnswer(index)}
+                  disabled={!open}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: chosen, disabled: !open }}
+                  testID={`option-${index}`}
+                  style={({ pressed }) => [
+                    g.option,
+                    { backgroundColor: color.bg },
+                    web({ boxShadow: pressed && open ? "inset 0 -2px 2px rgba(0,0,0,0.1), 0 4px 0 rgba(0,0,0,0.2)" : "inset 0 -2px 2px rgba(0,0,0,0.1), 0 10px 0 rgba(0,0,0,0.2)" }),
+                    pressed && open && { transform: [{ translateY: 6 }] },
+                    chosen && { borderColor: "#FFFFFF", borderWidth: 5 },
+                    faded && s.faded,
+                  ]}
+                >
+                  <Text style={[g.optionText, { color: color.fg }]}>
+                    {elderly ? "" : `${LABELS[index] || `${index + 1}.`} `}
+                    {option}
+                    {chosen ? "  ✓" : ""}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         {!!feedbackKey && <Body live>{t(feedbackKey)}</Body>}
       </View>
     );
@@ -129,36 +131,38 @@ export function QuestionScreen({
         </Text>
       </Card>
 
-      <View style={s.options} accessibilityRole="radiogroup">
-        {options.map((option, index) => {
-          const color = tokens.options[index % tokens.options.length];
-          const chosen = answerIndex === index;
-          const faded = answerIndex !== null && !chosen;
-          return (
-            <Pressable
-              key={`${index}-${option}`}
-              onPress={() => onAnswer(index)}
-              disabled={!open}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: chosen, disabled: !open }}
-              testID={`option-${index}`}
-              style={({ pressed }) => [
-                s.option,
-                { backgroundColor: color.bg },
-                chosen && { borderColor: tokens.color.ink, borderWidth: 4 },
-                faded && s.faded,
-                pressed && open && s.pressed,
-              ]}
-            >
-              <Text style={[s.optionText, { color: color.fg }]}>
-                {elderly ? "" : `${LABELS[index] || `${index + 1}.`} `}
-                {option}
-              </Text>
-              {chosen && <Text style={[s.check, { color: color.fg }]}>✓</Text>}
-            </Pressable>
-          );
-        })}
-      </View>
+      {options.length > 0 && (
+        <View style={s.options} accessibilityRole="radiogroup">
+          {options.map((option, index) => {
+            const color = tokens.options[index % tokens.options.length];
+            const chosen = answerIndex === index;
+            const faded = answerIndex !== null && !chosen;
+            return (
+              <Pressable
+                key={`${index}-${option}`}
+                onPress={() => onAnswer(index)}
+                disabled={!open}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: chosen, disabled: !open }}
+                testID={`option-${index}`}
+                style={({ pressed }) => [
+                  s.option,
+                  { backgroundColor: color.bg },
+                  chosen && { borderColor: tokens.color.ink, borderWidth: 4 },
+                  faded && s.faded,
+                  pressed && open && s.pressed,
+                ]}
+              >
+                <Text style={[s.optionText, { color: color.fg }]}>
+                  {elderly ? "" : `${LABELS[index] || `${index + 1}.`} `}
+                  {option}
+                </Text>
+                {chosen && <Text style={[s.check, { color: color.fg }]}>✓</Text>}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
       {!!feedbackKey && <Body live>{t(feedbackKey)}</Body>}
     </View>

@@ -14,6 +14,8 @@
 //                                                     bytes) to /uploads/autoclass/_media/<name>; up to 20 MB
 //   GET  /api/autoclass/library              teacher  published lessons a section can play, own first
 //   GET  /api/autoclass/mine                 teacher  the teacher's own lessons, with what is rendering or live
+//   GET  /api/autoclass/answers?exercise=    teacher  what students said to open questions in the teacher's
+//        own rooms (answer-store.js), newest first; ?exercise= narrows it to one question
 //   GET  /api/autoclass/lessons/:id/template teacher  the script of a published lesson (or the teacher's own), to start from
 //   GET  /api/autoclass/media?q=             teacher  search the picture library (autoclass-media.js)
 //   POST /api/autoclass/media/index          admin    { describe } index new pictures and describe some now
@@ -29,6 +31,7 @@
 //
 // A render (POST .../render, body { maxTokens } optional) is charged when it starts: 402 when the
 // teacher has too few tokens, 409 when it would cost more than maxTokens. A failed job is refunded.
+import { readAnswers } from "./answer-store.js";
 import { autoclassEnabled } from "./autoclass-page.js";
 import { json, readJson, requireAdmin, requireTeacher, sameId } from "./d1-store.js";
 import { VOICE_CACHE_PREFIX, listLessons, publishRender, readLesson, renderFolder, scriptHash, writeLesson } from "./autoclass-lessons.js";
@@ -40,7 +43,7 @@ import { putStream } from "./video-job.js";
 import { describeAndSave, describePending, indexPicture, isLibraryPicture, scanLibrary, searchPictures } from "./autoclass-media.js";
 import { speakAsTommy } from "./ai.js";
 import { MANDARIN_VOICE, isMandarin, voiceKey } from "../video-container/voice.mjs";
-import { hasVoiceTags, splitVoiceSegments } from "../video-container/autoclass/voice-segments.mjs";
+import { PAUSE_MARK, hasVoiceTags, pauseChunks, splitVoiceSegments, stripPauseMarks } from "../video-container/autoclass/voice-segments.mjs";
 import {
   estimateRender,
   grantTokens,
@@ -62,6 +65,7 @@ export function autoclassRoute(method, pathname) {
   if (path === "/api/autoclass/lessons") return method === "GET" ? { kind: "list" } : { kind: "method" };
   if (path === "/api/autoclass/library") return method === "GET" ? { kind: "library" } : { kind: "method" };
   if (path === "/api/autoclass/mine") return method === "GET" ? { kind: "mine" } : { kind: "method" };
+  if (path === "/api/autoclass/answers") return method === "GET" ? { kind: "answers" } : { kind: "method" };
   if (path === "/api/autoclass/media") return method === "GET" ? { kind: "media-search" } : { kind: "method" };
   if (path === "/api/autoclass/media/index") return method === "POST" ? { kind: "media-index" } : { kind: "method" };
   if (path === "/api/autoclass/tokens") return method === "GET" ? { kind: "tokens-list" } : { kind: "method" };
@@ -140,6 +144,7 @@ export async function handleAutoclassApi(request, env, url) {
   if (auth instanceof Response) return auth;
   if (route.kind === "library") return libraryApi(env, auth);
   if (route.kind === "mine") return mineApi(env, auth);
+  if (route.kind === "answers") return answersApi(env, auth, url);
   if (route.kind === "media-search") return json({ ok: true, pictures: await searchPictures(env, url.searchParams.get("q"), url.searchParams.get("limit")) });
   if (route.kind === "template") {
     const lesson = await readLesson(env, route.id);
@@ -374,7 +379,9 @@ async function publishedCues(env, id) {
 // The pieces a spoken line is voiced in: one, or (with <zh>…</zh> / <yue>…</yue> tags) one per voice,
 // each cached on its own under the key the renderer uses (video-container/autoclass/job.mjs makeVoice),
 // so a Mandarin word in a Cantonese line is read by the Mandarin voice. The players say them in turn.
-function voicePieces(text, language, rate) {
+function voicePieces(line, language, rate) {
+  // A whole line with ⏸ in it (a results page says it in one go): the mark is never read out.
+  const text = line.includes(PAUSE_MARK) ? stripPauseMarks(line).replace(/\s+/g, " ").trim() : line;
   const parts = hasVoiceTags(text) ? splitVoiceSegments(text, language) : [{ language, text }];
   return parts.map((part) => {
     const key = voiceKey(part.text, part.language, rate, isMandarin(part.language) ? MANDARIN_VOICE : undefined);
@@ -382,9 +389,26 @@ function voicePieces(text, language, rate) {
   });
 }
 
+// Every line Tommy says and the chunks the players say it in (pauseChunks: a pause after each
+// sentence, question and option). `chunks` holds only the lines that are cut; `texts` is every text
+// that gets a recording: whole lines (a results page's own player says a line in one go) and chunks.
+function lessonSpeech(script) {
+  const lines = [...new Set(spokenLines(script).map((s) => String(s || "").trim()).filter(Boolean))];
+  const chunks = {};
+  const texts = new Set(lines);
+  for (const line of lines) {
+    const cut = pauseChunks(line);
+    if (cut.length === 1 && cut[0].text === line) continue;
+    chunks[line] = cut;
+    cut.forEach((chunk) => texts.add(chunk.text));
+  }
+  return { lines, chunks, texts: [...texts] };
+}
+
 // Live JSON playback payload: returns the validated lesson script + R2 voice cache map so the
 // browser can play the lesson directly from JSON without rendering an MP4/WebM video. A line in
-// more than one voice has `parts` (each { key, url, cached }) instead of one `url`.
+// more than one voice has `parts` (each { key, url, cached }) instead of one `url`. `chunks` gives,
+// for a line said in chunks, each chunk's text (its recording is under `voices`) and the pause after it.
 async function liveLessonPayload(env, id) {
   const lesson = await readLesson(env, id);
   if (!lesson?.script) return json({ message: `Lesson "${id}" was not found.` }, 404);
@@ -394,7 +418,7 @@ async function liveLessonPayload(env, id) {
   const script = checked.script;
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
-  const lines = [...new Set(spokenLines(script).map((s) => String(s || "").trim()).filter(Boolean))];
+  const { chunks, texts: lines } = lessonSpeech(script);
   const voices = {};
   const batchSize = 16;
   for (let i = 0; i < lines.length; i += batchSize) {
@@ -415,7 +439,7 @@ async function liveLessonPayload(env, id) {
   const renderId = lesson?.published?.renderId;
   const tommyVideo = renderId ? `${renderFolder(id, renderId).url}/tommy-talking.webm` : null;
   return new Response(
-    JSON.stringify({ ok: true, id, script, voices, tommyVideo }),
+    JSON.stringify({ ok: true, id, script, voices, chunks, tommyVideo }),
     { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" } }
   );
 }
@@ -433,7 +457,7 @@ async function synthesizeLessonVoice(request, env, id) {
   const checked = validateLessonScript(lesson.script);
   if (!checked.ok) return json({ message: "The lesson script has problems." }, 400);
   const script = checked.script;
-  const allowed = new Set(spokenLines(script).map((s) => String(s || "").trim()).filter(Boolean));
+  const allowed = new Set(lessonSpeech(script).texts);
   if (!allowed.has(text)) return json({ message: "Line does not belong to this lesson." }, 403);
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
@@ -501,6 +525,13 @@ async function mineApi(env, auth) {
     });
   }
   return json({ ok: true, lessons: out });
+}
+
+// What students said to the teacher's open questions, for reading after class.
+async function answersApi(env, auth, url) {
+  if (!env.DB) return json({ ok: true, answers: [] });
+  const answers = await readAnswers(env.DB, auth.teacherId, { exerciseId: url.searchParams.get("exercise") || "" });
+  return json({ ok: true, answers });
 }
 
 // What a teacher can put in a section: every published lesson that is not taken down, theirs first.

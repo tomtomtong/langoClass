@@ -14,7 +14,7 @@
 // After every answer the host gets "spell_progress": each student's words and points, and how
 // many have spelled them all, so the page can end the race early.
 import { clip, done, isHost, isStudent } from "./room-core.js";
-import { exerciseKind, queueSpellScores } from "./room-scores.js";
+import { exerciseKind, queueSpellScores, startRewardRound } from "./room-scores.js";
 
 export const SPELL_WORD = /^[a-z]{2,10}$/;
 export const MAX_SPELL_WORDS = 12;
@@ -42,6 +42,7 @@ export function startSpellRace(state, data, ctx) {
   const asked = Number(data.seconds);
   const seconds = Number.isInteger(asked) ? Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, asked)) : DEFAULT_SECONDS;
   closeSpellRace(state, ctx.now);
+  startRewardRound(state);
   const id = clip(data.id, 64) || `spell-${ctx.now}`;
   state.session.spell = {
     id,

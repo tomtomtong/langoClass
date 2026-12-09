@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
+import gameplayTtsStyle from "../lib/gameplay-tts-style.js";
+import { INWORLD_MANDARIN_REASONING_CONTEXT, INWORLD_REASONING_CONTEXT, INWORLD_TTS_MODEL } from "../video-container/voice.mjs";
 import { completeText, evaluatePronunciation, speak, speakAsTommy, speechProvider, speechReady, suntoneLanguage, transcribe } from "./ai.js";
 import { buzzFeedbackPrompt, parseBuzzFeedback } from "./buzz-feedback.js";
 
@@ -23,13 +25,39 @@ test("without an Inworld key, speech goes through the router's Inworld TTS", asy
     assert.equal(url, "https://cms.example/api/router/tts");
     const body = JSON.parse(init.body);
     assert.equal(body.text, "Hello Ada");
-    assert.equal(body.model, "inworld-tts-1.5-max");
+    assert.equal(body.model, "inworld-tts-2");
+    assert.equal(body.synthesisContext.reasoning, "REASONING_ON");
+    assert.equal(body.synthesisContext.reasoningContext, gameplayTtsStyle.INWORLD_REASONING_CONTEXT);
     assert.equal(body.language, "en-US");
     assert.match(body.voice, /uncle_tommy/);
     return new Response(JSON.stringify({ audio: "data:audio/mpeg;base64,SUQz" }));
   };
   const audio = await speak({ CMS_API_BASE: "https://cms.example" }, "Hello Ada", { language: "en-US" });
   assert.deepEqual(audio, { audioContent: "SUQz", format: "mp3" });
+});
+
+test("the lesson voice cache and the speech request use the same Reasoning note", () => {
+  assert.equal(INWORLD_TTS_MODEL, gameplayTtsStyle.INWORLD_TTS_MODEL);
+  assert.equal(INWORLD_REASONING_CONTEXT, gameplayTtsStyle.INWORLD_REASONING_CONTEXT);
+  assert.equal(INWORLD_MANDARIN_REASONING_CONTEXT, gameplayTtsStyle.INWORLD_MANDARIN_REASONING_CONTEXT);
+  assert.notEqual(INWORLD_MANDARIN_REASONING_CONTEXT, INWORLD_REASONING_CONTEXT);
+  assert.equal(gameplayTtsStyle.reasoningContextFor("zh-CN"), INWORLD_MANDARIN_REASONING_CONTEXT);
+  assert.equal(gameplayTtsStyle.reasoningContextFor("en"), INWORLD_REASONING_CONTEXT);
+});
+
+test("with an Inworld key, speech asks TTS-2 to reason about the line", async () => {
+  let body;
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, "https://api.inworld.ai/tts/v1/voice");
+    assert.equal(init.headers.Authorization, "Basic k");
+    body = JSON.parse(init.body);
+    return new Response(JSON.stringify({ audioContent: "SUQz" }));
+  };
+  const audio = await speak({ INWORLD_API_KEY: "k" }, "I can't believe you did that.", { language: "en" });
+  assert.deepEqual(audio, { audioContent: "SUQz", format: "mp3" });
+  assert.equal(body.modelId, "inworld-tts-2");
+  assert.equal(body.instruction, undefined);
+  assert.deepEqual(body.synthesisContext, gameplayTtsStyle.inworldSynthesisContext());
 });
 
 test("English speech uses the UK voice and other languages keep the default voice", async () => {
@@ -57,7 +85,8 @@ test("speakAsTommy uses the lesson videos' voice for English", async () => {
   for (const body of bodies) {
     assert.equal(body.voice, "default-zylgts2tamenvybeti3z0w__uncle_tommy"); // not the _uk one
     assert.equal(body.speakingRate, 1);
-    assert.equal(body.model, "inworld-tts-1.5-max");
+    assert.equal(body.model, "inworld-tts-2");
+    assert.equal(body.synthesisContext.reasoning, "REASONING_ON");
   }
   assert.deepEqual(bodies.map((body) => body.language), ["en-US"]);
   await assert.rejects(() => speakAsTommy(env, "  "), /No text/);
@@ -154,6 +183,8 @@ test("Buzz In feedback splits the host lines from the spoken line", () => {
   assert.match(parsed.analysis, /^✅ Correctness/);
   assert.doesNotMatch(parsed.analysis, /Verdict|Spoken/);
   assert.match(parseBuzzFeedback("", "Bo").spokenFeedback, /Thanks for your answer, Bo!/);
+  assert.match(parseBuzzFeedback("", "小明", "zh").spokenFeedback, /谢谢你的回答，小明/);
+  assert.match(buzzFeedbackPrompt({ topic: "茶餐厅点餐", studentName: "小明", responseText: "不知道", hasAudio: true, language: "zh" }), /普通话口语（绝不用英文）/);
 });
 
 test("the Cantonese marking prompt is chosen for yue rooms", () => {

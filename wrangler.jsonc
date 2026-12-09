@@ -27,7 +27,12 @@
     // Turnstile widget site key (public). Also set the secret: wrangler secret put TURNSTILE_SECRET_KEY
     "TURNSTILE_SITE_KEY": "",
     // Internal autoclass test page (/autoclass.html, worker/autoclass-page.js). Remove to turn it off.
-    "AUTOCLASS": "1"
+    "AUTOCLASS": "1",
+    // Lango 3.0 wallet rewards, XP and corn (worker/reward-grants.js, docs/rewards-integration-design.md).
+    // REWARDS_ENABLED "true" sends grants to Lango 3.0; "false" only saves them as dry runs.
+    // The platform key is a secret: wrangler secret put REWARDS_PLATFORM_KEY
+    "REWARDS_ENABLED": "true",
+    "REWARDS_API_URL": "https://results.lango.ai"
   },
   "containers": [
     {

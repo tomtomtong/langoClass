@@ -631,6 +631,7 @@
   }
 
   async function openRoom() {
+    startBgm(); // still inside the click, so the browser will allow the music
     const button = el("open-room");
     button.disabled = true;
     showError("");
@@ -709,21 +710,58 @@
     items: [],
   });
 
-  // ---- Background music: soft music while the class is waiting (answers open, results, a vote), so
-  // the room is never silent. It stays out of the way: silent while the lesson video plays (Tommy
-  // and the song clips need the air) and lower while Tommy talks on a results page or answers a
-  // question. The level and mute come from the host's sound settings on this device, and the
-  // Music button mutes it. ----
+  // ---- Background music: soft music so the room is never silent. A rendered lesson already has
+  // its soundtrack in the video, so this track stays quiet while that video plays. A live lesson
+  // has only Tommy's voice, so the music keeps going and ducks under him, and it goes quiet for a
+  // song or clip. It is also lower while he talks on a results page or answers a question. The
+  // level and mute come from the host's sound settings on this device, and the Music button mutes it. ----
 
-  const BGM_TRACKS = [
-    { src: "/assets/bgm/BGM_1.mp3", trim: 1 },
-    { src: "/assets/bgm/BGM_2.mp3", trim: 0.68 }, // mastered hotter than BGM_1
-  ];
-  const BGM_DEFAULT_VOLUME = 0.5; // when the host page has no saved level (it used to be 0.2: too quiet to notice)
+  const BGM_MOODS = {
+    warm: { src: "/assets/bgm/warmth-in-the-morning.mp3", trim: 0.92 },
+    playful: { src: "/assets/bgm/sneaky-mouse-chase.mp3", trim: 0.9 },
+    energy: { src: "/assets/bgm/full-throttle.mp3", trim: 0.85 },
+    boss: { src: "/assets/bgm/turbo-overdrive.mp3", trim: 0.85 },
+    stand: { src: "/assets/bgm/final-stand.mp3", trim: 0.85 },
+  };
+  const BGM_DEFAULT_VOLUME = 0.48; // lively music between lines and while waiting
+  const BGM_TALK_VOLUME = 0.24; // warm, clearly audible background bed underneath Uncle Tommy's voice
   const BGM_MUTE_KEY = "lango_autoclass_bgm_muted";
-  const BGM_DUCK = 0.22; // music level while Tommy talks (about -13 dB under the waiting level)
   const BGM_HOLD_MS = 1400; // how long it stays ducked after he stops
-  const bgm = { audio: null, trim: 1, level: 0, timer: null, muted: false, talkUntil: 0 };
+  const bgm = { mood: "warm", audio: null, trim: BGM_MOODS.warm.trim, level: 0, pool: {}, fading: [], timer: null, muted: false, talkUntil: 0, unlock: null };
+
+  function bgmAudioFor(mood) {
+    const key = BGM_MOODS[mood] ? mood : "warm";
+    if (!bgm.pool[key]) {
+      const a = new Audio(BGM_MOODS[key].src);
+      a.loop = true;
+      a.preload = "auto";
+      bgm.pool[key] = a;
+    }
+    return bgm.pool[key];
+  }
+
+  function setBgmMood(nextMood) {
+    const key = BGM_MOODS[nextMood] ? nextMood : "warm";
+    if (bgm.mood === key && bgm.audio) return;
+    if (bgm.audio && !bgm.fading.some((f) => f.audio === bgm.audio)) {
+      bgm.fading.push({ audio: bgm.audio, level: bgm.level });
+    }
+    bgm.mood = key;
+    bgm.trim = BGM_MOODS[key].trim;
+    const incoming = bgmAudioFor(key);
+    const reuseIdx = bgm.fading.findIndex((f) => f.audio === incoming);
+    if (reuseIdx >= 0) {
+      bgm.level = bgm.fading[reuseIdx].level;
+      bgm.fading.splice(reuseIdx, 1);
+    } else {
+      bgm.level = 0;
+    }
+    bgm.audio = incoming;
+    bgm.audio.volume = Math.max(0, Math.min(1, bgm.level));
+    if (bgm.timer && !bgm.muted && bgmTarget() > 0 && bgm.audio.paused) {
+      bgm.audio.play().catch(() => {});
+    }
+  }
 
   function hostSoundPrefs() {
     for (const key of PREF_KEYS) {
@@ -738,50 +776,78 @@
   }
 
   function bgmTarget() {
+    // Autoclass has its own Music button (`bgm.muted`), so stale mute flags from host.html never
+    // silently kill the music while the button still reads "🎵 Music".
     if (state.ended || bgm.muted) return 0;
-    const prefs = hostSoundPrefs();
-    if (prefs.bgmMuted || prefs.soundMuted) return 0;
-    const base = Number.isFinite(Number(prefs.bgmVolume)) && prefs.bgmVolume !== undefined ? Math.max(0, Math.min(1, Number(prefs.bgmVolume))) : BGM_DEFAULT_VOLUME;
-    const playing = state.liveMode ? Boolean(state.livePlayer?.isPlaying() && !state.quiz) : !video.paused && !state.quiz;
-    if (playing) return 0;
-    // Tommy's voice always wins: music ducks while he talks on a results page, answers a question, or
-    // reads a poll out (its clip plays on the poll's own audio, not through the lesson video), and it
-    // stays down for a moment after the last word so it does not pump up between two lines.
+    if (state.liveMode) {
+      const hold = state.livePlayer?.audioHold?.();
+      if (hold === "silence") return 0;
+      if (hold === "duck") bgm.talkUntil = Date.now() + BGM_HOLD_MS;
+    } else if (!video.paused && !state.quiz) {
+      return 0;
+    }
+    // Tommy's voice always wins: music stays as a warm background bed while he talks on a results
+    // page, answers a question, reads a poll out, or teaches live, then gently swells afterwards.
     const voice = state.quiz?.audio && !state.quiz.audio.paused && !state.quiz.audio.ended;
     if (tutorBusy || resultBusy || voice) bgm.talkUntil = Date.now() + BGM_HOLD_MS;
     const talking = Date.now() < bgm.talkUntil;
-    return base * bgm.trim * (talking ? BGM_DUCK : 1);
+    const level = talking ? BGM_TALK_VOLUME : BGM_DEFAULT_VOLUME;
+    return level * bgm.trim;
   }
 
   function bgmTick() {
+    // Smoothly fade out any previous mood tracks during a scene crossfade (~0.8-1s).
+    for (let i = bgm.fading.length - 1; i >= 0; i--) {
+      const f = bgm.fading[i];
+      f.level = Math.max(0, f.level - (bgm.muted ? 0.12 : 0.045));
+      f.audio.volume = Math.max(0, Math.min(1, f.level));
+      if (f.level <= 0.002) {
+        if (!f.audio.paused) f.audio.pause();
+        bgm.fading.splice(i, 1);
+      }
+    }
     const audio = bgm.audio;
     if (!audio) return;
     const target = bgmTarget();
     // A gentle fade: about a second from silence to full.
     // down quickly when he starts (a voice must never fight the music), up slowly afterwards
-    bgm.level += Math.max(-0.08, Math.min(0.025, target - bgm.level));
+    bgm.level += Math.max(-0.08, Math.min(0.03, target - bgm.level));
     audio.volume = Math.max(0, Math.min(1, bgm.level));
     if (bgm.level < 0.002 && target === 0) {
       if (!audio.paused) audio.pause();
     } else if (audio.paused) {
       audio.play().catch(() => {});
     }
-    if (state.ended && bgm.level < 0.002) stopBgm();
+    if (state.ended && bgm.level < 0.002 && !bgm.fading.length) stopBgm();
   }
 
   function startBgm() {
-    if (bgm.audio) return;
+    unlockSfx();
+    if (bgm.audio && bgm.timer) {
+      // A click may be the first moment the browser allows sound. Calling play() here, before any
+      // await, is what starts the music; the later ticks are not a click, so they cannot.
+      if (bgm.audio.paused && !bgm.muted) bgm.audio.play().catch(() => {});
+      return;
+    }
     try {
       bgm.muted = localStorage.getItem(BGM_MUTE_KEY) === "1";
     } catch {
       bgm.muted = false;
     }
-    const track = BGM_TRACKS[Math.floor(Math.random() * BGM_TRACKS.length)];
-    bgm.trim = track.trim;
-    bgm.audio = new Audio(track.src);
-    bgm.audio.loop = true;
-    bgm.audio.volume = 0;
-    bgm.level = 0;
+    const key = BGM_MOODS[bgm.mood] ? bgm.mood : "warm";
+    bgm.mood = key;
+    bgm.trim = BGM_MOODS[key].trim;
+    bgm.audio = bgmAudioFor(key);
+    const initial = bgmTarget();
+    bgm.level = initial;
+    bgm.audio.volume = Math.max(0, Math.min(1, initial));
+    // Start synchronously inside the user click gesture so browser autoplay policy allows it.
+    if (!bgm.muted && initial > 0) bgm.audio.play().catch((err) => console.warn("autoclass: bgm play", err));
+    bgm.unlock = () => {
+      if (bgm.audio && bgm.audio.paused && bgmTarget() > 0) bgm.audio.play().catch(() => {});
+    };
+    window.addEventListener("pointerdown", bgm.unlock, { passive: true });
+    window.addEventListener("keydown", bgm.unlock, { passive: true });
     bgm.timer = setInterval(bgmTick, 100);
     renderMusicButton();
   }
@@ -789,6 +855,13 @@
   function stopBgm() {
     clearInterval(bgm.timer);
     bgm.timer = null;
+    if (bgm.unlock) {
+      window.removeEventListener("pointerdown", bgm.unlock);
+      window.removeEventListener("keydown", bgm.unlock);
+      bgm.unlock = null;
+    }
+    for (const f of bgm.fading) f.audio.pause();
+    bgm.fading = [];
     bgm.audio?.pause();
     bgm.audio = null;
   }
@@ -807,10 +880,12 @@
     } catch {
       /* private mode */
     }
+    if (!bgm.muted) startBgm();
     renderMusicButton();
   }
 
   async function startClass() {
+    startBgm(); // still inside the click; the room call below is awaited
     el("start-class").disabled = true;
     showError("");
     try {
@@ -837,6 +912,7 @@
           onPlayState: (playing) => {
             el("btn-pause").textContent = playing ? "Pause" : "Play";
           },
+          onMood: (mood) => setBgmMood(mood),
           onPreviewQuiz: (cue) => {
             if (isMcCue(cue)) startPreview(cue);
           },
@@ -855,10 +931,10 @@
               state.liveDone = resolve;
               void runSpeak(cue);
             }),
-          onRunSpeak: (cue) =>
+          onRunSpeak: (cue, opts) =>
             new Promise((resolve) => {
               state.liveDone = resolve;
-              void runSpeak(cue);
+              void runSpeak(cue, opts);
             }),
           onRunSpell: (cue) =>
             new Promise((resolve) => {
@@ -981,13 +1057,22 @@
     state.quiz.endsAt = Number(data.endsAt) || Date.now() + (data.timeLimit || 15) * 1000;
     el("live").dataset.answered = "0";
     setLive(`0 of ${Math.max(1, onlineCount())} answered`, "");
+    playGoChime();
     clearInterval(state.quiz.timer);
+    const totalMs = Math.max(1000, state.quiz.endsAt - (Date.now() + state.quiz.clockOffset));
+    let lastLeft = null;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((state.quiz.endsAt - (Date.now() + state.quiz.clockOffset)) / 1000));
-      el("live-timer").textContent = String(left);
+      const rem = Math.max(0, state.quiz.endsAt - (Date.now() + state.quiz.clockOffset));
+      const left = Math.max(0, Math.ceil(rem / 1000));
+      const changed = left !== lastLeft;
+      updateLiveCountdown(left, rem, totalMs, changed);
+      if (changed) {
+        if (lastLeft !== null) playCountdownTick(left);
+        lastLeft = left;
+      }
     };
     tick();
-    state.quiz.timer = setInterval(tick, 250);
+    state.quiz.timer = setInterval(tick, 150);
   }
 
   // The strip counts the answers as they come in, with a pop each time that climbs as more arrive,
@@ -1117,26 +1202,37 @@
     renderPollVotes({ counts: [], voters: 0 });
     el("poll").hidden = false;
     setLive("Vote on your phone", "");
+    playGoChime();
     playPollAudio(run, poll.askAudio);
     emit("start_poll", { id: poll.id, question: poll.question, options: poll.options }).catch((err) => {
       console.warn("autoclass: could not start the poll", err);
       setLive(`Could not send the poll (${err.message}). Carrying on.`, "");
       setTimeout(() => finishPoll(cue), 2500);
     });
+    const totalMs = Math.max(1000, run.endsAt - Date.now());
+    let lastLeft = null;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
-      el("live-timer").textContent = String(left);
+      const rem = Math.max(0, run.endsAt - Date.now());
+      const left = Math.max(0, Math.ceil(rem / 1000));
+      const changed = left !== lastLeft;
+      updateLiveCountdown(left, rem, totalMs, changed);
+      if (changed) {
+        if (lastLeft !== null) playCountdownTick(left);
+        lastLeft = left;
+      }
       if (!left) closePoll(cue);
     };
     tick();
-    run.timer = setInterval(tick, 250);
+    run.timer = setInterval(tick, 150);
   }
 
   function onPollVotes(data = {}) {
     const run = state.quiz;
     if (!run?.poll || data.id !== run.cue.poll.id) return;
+    const prev = run.voters || 0;
     renderPollVotes(data);
     const online = onlineCount();
+    if ((data.voters || 0) > prev) playAnswerSound(data.voters, Math.max(online, data.voters), prev);
     if (online && data.voters >= online) setTimeout(() => closePoll(run.cue), POLL_ALL_IN_MS);
   }
 
@@ -1378,9 +1474,18 @@
       setTimeout(() => finishSpell(cue, null), 2500);
       return;
     }
+    playGoChime();
+    const totalMs = Math.max(1000, run.endsAt - Date.now());
+    let lastLeft = null;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
-      el("live-timer").textContent = String(left);
+      const rem = Math.max(0, run.endsAt - Date.now());
+      const left = Math.max(0, Math.ceil(rem / 1000));
+      const changed = left !== lastLeft;
+      if (!run.closing) updateLiveCountdown(left, rem, totalMs, changed);
+      if (changed) {
+        if (lastLeft !== null && !run.closing) playCountdownTick(left);
+        lastLeft = left;
+      }
       const p = run.progress;
       el("live-text").textContent = run.closing
         ? "Time's up!"
@@ -1388,7 +1493,7 @@
       if (!left && !run.closing) setTimeout(() => closeSpell(cue), SPELL_LATE_MS);
     };
     tick();
-    run.timer = setInterval(tick, 250);
+    run.timer = setInterval(tick, 150);
   }
 
   function onSpellProgress(data = {}) {
@@ -1492,9 +1597,18 @@
       setTimeout(() => finishAppliance(cue), 2500);
       return;
     }
+    playGoChime();
+    const totalMs = Math.max(1000, run.endsAt - Date.now());
+    let lastLeft = null;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
-      el("live-timer").textContent = String(left);
+      const rem = Math.max(0, run.endsAt - Date.now());
+      const left = Math.max(0, Math.ceil(rem / 1000));
+      const changed = left !== lastLeft;
+      if (!run.closing) updateLiveCountdown(left, rem, totalMs, changed);
+      if (changed) {
+        if (lastLeft !== null && !run.closing) playCountdownTick(left);
+        lastLeft = left;
+      }
       const p = run.progress;
       el("live-text").textContent = run.closing
         ? "Time's up!"
@@ -1502,7 +1616,7 @@
       if (!left && !run.closing) closeAppliance(cue);
     };
     tick();
-    run.timer = setInterval(tick, 250);
+    run.timer = setInterval(tick, 150);
   }
 
   // The big machine does each step the class has got to, one after another (a step takes a moment).
@@ -1615,11 +1729,13 @@
   // A warm-up, or a sharing question with no right answer: nobody is marked or scored.
   const unmarked = (cue) => Boolean(cue.ask?.warmup || cue.ask?.open);
 
-  async function runSpeak(cue) {
+  // A role-play turn (cue.exercise.pickOne): the room picks one student by lot, `opts.onTarget(target)` lets the
+  // lesson show who it is (and waits for that), then only that phone records. Nobody online: it is open to all.
+  async function runSpeak(cue, opts = {}) {
     const ask = !!cue.ask;
     const seconds = (ask ? cue.ask.seconds : cue.speak.seconds) || (ask ? 30 : 15);
-    const prompt = ask ? "Answer on your phone" : "Say it on your phone";
-    const run = { cue, speak: true, ask, timer: null, endsAt: 0, clockOffset: 0, closing: false, settled: false, responses: [], finishTimer: null, capTimer: null };
+    let prompt = ask ? "Answer on your phone" : "Say it on your phone";
+    const run = { cue, speak: true, ask, target: null, timer: null, endsAt: 0, clockOffset: 0, closing: false, settled: false, responses: [], finishTimer: null, capTimer: null };
     state.quiz = run;
     clearLost();
     el("btn-skip").textContent = ask ? "Skip question" : "Skip speaking";
@@ -1628,7 +1744,15 @@
     try {
       // A warm-up or sharing question has no marking: the room just counts each go (room-open-answer.js).
       await emit("start_next_exercise", { exercise: unmarked(cue) ? { ...cue.exercise, warmup: true } : cue.exercise });
-      await emit("start_openanswer_round");
+      const started = await emit("start_openanswer_round");
+      if (state.quiz !== run) return; // skipped meanwhile
+      run.target = cue.exercise?.pickOne && started.target?.playerId ? started.target : null;
+      if (run.target) {
+        prompt = `${run.target.displayName || "A student"}'s turn`;
+        setLive(prompt, "");
+        await opts.onTarget?.(run.target);
+        if (state.quiz !== run) return;
+      }
       const opened = await emit("open_openanswer_window");
       if (state.quiz !== run) return; // skipped meanwhile
       run.clockOffset = Number(opened.serverNow || Date.now()) - Date.now();
@@ -1640,12 +1764,23 @@
       return;
     }
     setLive(prompt, "");
+    playGoChime();
+    const totalMs = Math.max(1000, run.endsAt - (Date.now() + run.clockOffset));
+    let lastLeft = null;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((run.endsAt - (Date.now() + run.clockOffset)) / 1000));
-      el("live-timer").textContent = String(left);
-      setLiveFill(run.responses.length / Math.max(1, onlineCount(), run.responses.length));
+      const rem = Math.max(0, run.endsAt - (Date.now() + run.clockOffset));
+      const left = Math.max(0, Math.ceil(rem / 1000));
+      const changed = left !== lastLeft;
+      if (!run.closing) updateLiveCountdown(left, rem, totalMs, changed);
+      if (changed) {
+        if (lastLeft !== null && !run.closing) playCountdownTick(left);
+        lastLeft = left;
+      }
+      setLiveFill(run.target ? Math.min(1, run.responses.length) : run.responses.length / Math.max(1, onlineCount(), run.responses.length));
       el("live-text").textContent = !run.closing
-        ? `${prompt} · ${run.responses.length} of ${Math.max(onlineCount(), run.responses.length)}`
+        ? run.target
+          ? prompt
+          : `${prompt} · ${run.responses.length} of ${Math.max(onlineCount(), run.responses.length)}`
         : ask
           ? "Thank you! Marking the answers…"
           : "Thank you for speaking!";
@@ -1653,7 +1788,7 @@
       if (!left && !run.finishTimer) run.finishTimer = setTimeout(() => finishSpeak(cue, true), (ask ? ASK_MARK_MAX_MS : SPEAK_LATE_MS) + 1500);
     };
     tick();
-    run.timer = setInterval(tick, 250);
+    run.timer = setInterval(tick, 150);
   }
 
   // The round on screen, if this frame is about it: a speak round is practice, an ask round is not.
@@ -1714,7 +1849,7 @@
   // After the close: wait for any answer still being marked, then for latecomers a little while.
   function settleSpeak(run, closeReason) {
     if (!marked(run)) return;
-    if (closeReason === "all" || run.responses.length >= onlineCount()) scheduleSpeakFinish(run, SPEAK_ALL_IN_MS);
+    if (closeReason === "all" || run.responses.length >= (run.target ? 1 : onlineCount())) scheduleSpeakFinish(run, SPEAK_ALL_IN_MS);
     else if (!run.settled) scheduleSpeakFinish(run, SPEAK_LATE_MS);
     run.settled = true;
   }
@@ -1735,6 +1870,22 @@
     state.cueIndex += 1;
     el("btn-skip").hidden = true;
     el("name-pops").replaceChildren();
+
+    // A picked turn has no results page (one student, no class to compare): the phone keeps its kind word
+    // through the hold, then the lesson goes on with what the NPC says back.
+    if (run.target) {
+      const spoke = run.responses.some((r) => r.playerId === run.target.playerId);
+      setLive(spoke ? `${run.target.displayName || "A student"} had a go` : "", "", true);
+      state.pendingResult = null;
+      if (run.closing === false) emit("close_openanswer_window").catch(() => {}); // skipped: stop the phone recording
+      setTimeout(() => {
+        if (state.ended) return;
+        phonesToWatch();
+        if (!state.quiz) el("live").hidden = true;
+        notifyLiveDone({ turn: { target: run.target, spoke } });
+      }, RESULT_HOLD_MS);
+      return;
+    }
 
     // Everyone in the class, as a quiz's results are: a student who did not speak is a silent row.
     const byId = new Map(run.responses.map((r) => [r.playerId, r]));
@@ -1909,6 +2060,7 @@
   function onAskReceived({ id, name } = {}) {
     if (!id) return;
     state.hands.set(id, { name });
+    playHandBell();
     renderHands();
     void syncAsking();
   }
@@ -2497,7 +2649,86 @@
   };
   let resultAudioContext = null;
 
+  // Create and unlock the Web Audio context inside a user gesture so countdown ticks, chimes
+  // and gongs play reliably in Chrome and Safari instead of staying suspended.
+  function unlockSfx() {
+    try {
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      resultAudioContext ||= new Ctor();
+      if (resultAudioContext.state === "suspended") resultAudioContext.resume().catch(() => {});
+      return resultAudioContext;
+    } catch {
+      return null;
+    }
+  }
+  window.addEventListener("pointerdown", unlockSfx, { passive: true });
+  window.addEventListener("keydown", unlockSfx, { passive: true });
+
+  function sfxMuted() {
+    return false;
+  }
+
+  function playGoChime() {
+    if (sfxMuted()) return;
+    playChime([[587, 0], [880, 0.08]], { decay: 0.45, level: 1.35 });
+  }
+
+  function playHandBell() {
+    if (sfxMuted()) return;
+    playChime([[1047, 0], [1319, 0.09]], { decay: 0.5, level: 1.25 });
+  }
+
+  // Answering countdown ticks: crisp alternating tick-tock above 5s, punchy rising urgent beeps
+  // for 5..1 (with a double-beep on 3..1), and a clear double-chime gong when time hits 0.
+  function playCountdownTick(left) {
+    if (sfxMuted()) return;
+    try {
+      const ctx = unlockSfx();
+      if (!ctx) return;
+      const now = ctx.currentTime + 0.01;
+      if (left === 0) {
+        playChime([[880, 0], [659, 0.12]], { decay: 0.7, level: 1.6 });
+        return;
+      }
+      if (left <= 5) {
+        const pitches = [1175, 1046, 932, 830, 740]; // 1..5 -> rising urgency as left drops
+        const freq = pitches[left - 1] || 880;
+        const hits = left <= 3 ? [0, 0.14] : [0];
+        for (const offset of hits) {
+          for (const [mult, amp, type] of [[1, 0.36, "triangle"], [2, 0.12, "sine"]]) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq * mult, now + offset);
+            gain.gain.setValueAtTime(0.0001, now + offset);
+            gain.gain.linearRampToValueAtTime(amp, now + offset + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.14);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.16);
+          }
+        }
+        return;
+      }
+      // Crisp clock tick-tock above 5s so the countdown feels alive without tiring the ear
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(left % 2 === 0 ? 880 : 660, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.2, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    } catch {
+      /* no Web Audio */
+    }
+  }
+
   function playResultSound(situation) {
+    if (sfxMuted()) return;
     for (const name of RESULT_SOUNDS[situation] || []) {
       if (RESULT_SOUND_FILES[name]) {
         const { src, volume } = RESULT_SOUND_FILES[name];
@@ -2750,9 +2981,31 @@
     live.hidden = !text;
     live.classList.toggle("is-result", !!isResult);
     setLiveFill(fill);
+    if (!timer || isResult) clearLiveCountdown();
     el("live-text").textContent = text;
     el("live-timer").textContent = timer;
     document.querySelector(".live-phone").hidden = !!isResult;
+  }
+
+  function updateLiveCountdown(left, remainingMs, totalMs, changed) {
+    const live = el("live");
+    const timerEl = el("live-timer");
+    const pct = totalMs > 0 ? Math.max(0, Math.min(100, (remainingMs / totalMs) * 100)) : 0;
+    live.style.setProperty("--cd", `${pct.toFixed(2)}%`);
+    live.dataset.urgency = left <= 0 ? "zero" : left <= 3 ? "crit" : left <= 5 ? "warn" : "calm";
+    timerEl.textContent = String(left);
+    if (changed) {
+      timerEl.classList.remove("is-tick");
+      void timerEl.offsetWidth;
+      timerEl.classList.add("is-tick");
+    }
+  }
+
+  function clearLiveCountdown() {
+    const live = el("live");
+    live.style.setProperty("--cd", "0%");
+    delete live.dataset.urgency;
+    el("live-timer")?.classList.remove("is-tick");
   }
 
   function setLiveFill(fill) {

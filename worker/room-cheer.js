@@ -40,6 +40,10 @@ export function cheerLine(names, language) {
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join("、")} 同 ${names[names.length - 1]}`;
     return names.length === 1 ? `${list}，答得好呀，好叻！` : `多謝 ${list}，答得又快又啱！`;
   }
+  if (language === "zh") {
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join("、")} 和 ${names[names.length - 1]}`;
+    return names.length === 1 ? `${list}，答得真好，太棒了！` : `太棒了，${list}，答得又快又准！`;
+  }
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   return `Well done ${list}! Great answers!`;
 }

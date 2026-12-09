@@ -9,6 +9,7 @@ import zhTW from "@lango/core/i18n/zh-TW";
 import zhCN from "@lango/core/i18n/zh-CN";
 import elderly from "@lango/core/i18n/hk-elderly";
 import { I18nProvider, ThemeProvider, defaultOrigin, type Variant } from "@lango/ui";
+import { WritingPractice, writingAvailable, writingT } from "@lango/writing";
 import { usePlayerRoom } from "./usePlayerRoom.ts";
 // No extension: Metro picks recorder.native.ts on iOS and Android.
 import { useRecorder as useDefaultRecorder } from "./audio/recorder";
@@ -17,6 +18,7 @@ import { useBuzzIn } from "./activities/useBuzzIn.ts";
 import { useOpenAnswer } from "./activities/useOpenAnswer.ts";
 import { useAppliance, usePoll, useReactions, useSpell, useTutor } from "./activities/useOverlays.ts";
 import { useMicCard } from "./activities/useMicCard.ts";
+import { useReward } from "./activities/useReward.ts";
 import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
 // No extension: Metro picks useKeepAwake.native.ts on iOS and Android.
 import { useKeepAwake } from "./device/useKeepAwake";
@@ -24,7 +26,8 @@ import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
 import { OpenAnswerBar, OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
 import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorBar, TutorPanel } from "./screens/Overlays.tsx";
 import { UpNextCard } from "./screens/UpNextCard.tsx";
-import { ListenBar, Page } from "./screens/kit.tsx";
+import { RewardPop, RewardTotalCard } from "./screens/RewardPop.tsx";
+import { Button, Card, ListenBar, Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
 import { GetAppCard, StatusScreen } from "./screens/StatusScreen.tsx";
 import { QuestionScreen } from "./screens/QuestionScreen.tsx";
@@ -68,6 +71,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   const reactions = useReactions(room.session, state);
   const tutor = useTutor(room.session, state, recorder);
   const mic = useMicCard(recorder, state);
+  const reward = useReward(room.session, state);
   const store = useMemo(() => seatStore || defaultSeatStore(), [seatStore]);
   useKeepAwake(!!state.seat && state.screen.name !== "ended");
   const look = state.look;
@@ -165,6 +169,10 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   useEffect(() => {
     if (state.screen.name === "ended" || joinError) store.clear().catch(() => {});
   }, [state.screen.name, joinError, store]);
+  // The writing practice (stroke order), open from the join form and before a class: a student
+  // practises on their own phone. A class that starts (the room joins) takes over the page.
+  const [practising, setPractising] = useState(false);
+  const practice = writingAvailable ? () => setPractising(true) : undefined;
   const ended = state.screen.name === "ended";
   useEffect(() => {
     if (ended) onEnded?.();
@@ -175,13 +183,24 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   let body;
   switch (screen.name) {
     case "join":
+      if (practising && writingAvailable) {
+        body = <WritingPractice locale={activeLocale} onExit={() => setPractising(false)} maxCanvas={elderlyLook ? 440 : 360} />;
+        break;
+      }
       if (searching) {
         body = (
-          <StatusScreen
-            titleKey="join.classTitle"
-            statusKey={lookup.status === "finding" ? "join.findingClass" : lookup.status === "none" ? "join.noClassOpen" : "join.connectFail"}
-            action={lookup.status === "finding" ? undefined : { labelKey: "join.retry", onPress: () => findAgain(true) }}
-          />
+          <>
+            <StatusScreen
+              titleKey="join.classTitle"
+              statusKey={lookup.status === "finding" ? "join.findingClass" : lookup.status === "none" ? "join.noClassOpen" : "join.connectFail"}
+              action={lookup.status === "finding" ? undefined : { labelKey: "join.retry", onPress: () => findAgain(true) }}
+            />
+            {!!practice && (
+              <Card>
+                <Button label={writingT(activeLocale)("entry")} onPress={practice} quiet testID="join-practice" />
+              </Card>
+            )}
+          </>
         );
         break;
       }
@@ -193,6 +212,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           error={screen.error}
           onJoin={(pin, name) => room.join(pin, name, studentId)}
           origin={origin}
+          onPractice={practice}
         />
       );
       break;
@@ -260,6 +280,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       body = (
         <>
           <StatusScreen titleKey="join.endedTitle" statusKey={screen.statusKey} action={{ labelKey: "join.rejoin", onPress: () => { room.leave(); if (findsRoom) findAgain(true); } }} />
+          <RewardTotalCard room={reward} />
           {!studentId && !!appDownloadUrl && <GetAppCard url={appDownloadUrl} />}
         </>
       );
@@ -284,6 +305,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
               <PollPanel room={poll} />
               <MicCard room={mic} />
               <UpNextCard info={room.upNext} origin={origin} />
+              <RewardPop room={reward} />
             </>
           }
         >

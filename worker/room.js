@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { applyRoomEvent, applyRoomJob, applyRoomTimer, buzzSubmitCheck, markSocketClosed, openAnswerSubmitCheck, tutorAskCheck } from "./room-events.js";
-import { parseTutorReply, tutorDropped, tutorJobFor, tutorLanguage, tutorPrompt } from "./room-tutor.js";
+import { parseTutorReply, tutorDropped, tutorJobFor, tutorLanguage, tutorPrompt, tutorQuestionLine } from "./room-tutor.js";
 import { clearRoomGroup, hostCheck, joinCheck, roomGroupCode, setRoomGroup } from "./room-group.js";
 import { TUTOR_AUDIO_PREFIX } from "./group.js";
 import { highlightsPrompt, parseHighlights } from "./room-highlights.js";
@@ -13,11 +13,16 @@ import { speakQuestion } from "./question-tts.js";
 import { createRoomState, emptyRoomState, syncRoomRoster } from "./room-state.js";
 import { resolveAudioRefs } from "./room-core.js";
 import { queueOpenScores } from "./room-scores.js";
+import { saveAnswers } from "./answer-store.js";
 import { saveScoreBatch } from "./score-store.js";
+import { recordBatchRewards, rewardsShown, sendPendingGrants } from "./reward-grants.js";
 import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-log.js";
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
 
 const SCORE_RETRY_MS = 60 * 1000;
+// A batch whose wallet rewards cannot be worked out (the 3.0 rates cannot be read) is tried this
+// many times, a minute apart, then dropped with an error log, so a closed room does not wait for ever.
+const REWARD_MAX_ATTEMPTS = 10;
 // A SQLite row in a Durable Object holds at most 2 MB; longer recordings are
 // marked but not kept for replay.
 const AUDIO_MAX_CHARS = 1_900_000;
@@ -50,6 +55,8 @@ export class RoomDurableObject extends DurableObject {
     const state = createRoomState(input);
     const unsaved = this.#read()?.pendingScores;
     if (unsaved?.length) state.pendingScores = unsaved;
+    const unsavedAnswers = this.#read()?.pendingAnswers;
+    if (unsavedAnswers?.length) state.pendingAnswers = unsavedAnswers;
     this.ctx.storage.sql.exec("DELETE FROM audio");
     this.#write(state);
     return summarize(state);
@@ -84,13 +91,12 @@ export class RoomDurableObject extends DurableObject {
     return { ok: true };
   }
 
-  // Scores earned before the session ended go to D1 first. If D1 refuses
-  // them, the room stays as a closed shell and its alarm retries the save.
+  // Scores earned before the session ended go to D1 first, then the phones are told it ended. If
+  // D1 refuses them, the room stays as a closed shell and its alarm retries the save.
   async close(reason = "Session ended") {
     const state = this.#read();
     if (state?.session && !state.closed) {
       await this.#leaveGroup(state);
-      this.#broadcast([{ event: "session_ended", data: { reason } }]);
       queueOpenScores(state, Date.now());
       state.game = null;
       state.buzz = null;
@@ -99,7 +105,9 @@ export class RoomDurableObject extends DurableObject {
       state.session.status = "ended";
       state.closed = true;
       this.#write(state);
+      // Scores first, so the phones hear about the last exercise's corn before the class ends.
       await this.#flushScores();
+      this.#broadcast([{ event: "session_ended", data: { reason } }]);
     }
     return { ok: true, scoresPending: await this.#finishClose() };
   }
@@ -288,7 +296,7 @@ export class RoomDurableObject extends DurableObject {
           220,
           { title: job.kind === "open-analyze" ? "Lango Everyone Answers" : "Lango Buzz In" }
         );
-        const feedback = parseBuzzFeedback(reply, job.studentName);
+        const feedback = parseBuzzFeedback(reply, job.studentName, job.language);
         if (!job.speech) return { ok: true, ...feedback };
         try {
           const speech = await speak(env, feedback.spokenFeedback, {
@@ -321,15 +329,18 @@ export class RoomDurableObject extends DurableObject {
     const language = job.language || tutorLanguage(job.question, job.lesson);
     const outcome = { ok: true, question: reply.question, answer: reply.answer, language };
     try {
-      // His voice in the lesson video, so the answer sounds like the same Tommy. He says the
-      // question first, so the room hears what was asked before the answer comes. If only the
-      // question's voice fails, the answer is still read.
+      // His voice in the lesson video, so the answer sounds like the same Tommy. He says who asked
+      // and repeats the question first, so the room hears what was asked before the answer comes.
+      // If only the question's voice fails, the answer is still read.
+      const spokenQuestion = tutorQuestionLine(job.name, reply.question, language);
       const [speech, asked] = await Promise.all([
         speakAsTommy(env, reply.answer, { language }),
-        speakAsTommy(env, reply.question, { language }).catch((error) => {
-          logJobError(job, error, "question speech");
-          return null;
-        }),
+        spokenQuestion
+          ? speakAsTommy(env, spokenQuestion, { language }).catch((error) => {
+              logJobError(job, error, "question speech");
+              return null;
+            })
+          : null,
       ]);
       // Linked to a group: the voice goes to R2 so every room can fetch it, and the answer carries
       // addresses. If R2 will not take it, the asking room still has it the usual way.
@@ -595,9 +606,32 @@ export class RoomDurableObject extends DurableObject {
     return next;
   }
 
-  // Saves queued score batches, then drops the saved ones from the latest
-  // stored state; other events may have queued more while D1 was writing.
+  // Saves queued score batches and their Lango 3.0 wallet grants (worker/reward-grants.js), then
+  // drops the finished ones from the latest stored state; other events may have queued more while
+  // D1 was writing. A batch stays until both are saved: saving its scores again changes nothing.
+  // Open-question answers (room-answers.js) go to D1 along with the scores, at the same moments.
+  async #flushAnswers() {
+    const pending = this.#read()?.pendingAnswers;
+    if (!pending?.length) return;
+    if (!this.env.DB) {
+      console.error(JSON.stringify({ message: "answers_save_failed", error: "DB binding missing", answers: pending.length }));
+      return;
+    }
+    try {
+      await saveAnswers(this.env.DB, pending);
+    } catch (error) {
+      logRuntime(this.env, this.ctx, "answers_save_failed", error);
+      return;
+    }
+    const keys = new Set(pending.map((item) => item.key));
+    const latest = this.#read();
+    if (!latest) return;
+    latest.pendingAnswers = (latest.pendingAnswers || []).filter((item) => !keys.has(item.key));
+    this.#write(latest);
+  }
+
   async #flushScores() {
+    await this.#flushAnswers();
     const pending = this.#read()?.pendingScores;
     if (!pending?.length) return;
     if (!this.env.DB) {
@@ -605,9 +639,21 @@ export class RoomDurableObject extends DurableObject {
       return;
     }
     const saved = new Set();
+    const rewardTries = new Set();
+    const earned = [];
     for (const batch of pending) {
       try {
         const result = await saveScoreBatch(this.env.DB, batch);
+        if (!result.rejected) {
+          // Scores save again on every flush (nothing changes); the rewards wait for their retry.
+          if ((batch.rewardRetryAt || 0) > Date.now()) continue;
+          const rewards = await this.#recordRewards(batch);
+          for (const item of rewards.earned) earned.push({ ...item, exerciseId: batch.exerciseId });
+          if (!rewards.finished) {
+            rewardTries.add(batch.id);
+            continue;
+          }
+        }
         saved.add(batch.id);
         // A rejected batch can never save, so it is dropped but logged as an error.
         (result.rejected ? console.error : console.log)(
@@ -634,17 +680,78 @@ export class RoomDurableObject extends DurableObject {
         );
       }
     }
-    if (!saved.size) return;
+    if (!saved.size && !rewardTries.size) return;
     const latest = this.#read();
     if (!latest) return;
-    latest.pendingScores = (latest.pendingScores || []).filter((batch) => !saved.has(batch.id));
+    latest.pendingScores = (latest.pendingScores || [])
+      .filter((batch) => !saved.has(batch.id))
+      .map((batch) => (rewardTries.has(batch.id)
+        ? { ...batch, rewardAttempts: (batch.rewardAttempts || 0) + 1, rewardRetryAt: Date.now() + SCORE_RETRY_MS }
+        : batch));
+    const frames = this.#rewardFrames(latest, earned);
     this.#write(latest);
+    this.#broadcast(frames);
+  }
+
+  // "+N corn" on each student's phone (docs/rewards-integration-design.md §5.5), with the class
+  // total so far, which the room keeps for a phone that joins again.
+  #rewardFrames(state, earned) {
+    if (!earned.length || !state.session || !rewardsShown(this.env)) return [];
+    const totals = state.session.rewardCorn && typeof state.session.rewardCorn === "object" ? state.session.rewardCorn : {};
+    state.session.rewardCorn = totals;
+    return earned.map((item) => {
+      totals[item.studentId] = (Number(totals[item.studentId]) || 0) + item.corn;
+      return {
+        event: "reward_earned",
+        toPlayer: item.studentId,
+        data: { exerciseId: item.exerciseId, corn: item.corn, sessionCorn: totals[item.studentId] },
+      };
+    });
+  }
+
+  // A batch's wallet grants. finished once they are saved, or given up on; else tried again. A grant
+  // that fails never blocks the class or its points for long. earned: whose phone to tell.
+  async #recordRewards(batch) {
+    let outcome;
+    try {
+      outcome = await recordBatchRewards(this.env, batch);
+    } catch (error) {
+      outcome = { done: false, reason: error instanceof Error ? error.message : String(error) };
+    }
+    const log = { roomId: batch.roomId, classId: batch.classId, exerciseId: batch.exerciseId, run: batch.run };
+    if (outcome.done) {
+      if (outcome.reason === "not_rewarded") return { finished: true, earned: [] };
+      if (outcome.saved) {
+        console.log(JSON.stringify({ message: "rewards_recorded", ...log, live: outcome.live, saved: outcome.saved, granted: outcome.granted, skipped: outcome.skipped, xp: outcome.xp, corn: outcome.corn }));
+      }
+      // The phones hear about the corn now; sending it to the wallet may take retries.
+      const earned = outcome.earned || [];
+      if (!outcome.live) return { finished: true, earned };
+      let sent;
+      try {
+        sent = await sendPendingGrants(this.env, { roomId: batch.rewardRoomId, exerciseId: String(batch.exerciseId), run: batch.run });
+      } catch (error) {
+        sent = { done: false, error: error instanceof Error ? error.message : String(error) };
+      }
+      if (sent.applied || sent.failed) console.log(JSON.stringify({ message: "rewards_sent", ...log, applied: sent.applied, failed: sent.failed, pending: sent.pending }));
+      if (sent.done) return { finished: true, earned };
+      // Still pending: the room tries again a minute apart, then leaves the rest to the hourly sweep.
+      const tries = (batch.rewardAttempts || 0) + 1;
+      const leave = tries >= REWARD_MAX_ATTEMPTS;
+      console.error(JSON.stringify({ message: leave ? "rewards_left_to_sweep" : "rewards_send_retry", ...log, attempts: tries, pending: sent.pending, error: sent.error }));
+      return { finished: leave, earned };
+    }
+    const attempts = (batch.rewardAttempts || 0) + 1;
+    const givenUp = attempts >= REWARD_MAX_ATTEMPTS;
+    console.error(JSON.stringify({ message: givenUp ? "rewards_given_up" : "rewards_retry", ...log, attempts, reason: outcome.reason }));
+    if (givenUp) logRuntime(this.env, this.ctx, "rewards_given_up", new Error(String(outcome.reason)));
+    return { finished: givenUp, earned: [] };
   }
 
   async #finishClose() {
     const state = this.#read();
     if (!state?.closed) return 0;
-    const left = state.pendingScores?.length || 0;
+    const left = (state.pendingScores?.length || 0) + (state.pendingAnswers?.length || 0);
     if (left) {
       await this.ctx.storage.setAlarm(Date.now() + SCORE_RETRY_MS);
       return left;

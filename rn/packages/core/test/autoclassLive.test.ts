@@ -91,3 +91,52 @@ test("liveLesson plays an appliance scene: a cue with the steps, a machine view,
   assert.ok(views.some((v) => v.kind === "appliance" && v.revealed), "machine view while Tommy reveals");
   assert.ok(live.lines.includes("Let's wash!") && live.lines.includes("Clean!"));
 });
+
+test("liveLesson plays a write scene as an appliance one: a step per character, the pad's page in the view", () => {
+  const base = lessons.find((l) => l.id === "animal-homes");
+  const script = { ...base, scenes: [{ kind: "write", title: "Write ming", characters: "明休", ask: "Trace it!", reveal: "Well done!", seconds: 120 }] };
+  const live = Autoclass.liveLesson({ id: "wr", script, voices: {} });
+  const cue = live.lesson.cues[0];
+  assert.equal(Autoclass.cueKind(cue), "appliance");
+  const machine = cue.appliance as any;
+  assert.equal(machine.figure, "write");
+  assert.equal(machine.seconds, 120);
+  assert.deepEqual(machine.steps, [{ id: "c1", text: "明" }, { id: "c2", text: "休" }]);
+  const views = live.beats.map((b) => b.view).filter(Boolean) as any[];
+  const answering = views.find((v) => v.kind === "appliance" && v.answering);
+  assert.equal(answering.figure, "write");
+  assert.equal(answering.query, `chars=${encodeURIComponent("明休")}`);
+  assert.ok(live.lines.includes("Trace it!") && live.lines.includes("Well done!"));
+});
+
+test("liveLesson plays a city scene: the street, a dive that starts while Tommy talks, then landed", () => {
+  const base = lessons.find((l) => l.id === "animal-homes");
+  const script = { ...base, scenes: [{ kind: "city", spot: "cha-chaan-teng", title: ["第二组：", "茶餐厅点餐"], say: "你看，这里有一家茶餐厅！", arrive: "到了！" }] };
+  const live = Autoclass.liveLesson({ id: "c", script, voices: {} });
+  assert.equal(live.lesson.cues.length, 0, "nothing is asked");
+  const steps = live.beats.map((b) => b.view).filter((v: any) => v?.kind === "city").map((v: any) => v.step);
+  assert.deepEqual(steps, [0, 1, 2]);
+  const first = live.beats.find((b) => (b.view as any)?.kind === "city") as any;
+  assert.equal(first.view.spot, "cha-chaan-teng");
+  assert.equal(first.view.title, "第二组：茶餐厅点餐");
+  const said = live.beats.find((b) => b.say === "你看，这里有一家茶餐厅！");
+  assert.equal((said?.marks?.[0].view as any).step, 1, "the dive starts as he talks");
+  assert.ok(live.lines.includes("到了！"));
+  assert.ok(live.beats.find((b) => b.say === "到了！")!.t > said!.t, "arrive comes after the line");
+});
+
+test("liveLesson gives the class time to say a phrase back, more for a longer one, stretched by pace", () => {
+  assert.ok(Autoclass.sayBackMs("早晨") < Autoclass.sayBackMs("唔該，一杯凍檸茶，少甜"));
+  assert.ok(Autoclass.sayBackMs("<zh>你好</zh>！") >= 2500);
+  assert.ok(Autoclass.sayBackMs("Good morning") > Autoclass.sayBackMs("Hi"));
+  assert.equal(Autoclass.sayBackMs("一".repeat(100)), 8000);
+  const script = lessons.find((l) => l.id === "cantonese-trial-daily-life");
+  const waits = (pace?: number) => Autoclass.liveLesson({ id: "c", script: { ...script, pace }, voices: {} });
+  const usual = waits();
+  const slow = waits(1.5);
+  assert.equal(usual.pace, 1);
+  assert.equal(slow.pace, 1.5);
+  const total = (l: typeof usual) => l.beats.reduce((n, b) => n + (b.wait || 0), 0);
+  assert.ok(Math.abs(total(slow) - total(usual) * 1.5) < usual.beats.length, "every wait stretched");
+  assert.equal(waits(9).pace, 2);
+});

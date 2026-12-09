@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Image, Platform, StyleSheet } from "react-native";
 import { formatRoomCode, normalizePin } from "@lango/core";
 import { useI18n } from "@lango/ui";
+import { writingT } from "@lango/writing";
 import { Body, Button, Card, Field, Title, useGlass } from "./kit.tsx";
 
 const RANDOM_NAME_PARTS = {
@@ -31,6 +32,7 @@ export function JoinForm({
   error,
   onJoin,
   origin = "",
+  onPractice,
 }: {
   initialPin: string;
   initialName: string;
@@ -38,6 +40,8 @@ export function JoinForm({
   error?: string;
   onJoin: (pin: string, name: string) => void;
   origin?: string;
+  // Opens the writing practice (stroke order); omitted when this build cannot draw it.
+  onPractice?: () => void;
 }) {
   const glass = useGlass();
   const { t, locale } = useI18n();
@@ -94,6 +98,7 @@ export function JoinForm({
       />
       <Button label={t("join.button")} onPress={submit} testID="join-submit" />
       {!!message && <Body tone={localError || error || errorKey ? "wrong" : "muted"} live>{message}</Body>}
+      {!!onPractice && <Button label={writingT(locale)("entry")} onPress={onPractice} quiet testID="join-practice" />}
     </Card>
   );
 }

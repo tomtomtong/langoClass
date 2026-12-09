@@ -144,13 +144,14 @@ test("each piece of a mixed line is voiced by its own call, in its own language"
   }
 });
 
-test("Mandarin pieces get the Inworld design voice; Cantonese and cache keys for other lines are untouched", async () => {
+test("Mandarin pieces use the ElevenLabs Mandarin voice; Cantonese and English cache keys are untouched", async () => {
   const { dir, voice, voices } = voiceHarness();
   try {
     await voice("大家跟我讀：<zh>你好</zh>！");
     assert.deepEqual(voices, [[YUE, undefined], ["zh-CN", MANDARIN_VOICE]]);
-    assert.equal(MANDARIN_VOICE, "default-zylgts2tamenvybeti3z0w__design-voice-b16f9c28");
-    assert.notEqual(voiceKey("你好！", "zh-CN", 1, MANDARIN_VOICE), voiceKey("你好！", "zh-CN", 1));
+    assert.equal(MANDARIN_VOICE, "3Fu2ba1p3GBAcN99nHTj");
+    // Same text in Cantonese vs Mandarin never shares a cache key.
+    assert.notEqual(voiceKey("你好！", "zh-CN", 1, MANDARIN_VOICE), voiceKey("你好！", YUE, 1));
     // Without a voice the key is the one every other render has always used.
     assert.equal(voiceKey("Hello!", "en-US", 1), voiceKey("Hello!", "en-US", 1, undefined));
   } finally {

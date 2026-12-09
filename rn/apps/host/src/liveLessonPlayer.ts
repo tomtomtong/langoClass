@@ -12,7 +12,9 @@ import { Autoclass } from "@lango/core";
 import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
 
 type Listener = (payload: any) => void;
-const BEAT_GAP_MS = 350;
+// A breath between two of Tommy's lines (pauses inside a line come with the lesson: payload.chunks),
+// both stretched by the lesson's `pace`.
+const BEAT_GAP_MS = 1000;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export class LiveLessonPlayer {
@@ -22,9 +24,11 @@ export class LiveLessonPlayer {
   private beats: Autoclass.LiveBeat[] = [];
   private lines: string[] = [];
   private voices: Record<string, Autoclass.LiveVoice> = {};
+  private chunks: Record<string, Autoclass.LiveChunk[]> = {};
   private pending = new Map<string, Promise<string[]>>();
   private origin = "";
   private lessonId = "";
+  private pace = 1;
   private gen = 0;
   private running = false;
   private audio: HTMLAudioElement | null = null;
@@ -35,8 +39,10 @@ export class LiveLessonPlayer {
     this.origin = origin;
     this.lessonId = payload.id;
     this.voices = { ...(payload.voices || {}) };
+    this.chunks = payload.chunks || {};
     this.beats = live.beats;
     this.lines = live.lines;
+    this.pace = live.pace || 1;
     this.gen += 1;
     this.time = 0;
     this.setView(live.beats.find((b) => b.view)?.view ?? null); // the intro, before Start
@@ -174,66 +180,96 @@ export class LiveLessonPlayer {
   // Plays one beat; false if it was cut off.
   private async beat(beat: Autoclass.LiveBeat, live: () => boolean): Promise<boolean> {
     if (beat.view !== undefined) this.setView(beat.view);
-    // As on the web page: the step's pop soft, the right answer's ding a little louder, both under Tommy.
-    if (beat.sfx) playEffect(Autoclass.lessonMediaUrl(this.origin, beat.sfx), /Page_nextbutton/.test(beat.sfx) ? 0.25 : 0.45);
+    // Matched to ElevenLabs voice loudness: Page_nextbutton (-21.7 dB), correct (-26.5 dB), Start (-26.1 dB).
+    if (beat.sfx) {
+      const vol = /Page_nextbutton/.test(beat.sfx) ? 0.72 : /Start/.test(beat.sfx) ? 0.85 : 0.9;
+      playEffect(Autoclass.lessonMediaUrl(this.origin, beat.sfx), vol);
+    }
     if (beat.readyPoll) await this.readyPoll(beat.readyPoll);
     if (!live()) return false;
     if (beat.say) {
       if (!(await this.say(beat.say, beat.marks || [], live))) return false;
-      await sleep(BEAT_GAP_MS);
+      await sleep(BEAT_GAP_MS * this.pace);
     }
     if (beat.wait) await sleep(beat.wait);
     return live();
   }
 
   private async say(text: string, marks: { at: number; view: Autoclass.LiveView }[], live: () => boolean): Promise<boolean> {
+    const chunks = this.chunksOf(text);
+    this.warm(text); // every chunk at once, so the next is ready while this one plays
     this.prefetch(text);
-    const urls = await this.voiceUrls(text);
-    if (!live()) return false;
     const pending = [...marks].sort((a, b) => a.at - b.at);
     const fire = (share: number) => {
       while (pending.length && share >= pending[0].at) this.setView(pending.shift()!.view);
     };
-    if (!urls.length) {
-      fire(1);
-      await sleep(Math.min(6000, 1500 + text.length * 60)); // time to read it
-      return live();
-    }
-    // A line in several pieces: the share of the line is the piece's place plus how far into it.
-    for (const [k, url] of urls.entries()) {
-      const piece = (share: number) => fire((k + share) / urls.length);
-      if (typeof Audio === "undefined") {
-        this.speaking = true;
-        try {
-          await playUrl(url, 1, piece);
-        } finally {
-          this.speaking = false;
-        }
-      } else {
-        await new Promise<void>((resolve) => {
-          const audio = new Audio(url);
-          this.audio = audio;
-          const end = () => {
-            if (this.audio === audio) this.audio = null;
-            resolve();
-          };
-          audio.ontimeupdate = () => audio.duration && piece(audio.currentTime / audio.duration);
-          audio.onended = end;
-          audio.onerror = end;
-          audio.onpause = end; // cut off by a pause or a seek
-          audio.play().catch(end);
-        });
-      }
+    // Where each chunk sits in the line, by its share of the letters: a slide's build marks
+    // (shares of the whole line) land in the right chunk.
+    const sizes = chunks.map((c) => Math.max(1, c.text.length));
+    const total = sizes.reduce((a, b) => a + b, 0);
+    let start = 0;
+    let saidAny = false;
+    for (const [c, chunk] of chunks.entries()) {
+      const from = start / total;
+      const span = sizes[c] / total;
+      start += sizes[c];
+      const urls = await this.voiceUrls(chunk.text);
       if (!live()) return false;
+      // A line in several voices: the share of the chunk is the piece's place plus how far into it.
+      for (const [k, url] of urls.entries()) {
+        saidAny = true;
+        const piece = (share: number) => fire(from + (span * (k + share)) / urls.length);
+        if (typeof Audio === "undefined") {
+          this.speaking = true;
+          try {
+            await playUrl(url, 1, piece);
+          } finally {
+            this.speaking = false;
+          }
+        } else {
+          await new Promise<void>((resolve) => {
+            const audio = new Audio(url);
+            this.audio = audio;
+            const end = () => {
+              if (this.audio === audio) this.audio = null;
+              resolve();
+            };
+            audio.ontimeupdate = () => audio.duration && piece(audio.currentTime / audio.duration);
+            audio.onended = end;
+            audio.onerror = end;
+            audio.onpause = end; // cut off by a pause or a seek
+            audio.play().catch(end);
+          });
+        }
+        if (!live()) return false;
+      }
+      fire(from + span);
+      // The pause after the chunk, as a teacher stops after a sentence, a question or an option.
+      if (urls.length && chunk.pause && c < chunks.length - 1) {
+        await sleep(chunk.pause * this.pace);
+        if (!live()) return false;
+      }
     }
     fire(1);
+    if (!saidAny) {
+      await sleep(Math.min(6000, 1500 + text.length * 60)); // no voice: time to read it
+      return live();
+    }
     return true;
+  }
+
+  private chunksOf(text: string): Autoclass.LiveChunk[] {
+    return this.chunks[text] || [{ text, pause: 0 }];
+  }
+
+  private warm(line: string) {
+    for (const chunk of this.chunksOf(line)) void this.voiceUrls(chunk.text);
   }
 
   private prefetch(text: string) {
     const at = this.lines.indexOf(text);
     if (at < 0) return;
-    for (const line of this.lines.slice(at + 1, at + 4)) void this.voiceUrl(line);
+    for (const line of this.lines.slice(at + 1, at + 4)) this.warm(line);
   }
 
   // The poll's lines on its own pages, ready before it opens.

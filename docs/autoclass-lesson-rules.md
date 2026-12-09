@@ -23,6 +23,14 @@ into the live player.
 - **Song and sound quizzes play first, then ask.** Give the quiz an `intro` (Tommy: "first song,
   listen to this"), then the clip, and only then the question and options. The picture is a record
   player: centred while the song plays, sliding left for the question.
+- **A new group can open in the street.** A `city` scene (`public/autoclass-city.js`, `CITY_SPOTS`: `tenement`
+  for greetings at the door, `cha-chaan-teng`, `minibus`, `wet-market`) shows
+  the whole little Hong Kong street first with a pin on the place, Tommy says `say`, then the camera
+  dives slowly onto it while he is still talking, and he says `arrive` once it lands. One slow, steady
+  move, no spinning or flashing; nothing is asked or marked. Under reduced motion it jumps straight
+  there. The web player draws it in the page; the React host shows `public/autoclass-city-frame.html` in an
+  iframe (web only; a plain card on native) and tells it the step, so the drawing lives in one file,
+  `public/autoclass-city.js`.
 - **Reveal videos** (the original ad) are big with room around them, never full frame.
 - **A student's question to Tommy** is answered right away, and Tommy says the question aloud first.
   There is no "I don't get it" button.
@@ -31,8 +39,8 @@ into the live player.
   sharing question: an `ask` scene with `open: true` and no `answer`. Nobody is marked or scored;
   phones only say thank you; the results page has no donut or right/wrong count, only names popping
   up and Tommy reading a few answers by name. Only questions with a real answer are marked.
-- **Multiple-choice questions** show on the phones, view only, while Tommy reads them
-  (`previewAt` in the cue); the options can be tapped only once answers open.
+- **Multiple-choice questions** show the question on the phones while Tommy reads it
+  (`previewAt` in the cue); the answer options stay hidden until answers open.
 - **Polls have a voting page, a results page, then a teaching scene on what the class picked.**
   When voting closes, the screen switches to the Poll Results page (bars + percentages on the left,
   Uncle Tommy on the right, no bottom voting strip) and Tommy says one short line on the top choice
@@ -64,6 +72,17 @@ into the live player.
 - Never blame, never mock, never name anyone for a mistake or for staying silent.
 - Banks of lines hold 3 to 5 variants per situation; more is better for a course taught over
   several weeks.
+- **Tommy pauses like a teacher.** The players say a line in chunks with a pause after each
+  (`pauseChunks` in `video-container/autoclass/voice-segments.mjs`): a breath after a sentence
+  (。！), time to think after a question (？), a held moment after "……", a beat before and after each
+  option (A，… B，…) and before the answer ("答案係……"). So write short sentences and end them; a
+  sentence over 40 Chinese characters (160 letters) runs together and `lessonWarnings()` flags it.
+  Put `⏸` where Tommy should stop mid-sentence; it is never read out or shown. A line with nothing
+  to cut keeps its one recording; a cut line gets a recording per chunk the first time it plays.
+- **Room to breathe between lines.** The players wait about a second between Tommy's lines, 1.2 s
+  before the next teaching card and 1.5 s before the next scene. After "跟我講" the class gets 2.5 s
+  plus 0.4 s a character (0.7 s an English word, 8 s at most) to say it back. A lesson for a slower
+  class sets `"pace": 1.3` (0.6 to 2): every pause, inside a line too, is stretched by it.
 
 ## Mandarin (or any other Chinese) inside a Cantonese lesson
 
@@ -91,6 +110,11 @@ in `job.mjs`):
   screen at 390px wide (join, waiting, watch, question, results, open answer, finished, ended).
 - Reactions stay behind one round button, away from the screen edge and the browser's own buttons.
 - Ask for the microphone once, kindly, after joining; keep the screen awake.
+- **Corn (Lango 3.0 wallet)**: only questions with a right answer (quiz, spelling) earn corn; a
+  warm-up, an open question or a poll never does. When an exercise earns a student corn the phone
+  pops up "🌽 +3 粒粟米" for a few seconds, in the top half, clear of the bottom bar, and the
+  class-ended screen shows the class total. Nothing shows when nothing was earned: never "+0", never
+  anything that reads as a penalty (`docs/rewards-integration-design.md` §5.5).
 
 ## The big screen
 

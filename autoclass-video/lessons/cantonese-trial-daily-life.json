@@ -2,681 +2,788 @@
   "version": 1,
   "id": "cantonese-trial-daily-life",
   "title": "生活广东话 · 一小时体验课",
+  "pace": 1.3,
   "theme": "mist",
-  "eyebrow": "Lango Class · 用普通话学广东话",
+  "eyebrow": "Lango Class · 香港生存广东话",
   "voice": {
     "language": "zh-CN",
-    "speakingRate": 0.95
+    "speakingRate": 1.08
   },
   "intro": {
     "title": [
-      "生活",
+      "香港生存",
       "广东话",
-      "体验课"
+      "避坑实战"
     ],
     "hl": 1,
-    "sub": "在香港读书，从听懂、敢开口，到点餐、搭车、买东西",
+    "sub": "茶餐厅不被催、小巴不坐过站、开口不像机器人",
     "emojis": [
-      "/uploads/autoclass/_media/ct-milktea.png",
-      "/uploads/autoclass/_media/ct-mtr.png",
-      "/uploads/autoclass/_media/ct-octopus.png",
-      "/uploads/autoclass/_media/ct-noodles.png"
+      "/uploads/autoclass/_media/ct-fact-coffee.jpg",
+      "/uploads/autoclass/_media/ct-card-minibus.jpg",
+      "/uploads/autoclass/_media/ct-roleplay-order.jpg",
+      "/uploads/autoclass/_media/ct-card-coins.jpg"
     ],
     "say": [
-      "同学们好，我是 Tommy 叔叔！今天一个小时，我用普通话带你们学广东话。",
-      "不用背书。我们先听，再跟着说，然后马上用在茶餐厅、地铁、便利店。",
-      "有问题随时举手，用语音问我就行。好，我们先热热身！"
+      "同学们好，我是 Tommy 叔叔！放心，今天不背课文，也不考默写。",
+      "今天练香港生存三件套：茶餐厅不被翻白眼、小巴不坐到总站、砍价不尬聊。",
+      "有问题随时举手问我！先拿手机醒醒神！"
     ]
   },
   "scenes": [
     {
       "kind": "ask",
+      "bgm": "warm",
       "warmup": true,
       "emoji": "👋",
-      "q": "先说一声早上好，再说你的名字！",
-      "ask": "热身时间！点一下手机上的麦克风，说一声早上好，再说你的名字。普通话、英语都可以，不用害羞。",
-      "reveal": "好嘢！这么多声音。我来念几个名字，听听是谁。",
+      "q": "报上大名！再说一样你在香港最爱吃的！",
+      "ask": "热身开始！点一下手机麦克风，报上你的名字，再说一样你在香港最爱吃的。奶茶、烧味、鱼蛋都行，不用害羞！",
+      "reveal": "哈哈，全班都是吃货！我先念几个名字，听听大家有多会吃。",
       "seconds": 15
     },
     {
       "kind": "poll",
-      "q": "在香港，你最头疼哪种广东话场景？",
+      "bgm": "playful",
+      "q": "刚来香港，哪个瞬间最让你当场石化？",
       "options": [
-        "点餐",
-        "搭车",
-        "买东西",
-        "听不懂同学聊天"
+        "茶餐厅阿姐三秒催单",
+        "坐小巴不敢喊下车",
+        "街市买菜听天书",
+        "以为别人在骂我"
       ],
-      "ask": "来投个票。在香港生活，你最头疼哪种场景？点餐、搭车、买东西，还是听不懂同学聊天？没有对错，点一个就好。",
-      "thanks": "谢谢大家！这些我们今天都会练到。",
-      "seconds": 25,
-      "tie": "平手！那两个都给你们讲一讲。",
+      "ask": "来投个票！刚来香港，哪个瞬间最让你当场石化？茶餐厅阿姐三秒催单、坐小巴不敢喊下车、街市买菜听天书，还是以为别人在骂我？点一个！",
+      "thanks": "哈哈，太真实了！这些坑今天统统帮你填平。",
+      "seconds": 22,
+      "tie": "平手！看来这两个坑害惨了不少人，都讲！",
       "explain": [
         {
           "emoji": "🍜",
-          "win": "最多人选点餐！茶餐厅确实很考验人。",
+          "win": "最多人怕茶餐厅阿姐！确实气场太强。",
           "say": [
-            "茶餐厅的服务员语速超快，一口气就问完了。",
-            "好消息是，点餐只要几句话。今天我们就学。"
+            "阿姐真不是凶你，她是效率拉满。",
+            "只要你三秒甩出暗号，她立马笑脸端菜！"
           ],
-          "image": "/uploads/autoclass/_media/ct-rice.png"
+          "image": "/uploads/autoclass/_media/ct-roleplay-order.jpg"
         },
         {
-          "emoji": "🚇",
-          "win": "最多人选搭车！这个太实用了。",
+          "emoji": "🚐",
+          "win": "最多人怕坐小巴！社恐噩梦第一名。",
           "say": [
-            "地铁有普通话广播，但小巴和的士，司机多半只说广东话。",
-            "学会一句下车，你就安全了。"
+            "小巴没有报站，不敢喊停，分分钟从旺角坐到总站。",
+            "今天教你两个字保命，喊出来司机秒踩刹车！"
           ],
-          "image": "/uploads/autoclass/_media/ct-minibus.png"
+          "image": "/uploads/autoclass/_media/ct-card-minibus.jpg"
         },
         {
           "emoji": "🛍️",
-          "win": "最多人选买东西！钱包要保护好。",
+          "win": "最多人在街市听天书！荷包很危险。",
           "say": [
-            "买东西最关键的是问价钱，还有还价。",
-            "<yue>幾錢</yue>和<yue>平啲啦</yue>，这两句马上教你们。"
+            "阿姨语速飞快报完价，你只能疯狂点头付钱。",
+            "今天学会问价、砍价和撤退，马上变身老香港！"
           ],
-          "image": "/uploads/autoclass/_media/ct-coins.png"
+          "image": "/uploads/autoclass/_media/ct-fact-catty.jpg"
         },
         {
           "emoji": "👂",
-          "win": "最多人选听不懂同学聊天！别担心。",
+          "win": "最多人以为被骂了！其实多半是误会。",
           "say": [
-            "同学聊天爱用一些小词，比如<yue>喇</yue>、<yue>囉</yue>、<yue>咋</yue>。",
-            "其实它们只是语气，今天我们会练习听。"
+            "香港人说话语速快、语气词又重，听着像吵架。",
+            "其实人家可能只是关心你吃饱没，听懂就不慌了！"
           ],
-          "image": "/uploads/autoclass/_media/ct-chat.png"
+          "image": "/uploads/autoclass/_media/ct-card-meal.jpg"
         }
       ]
     },
     {
       "kind": "teach",
+      "bgm": "playful",
       "title": [
-        "先认识",
-        "广东话的",
-        "六个声调"
+        "先避开",
+        "三个",
+        "社死大坑"
       ],
       "hl": 2,
-      "say": "广东话有六个声调，普通话只有四个。别怕，先听一组同音不同调的字。",
+      "say": "广东话有六个声调，说错半个音，意思就跑偏十万八千里。先看三个经典社死现场！",
+      "layout": "build",
       "pairs": [
         {
-          "emoji": "1️⃣",
-          "home": "媽 maa1",
-          "sentence": "第一声 · 高平，像普通话的第一声",
-          "say": "第一声最简单，高而平，跟普通话的<zh>妈</zh>差不多。听……<yue>媽</yue>。",
-          "repeat": "跟我说：<yue>媽</yue>！",
-          "image": "/uploads/autoclass/_media/ct-tone1.png",
-          "big": "一声"
+          "emoji": "📚",
+          "home": "買 maai5 vs 賣 maai6",
+          "sentence": "第五声往上扬是买，第六声压低平念是卖。",
+          "chip": "买/卖",
+          "tone": "pink",
+          "think": "只差一个声调，身份直接反转！",
+          "def": "往上扬是**買**，压低平念是**賣**，读错买家秒变卖家！",
+          "quote": "我想買書（买） · 我想賣書（卖）",
+          "defCue": "往上扬",
+          "quoteCue": "进书店要说",
+          "say": "第一个社死大坑！广东话声调差一点，身份直接反转。第五声往上扬是买：<yue>買</yue>。第六声压低平着念是卖：<yue>賣</yue>。所以进书店要说：<yue>我想買書</yue>，千万别念成：<yue>我想賣書</yue>，不然店员还以为你是来摆摊清库存的！",
+          "repeat": "跟我对比一下：<yue>買</yue>……<yue>賣</yue>！"
         },
         {
-          "emoji": "4️⃣",
-          "home": "麻 maa4",
-          "sentence": "第四声 · 低降",
-          "say": "第四声，要从低处往下沉。听……<yue>麻</yue>。",
-          "repeat": "跟我说：<yue>麻</yue>！",
-          "image": "/uploads/autoclass/_media/ct-tone4.png",
-          "big": "四声"
+          "emoji": "🥟",
+          "home": "水餃 seoi2 gaau2",
+          "sentence": "半夜点水饺，千万别念成“睡觉”！",
+          "chip": "水饺",
+          "tone": "purple",
+          "think": "进面店点宵夜，念错了老板会愣住！",
+          "def": "声调念平了，听起来像问老板**“一碗睡觉多少钱”**！",
+          "quote": "唔該，一碗水餃！（麻烦来一碗水饺！）",
+          "defCue": "一碗睡觉多少钱",
+          "quoteCue": "正确点法",
+          "say": "第二个名场面！半夜饿了进面店点宵夜，千万别把水饺念平了！不然听起来就像问老板“一碗睡觉多少钱”，老板肯定愣住，以为你要在店里打地铺过夜！正确点法要干脆：<yue>唔該，一碗水餃</yue>！",
+          "repeat": "跟我说：<yue>唔該，一碗水餃</yue>！"
         },
         {
-          "emoji": "5️⃣",
-          "home": "馬 maa5",
-          "sentence": "第五声 · 低升",
-          "say": "第五声，低低的往上扬一点。听……<yue>馬</yue>。",
-          "repeat": "跟我说：<yue>馬</yue>！",
-          "image": "/uploads/autoclass/_media/ct-tone5.png",
-          "big": "五声"
-        },
-        {
-          "emoji": "6️⃣",
-          "home": "罵 maa6",
-          "sentence": "第六声 · 低平。别把它说成第一声！",
-          "say": "第六声，低而平。很多同学会把第一声和第六声说混，一个高，一个低，要分清楚。听……<yue>罵</yue>。",
-          "repeat": "跟我说：<yue>罵</yue>！",
-          "image": "/uploads/autoclass/_media/ct-tone6.png",
-          "big": "六声"
+          "emoji": "🙏",
+          "home": "唔該 vs 多謝",
+          "sentence": "求人帮忙用唔該，收礼被夸才用多謝！",
+          "chip": "谢谢",
+          "tone": "teal",
+          "think": "香港有两个“谢谢”，用错了超尴尬！",
+          "def": "别人**帮个忙**说唔該；别人**送礼或夸你**才说多謝！",
+          "quote": "点餐借过 → 唔該 ｜ 收礼物、被夸帅 → 多謝",
+          "defCue": "香港的谢谢分两种",
+          "quoteCue": "只有收礼物",
+          "say": "第三个几乎人人踩过！香港的谢谢分两种。点餐、借过、请人帮忙，统统用：<yue>唔該</yue>。只有收礼物、收红包，或者别人夸你今天真帅，才说：<yue>多謝</yue>！要是朋友送你生日礼物你说唔该，听起来就像把人家当快递小哥啦！",
+          "repeat": "跟我说：<yue>唔該</yue>……<yue>多謝</yue>！"
         }
       ]
     },
     {
       "kind": "quiz",
-      "q": "听声调：他想做什么？",
+      "bgm": "playful",
+      "q": "香港朋友送你一份生日礼物，你回哪句才不尴尬？",
       "options": [
-        "买书",
-        "卖书",
-        "看书"
+        "唔該晒！",
+        "多謝晒！",
+        "慢慢行！"
       ],
       "correct": 1,
-      "line": "買 maai5 是买，賣 maai6 是卖：只差一个声调。",
-      "ask": "声调有多重要？听好。<yue>買</yue>……<yue>賣</yue>。两个字只差一个声调，第五声往上扬，第六声平平的。现在听这一句：<yue>我想賣書</yue>。……他想做什么？A，买书。B，卖书。C，看书。",
-      "reveal": "答案是 B，卖书！第六声，低而平。说错一个声调，买家就变卖家了。",
-      "timeLimit": 20,
-      "image": "/uploads/autoclass/_media/ct-books.png",
+      "line": "收礼物、收红包、被人夸，一定要说多謝！",
+      "ask": "马上考你！香港朋友送你一份生日礼物，你说哪句最地道？A，<yue>唔該晒</yue>。B，<yue>多謝晒</yue>。C，<yue>慢慢行</yue>。小心别掉坑！",
+      "reveal": "答案是 B，<yue>多謝晒</yue>！收礼物说唔该，听起来像把朋友当快递小哥了！",
+      "timeLimit": 18,
+      "image": "/uploads/autoclass/_media/ct-quiz-gift.jpg",
       "wrongLines": {
-        "买书": [
-          "差一点！买是第五声，<yue>買</yue>，往上扬。刚才是平平的第六声，<yue>賣</yue>。"
+        "唔該晒！": [
+          "中招啦！<yue>唔該</yue>是麻烦别人帮忙，收礼物要用<yue>多謝</yue>！"
         ],
-        "看书": [
-          "看书是<yue>睇書</yue>，刚才那句是<yue>賣書</yue>，卖书。"
+        "慢慢行！": [
+          "<yue>慢慢行</yue>是叫人慢走，还没拆礼物就送客啦！"
         ]
       }
     },
     {
-      "kind": "teach",
+      "kind": "city",
+      "bgm": "warm",
+      "spot": "tenement",
       "title": [
-        "第一组：",
-        "打招呼"
+        "第一站：",
+        "大厦大堂"
+      ],
+      "say": "好，我们出门上街！第一站先下楼到大厦大堂，看街坊每天怎么打招呼。",
+      "arrive": "到了！电梯一开，保安叔叔和邻居都在大堂里，三句话就能混成自己人。"
+    },
+    {
+      "kind": "teach",
+      "bgm": "warm",
+      "title": [
+        "大厦大堂",
+        "三句破冰"
       ],
       "hl": 1,
-      "say": "好，开始学真正有用的。先是四句打招呼，每一句我先说，你再跟。",
+      "say": "碰见保安和街坊，不用说长句子，三句就能刷满好感度！",
       "pairs": [
         {
           "emoji": "🌅",
           "home": "早晨",
           "sentence": "zou2 san4 · 早上好",
-          "say": "早上见面，说<yue>早晨</yue>。注意，不是普通话的<zh>早晨</zh>，声调不一样。",
-          "repeat": "跟我说：<yue>早晨</yue>！",
-          "image": "/uploads/autoclass/_media/ct-sunrise.png"
-        },
-        {
-          "emoji": "👋",
-          "home": "你好",
-          "sentence": "nei5 hou2 · 你好",
-          "say": "<yue>你好</yue>，字一样，读音差很多。<yue>你</yue>读 nei，不是 ni。",
-          "repeat": "跟我说：<yue>你好</yue>！",
-          "image": "/uploads/autoclass/_media/ct-hello.png"
+          "big": "早晨",
+          "say": "早上迷迷糊糊出电梯，别低头装没看见，冲楼下保安叔叔笑一下说：<yue>早晨</yue>！在香港这可比说早安亲切十倍，保安立马记住你，下次顺手帮你按电梯、拿快递都特别积极！",
+          "chant": "跟我说：<yue>早晨</yue>！",
+          "image": "/uploads/autoclass/_media/ct-card-morning.jpg"
         },
         {
           "emoji": "🍚",
           "home": "食咗飯未？",
-          "sentence": "sik6 zo2 faan6 mei6 · 吃饭了吗？",
-          "say": "这一句超常用，<yue>食咗飯未</yue>。意思是吃饭了吗，其实就是打招呼。",
-          "repeat": "跟我说：<yue>食咗飯未</yue>？",
-          "image": "/uploads/autoclass/_media/ct-bowl.png"
+          "sentence": "sik6 zo2 faan6 mei6 · 吃了吗？（就是打招呼！）",
+          "big": "食飯未",
+          "say": "街坊熟人见面最爱问：<yue>食咗飯未</yue>？哈哈放心，他不是突然要请你吃大餐，就像咱们问“吃了吗”一样，纯属打招呼！笑着回一句：<yue>食咗喇</yue>，就是吃过了，特别自然！",
+          "chant": "跟我说：<yue>食咗飯未</yue>？",
+          "image": "/uploads/autoclass/_media/ct-card-meal.jpg"
         },
         {
-          "emoji": "🚶",
-          "home": "慢慢行",
-          "sentence": "maan6 maan6 haang4 · 慢走",
-          "say": "跟人道别，说<yue>慢慢行</yue>，就是慢走。朋友之间可以说<yue>拜拜</yue>。",
-          "repeat": "跟我说：<yue>慢慢行</yue>！",
-          "image": "/uploads/autoclass/_media/ct-walk.png"
+          "emoji": "🌙",
+          "home": "早唞",
+          "sentence": "zou2 tau2 · 晚安，早点睡",
+          "big": "晚安",
+          "say": "晚上回家在楼下道别，香港人不说晚安，说：<yue>早唞</yue>。别看它带个早字，其实是叫你早点休息！千万别大清早冲邻居喊早唞，不然人家以为你刚起床就赶他回去睡回笼觉！",
+          "chant": "跟我说：<yue>早唞</yue>！",
+          "image": "/uploads/autoclass/_media/ct-card-goodnight.jpg"
         }
       ]
     },
     {
+      "kind": "speak",
+      "bgm": "warm",
+      "emoji": "👋",
+      "image": "/uploads/autoclass/_media/ct-roleplay-lobby.jpg",
+      "role": "角色扮演 · 大廈大堂",
+      "cue": "早晨呀！出門返學呀？",
+      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-lobby-cue-v2.mp3",
+      "reply": "食咗啦！返學加油呀！",
+      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-lobby-reply-v2.mp3",
+      "sentence": "早晨！食咗飯未呀？",
+      "language": "yue",
+      "ask": "轮到你演香港街坊！听保安叔叔跟你打招呼，点开麦克风热情回他：<yue>早晨！食咗飯未呀？</yue>",
+      "again": "再来一遍：<yue>早晨！食咗飯未呀？</yue>……哎哟，楼下保安都要认你当老街坊了！",
+      "seconds": 15
+    },
+    {
       "kind": "quiz",
-      "q": "听 Tommy 说的这句，通常什么时候用？",
+      "bgm": "warm",
+      "q": "听 Tommy 说了一句广东话，现在最可能是几点？",
       "options": [
-        "晚上睡觉前",
-        "吃饭的时候",
-        "早上见面"
+        "早上八点",
+        "中午十二点",
+        "晚上十一点"
       ],
       "correct": 2,
-      "line": "早晨 zou2 san4：早上见面时说。",
-      "ask": "不看字，只用耳朵。听：<yue>早晨</yue>。……这句通常什么时候用？A，晚上睡觉前。B，吃饭的时候。C，早上见面。",
-      "reveal": "答案是 C，早上见面！你们耳朵很灵。",
-      "timeLimit": 20,
-      "image": "/uploads/autoclass/_media/ct-sunrise.png",
+      "line": "早唞 zou2 tau2：早点休息，晚上道别用！",
+      "ask": "不看字，只用耳朵！听好：<yue>早唞呀，聽日見</yue>。……现在最可能是几点？A，早上八点。B，中午十二点。C，晚上十一点。",
+      "reveal": "答案是 C，晚上十一点！<yue>早唞</yue>虽然带个早字，但晚上才说，意思是早点睡！",
+      "timeLimit": 18,
+      "image": "/uploads/autoclass/_media/ct-quiz-time.jpg",
       "wrongLines": {
-        "晚上睡觉前": [
-          "晚上说的是<yue>早抖</yue>。刚才那句<yue>早晨</yue>，是早上用的。"
+        "早上八点": [
+          "上当啦！早上是<yue>早晨</yue>，刚才那句<yue>早唞</yue>是晚安！"
         ],
-        "吃饭的时候": [
-          "吃饭时不说这个。<yue>早晨</yue>是早上见面打招呼。"
+        "中午十二点": [
+          "中午可不能叫人去睡觉呀，<yue>早唞</yue>是晚上说的！"
+        ]
+      }
+    },
+    {
+      "kind": "city",
+      "bgm": "stand",
+      "spot": "cha-chaan-teng",
+      "title": [
+        "第二站：",
+        "茶餐厅"
+      ],
+      "say": "下一站，直奔街角那家茶餐厅！肚子饿了，我们冲进去抢位置。",
+      "arrive": "到了！记住，茶餐厅阿姐手起笔落，三秒点完单才算高手！"
+    },
+    {
+      "kind": "teach",
+      "bgm": "stand",
+      "title": [
+        "茶餐厅",
+        "黑话速成"
+      ],
+      "hl": 1,
+      "say": "茶餐厅点单有自己的暗号。学会这三个，阿姐看你的眼神都不一样！",
+      "layout": "build",
+      "pairs": [
+        {
+          "emoji": "🧊",
+          "home": "凍奶茶，走冰！",
+          "sentence": "“走”就是不要：走冰、走甜、走青！",
+          "chip": "走冰",
+          "tone": "teal",
+          "think": "茶餐厅里的“走”，不是叫你离开！",
+          "def": "“走”就是**不要**！走冰不要冰，**走甜**不要糖，**走青**不要葱！",
+          "quote": "唔該，一杯凍奶茶走冰！",
+          "defCue": "不要",
+          "quoteCue": "帅气甩出一句",
+          "say": "第一个暗号：走！在茶餐厅，“走”可不是叫你快跑，而是“不要”的意思！走冰就是不要冰块，味道更浓；不想太甜就说：<yue>走甜</yue>；不吃葱花直接喊：<yue>走青</yue>！以后点奶茶，帅气甩出一句：<yue>唔該，一杯凍奶茶走冰</yue>！",
+          "repeat": "跟我说：<yue>唔該，一杯凍奶茶走冰</yue>！"
+        },
+        {
+          "emoji": "🍚",
+          "home": "靚仔 / 靚女",
+          "sentence": "伙计喊“靓仔”不是夸你帅，是一碗白米饭！",
+          "chip": "靓仔",
+          "tone": "gold",
+          "think": "伙计冲厨房大喊“一个靓仔”，是在夸谁？",
+          "def": "别自作多情！在茶餐厅，**靚仔是白米饭**，**靚女是白粥**！",
+          "quote": "喊“一個靚仔”，端上来的是一碗白米饭！",
+          "defCue": "别自作多情",
+          "quoteCue": "端上来的",
+          "say": "第二个笑死人！刚进茶餐厅，突然听到伙计冲厨房大喊：<yue>一個靚仔</yue>！先别自作多情回头笑，以为人家夸你帅！在茶餐厅，白米饭叫：<yue>靚仔</yue>，白粥叫：<yue>靚女</yue>！你要是害羞地答一句“在”，端上来的可是一碗白米饭哦！",
+          "repeat": "跟我笑一下说：<yue>一個靚仔</yue>！"
+        },
+        {
+          "emoji": "🧾",
+          "home": "唔該埋單！",
+          "sentence": "举起手干脆喊一句，全香港秒懂结账。",
+          "chip": "埋单",
+          "tone": "pink",
+          "think": "吃完怎么帅气结账，不用干等？",
+          "def": "不用不好意思，举手喊**埋單**，想问总价就加一句**夾埋幾錢**！",
+          "quote": "唔該埋單，夾埋幾錢？",
+          "defCue": "直接举起手",
+          "quoteCue": "一口气接上",
+          "say": "吃完抹抹嘴要结账，在茶餐厅千万别干坐着等眼神交流！直接举起手，中气十足喊一声：<yue>唔該埋單</yue>！想顺便问一共多少钱，就一口气接上：<yue>唔該埋單，夾埋幾錢</yue>？阿姐一听就知道你是懂行的！",
+          "repeat": "跟我说：<yue>唔該埋單，夾埋幾錢</yue>？"
+        }
+      ]
+    },
+    {
+      "kind": "fact",
+      "bgm": "stand",
+      "hook": "茶餐厅点咖啡喊“飞沙走奶”，是要喝什么？",
+      "hookSay": "来个真正的茶餐厅黑话！有人冲伙计喊了一句：<yue>飛沙走奶</yue>。你猜他点的是什么？先猜三秒！",
+      "art": {
+        "image": "/uploads/autoclass/_media/ct-fact-coffee.jpg"
+      },
+      "bubble": "飛沙走奶！",
+      "say": "答案揭晓：就是一杯什么都不加的黑咖啡！",
+      "why": "“沙”是白砂糖，“飞”和“走”都是不要——不要糖也不要奶！",
+      "whySay": "沙就是白砂糖，飞掉糖、走掉奶，听起来像武侠招式，其实就是纯美式！下次去茶餐厅，你可以霸气点一句：<yue>齋啡，飛沙走奶</yue>！",
+      "doIt": "像武侠高手一样说：飛沙走奶！",
+      "doSay": "来，对着旁边同学霸气地说一次：<yue>飛沙走奶</yue>！……",
+      "card": "飛沙走奶 = 黑咖啡不加糖奶",
+      "detectives": false
+    },
+    {
+      "kind": "speak",
+      "bgm": "stand",
+      "emoji": "🧋",
+      "image": "/uploads/autoclass/_media/ct-roleplay-order.jpg",
+      "role": "角色扮演 · 茶餐廳阿姐",
+      "cue": "飲咩呀？快啲講！",
+      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-order-cue-v2.mp3",
+      "reply": "好！凍奶茶走冰一杯！",
+      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-order-reply-v2.mp3",
+      "sentence": "唔該，一杯凍奶茶走冰。",
+      "language": "yue",
+      "ask": "现在阿姐已经站在你桌边，笔都举起来了！三秒内开口，大声说：<yue>唔該，一杯凍奶茶走冰</yue>！",
+      "again": "再来一遍，语速快一点：<yue>唔該，一杯凍奶茶走冰</yue>！……漂亮，阿姐满意地点头了！",
+      "seconds": 18
+    },
+    {
+      "kind": "quiz",
+      "bgm": "stand",
+      "intro": "进入闪电抢答！每题只有十二秒，手慢无！",
+      "q": "闪电抢答！茶餐厅伙计喊“一個靚仔”，端上来的是什么？",
+      "options": [
+        "一杯冰奶茶",
+        "一碗白米饭",
+        "一碟干炒牛河"
+      ],
+      "correct": 1,
+      "line": "茶餐厅暗号：靚仔 = 白米饭，靚女 = 白粥！",
+      "ask": "第一题！伙计冲厨房喊：<yue>一個靚仔</yue>！……端上来的是什么？A，冰奶茶。B，白米饭。C，干炒牛河。快选！",
+      "reveal": "答案是 B，一碗白米饭！下次别害羞地答“在”，小心白饭放你桌上！",
+      "timeLimit": 12,
+      "image": "/uploads/autoclass/_media/ct-quiz-waiter.jpg",
+      "wrongLines": {
+        "一杯冰奶茶": [
+          "冰奶茶是<yue>凍奶茶</yue>，<yue>靚仔</yue>是一碗白米饭！"
+        ],
+        "一碟干炒牛河": [
+          "牛河叫<yue>乾炒牛河</yue>，<yue>靚仔</yue>是白米饭，是不是很逗！"
         ]
       }
     },
     {
       "kind": "speak",
-      "emoji": "🍚",
-      "sentence": "食咗飯未？",
+      "bgm": "stand",
+      "emoji": "🧑‍🍳",
+      "image": "/uploads/autoclass/_media/ct-roleplay-boss.jpg",
+      "role": "Boss 戰 · 茶餐廳阿姐",
+      "cue": "靚仔，食咩呀？快啲啦！",
+      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-boss-cue-v2.mp3",
+      "reply": "好！牛河凍茶走冰，即刻嚟！",
+      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-boss-reply-v2.mp3",
       "language": "yue",
-      "ask": "轮到你们了！点麦克风，大声说：<yue>食咗飯未</yue>？",
-      "again": "再一起说一遍：<yue>食咗飯未</yue>？……很好，有点广东人的味道了！",
-      "seconds": 15
+      "sentence": "唔該，一碟乾炒牛河，一杯凍奶茶走冰。",
+      "ask": "Boss 来了！茶餐厅阿姐手里拿着笔盯着你，等她开口就一口气回答：<yue>唔該，一碟乾炒牛河，一杯凍奶茶走冰</yue>！",
+      "again": "哈哈，阿姐还没来得及翻白眼，你已经通关了！再来一遍巩固一下：<yue>唔該，一碟乾炒牛河，一杯凍奶茶走冰</yue>！",
+      "seconds": 22
     },
     {
-      "kind": "fact",
-      "hook": "香港人见面问“吃饭了吗”，是真的在问你吗？",
-      "hookSay": "来个冷知识。香港人见面常说<yue>食咗飯未</yue>。你觉得，他是真的想知道你吃了没有吗？",
-      "art": {
-        "image": "/uploads/autoclass/_media/ct-bowl.png"
-      },
-      "bubble": "食咗飯未？",
-      "say": "答案是……其实不是！他不是想请你吃饭，只是打招呼。",
-      "why": "跟普通话的“你好”差不多，是一种亲切的问候。",
-      "whySay": "为什么呢？因为以前吃饭是大事，问你吃了没，就是关心你。所以你回一句<yue>食咗喇</yue>，吃过了，就行。",
-      "doIt": "对旁边的同学说：食咗飯未？",
-      "doSay": "现在，转头对旁边的人说一声<yue>食咗飯未</yue>。……",
-      "card": "食咗飯未 = 你好",
-      "detectives": false
+      "kind": "city",
+      "bgm": "energy",
+      "spot": "minibus",
+      "title": [
+        "第三站：",
+        "小巴站"
+      ],
+      "say": "吃饱喝足，我们去路边搭小巴！这可是全香港最刺激的交通工具。",
+      "arrive": "绿顶小巴来了！记住，小巴没有报站，全靠你自己喊停！"
     },
     {
       "kind": "teach",
+      "bgm": "energy",
       "title": [
-        "第二组：",
-        "茶餐厅点餐"
+        "小巴保命",
+        "三句话"
       ],
       "hl": 1,
-      "say": "去茶餐厅，一定要会这几句。服务员很快，你要更快。",
+      "say": "在香港坐小巴和的士，就靠这三句救命，社恐也要大声喊！",
       "pairs": [
         {
-          "emoji": "🙏",
-          "home": "唔該",
-          "sentence": "m4 goi1 · 谢谢 / 麻烦你",
-          "say": "最重要的一个词，<yue>唔該</yue>。点餐、让路、别人帮你，都说这个。",
-          "repeat": "跟我说：<yue>唔該</yue>！",
-          "image": "/uploads/autoclass/_media/ct-thanks.png"
-        },
-        {
-          "emoji": "🧋",
-          "image": "/uploads/autoclass/_media/ct-milktea.png",
-          "home": "凍奶茶",
-          "sentence": "dung3 naai5 caa4 · 冰奶茶",
-          "big": "奶茶",
-          "say": "港式奶茶很有名。冰的叫<yue>凍奶茶</yue>。热的叫<yue>熱奶茶</yue>。",
-          "chant": "跟我说：<yue>凍奶茶</yue>！"
-        },
-        {
-          "emoji": "🧊",
-          "image": "/uploads/autoclass/_media/ct-noice.png",
-          "home": "走冰",
-          "sentence": "zau2 bing1 · 不要冰",
-          "big": "走冰",
-          "say": "“走”就是不要。<yue>走冰</yue>，就是不要冰块，冰奶茶更浓。",
-          "chant": "跟我说：<yue>走冰</yue>！"
-        },
-        {
-          "emoji": "🍝",
-          "image": "/uploads/autoclass/_media/ct-noodles.png",
-          "home": "乾炒牛河",
-          "sentence": "gon1 caau2 ngau4 ho2 · 干炒牛河",
-          "big": "牛河",
-          "say": "最经典的一道，<yue>乾炒牛河</yue>，宽河粉炒牛肉。",
-          "chant": "跟我说：<yue>乾炒牛河</yue>！"
-        }
-      ]
-    },
-    {
-      "kind": "speak",
-      "emoji": "🧋",
-      "sentence": "唔該，一杯凍奶茶走冰。",
-      "language": "yue",
-      "ask": "现在你是客人！对服务员说：<yue>唔該，一杯凍奶茶走冰</yue>。",
-      "again": "再来一遍：<yue>唔該，一杯凍奶茶走冰</yue>。……很地道，服务员听得懂了！",
-      "seconds": 20
-    },
-    {
-      "kind": "speak",
-      "emoji": "🧾",
-      "sentence": "唔該埋單，夾埋幾錢？",
-      "language": "yue",
-      "ask": "吃完了，要结账。说：<yue>唔該埋單，夾埋幾錢</yue>？意思是麻烦结账，一共多少钱。",
-      "again": "再说一遍：<yue>唔該埋單，夾埋幾錢</yue>？……准备好付钱了！",
-      "seconds": 20
-    },
-    {
-      "kind": "fact",
-      "hook": "茶餐厅的“鸳鸯”，是什么？",
-      "hookSay": "冷知识时间。茶餐厅点单有个词叫<yue>鴛鴦</yue>。你觉得是什么？先猜一猜。",
-      "art": {
-        "image": "/uploads/autoclass/_media/ct-yinyang.png"
-      },
-      "bubble": "鴛鴦",
-      "say": "答案：是奶茶和咖啡混在一起喝！",
-      "why": "鸳鸯是一对，所以把两种饮料配成一对，就叫鸳鸯。",
-      "whySay": "这是香港才有的喝法，听起来奇怪，但很多人爱得不得了。下次去茶餐厅，你可以试试，说一句<yue>一杯鴛鴦</yue>。",
-      "doIt": "说一次：一杯鴛鴦",
-      "doSay": "试试看，说一句<yue>一杯鴛鴦</yue>。……",
-      "card": "鴛鴦 = 奶茶 + 咖啡",
-      "detectives": false
-    },
-    {
-      "kind": "teach",
-      "title": [
-        "第三组：",
-        "搭车"
-      ],
-      "hl": 1,
-      "say": "接下来是交通。香港的地铁，我们先看看怎么搭。",
-      "pairs": [
-        {
-          "emoji": "🚇",
-          "image": "/uploads/autoclass/_media/ct-mtr.png",
-          "home": "去太古站",
-          "sentence": "heoi3 taai3 gu2 zaam6 · 去太古站",
-          "big": "去…站",
-          "say": "说要去哪里，用<yue>去</yue>加地名，比如<yue>去太古站</yue>。",
-          "chant": "跟我说：<yue>去太古站</yue>！"
-        },
-        {
-          "emoji": "💳",
-          "image": "/uploads/autoclass/_media/ct-octopus.png",
-          "home": "八達通",
-          "sentence": "baat3 daat6 tung1 · 八达通",
-          "big": "八達通",
-          "say": "香港人搭车、买东西都靠它，叫<yue>八達通</yue>。拍一下就能过闸。",
-          "chant": "跟我说：<yue>八達通</yue>！"
-        },
-        {
-          "emoji": "🪙",
-          "image": "/uploads/autoclass/_media/ct-price.png",
-          "home": "有冇散紙？",
-          "sentence": "jau5 mou5 saan3 zi2 · 有零钱吗？",
-          "big": "散紙",
-          "say": "付钱时问有没有零钱，说<yue>有冇散紙</yue>。<yue>有冇</yue>，就是有没有。",
-          "chant": "跟我说：<yue>有冇散紙</yue>？"
+          "emoji": "📢",
+          "image": "/uploads/autoclass/_media/ct-card-minibus.jpg",
+          "home": "有落！",
+          "sentence": "jau5 lok6 · 有人下车！",
+          "big": "有落",
+          "say": "香港小巴开得跟过山车一样，而且没有自动报站！快到站前千万别社恐，中气十足地大喊两个字：<yue>有落</yue>！声音要是像蚊子叫，司机真的头也不回，直接带你坐到总站看风景！",
+          "chant": "大声跟我喊：<yue>有落</yue>！"
         },
         {
           "emoji": "🚕",
-          "image": "/uploads/autoclass/_media/ct-taxi.png",
+          "image": "/uploads/autoclass/_media/ct-card-taxi.jpg",
           "home": "唔該，前面落車",
           "sentence": "m4 goi1 cin4 min6 lok6 ce1 · 麻烦前面下车",
-          "big": "落車",
-          "say": "坐小巴和的士，要下车时说<yue>唔該，前面落車</yue>。<yue>落車</yue>，就是下车。",
+          "big": "前面落",
+          "say": "想让司机停在前面的具体路口，或者坐的士快到门口时，可以礼貌加长一点说：<yue>唔該，前面落車</yue>。如果就在前面转弯处，直接喊“转弯有落”，司机稳稳帮你靠边停！",
           "chant": "跟我说：<yue>唔該，前面落車</yue>！"
+        },
+        {
+          "emoji": "🪙",
+          "image": "/uploads/autoclass/_media/ct-card-coins.jpg",
+          "home": "有冇散紙？",
+          "sentence": "jau5 mou5 saan3 zi2 · 有零钱吗？",
+          "big": "散紙",
+          "say": "坐红顶小巴和的士，很多只收现金！如果你钱包里只有一张五百块大钞，付钱前最好先客气问一句：<yue>有冇散紙</yue>？就是问师傅有没有零钱找，省得师傅用眼神把你秒杀！",
+          "chant": "跟我说：<yue>有冇散紙</yue>？"
         }
       ]
     },
     {
       "kind": "quiz",
-      "q": "坐小巴，想让司机停车，该说什么？",
+      "bgm": "boss",
+      "q": "听一听！小巴上有人这样喊，他想干嘛？",
       "options": [
-        "唔該埋單",
-        "唔該，前面落車",
-        "幾錢呀"
+        "问司机有没有零钱",
+        "让司机在转弯处停车",
+        "问车费一共多少钱"
       ],
       "correct": 1,
-      "line": "唔該，前面落車：麻烦前面下车。",
-      "ask": "场景题！你坐在小巴上，想下车了，说什么？A，<yue>唔該埋單</yue>。B，<yue>唔該，前面落車</yue>。C，<yue>幾錢呀</yue>。",
-      "reveal": "答案是 B！<yue>落車</yue>就是下车。",
-      "timeLimit": 20,
+      "line": "有落 jau5 lok6：有人要下车！",
+      "ask": "实景考验！小巴开得飞快，听前面乘客喊了这句：<yue>唔該，轉彎有落</yue>！……他想干嘛？A，问司机有没有零钱。B，让司机在转弯处停车。C，问车费一共多少钱。",
+      "reveal": "答案是 B！<yue>有落</yue>就是有人下车！以后坐小巴别怕社恐，大声喊出来就安全了！",
+      "timeLimit": 18,
+      "image": "/uploads/autoclass/_media/ct-quiz-minibus.jpg",
       "wrongLines": {
-        "唔該埋單": [
-          "<yue>埋單</yue>是结账，在餐厅用。下车要说<yue>落車</yue>。"
+        "问司机有没有零钱": [
+          "问零钱是<yue>有冇散紙</yue>，刚才是<yue>有落</yue>，喊司机停车！"
         ],
-        "幾錢呀": [
-          "<yue>幾錢</yue>是问价钱，下车要说<yue>落車</yue>。"
+        "问车费一共多少钱": [
+          "问多少钱是<yue>幾錢</yue>，<yue>有落</yue>是要下车啦！"
         ]
-      },
-      "image": "/uploads/autoclass/_media/ct-minibus.png"
+      }
+    },
+    {
+      "kind": "city",
+      "bgm": "playful",
+      "spot": "wet-market",
+      "title": [
+        "第四站：",
+        "街市"
+      ],
+      "say": "最后一站，杀进香港街市！这里水果新鲜，阿姨也最爱聊天。",
+      "arrive": "到了！想买东西不被当游客，学会这几句马上省钱！"
     },
     {
       "kind": "teach",
+      "bgm": "playful",
       "title": [
-        "第四组：",
-        "买东西"
+        "街市购物",
+        "省钱三招"
       ],
       "hl": 1,
-      "say": "最后一个场景，买东西。便利店、超市都用得上。",
+      "say": "进街市或者小店，用上这三招，老板一听就知道你是老香港！",
+      "layout": "build",
       "pairs": [
         {
           "emoji": "💰",
-          "image": "/uploads/autoclass/_media/ct-price.png",
-          "home": "幾錢？",
-          "sentence": "gei2 cin2 · 多少钱？",
-          "big": "幾錢",
-          "say": "问价钱，就一句，<yue>幾錢</yue>。",
-          "chant": "跟我说：<yue>幾錢</yue>？"
+          "home": "幾錢呀？",
+          "sentence": "gei2 cin2 aa3 · 多少钱呀？",
+          "chip": "问价",
+          "tone": "gold",
+          "think": "问价钱加一个字，语气立马变亲切！",
+          "def": "尾巴加个语气词**呀**，比干巴巴问价亲切十倍！",
+          "quote": "老闆，呢個幾錢呀？（老板，这个多少钱呀？）",
+          "defCue": "尾巴加个语气词",
+          "quoteCue": "笑着问",
+          "say": "第一招，问价钱！千万别冷冰冰蹦出两个字，听起来像查水表的。尾巴加个语气词“呀”，立马亲切十倍！指着想买的水果，笑着问：<yue>老闆，呢個幾錢呀</yue>？老板听到语气这么甜，报价都温柔一点！",
+          "repeat": "跟我说：<yue>老闆，呢個幾錢呀</yue>？"
         },
         {
           "emoji": "😏",
-          "home": "平啲啦",
-          "sentence": "peng4 di1 laa1 · 便宜点嘛",
-          "say": "想便宜一点，说<yue>平啲啦</yue>。最后的<yue>啦</yue>是撒娇的语气。",
-          "repeat": "跟我说：<yue>平啲啦</yue>！",
-          "image": "/uploads/autoclass/_media/ct-bargain.png"
+          "home": "平啲啦！",
+          "sentence": "peng4 di1 laa1 · 便宜点嘛！",
+          "chip": "砍价",
+          "tone": "pink",
+          "think": "怎么开口砍价，阿姨才会笑眯眯答应？",
+          "def": "尾音**啦**带点撒娇，阿姨一开心可能还多送你两个橘子！",
+          "quote": "靚姐，平啲啦！（姐姐，便宜点嘛！）",
+          "defCue": "尾音拉长",
+          "quoteCue": "靚姐，平啲啦",
+          "say": "第二招，撒娇砍价！香港街市的隐藏外挂，就是嘴巴要甜，见了阿姨一律喊姐姐：<yue>靚姐</yue>！然后尾音拉长一点，带点撒娇的感觉说：<yue>靚姐，平啲啦</yue>！阿姨被你哄得心花怒放，说不定顺手多塞两个橘子给你！",
+          "repeat": "笑着跟我说：<yue>靚姐，平啲啦</yue>！"
         },
         {
           "emoji": "💳",
-          "image": "/uploads/autoclass/_media/ct-card.png",
           "home": "可以碌卡嗎？",
-          "sentence": "ho2 ji5 luk1 kaat1 maa3 · 可以刷卡吗？",
-          "big": "碌卡",
-          "say": "普通话说刷卡，香港人说<yue>碌卡</yue>。<yue>可以碌卡嗎</yue>，就是可以刷卡吗。",
-          "chant": "跟我说：<yue>可以碌卡嗎</yue>？"
-        },
-        {
-          "emoji": "🙅",
-          "home": "唔要喇，唔該",
-          "sentence": "m4 jiu3 laa3 m4 goi1 · 不要了，谢谢",
-          "say": "遇到推销，礼貌拒绝，说<yue>唔要喇，唔該</yue>。",
-          "repeat": "跟我说：<yue>唔要喇，唔該</yue>！",
-          "image": "/uploads/autoclass/_media/ct-nothanks.png"
+          "sentence": "刷卡叫碌卡；不买就说唔要喇，唔該！",
+          "chip": "刷卡",
+          "tone": "purple",
+          "think": "香港人不说“刷卡”，说什么？",
+          "def": "刷卡叫**碌卡**；想礼貌溜走，就说**唔要喇，唔該**！",
+          "quote": "可以碌卡嗎？ ｜ 唔要喇，唔該！",
+          "defCue": "碌卡",
+          "quoteCue": "可以碌卡嗎",
+          "say": "第三招，买单和撤退两手准备！现金不够想问能不能刷卡，香港人不说刷卡，说“碌卡”，就像把卡滚过去一样，直接问：<yue>可以碌卡嗎</yue>？要是逛完觉得太贵，或者在街头遇到热情推销想礼貌溜走，笑着摆摆手说：<yue>唔要喇，唔該</yue>！干脆又不尴尬！",
+          "repeat": "跟我说：<yue>可以碌卡嗎</yue>？……<yue>唔要喇，唔該</yue>！"
         }
       ]
     },
     {
-      "kind": "quiz",
-      "intro": "好，进入抢答环节！动作要快，答案要对。先听一句。",
-      "q": "抢答！听一听，这个词是什么意思？",
-      "options": [
-        "结账",
-        "点菜",
-        "打包"
-      ],
-      "correct": 0,
-      "line": "埋單：结账。",
-      "ask": "第一题！不看字，听：<yue>埋單</yue>。……什么意思？A，结账。B，点菜。C，打包。快选！",
-      "reveal": "答案是 A，结账！<yue>埋單</yue>。",
-      "timeLimit": 12,
-      "wrongLines": {
-        "点菜": [
-          "点菜是<yue>落單</yue>，<yue>埋單</yue>是结账。"
-        ],
-        "打包": [
-          "打包是<yue>拎走</yue>，<yue>埋單</yue>是结账。"
-        ]
+      "kind": "fact",
+      "bgm": "playful",
+      "hook": "在香港街市买一斤水果，比内地重还是轻？",
+      "hookSay": "来个全香港最容易算错的冷知识！在街市买一斤草莓，香港的一斤，比内地重还是轻？快猜！",
+      "art": {
+        "image": "/uploads/autoclass/_media/ct-fact-catty.jpg"
       },
-      "image": "/uploads/autoclass/_media/ct-bill.png"
+      "bubble": "香港一斤 = 605 克！",
+      "say": "答案是：比内地重整整二两！香港一斤有十六两，大约六百克！",
+      "why": "内地一斤十两五百克，香港沿用老秤十六两——成语“半斤八两”就是这么来的！",
+      "whySay": "难怪老祖宗说半斤八两！下次在街市看到标价，别急着觉得贵，人家一斤更实在呢！",
+      "doIt": "下次买水果记得问：幾錢一斤呀？",
+      "doSay": "来，练一下这句：<yue>幾錢一斤呀</yue>？……",
+      "card": "香港一斤 = 16两 ≈ 605克",
+      "detectives": false
     },
     {
       "kind": "quiz",
-      "q": "抢答！听一听，他想怎样？",
+      "bgm": "playful",
+      "q": "闪电抢答！听一听，说话的人现在想干嘛？",
       "options": [
-        "走慢一点",
-        "再见了",
-        "便宜一点"
+        "刷卡买单",
+        "叫老板便宜点",
+        "礼貌拒绝推销"
       ],
       "correct": 2,
-      "line": "平啲啦：便宜一点。",
-      "ask": "第二题！听：<yue>平啲啦</yue>。……他想怎样？A，走慢一点。B，再见了。C，便宜一点。",
-      "reveal": "答案是 C，便宜一点！还价就靠这一句。",
+      "line": "唔要喇，唔該：不要了，谢谢！",
+      "ask": "再来一题！只用耳朵听：<yue>唔要喇，唔該</yue>！……他想干嘛？A，刷卡买单。B，叫老板便宜点。C，礼貌拒绝推销。抢答！",
+      "reveal": "答案是 C，礼貌拒绝推销！在铜锣湾遇到发传单的，这句比跑还管用！",
       "timeLimit": 12,
+      "image": "/uploads/autoclass/_media/ct-quiz-street.jpg",
       "wrongLines": {
-        "走慢一点": [
-          "走慢一点是<yue>慢慢行</yue>。<yue>平啲啦</yue>是便宜点。"
+        "刷卡买单": [
+          "刷卡是<yue>碌卡</yue>，刚才那句<yue>唔要喇，唔該</yue>是礼貌拒绝！"
         ],
-        "再见了": [
-          "再见是<yue>拜拜</yue>。<yue>平啲啦</yue>是便宜点。"
+        "叫老板便宜点": [
+          "砍价是<yue>平啲啦</yue>，<yue>唔要喇，唔該</yue>是不要了！"
         ]
-      },
-      "image": "/uploads/autoclass/_media/ct-bargain.png"
+      }
     },
     {
       "kind": "speak",
-      "emoji": "🧑‍🍳",
+      "bgm": "playful",
+      "emoji": "🛒",
+      "image": "/uploads/autoclass/_media/ct-card-market.jpg",
+      "role": "街市實戰 · 三輪對話",
       "language": "yue",
-      "sentence": "唔該，一碟乾炒牛河，一杯凍奶茶走冰。",
-      "ask": "最后的大挑战，角色扮演！我是茶餐厅伙计。<yue>你好，食咩呀？</yue>……用屏幕上这句回答我：<yue>唔該，一碟乾炒牛河，一杯凍奶茶走冰</yue>。慢慢来。",
-      "again": "<yue>好，一碟乾炒牛河，一杯凍奶茶走冰，即刻嚟！</yue>……伙计听懂了，你已经能在茶餐厅点餐了！",
-      "seconds": 25
-    },
-    {
-      "kind": "teach",
-      "title": [
-        "接下来，",
-        "怎么继续学？"
-      ],
-      "hl": 1,
-      "say": "课快结束了。今天只是开始，想继续学，你有这几个选择。",
-      "pairs": [
+      "sentence": "老闆，呢個幾錢呀？",
+      "ask": "街市实战开始！老板会一句一句问你，一共三轮。每一轮我随机抽一位同学上场。被抽到的同学，手机会亮起来。别的同学专心听，下一轮就轮到别人。别怕说错，慢慢来，说得几多都好！",
+      "again": "三轮全部通关！街市老板被你们杀价杀得服服帖帖，给自己鼓个掌！",
+      "seconds": 18,
+      "turns": [
         {
-          "emoji": "🎁",
-          "home": "免费粤语入门 8 课",
-          "sentence": "打招呼 · 家人 · 数字 · 饮食 · 学校 · 交通 · 天气 · 六声",
-          "say": "Lango 3.0 有免费的粤语入门，一共八课，从打招呼、家人、数字，到天气和六个声调。"
+          "cue": "<yue>嚟啦嚟啦，睇下要啲咩呀？</yue>",
+          "cueAudio": "/uploads/autoclass/_media/ct-roleplay-market-t1-cue.mp3",
+          "sentence": "老闆，呢個幾錢呀？",
+          "reply": "<yue>廿蚊一斤，啱啱到嘅！</yue>",
+          "replyAudio": "/uploads/autoclass/_media/ct-roleplay-market-t1-reply.mp3",
+          "pick": "来，先抽一位同学上场！",
+          "again": "问价问得漂亮！"
         },
         {
-          "emoji": "📱",
-          "home": "自己随时练",
-          "sentence": "手机就能上课，不用等老师",
-          "say": "在手机上就能自己练，听、说、做题，什么时候有空什么时候学。",
-          "image": "/uploads/autoclass/_media/ct-phone.png"
+          "sentence": "平啲啦，老闆！",
+          "reply": "<yue>好啦好啦，算你十八蚊！</yue>",
+          "replyAudio": "/uploads/autoclass/_media/ct-roleplay-market-t2-reply.mp3",
+          "pick": "下一位，看看轮到谁！",
+          "again": "杀价成功！老板都笑了。"
         },
         {
-          "emoji": "📚",
-          "home": "英语课程",
-          "sentence": "按你的英语水平推荐，细节课后介绍",
-          "say": "如果你也想练英语，我们还有英语课程，会按你的水平推荐。详细安排，课后会有人跟你说明。",
-          "image": "/uploads/autoclass/_media/ct-books.png"
+          "cue": "<yue>仲要啲咩呀？</yue>",
+          "cueAudio": "/uploads/autoclass/_media/ct-roleplay-market-t3-cue.mp3",
+          "sentence": "俾你一百蚊，唔該。",
+          "reply": "<yue>可以可以，多謝晒！</yue>",
+          "replyAudio": "/uploads/autoclass/_media/ct-roleplay-market-t3-reply.mp3",
+          "pick": "最后一轮，抽谁呢？",
+          "again": "完美收尾，礼貌满分！"
         }
       ]
     },
     {
       "kind": "ask",
       "open": true,
-      "emoji": "🎤",
-      "q": "今天我学识咗……",
-      "ask": "最后一个任务，也是出门条！用一句话告诉我，今天你学会了什么。开头就用广东话说：<yue>今日我學識咗</yue>，后面讲什么都可以。",
-      "reveal": "说得真好！我念几位同学的名字和他们的话。今天你们都是小广东人了，下次见！",
+      "bgm": "playful",
+      "emoji": "💬",
+      "q": "想象你在香港街市，你最想对老板说什么？",
+      "ask": "自由发挥时间！想象你站在街市摊位前，老板正笑着看你。你想买什么？想问什么？说广东话、说普通话都行。点手机麦克风开始，说完再点一下！",
+      "reveal": "哈哈，老板都被你们逗笑了！我来念几位同学的精彩发挥。",
       "seconds": 30
+    },
+    {
+      "kind": "ask",
+      "bgm": "warm",
+      "open": true,
+      "emoji": "🎤",
+      "q": "下课后你最想用哪句？还有，这堂课你觉得怎么样？",
+      "ask": "最后一个任务！点开麦克风，说两样。第一，下课你最想立刻去用哪一句？第二，这堂课你觉得怎么样？哪里好玩？哪里太快、太难？说普通话、秀广东话都行！",
+      "reveal": "多谢大家的真心话！我来念几位同学的分享，每一条意见我们都会认真看。课后想继续刷级，Lango 三点零还有免费八课粤语入门等你！",
+      "seconds": 40
     }
   ],
   "outro": {
+    "badge": "香港生存通关！",
     "rows": [
       [
         "🙏",
-        "谢谢",
+        "求人办事",
         "广东话说",
         "唔該"
       ],
       [
         "🧋",
-        "冰奶茶不要冰",
-        "广东话说",
+        "不要冰块",
+        "茶餐厅喊",
         "凍奶茶走冰"
       ],
       [
-        "🧾",
-        "结账",
-        "广东话说",
-        "埋單"
+        "🚐",
+        "小巴下车",
+        "大声喊",
+        "有落！"
+      ],
+      [
+        "💸",
+        "撒娇砍价",
+        "笑着说",
+        "平啲啦！"
       ]
     ],
-    "say": "今天你学会了打招呼、点餐、搭车和买东西。回去试着说一句，香港就没那么难了！",
-    "bye": "拜拜！下次见！"
+    "say": "一小时搞定打招呼、茶餐厅、小巴和街市！下课就去点一杯冻奶茶走冰，大声开口吧！",
+    "bye": "拜拜！香港街头见！"
   },
   "analysis": {
     "leadIn": [
-      "看看大家答得怎么样！",
-      "我们来对一对答案。",
-      "结果出来了，一起看。"
+      "来来来，看看谁掉坑里了！",
+      "揭晓战况，看看大家的手速！",
+      "成绩出炉，一起围观！"
     ],
     "allRight": [
-      "哇，全部答对！太厉害了！",
-      "完美！一个都没错，给自己鼓个掌！",
-      "太棒了，全班都答对了！"
+      "哇，全班通关！你们可以原地发香港身份证了！",
+      "一个都没中招！给全班鼓个掌！",
+      "全对！这届同学太不好骗了！"
     ],
     "mostRight": [
-      "不错！大部分人都答对了。",
-      "很好，大多数同学都掌握了。",
-      "做得好，多数人答对了！"
+      "漂亮！大部分同学稳稳避坑！",
+      "很强！大多数人都答对了。",
+      "不错不错，老香港的潜质藏不住了！"
     ],
     "mixed": [
-      "有人答对，有人还在犹豫，没关系。",
-      "这题答案分散，我们一起记住它。",
-      "有点难，这样才学得到东西！"
+      "哈哈，一半人中招，一半人通关，这才好玩！",
+      "答案分成两派啦，我们一起记住正确答案！",
+      "这题有点小陷阱，踩过一次就忘不掉了！"
     ],
     "mostWrong": [
-      "这题有点难，只有少数人答对，我们一起记住。",
-      "没关系，答错了才记得牢。",
-      "这次答对的不多，不过现在大家都知道了。"
+      "哈哈，这题坑挖得太深！现在大家都看穿了。",
+      "没关系，在这里踩坑免费，上街就不踩了！",
+      "这题差点团灭，不过现在全班都会了！"
     ],
     "noneRight": [
-      "这题很刁钻，这次没人答对，现在知道了就好。",
-      "没关系，这题我们一起记住它。",
-      "没人答对，不过大家都试过了，很棒！"
+      "哇，全员中招！Tommy 叔叔成功骗到所有人！",
+      "恭喜解锁最难陷阱题！现在都知道答案了。",
+      "没人答对才值回票价，这句你肯定一辈子忘不掉！"
     ],
     "noAnswers": [
-      "这次没听到答案，下一题记得用手机点一下！",
-      "好像没人答，别害羞，下一题点点看。",
-      "等了好久没有答案，下一题试一试吧！"
+      "咦，全班安静如鸡？下一题记得点手机呀！",
+      "没人出手吗？别害羞，下一题随便蒙一个都行！",
+      "手机别放凉了，下一题赶紧抢答！"
     ],
     "singleRight": [
-      "很好，你答对了！",
-      "答对了，你很厉害！",
-      "没错，就是这个答案！"
+      "漂亮！一击即中！",
+      "稳！完全没被坑到！",
+      "答对了，老香港就是你！"
     ],
     "singleWrong": [
-      "很好的尝试，现在你知道答案了。",
-      "这次不对，没关系，我们记住它。",
-      "不错的尝试，下次一定行。"
+      "差一点点！在这里踩坑不要钱，记住就行！",
+      "哈哈中招了，不过现在你肯定忘不掉了！",
+      "好尝试！下一题一定反杀！"
     ],
     "someSilent": [
-      "有几位同学还没答，下次快一点点哦！",
-      "有同学来不及答，下一题加油！",
-      "别忘了在时间结束前点答案！"
+      "有几位同学手速慢了一秒，下一题快点冲！",
+      "还有人没点哦，时间一到就关门啦！",
+      "别犹豫，下一题大胆出手！"
     ]
   },
   "speakAnalysis": {
     "leadIn": [
-      "谢谢大家开口！一起听听看。",
-      "你们都说出来了，真勇敢！"
+      "谢谢大家开口！听听谁最有港味。",
+      "敢开口就已经赢一半了，来看看！"
     ],
     "allRight": [
-      "哇，大家都说得很清楚！",
-      "很棒，大家都很勇敢！"
+      "哇，全班发音都超有港味！",
+      "太地道了，茶餐厅阿姐都要夸你！"
     ],
     "mostRight": [
-      "说得很好，大部分人都很清楚。",
-      "不错，大家都在进步！"
+      "讲得很自然！大部分同学都过关了。",
+      "不错不错，越来越有香港街坊的感觉！"
     ],
     "mixed": [
-      "说得不错，继续努力！",
-      "有些声调还要多练，不过已经很好了。"
+      "有进步！广东话敢大声说，语气就对了一半！",
+      "声调还在热身，再说两遍就顺口了！"
     ],
     "mostWrong": [
-      "这句有点难，大家已经很勇敢了。",
-      "声调很难，慢慢来，多说几遍就好。"
+      "这句确实绕口，能大声念出来已经超勇敢！",
+      "广东话六个调本来就难，多喊两遍就顺了！"
     ],
     "noneRight": [
-      "没关系，说话要多练，你们很勇敢。",
-      "声调需要时间，今天开口就是进步。"
+      "别怕，语言都是喊出来的，开口就是胜利！",
+      "声调需要一点时间，敢试就超棒！"
     ],
     "noAnswers": [
-      "这次没听到声音，下次点一下麦克风，大声说！",
-      "麦克风没有开吗？下次点一下就能说话。"
+      "麦克风睡着了吗？下一题记得点一下大声说！",
+      "没听到声音哦，下一题别害羞，喊出来！"
     ],
     "singleRight": [
-      "你说得很清楚！",
-      "很棒，很地道！"
+      "超地道！我都以为你在香港住三年了！",
+      "讲得真顺，港味十足！"
     ],
     "singleWrong": [
-      "很好的尝试，你很勇敢。",
-      "勇敢开口，就是第一步。"
+      "敢大声开口就很棒！多练两次马上顺口。",
+      "不错的尝试，声音再放开一点就更地道了！"
     ],
     "someSilent": [
-      "有几位同学还没开口，下次试一试吧！",
-      "不用怕说错，开口就是进步。"
+      "还有同学没开口哦，下一题点麦克风试试看！",
+      "别怕讲错，香港人最喜欢听你试着讲广东话！"
     ]
   },
   "tutor": {
     "maxAnswers": 3,
     "language": "zh",
     "sttLanguage": "zh",
-    "outline": "这堂是“生活广东话”体验课，对象是在香港读书的内地硕士生，零基础，用普通话讲解。内容：六声（媽maa1、麻maa4、馬maa5、罵maa6）；声调对比：買maai5（买）、賣maai6（卖）；打招呼：早晨zou2 san4、你好nei5 hou2、食咗飯未sik6 zo2 faan6 mei6、慢慢行maan6 maan6 haang4；茶餐厅：唔該m4 goi1、凍奶茶dung3 naai5 caa4、走冰zau2 bing1、乾炒牛河gon1 caau2 ngau4 ho2、埋單maai4 daan1、夾埋幾錢gaap3 maai4 gei2 cin2、鴛鴦（奶茶加咖啡）；交通：去太古站heoi3 taai3 gu2 zaam6、八達通baat3 daat6 tung1、有冇散紙jau5 mou5 saan3 zi2、唔該前面落車m4 goi1 cin4 min6 lok6 ce1；买东西：幾錢gei2 cin2、平啲啦peng4 di1 laa1、可以碌卡嗎ho2 ji5 luk1 kaat1 maa3（普通话刷卡）、唔要喇唔該m4 jiu3 laa3 m4 goi1。语气词：喇laa3、囉lo1、咋zaa3。Lango 3.0 有免费粤语入门八课；英语课程的价钱和安排不要回答，说课后会有人说明。",
-    "audience": "mainland Chinese master's students studying in Hong Kong, zero Cantonese; answer in simple, friendly Mandarin, write Cantonese words in traditional characters with jyutping",
+    "outline": "这堂是“香港生存广东话·避坑实战”体验课，对象是在香港读书的内地硕士生，零基础，用普通话讲解。内容：声调避坑（買买 vs 賣卖、水餃 vs 睡觉）；唔該（求人帮忙）vs 多謝（收礼/被夸）；大厦大堂打招呼：早晨、食咗飯未、早唞（晚安）；茶餐厅暗号：凍奶茶走冰、走甜/走青、靚仔（白米饭）/靚女（白粥）、唔該埋單、夾埋幾錢、飛沙走奶（黑咖啡不加糖奶）、乾炒牛河；小巴保命：有落、唔該前面落車、有冇散紙；街市购物：幾錢呀、平啲啦、可以碌卡嗎、唔要喇唔該、香港一斤等于16两约605克（半斤八两）。Lango 3.0 有免费粤语入门八课；英语课程的价钱和安排不要回答，说课后会有人说明。",
+    "audience": "mainland Chinese master's students studying in Hong Kong, zero Cantonese; ALWAYS speak in lively, witty Simplified-Chinese Mandarin (普通话), even if a student speaks Cantonese",
     "leadIns": [
-      "哦，有人举手了！我听听你的问题。",
-      "等一下，有同学想问我。",
-      "噢，有问题！让我想一想。"
+      "哦，有人举手！我听听你问什么好玩的！",
+      "暂停一下，有同学有疑问！",
+      "噢，举手了！来，放马过来！"
     ],
     "leadOuts": [
-      "好问题！好，我们继续。",
-      "谢谢你的提问！继续上课。",
-      "希望回答到你了！我们接着来。"
+      "问得好！走，我们继续通关！",
+      "好问题！继续上街实战！",
+      "解答完毕，我们接着来！"
     ]
   }
 }

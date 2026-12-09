@@ -15,6 +15,7 @@ import { handleVideoRequest } from "./video.js";
 import { handleAutoclassApi } from "./autoclass-api.js";
 import { cleanAllRenders } from "./autoclass-cleanup.js";
 import { refreshLibrary } from "./autoclass-media.js";
+import { sweepPendingGrants } from "./reward-grants.js";
 import { handleTurnstileConfig, turnstileGate } from "./turnstile.js";
 import { logRuntime, noteHost, observeApi } from "./lango-log.js";
 
@@ -226,8 +227,8 @@ export default {
     return response;
   },
 
-  // Cron triggers (wrangler.jsonc "triggers"). Hourly: remove autoclass renders nobody plays, and
-  // keep the autoclass picture library up to date.
+  // Cron triggers (wrangler.jsonc "triggers"). Hourly: remove autoclass renders nobody plays, keep
+  // the autoclass picture library up to date, and send wallet grants that are still waiting.
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(
       cleanAllRenders(env)
@@ -239,6 +240,12 @@ export default {
       refreshLibrary(env)
         .then((summary) => console.log(JSON.stringify({ message: "autoclass_media_run", ...summary })))
         .catch((error) => logRuntime(env, ctx, "autoclass_media_failed", error))
+    );
+    // And Lango 3.0 wallet grants a room could not send (reward-grants.js); nothing while rewards are off.
+    ctx.waitUntil(
+      sweepPendingGrants(env)
+        .then((summary) => summary.skipped || console.log(JSON.stringify({ message: "rewards_sweep_run", ...summary })))
+        .catch((error) => logRuntime(env, ctx, "rewards_sweep_failed", error))
     );
   },
 };

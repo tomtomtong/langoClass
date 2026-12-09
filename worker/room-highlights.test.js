@@ -83,3 +83,17 @@ test("the picks go to the host only, with each line's voice", () => {
   const failed = applyRoomJob(state, job, { ok: false, error: "x" }, 5000);
   assert.deepEqual(failed.broadcasts[0].data.picks, []);
 });
+
+test("a Mandarin lesson keeps Tommy speaking Mandarin even when a student answers in Cantonese", () => {
+  const prompt = highlightsPrompt({
+    language: "zh",
+    question: "报上大名！再说一样你在香港最爱吃的！",
+    lesson: { title: "生活广东话", audience: "mainland Chinese students" },
+    count: 3,
+    answers: [{ name: "阿明", text: "我叫阿明，最鍾意食叉燒飯！" }],
+  });
+  assert.match(prompt, /Simplified Chinese characters ONLY/);
+  assert.match(prompt, /Even if a student answered in Cantonese/);
+  assert.match(prompt, /小明说/);
+  assert.doesNotMatch(prompt, /陳伯話/);
+});

@@ -27,7 +27,7 @@ export function useBgm({ origin, active, level }: { origin: string; active: bool
     const timer = setInterval(() => {
       const target = want.current.muted ? 0 : Math.max(0, want.current.level()) * track.trim;
       const next = Autoclass.bgmStep(now, target);
-      if (next !== now || target === 0) loop.setVolume(next);
+      if (next !== now || target === 0 || next > 0) loop.setVolume(next);
       now = next;
     }, 100);
     return () => {

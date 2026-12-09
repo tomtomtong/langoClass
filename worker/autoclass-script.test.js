@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ANALYSIS_BANKS, MAX_SPOKEN_LINES, isLessonId, lessonWarnings, spokenLines, validateLessonScript } from "../lib/autoclass-script.mjs";
+import vm from "node:vm";
+import { ANALYSIS_BANKS, CITY_SPOTS, MAX_SPOKEN_LINES, isLessonId, lessonWarnings, spokenLines, validateLessonScript } from "../lib/autoclass-script.mjs";
 
 const animalHomes = JSON.parse(readFileSync(new URL("./fixtures/animal-homes.json", import.meta.url), "utf8"));
 const copy = () => structuredClone(animalHomes);
@@ -96,7 +97,7 @@ test("a lesson needs a scene that is not a poll, and not too many scenes", () =>
   none.scenes = [];
   assert.deepEqual(paths(validateLessonScript(none)), ["scenes"]);
   const many = copy();
-  many.scenes = Array.from({ length: 21 }, () => many.scenes[0]);
+  many.scenes = Array.from({ length: 25 }, () => many.scenes[0]);
   assert.deepEqual(paths(validateLessonScript(many)), ["scenes"]);
 });
 
@@ -392,4 +393,197 @@ test("an appliance scene can show the machine see-through and have Tommy tour it
   const bare = validateLessonScript(plain).script.scenes.at(-1);
   assert.equal(bare.inside, undefined);
   assert.equal(bare.tour, undefined);
+});
+
+test("a city scene: validated, its lines spoken, and an unknown spot or a missing line refused", () => {
+  const script = copy();
+  script.scenes.splice(1, 0, { kind: "city", spot: "cha-chaan-teng", title: ["第二组：", "茶餐厅点餐"], say: "你看，这里有一家茶餐厅！", arrive: "到了！" });
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  const scene = result.script.scenes[1];
+  assert.deepEqual(scene, { kind: "city", spot: "cha-chaan-teng", title: ["第二组：", "茶餐厅点餐"], say: "你看，这里有一家茶餐厅！", arrive: "到了！" });
+  assert.ok(spokenLines(result.script).includes("你看，这里有一家茶餐厅！"));
+  assert.ok(spokenLines(result.script).includes("到了！"));
+
+  const bad = copy();
+  bad.scenes.splice(1, 0, { kind: "city", spot: "moon", title: ["x"] });
+  assert.deepEqual(paths(validateLessonScript(bad)).sort(), ["scenes[1].say", "scenes[1].spot"]);
+});
+
+test("a city scene's arrive line is optional", () => {
+  const script = copy();
+  script.scenes.splice(1, 0, { kind: "city", spot: "cha-chaan-teng", title: ["茶餐厅"], say: "到了！" });
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  assert.equal("arrive" in result.script.scenes[1], false);
+});
+
+test("the cha chaan teng city sample lesson is valid and follows the rules", () => {
+  const real = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/cantonese-cha-chaan-teng-city.json", import.meta.url), "utf8"));
+  const result = validateLessonScript(real);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(lessonWarnings(result.script), []);
+});
+
+test("every city spot the script accepts is one the street can zoom to, and the other way round", () => {
+  // public/autoclass-city.js is a browser script: run it with a stub window to read its SPOTS.
+  const window = {};
+  vm.runInNewContext(readFileSync(new URL("../public/autoclass-city.js", import.meta.url), "utf8"), { window, Math, performance: {}, requestAnimationFrame() {} });
+  assert.deepEqual(Object.keys(window.LangoCity.SPOTS).sort(), [...CITY_SPOTS].sort());
+  for (const spot of CITY_SPOTS) {
+    const script = copy();
+    script.scenes.splice(1, 0, { kind: "city", spot, title: ["x"], say: "到了！" });
+    assert.deepEqual(validateLessonScript(script).errors, [], spot);
+    const [x, y, w, h] = window.LangoCity.viewOf(spot);
+    assert.ok(w > 0 && h > 0 && w < window.LangoCity.VB_W, `${spot} zooms in`);
+    assert.ok(window.LangoCity.markup({ spot }).includes("city-pin"), `${spot} has a pin`);
+  }
+});
+
+test("a speak scene accepts optional role-play image, NPC cue/reply text, and MP3 voice clips", () => {
+  const script = copy();
+  script.scenes.push({
+    kind: "speak",
+    image: "/uploads/autoclass/_media/ct-roleplay-order.jpg",
+    role: "角色扮演 · 茶餐廳阿姐",
+    cue: "飲咩呀？快啲講！",
+    cueAudio: "/uploads/autoclass/_media/ct-roleplay-order-cue.mp3",
+    reply: "好！凍奶茶走冰一杯！",
+    replyAudio: "/uploads/autoclass/_media/ct-roleplay-order-reply.mp3",
+    sentence: "唔該，一杯凍奶茶走冰。",
+    language: "yue",
+    ask: "开口点单！",
+    again: "再来一遍！",
+  });
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  const saved = ok.script.scenes.at(-1);
+  assert.equal(saved.cueAudio, "/uploads/autoclass/_media/ct-roleplay-order-cue.mp3");
+  assert.equal(saved.reply, "好！凍奶茶走冰一杯！");
+  assert.equal(saved.replyAudio, "/uploads/autoclass/_media/ct-roleplay-order-reply.mp3");
+
+  const bad = copy();
+  bad.scenes.push({
+    kind: "speak",
+    cueAudio: "/uploads/autoclass/_media/not-audio.jpg",
+    replyAudio: "https://evil.example/a.mp3",
+    sentence: "Hello",
+    ask: "Say it",
+    again: "Again",
+  });
+  assert.deepEqual(paths(validateLessonScript(bad)).sort(), [`scenes[${bad.scenes.length - 1}].cueAudio`, `scenes[${bad.scenes.length - 1}].replyAudio`]);
+});
+
+test("any scene may set an optional BGM mood and unknown moods are rejected", () => {
+  const script = copy();
+  script.scenes[0].bgm = "stand";
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.script.scenes[0].bgm, "stand");
+
+  const bad = copy();
+  bad.scenes[0].bgm = "heavy-metal";
+  assert.deepEqual(paths(validateLessonScript(bad)), ["scenes[0].bgm"]);
+});
+
+test("a role-play turn may have no opening line: the previous reply is its prompt", () => {
+  const first = { cue: "飲咩呀？", sentence: "唔該，一杯凍奶茶。", reply: "好！" };
+  const second = { sentence: "平啲啦！", reply: "好啦！", cueAudio: undefined };
+  const script = copy();
+  script.scenes.push({ kind: "speak", sentence: first.sentence, language: "yue", ask: "開口！", again: "好！", turns: [first, second] });
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  assert.equal("cue" in ok.script.scenes.at(-1).turns[1], false);
+  assert.ok(Array.isArray(spokenLines(ok.script)));
+});
+
+test("a speak scene may have 1 to 4 role-play turns, each with its own NPC lines", () => {
+  const turn = { cue: "飲咩呀？", sentence: "唔該，一杯凍奶茶。", reply: "好！", pick: "我哋抽一位同學！", again: "好叻！" };
+  const script = copy();
+  script.scenes.push({ kind: "speak", sentence: turn.sentence, language: "yue", ask: "開口！", again: "好！", turns: [turn, { ...turn, cueAudio: "/uploads/autoclass/_media/t2-cue.mp3" }] });
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  const saved = ok.script.scenes.at(-1);
+  assert.equal(saved.turns.length, 2);
+  assert.equal(saved.turns[0].pick, "我哋抽一位同學！");
+  assert.equal(saved.turns[1].cueAudio, "/uploads/autoclass/_media/t2-cue.mp3");
+  // The lines Tommy says for a turn are voiced ahead; an NPC line with a recording is not.
+  const lines = spokenLines(ok.script);
+  assert.ok(lines.includes("我哋抽一位同學！") && lines.includes("好叻！"));
+  assert.ok(lines.includes("飲咩呀？"), "a turn with no recording has Tommy read the NPC line");
+
+  const none = copy();
+  none.scenes.push({ ...script.scenes.at(-1), turns: [] });
+  assert.deepEqual(paths(validateLessonScript(none)), [`scenes[${none.scenes.length - 1}].turns`]);
+  const many = copy();
+  many.scenes.push({ ...script.scenes.at(-1), turns: Array.from({ length: 5 }, () => turn) });
+  assert.deepEqual(paths(validateLessonScript(many)), [`scenes[${many.scenes.length - 1}].turns`]);
+  const bad = copy();
+  bad.scenes.push({ ...script.scenes.at(-1), turns: [{ cue: "x", sentence: "y", cueAudio: "/uploads/autoclass/_media/not-audio.jpg" }] });
+  assert.deepEqual(paths(validateLessonScript(bad)), [`scenes[${bad.scenes.length - 1}].turns[0].cueAudio`]);
+});
+
+const writeScene = () => ({
+  kind: "write",
+  title: "Write 明 and 休",
+  characters: "明休",
+  ask: "Now you write! Watch me, then trace it.",
+  reveal: "Beautiful writing, everyone!",
+  seconds: 120,
+});
+
+test("a write scene: validated, its lines spoken, in the outline", () => {
+  const script = copy();
+  script.scenes.push(writeScene());
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  const scene = result.script.scenes.at(-1);
+  assert.equal(scene.kind, "write");
+  assert.equal(scene.characters, "明休");
+  assert.equal(scene.seconds, 120);
+  assert.ok(spokenLines(result.script).includes("Now you write! Watch me, then trace it."));
+  assert.ok(spokenLines(result.script).includes("Beautiful writing, everyone!"));
+  assert.match(result.script.tutor.outline, /Writing practice: Write 明 and 休\. Characters: 明休\./);
+});
+
+test("a write scene: 1 to 4 Chinese characters only", () => {
+  const bad = (characters) => { const script = copy(); script.scenes.push({ ...writeScene(), characters }); return paths(validateLessonScript(script)); };
+  assert.ok(bad("").includes("scenes[7].characters"));
+  assert.ok(bad("明休家字好").includes("scenes[7].characters"));
+  assert.ok(bad("abc").includes("scenes[7].characters"));
+  assert.ok(bad("明 休").includes("scenes[7].characters"));
+  assert.deepEqual(bad("明"), []);
+  assert.deepEqual(bad(["明", "休"]), []);
+});
+
+test("a write scene gives at least 45 seconds a character, a warning and not a refusal", () => {
+  const script = copy();
+  script.scenes.push({ ...writeScene(), seconds: 60 });
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  assert.ok(lessonWarnings(result.script).some((w) => /at least 45 seconds for each character/.test(w)));
+  const fine = copy();
+  fine.scenes.push(writeScene());
+  assert.ok(!lessonWarnings(validateLessonScript(fine).script).some((w) => /45 seconds/.test(w)));
+});
+
+test("a write scene without seconds gets a minute a character", () => {
+  const script = copy();
+  const scene = writeScene();
+  delete scene.seconds;
+  script.scenes.push(scene);
+  assert.equal(validateLessonScript(script).script.scenes.at(-1).seconds, 120);
+});
+
+test("every character a lesson file asks students to write has stroke data on the big screen and the phone", async () => {
+  const { readdirSync } = await import("node:fs");
+  const strokes = JSON.parse(readFileSync(new URL("../public/figures/hanzi-strokes.json", import.meta.url), "utf8")).characters;
+  const dir = new URL("../autoclass-video/lessons/", import.meta.url);
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
+    const script = JSON.parse(readFileSync(new URL(file, dir), "utf8"));
+    for (const scene of script.scenes || []) {
+      if (scene.kind !== "write") continue;
+      for (const character of [...scene.characters]) assert.ok(strokes[character], `${file}: no stroke data for ${character} (rn/packages/writing/build-hanzi-data.mjs)`);
+    }
+  }
 });

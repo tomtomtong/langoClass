@@ -5,10 +5,26 @@
 // to the host page's existing room engine (public/autoclass.js).
 (() => {
   const LETTERS = ["A", "B", "C", "D"];
-  const BEAT_GAP_MS = 350;
+  // A breath between two of Tommy's lines (pauses inside a line come with the lesson: payload.chunks),
+  // both stretched by the lesson's `pace` (as rn/packages/core/src/autoclass/live.ts).
+  const BEAT_GAP_MS = 1000;
+  const lessonPace = (script) => {
+    const p = Number(script?.pace);
+    return Number.isFinite(p) && p > 0 ? Math.min(2, Math.max(0.6, p)) : 1;
+  };
+  // Time for the class to say a phrase back: a longer phrase gets longer (as sayBackMs in live.ts).
+  const sayBackMs = (text) => {
+    const said = String(text ?? "").replace(/<\/?(zh|yue)>|⏸|\*\*/g, "").replace(/[\p{P}\p{S}\s]+/gu, " ");
+    const cjk = (said.match(/[\u3400-\u9fff\u3040-\u30ff]/g) || []).length;
+    const latin = (said.replace(/[\u3400-\u9fff\u3040-\u30ff]/g, " ").match(/[\p{L}\p{N}]+/gu) || []).length;
+    return Math.min(8000, 2500 + cjk * 400 + latin * 700);
+  };
   const FULL_TOMMY = "/assets/tommy/tommy-full-talking.webm";
   const TOMMY_LOOP = "/assets/tommy/tommy-happy.webm";
+  const START_SFX = "/assets/soundeffect/Start.mp3";
   const CORRECT_SFX = "/assets/soundeffect/correct.mp3";
+  const PAGE_SFX = "/assets/soundeffect/Page_nextbutton.mp3";
+  const FANFARE_SFX = "/assets/soundeffect/login_success.mp3";
 
   const esc = (s) =>
     String(s ?? "")
@@ -32,10 +48,14 @@
         for (const p of s.pairs || []) push([p.say, p.chant || p.repeat]);
       } else if (s.kind === "fact") {
         push([s.hookSay, s.say, s.whySay, s.doSay]);
+      } else if (s.kind === "city") {
+        push([s.say, s.arrive]);
       } else if (s.kind === "spell") {
         push([s.ask, s.reveal]);
       } else if (s.kind === "appliance") {
         push([s.ask, s.tour || [], s.reveal, (s.steps || []).map((step) => step.say)]);
+      } else if (s.kind === "write") {
+        push([s.ask, s.reveal]);
       } else if (s.kind === "quiz") {
         push(s.clip ? s.intro : null);
         push(s.ask);
@@ -49,6 +69,7 @@
         (s.explain || []).forEach((item) => push(item.say));
       } else if (s.kind === "speak") {
         push(s.ask);
+        (s.turns || []).forEach((turn) => push([turn.pick, turn.cueAudio ? "" : turn.cue, turn.replyAudio ? "" : turn.reply, turn.again]));
         push(s.again);
       }
     }
@@ -120,6 +141,21 @@
             title: s.title,
             seconds: s.seconds || 120,
             steps: (s.steps || []).map(({ id, text }) => ({ id, text })),
+          },
+        });
+      } else if (s.kind === "write") {
+        // A stroke-order writing scene runs as an appliance one (worker/room-appliance.js): each
+        // character is a step, finished when a student has traced it (rn/packages/writing).
+        applianceIdx += 1;
+        cues.push({
+          at: i,
+          resumeAt: i,
+          appliance: {
+            id: `autoclass-${script.id}-machine${applianceIdx}`,
+            figure: "write",
+            title: s.title,
+            seconds: s.seconds || 120,
+            steps: [...s.characters].map((text, n) => ({ id: `c${n + 1}`, text })),
           },
         });
       } else if (s.kind === "poll") {
@@ -221,19 +257,108 @@
 
   function createLivePlayer({ stageEl, lessonId, payload, hooks }) {
     const script = payload.script;
+    const PACE = lessonPace(script);
     const voiceMap = { ...(payload.voices || {}) };
     const inflightVoice = new Map();
     const orderedLines = collectOrderedLines(script);
     let lineCursor = 0;
+    // The chunks Tommy says a line in, with the pause after each (the server cuts it where a teacher
+    // stops: after a sentence, a question, an option). A line not in the map is one chunk.
+    const lineChunks = payload.chunks || {};
+    const chunksOf = (line) => lineChunks[line] || [{ text: line, pause: 0 }];
 
     let stopped = false;
     let paused = false;
     let pauseResolvers = [];
     let currentAudio = null;
+    let audioHoldKind = null; // "duck" under Tommy's voice, "silence" under a song or clip
     let tommyEl = null;
 
     function isPlaying() {
       return !stopped && !paused;
+    }
+
+    // What the lesson is sounding right now, so background music can duck under Tommy and
+    // stay out of a song. Null when nothing of the lesson is audible (a pause, a gap, a quiz wait).
+    function audioHold() {
+      const audio = currentAudio;
+      if (!audio || audio.paused || audio.ended) return null;
+      return audioHoldKind;
+    }
+
+    function setCurrentAudio(el, hold) {
+      currentAudio = el;
+      audioHoldKind = el ? hold : null;
+    }
+
+    let sfxCtx = null;
+
+    function ensureSfxCtx() {
+      try {
+        const Ctor = window.AudioContext || window.webkitAudioContext;
+        if (!Ctor) return null;
+        sfxCtx ||= new Ctor();
+        if (sfxCtx.state === "suspended") sfxCtx.resume().catch(() => {});
+        return sfxCtx;
+      } catch {
+        return null;
+      }
+    }
+    window.addEventListener("pointerdown", ensureSfxCtx, { passive: true });
+    window.addEventListener("keydown", ensureSfxCtx, { passive: true });
+
+    function playTone(notes, { decay = 0.45, level = 0.9 } = {}) {
+      try {
+        const ctx = ensureSfxCtx();
+        if (!ctx) return;
+        const start = ctx.currentTime + 0.01;
+        for (const [freq, at] of notes) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, start + at);
+          gain.gain.setValueAtTime(0.0001, start + at);
+          gain.gain.linearRampToValueAtTime(0.14 * level, start + at + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + at + decay);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(start + at);
+          osc.stop(start + at + decay + 0.05);
+        }
+      } catch {
+        /* no Web Audio */
+      }
+    }
+
+    function playSwoosh() {
+      try {
+        const ctx = ensureSfxCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime + 0.01;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.35);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.28, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.42);
+      } catch {
+        /* no Web Audio */
+      }
+    }
+
+    function playSfx(src, volume = 0.8) {
+      const a = new Audio(src);
+      a.volume = Math.max(0, Math.min(1, volume));
+      a.play().catch(() => {});
+    }
+
+    // Crisp page turn when a new card/step comes up, matched to ElevenLabs speech loudness.
+    function pop() {
+      playSfx(PAGE_SFX, 0.72);
     }
 
     function waitIfPaused() {
@@ -273,7 +398,7 @@
       list.forEach((fn) => fn());
       if (currentAudio) {
         currentAudio.pause();
-        currentAudio = null;
+        setCurrentAudio(null);
       }
       if (tommyEl && tommyEl.tagName === "VIDEO") tommyEl.pause();
       stageEl.hidden = true;
@@ -342,9 +467,11 @@
     function prefetchAhead(fromText) {
       const idx = orderedLines.indexOf(String(fromText || "").trim());
       if (idx >= 0) lineCursor = Math.max(lineCursor, idx + 1);
-      for (let i = lineCursor; i < Math.min(orderedLines.length, lineCursor + 3); i++) {
-        void ensureVoiceUrl(orderedLines[i]);
-      }
+      for (let i = lineCursor; i < Math.min(orderedLines.length, lineCursor + 3); i++) warmLine(orderedLines[i]);
+    }
+
+    function warmLine(line) {
+      for (const chunk of chunksOf(String(line || "").trim())) void ensureVoiceUrls(chunk.text);
     }
 
     // Says a line. `marks` = [{ at: 0..1, fn }]: each fn runs once when the voice reaches that share of the line,
@@ -354,40 +481,56 @@
       if (!clean || stopped) return;
       await waitIfPaused();
       if (stopped) return;
+      const chunks = chunksOf(clean);
+      warmLine(clean); // every chunk at once, so the next is ready while this one plays
       prefetchAhead(clean);
-      const urls = await ensureVoiceUrls(clean);
-      if (!urls.length || stopped) {
-        marks.forEach((m) => m.fn());
-        return;
-      }
-      await waitIfPaused();
-      if (stopped) return;
       const pending = [...marks].sort((a, b) => a.at - b.at);
-      // A line in several pieces: the share of the line is the piece's place plus how far into it.
-      for (const [k, url] of urls.entries()) {
+      const fireUpTo = (share) => {
+        while (pending.length && share >= pending[0].at) pending.shift().fn();
+      };
+      // Where each chunk sits in the line, by its share of the letters: a slide's build marks
+      // (shares of the whole line) land in the right chunk.
+      const sizes = chunks.map((c) => Math.max(1, c.text.length));
+      const total = sizes.reduce((a, b) => a + b, 0);
+      let start = 0;
+      let saidAny = false;
+      for (const [c, chunk] of chunks.entries()) {
         if (stopped) return;
-        await new Promise((resolve) => {
-          const audio = new Audio(url);
-          currentAudio = audio;
-          const fire = () => {
-            const d = audio.duration;
-            const share = (k + (d ? audio.currentTime / d : 1)) / urls.length;
-            while (pending.length && share >= pending[0].at) pending.shift().fn();
-          };
-          const timer = pending.length ? setInterval(fire, 80) : 0;
-          const done = () => {
-            clearInterval(timer);
-            fire();
-            if (currentAudio === audio) currentAudio = null;
-            resolve();
-          };
-          audio.addEventListener("ended", done, { once: true });
-          audio.addEventListener("error", done, { once: true });
-          audio.play().catch(done);
-        });
+        const from = start / total;
+        const span = sizes[c] / total;
+        start += sizes[c];
+        const urls = await ensureVoiceUrls(chunk.text);
+        await waitIfPaused();
+        if (stopped) return;
+        // A line in several voices: the share of the chunk is the piece's place plus how far into it.
+        for (const [k, url] of urls.entries()) {
+          if (stopped) return;
+          saidAny = true;
+          await new Promise((resolve) => {
+            const audio = new Audio(url);
+            setCurrentAudio(audio, "duck");
+            const fire = () => {
+              const d = audio.duration;
+              fireUpTo(from + (span * (k + (d ? audio.currentTime / d : 1))) / urls.length);
+            };
+            const timer = pending.length ? setInterval(fire, 80) : 0;
+            const done = () => {
+              clearInterval(timer);
+              fire();
+              if (currentAudio === audio) setCurrentAudio(null);
+              resolve();
+            };
+            audio.addEventListener("ended", done, { once: true });
+            audio.addEventListener("error", done, { once: true });
+            audio.play().catch(done);
+          });
+        }
+        fireUpTo(from + span);
+        // The pause after the chunk, as a teacher stops after a sentence, a question or an option.
+        if (urls.length && chunk.pause && c < chunks.length - 1 && !stopped) await delay(chunk.pause * PACE);
       }
       pending.splice(0).forEach((m) => m.fn());
-      if (!stopped) await delay(BEAT_GAP_MS);
+      if (saidAny && !stopped) await delay(BEAT_GAP_MS * PACE);
     }
 
     // Where in a line a phrase starts, as 0..1 (the phrase's position in the text; a bit early so it lands as he says it).
@@ -465,10 +608,10 @@
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
     const L = mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
     const SCENE_EMOJI = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
     const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
@@ -485,7 +628,7 @@
       requestAnimationFrame(() => box.classList.add("is-in"));
       await speak(line);
       if (stopped) return;
-      await delay(1400);
+      await delay(sayBackMs(pair.chant || pair.home || pair.repeat) * PACE);
       box.remove();
     }
 
@@ -513,10 +656,53 @@
         </div>
       `);
       useFullBodyTommy();
+      playSfx(START_SFX, 0.85);
       for (const line of intro.say || []) {
         await speak(line);
         if (stopped) return;
       }
+    }
+
+    // The street first, with a pin on the place Tommy names; then the camera dives onto it (public/autoclass-city.js)
+    // while he is still talking, and he says what is there once it lands. Nothing is asked.
+    async function playCity(scene) {
+      const city = window.LangoCity;
+      if (!city) {
+        await speak(scene.say);
+        if (!stopped && scene.arrive) await speak(scene.arrive);
+        return;
+      }
+      const words = Array.isArray(scene.title) ? scene.title : [scene.title || ""];
+      pop();
+      setSceneHtml(`
+        <div class="ls-scene ls-city">
+          <div class="ls-city-frame">
+            ${city.markup({ spot: scene.spot, title: words.join("") })}
+          </div>
+        </div>
+      `);
+      const frame = stageEl.querySelector(".ls-city-frame");
+      const svg = stageEl.querySelector(".ls-city-svg");
+      let dive = null;
+      const goIn = () => {
+        dive ??= (
+          playSwoosh(),
+          frame.classList.add("is-diving"),
+          city.zoomTo(svg, scene.spot, 2800, () => stopped)
+        ).then(() => {
+          frame.classList.add("is-in");
+          if (!stopped) playTone([[659, 0], [988, 0.09]], { decay: 0.45, level: 0.85 });
+        });
+        return dive;
+      };
+      await delay(900);
+      if (stopped) return;
+      await speak(scene.say, [{ at: 0.55, fn: goIn }]);
+      if (stopped) return;
+      await goIn();
+      if (stopped) return;
+      if (scene.arrive) await speak(scene.arrive);
+      if (!stopped) await delay(500);
     }
 
     // "build" layout (like the lecture videos): the title stays and each step stacks up as Tommy reaches it
@@ -524,8 +710,6 @@
     // Text may mark a key word with **double stars**: it gets a highlighter sweep once it shows.
     const rich = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<mark class="ls-mark">$1</mark>');
     const plain = (t) => String(t || "").replace(/\*\*/g, "");
-    const POP_SFX = "/assets/soundeffect/Page_nextbutton.mp3";
-
     async function playTeachBuild(scene) {
       const words = Array.isArray(scene.title) ? scene.title : [scene.title || ""];
       const hl = Number(scene.hl) || 0;
@@ -554,11 +738,7 @@
           </div>
         </div>
       `);
-      const tick = () => {
-        const a = new Audio(POP_SFX);
-        a.volume = 0.25;
-        a.play().catch(() => {});
-      };
+      const tick = () => pop();
       const show = (el) => {
         if (!el) return;
         el.classList.add("is-in");
@@ -582,7 +762,7 @@
         marks.push({
           at: shareOf(say, pair.defCue, pair.think ? 0.4 : 0.1),
           fn: () => {
-            el?.querySelector(".ls-step-think")?.classList.remove("is-in");
+            el?.querySelector(".ls-step-think")?.classList.add("is-done"); // the question stays; the answer shows under it
             show(el?.querySelector(".ls-step-def"));
           },
         });
@@ -593,6 +773,7 @@
         if (stopped) return;
         await hooks.onTutorCheck?.();
         if (stopped) return;
+        await delay(1200 * PACE); // a quiet moment before the next step
       }
       stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => n.classList.remove("is-now"));
       // a little wave over the finished steps: everything on this page, once more, before moving on
@@ -640,18 +821,23 @@
         `);
       };
       renderCard(0);
+      pop();
       if (scene.say) {
         await speak(scene.say);
         if (stopped) return;
       }
       for (let i = 0; i < pairs.length; i++) {
-        renderCard(i);
+        if (i > 0) {
+          renderCard(i);
+          pop();
+        }
         await speak(pairs[i].say);
         if (stopped) return;
         await sayWithMe(pairs[i]);
         if (stopped) return;
         await hooks.onTutorCheck?.();
         if (stopped) return;
+        await delay(1200 * PACE); // a quiet moment before the next card
       }
     }
 
@@ -661,7 +847,7 @@
       if (stopped) return;
       await waitIfPaused();
       if (stopped) return;
-      currentAudio = el;
+      setCurrentAudio(el, "silence");
       await new Promise((resolve) => {
         let timer = 0;
         let finished = false;
@@ -670,7 +856,7 @@
           finished = true;
           clearInterval(timer);
           el.pause();
-          if (currentAudio === el) currentAudio = null;
+          if (currentAudio === el) setCurrentAudio(null);
           resolve();
         };
         el.addEventListener("ended", done, { once: true });
@@ -749,6 +935,7 @@
         `);
       };
       renderQuiz(false);
+      pop();
       hooks.onPreviewQuiz?.(cue);
       await speak(scene.ask);
       if (stopped) return;
@@ -757,9 +944,7 @@
       stageEl.classList.remove("is-answering");
       if (stopped) return;
       renderQuiz(true);
-      const ding = new Audio(CORRECT_SFX);
-      ding.volume = 0.45; // a ding, not louder than Tommy
-      ding.play().catch(() => {});
+      playSfx(CORRECT_SFX, 0.9);
       await speak(scene.reveal);
       if (stopped) return;
       // The reveal video (e.g. the ad itself): big, with room around it, then back to the lesson.
@@ -784,7 +969,7 @@
       }
     }
 
-    const untag = (t) => String(t || "").replace(/<\/?(zh|yue)>/g, "");
+    const untag = (t) => String(t || "").replace(/<\/?(zh|yue)>|⏸/g, "");
     const pollWin = (option) => (yue ? `最多人揀「${option}」！我哋就講下佢。` : `Most of you picked ${option}! Let's talk about it.`);
     const pollTie = yue ? "打和喎！咁兩樣都講埋佢。" : "It's a tie! So we'll do both.";
 
@@ -808,6 +993,7 @@
       }
       // The poll overlay is its own page: hide the stage so the previous scene (e.g. the warm-up card)
       // does not sit on top of the voting and results pages.
+      pop();
       stageEl.hidden = true;
       let picks = [];
       try {
@@ -837,6 +1023,7 @@
           </div>
         </div>
       `);
+      pop();
       const rows = [...stageEl.querySelectorAll(".ls-explain-line")];
       for (const [k, line] of item.say.entries()) {
         rows[k]?.classList.add("is-in");
@@ -858,6 +1045,7 @@
           </div>
         </div>
       `);
+      pop();
       await speak(scene.ask);
       if (stopped) return;
       stageEl.classList.add("is-answering");
@@ -872,33 +1060,256 @@
       }
     }
 
+    // Plays a short voice clip (e.g. a role-play NPC line) end-to-end while ducking background music,
+    // respecting lesson pause/stop so the scene never stalls on a missing or slow clip.
+    async function playVoiceClip(elOrSrc) {
+      if (stopped || !elOrSrc) return;
+      await waitIfPaused();
+      if (stopped) return;
+      const el = typeof elOrSrc === "string" ? new Audio(elOrSrc) : elOrSrc;
+      setCurrentAudio(el, "duck");
+      await new Promise((resolve) => {
+        let finished = false;
+        let poll = 0;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          clearInterval(poll);
+          clearTimeout(cap);
+          el.pause();
+          if (currentAudio === el) setCurrentAudio(null);
+          resolve();
+        };
+        const cap = setTimeout(done, 15000);
+        el.addEventListener("ended", done, { once: true });
+        el.addEventListener("error", done, { once: true });
+        try {
+          el.currentTime = 0;
+        } catch {
+          /* not yet seekable */
+        }
+        el.volume = 1;
+        el.play().catch(done);
+        poll = setInterval(() => {
+          if (stopped) done();
+        }, 80);
+      });
+    }
+
     // "Say it with me": the sentence on screen, Tommy asks, every phone records it (the room engine's
     // speak round), then Tommy says it again with the words lighting up, and how the class did.
     async function playSpeak(scene, cue) {
-      setSceneHtml(`
-        <div class="ls-scene ls-speak">
-          <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
-          <div class="ls-speak-emoji">${esc(scene.emoji || "🎤")}</div>
-          <h2 class="ls-speak-line">${esc(untag(scene.sentence)).split(" ").map((w) => `<span class="ls-word">${w}</span>`).join(" ")}</h2>
-          <p class="ls-hint">${esc(L.speakHint)}</p>
-          <p class="ls-done">${esc(L.wellDone)}</p>
-        </div>
-      `);
+      if (Array.isArray(scene.turns) && scene.turns.length) return playRoleplayTurns(scene, cue);
+      const wordsHtml = esc(untag(scene.sentence))
+        .split(" ")
+        .map((w) => `<span class="ls-word">${w}</span>`)
+        .join(" ");
+      const cueAudioEl = isMediaUrl(scene.cueAudio) ? new Audio(scene.cueAudio) : null;
+      const replyAudioEl = isMediaUrl(scene.replyAudio) ? new Audio(scene.replyAudio) : null;
+      if (cueAudioEl) cueAudioEl.preload = "auto";
+      if (replyAudioEl) replyAudioEl.preload = "auto";
+      if (isMediaUrl(scene.image)) {
+        const roleLabel = scene.role || L.speakTag;
+        setSceneHtml(`
+          <div class="ls-scene ls-speak has-roleplay">
+            <div class="ls-rp-stage">
+              <img class="ls-rp-pic" src="${esc(scene.image)}" alt="" />
+              <span class="ls-rp-role">🎭 ${esc(roleLabel)}</span>
+              ${
+                scene.cue || scene.reply
+                  ? `<div class="ls-rp-npc${scene.cue ? "" : " is-hidden"}">
+                      <span class="ls-rp-npc-bubble">
+                        <span class="ls-rp-npc-text">${esc(scene.cue || "")}</span>
+                        <span class="ls-rp-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                      </span>
+                    </div>`
+                  : ""
+              }
+            </div>
+            <div class="ls-rp-side">
+              <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
+              <div class="ls-rp-card">
+                <h2 class="ls-speak-line">${wordsHtml}</h2>
+                <div class="ls-rp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+              </div>
+              <p class="ls-hint">${esc(L.speakHint)}</p>
+              <p class="ls-done">✨ ${esc(L.wellDone)}</p>
+            </div>
+          </div>
+        `);
+      } else {
+        setSceneHtml(`
+          <div class="ls-scene ls-speak">
+            <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
+            <div class="ls-speak-emoji">${esc(scene.emoji || "🎤")}</div>
+            <h2 class="ls-speak-line">${wordsHtml}</h2>
+            <p class="ls-hint">${esc(L.speakHint)}</p>
+            <p class="ls-done">✨ ${esc(L.wellDone)}</p>
+          </div>
+        `);
+      }
+      pop();
       const scn = stageEl.querySelector(".ls-speak");
       await speak(scene.ask);
       if (stopped) return;
+      if (cueAudioEl) {
+        scn?.classList.add("is-npc-speaking");
+        await playVoiceClip(cueAudioEl);
+        scn?.classList.remove("is-npc-speaking");
+        if (stopped) return;
+        await delay(180);
+        if (stopped) return;
+      }
       scn?.classList.add("is-answering");
       stageEl.classList.add("is-answering");
       const payload = await hooks.onRunSpeak?.(cue);
       stageEl.classList.remove("is-answering");
       scn?.classList.remove("is-answering");
       if (stopped) return;
+      if (scene.reply || replyAudioEl) {
+        const npcWrap = scn?.querySelector(".ls-rp-npc");
+        const npcText = scn?.querySelector(".ls-rp-npc-text");
+        if (npcWrap && scene.reply) {
+          npcWrap.classList.remove("is-hidden", "is-reply");
+          if (npcText) npcText.textContent = scene.reply;
+          void npcWrap.offsetWidth;
+          npcWrap.classList.add("is-reply");
+        }
+        if (replyAudioEl) {
+          scn?.classList.add("is-npc-speaking");
+          await playVoiceClip(replyAudioEl);
+          scn?.classList.remove("is-npc-speaking");
+          if (stopped) return;
+          await delay(220);
+          if (stopped) return;
+        }
+      }
       await speak(scene.again, [
         { at: 0.3, fn: () => scn?.classList.add("is-lit") },
         { at: 0.8, fn: () => scn?.classList.add("is-done") },
       ]);
       if (stopped) return;
       if (payload) await showResultPage(cue, payload);
+    }
+
+    // A role-play of several turns (scene.turns): the NPC speaks, one student is picked by lot (the room engine,
+    // exercise.pickOne), their name lights up and only their phone records, then the NPC answers back. Nobody gets
+    // a second turn before everyone online has had one, and a student who stays quiet is never remarked on.
+    async function playRoleplayTurns(scene, cue) {
+      const turns = scene.turns;
+      const seconds = scene.seconds || 15;
+      const picked = [];
+      const wordsOf = (sentence) =>
+        esc(untag(sentence))
+          .split(" ")
+          .map((w) => `<span class="ls-word">${w}</span>`)
+          .join(" ");
+      setSceneHtml(`
+        <div class="ls-scene ls-speak has-roleplay is-turns">
+          <div class="ls-rp-stage">
+            ${isMediaUrl(scene.image) ? `<img class="ls-rp-pic" src="${esc(scene.image)}" alt="" />` : ""}
+            <span class="ls-rp-role">🎭 ${esc(scene.role || L.speakTag)}</span>
+            <span class="ls-rp-turn"></span>
+            <div class="ls-rp-npc is-hidden">
+              <span class="ls-rp-npc-bubble">
+                <span class="ls-rp-npc-text"></span>
+                <span class="ls-rp-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+              </span>
+            </div>
+            <div class="ls-rp-pick" aria-live="polite"><span class="ls-rp-pick-who">${esc(L.pickWho)}</span><b class="ls-rp-pick-name"></b></div>
+          </div>
+          <div class="ls-rp-side">
+            <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
+            <div class="ls-rp-card">
+              <h2 class="ls-speak-line"></h2>
+              <div class="ls-rp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <p class="ls-hint">${esc(L.speakHint)}</p>
+            <p class="ls-done">✨ ${esc(L.wellDone)}</p>
+          </div>
+        </div>
+      `);
+      pop();
+      const scn = stageEl.querySelector(".ls-speak");
+      const npcWrap = scn.querySelector(".ls-rp-npc");
+      const npcText = scn.querySelector(".ls-rp-npc-text");
+      const lineEl = scn.querySelector(".ls-speak-line");
+      const turnEl = scn.querySelector(".ls-rp-turn");
+      const pickEl = scn.querySelector(".ls-rp-pick");
+      const pickName = scn.querySelector(".ls-rp-pick-name");
+
+      // What the NPC says: its recording, or Tommy's voice when the turn has none.
+      const npcSays = async (text, audioUrl, reply) => {
+        if (!text && !isMediaUrl(audioUrl)) return;
+        if (text) {
+          npcWrap.classList.remove("is-hidden", "is-reply");
+          npcText.textContent = untag(text);
+          void npcWrap.offsetWidth;
+          if (reply) npcWrap.classList.add("is-reply");
+        }
+        scn.classList.add("is-npc-speaking");
+        if (isMediaUrl(audioUrl)) {
+          await playVoiceClip(audioUrl);
+          await delay(200);
+        } else {
+          await speak(text);
+        }
+        scn.classList.remove("is-npc-speaking");
+      };
+
+      await speak(scene.ask);
+      for (const [i, turn] of turns.entries()) {
+        if (stopped) return;
+        await hooks.onTutorCheck?.();
+        if (stopped) return;
+        scn.classList.remove("is-done", "is-lit", "is-picked", "is-settled");
+        pickEl.classList.remove("is-on");
+        lineEl.innerHTML = wordsOf(turn.sentence);
+        turnEl.textContent = L.turnOf(i + 1, turns.length);
+        turnEl.classList.remove("is-pop");
+        void turnEl.offsetWidth;
+        turnEl.classList.add("is-pop");
+        await npcSays(turn.cue, turn.cueAudio, false);
+        if (stopped) return;
+        if (turn.pick) await speak(turn.pick);
+        if (stopped) return;
+        const turnCue = {
+          ...cue,
+          speak: { sentence: turn.sentence, seconds },
+          exercise: {
+            ...cue.exercise,
+            id: `${cue.exercise.id}-t${i + 1}`,
+            pickOne: true,
+            pickExclude: picked.slice(),
+            items: [{ topic: turn.sentence, correctAnswer: turn.sentence, sttLanguage: scene.language || "en", timeLimit: seconds }],
+          },
+        };
+        const onTarget = async (target) => {
+          if (target.playerId != null) picked.push(String(target.playerId));
+          pickName.textContent = target.displayName || "";
+          scn.classList.add("is-picked");
+          pickEl.classList.add("is-on");
+          playSfx(START_SFX, 0.7);
+          await delay(2200);
+          scn.classList.add("is-settled"); // the name moves to the corner while they speak
+        };
+        scn.classList.add("is-answering");
+        stageEl.classList.add("is-answering");
+        const outcome = await hooks.onRunSpeak?.(turnCue, { onTarget });
+        stageEl.classList.remove("is-answering");
+        scn.classList.remove("is-answering");
+        if (stopped) return;
+        scn.classList.add("is-lit");
+        await npcSays(turn.reply, turn.replyAudio, true);
+        if (stopped) return;
+        scn.classList.add("is-done");
+        if (outcome?.turn?.spoke) playSfx(CORRECT_SFX, 0.8);
+        if (turn.again) await speak(turn.again);
+        else await delay(600);
+        pickEl.classList.remove("is-on");
+      }
+      if (stopped) return;
+      await speak(scene.again);
     }
 
     // A spelling race: each word's picture with a blank per letter; the phones spell (the room engine's
@@ -932,9 +1343,7 @@
       scn?.classList.remove("is-answering");
       if (stopped) return;
       scn?.classList.add("is-revealed");
-      const ding = new Audio(CORRECT_SFX);
-      ding.volume = 0.45;
-      ding.play().catch(() => {});
+      playSfx(CORRECT_SFX, 0.9);
       await speak(scene.reveal);
       if (stopped) return;
       await delay(800);
@@ -947,9 +1356,9 @@
     async function playAppliance(scene, cue) {
       setSceneHtml(`
         <div class="ls-scene ls-appliance">
-          <span class="ls-eyebrow is-gold">${esc(L.machineTag)}</span>
-          <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view${scene.inside ? "&xr=1&labels=1" : ""}"></iframe></div>
-          <p class="ls-hint">${esc(L.machineHint)}</p>
+          <span class="ls-eyebrow is-gold">${esc(scene.write ? L.writeTag : L.machineTag)}</span>
+          <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view${scene.inside ? "&xr=1&labels=1" : ""}${scene.query ? `&${scene.query}` : ""}"></iframe></div>
+          <p class="ls-hint">${esc(scene.write ? L.writeHint : L.machineHint)}</p>
         </div>
       `);
       const scn = stageEl.querySelector(".ls-appliance");
@@ -966,9 +1375,7 @@
       scn?.classList.remove("is-answering");
       if (stopped) return;
       scn?.classList.add("is-revealed");
-      const ding = new Audio(CORRECT_SFX);
-      ding.volume = 0.45;
-      ding.play().catch(() => {});
+      playSfx(CORRECT_SFX, 0.9);
       await speak(scene.reveal);
       if (stopped) return;
       await delay(800);
@@ -984,25 +1391,37 @@
       const kids = scene.detectives === false ? "" : DETECTIVES.map((src, i) => `<img class="ls-fact-kid is-k${i + 1}" src="${src}" alt="" />`).join("");
       setSceneHtml(`
         <div class="ls-scene ls-fact">
-          <div class="ls-fact-art">${pic}</div>
-          <div class="ls-fact-veil"><span class="ls-fact-q">?</span><h2 class="ls-fact-hook">${esc(scene.hook)}</h2></div>
-          <span class="ls-eyebrow is-gold ls-fact-badge">${esc(L.factTag(n))}</span>
-          ${kids}
-          <div class="ls-fact-bubble">${esc(scene.bubble)}</div>
-          <div class="ls-fact-bars">
-            <div class="ls-fact-bar is-why"><b>${esc(L.whyTag)}</b> ${esc(scene.why)}</div>
-            ${scene.doIt ? `<div class="ls-fact-bar is-do"><b>${esc(L.doTag)}</b> ${esc(scene.doIt)}</div>` : ""}
+          <div class="ls-fact-head">
+            <span class="ls-eyebrow is-gold ls-fact-badge">${esc(L.factTag(n))}</span>
+            <h2 class="ls-fact-hook">${esc(scene.hook)}</h2>
           </div>
-          <div class="ls-fact-card"><small>${esc(L.cardTag)}</small>${esc(scene.card)}</div>
+          <div class="ls-fact-body">
+            <div class="ls-fact-stage">
+              <div class="ls-fact-art">${pic}</div>
+              <div class="ls-fact-veil"><span class="ls-fact-q">?</span></div>
+              ${kids}
+              <div class="ls-fact-card"><small>${esc(L.cardTag)}</small>${esc(scene.card)}</div>
+            </div>
+            <div class="ls-fact-side">
+              <div class="ls-fact-guess">🤔 ${esc(L.guessPrompt)}</div>
+              <div class="ls-fact-bubble">${esc(scene.bubble)}</div>
+              <div class="ls-fact-bars">
+                <div class="ls-fact-bar is-why"><b>${esc(L.whyTag)}</b><span>${esc(scene.why)}</span></div>
+                ${scene.doIt ? `<div class="ls-fact-bar is-do"><b>${esc(L.doTag)}</b><span>${esc(scene.doIt)}</span></div>` : ""}
+              </div>
+            </div>
+          </div>
         </div>
       `);
       const scn = stageEl.querySelector(".ls-fact");
+      pop();
       const on = (cls) => scn?.classList.add(cls);
       await speak(scene.hookSay);
       if (stopped) return;
       await delay(1700); // a beat for the class to guess
       if (stopped) return;
       on("is-revealed");
+      playTone([[523, 0], [659, 0.07], [784, 0.14], [1047, 0.21]], { decay: 0.48, level: 0.9 });
       await speak(scene.say);
       if (stopped) return;
       on("is-why");
@@ -1018,6 +1437,7 @@
       await hooks.onTutorCheck?.();
       if (stopped) return;
       on("is-card");
+      playTone([[784, 0], [1047, 0.07]], { decay: 0.5, level: 0.95 });
       await delay(2600);
     }
 
@@ -1042,9 +1462,29 @@
         </div>
       `);
       useFullBodyTommy();
+      playTone([[523, 0], [659, 0.09], [784, 0.18], [1047, 0.27]], { decay: 0.65, level: 0.95 });
+      playSfx(FANFARE_SFX, 0.75);
+      playSfx("/assets/soundeffect/applause-mid.mp3", 0.75);
       await speak(outro.say);
       if (stopped) return;
       await delay(1000);
+    }
+
+    // Picks a BGM mood for each scene: explicit `scene.bgm` wins, otherwise each scene kind gets a
+    // fitting feel (warm morning, playful comedy/trivia, full-throttle game energy, or boss hype).
+    function moodForScene(scene) {
+      if (scene?.bgm) return scene.bgm;
+      const kind = scene?.kind;
+      if (kind === "fact" || kind === "poll" || kind === "appliance") return "playful";
+      if (kind === "quiz" || kind === "spell") return "energy";
+      if (kind === "speak") return /boss|終極|终极/i.test(`${scene.role || ""} ${scene.ask || ""}`) ? "boss" : "energy";
+      if (kind === "city") {
+        if (scene.spot === "tenement") return "warm";
+        if (scene.spot === "wet-market") return "playful";
+        if (scene.spot === "cha-chaan-teng") return "stand";
+        return "energy";
+      }
+      return "warm";
     }
 
     async function start(cues) {
@@ -1052,8 +1492,9 @@
       paused = false;
       stageEl.hidden = false;
       hooks.onPlayState?.(true);
+      hooks.onMood?.("warm");
       // Warm first 3 lines immediately
-      for (let i = 0; i < Math.min(orderedLines.length, 3); i++) void ensureVoiceUrl(orderedLines[i]);
+      for (let i = 0; i < Math.min(orderedLines.length, 3); i++) warmLine(orderedLines[i]);
       // Tommy's lines on the results pages (how the class did, a wrong answer) are not in the scene order: make any
       // that were never recorded now, in the background, so they are ready when the answers come in.
       void (async () => {
@@ -1072,6 +1513,7 @@
         if (stopped) return;
         await hooks.onTutorCheck?.();
         if (stopped) return;
+        hooks.onMood?.(moodForScene(scene));
         if (scene.kind === "teach") {
           await playTeach(scene);
         } else if (scene.kind === "quiz") {
@@ -1092,19 +1534,26 @@
         } else if (scene.kind === "appliance") {
           const cue = cues[cuePtr++];
           await playAppliance(scene, cue);
+        } else if (scene.kind === "write") {
+          const cue = cues[cuePtr++];
+          await playAppliance({ ...scene, figure: "write", query: `chars=${encodeURIComponent(scene.characters)}`, write: true }, cue);
+        } else if (scene.kind === "city") {
+          await playCity(scene);
         } else if (scene.kind === "fact") {
           facts += 1;
           await playFact(scene, facts);
         }
+        if (!stopped) await delay(1500 * PACE); // a breath before the next scene
       }
       if (stopped) return;
+      hooks.onMood?.("warm");
       await playOutro();
       if (stopped) return;
       stageEl.hidden = true;
       hooks.onEnded?.();
     }
 
-    return { start, pause, resume, togglePause, stop, isPlaying };
+    return { start, pause, resume, togglePause, stop, isPlaying, audioHold };
   }
 
   window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson };

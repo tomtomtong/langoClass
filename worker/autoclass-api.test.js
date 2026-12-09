@@ -331,9 +331,9 @@ test("live JSON playback voices a line with <zh> tags piece by piece", async () 
   const origFetch = globalThis.fetch;
   const asked = [];
   globalThis.fetch = async (u, init) => {
-    if (String(u).includes("/api/router/tts")) {
+    if (String(u).includes("/api/router/tts") || String(u).includes("/api/router/elevenlabs-tts")) {
       const body = JSON.parse(init.body);
-      asked.push([body.text, body.language]);
+      asked.push([body.text, body.language || body.languageCode]);
       return new Response(JSON.stringify({ audio: "data:audio/mpeg;base64,SUQz" }));
     }
     return origFetch(u, init);
@@ -342,10 +342,45 @@ test("live JSON playback voices a line with <zh> tags piece by piece", async () 
     const made = await call("/api/autoclass/lessons/animal-homes/voice", { method: "POST", auth: false, json: { text: line } });
     assert.equal(made.status, 200);
     assert.deepEqual(made.body.parts.map((p) => p.url), entry.parts.map((p) => p.url));
-    assert.deepEqual(asked.sort(), [["Say it in Mandarin:", "en-US"], ["你好!", "zh-CN"]].sort());
+    assert.deepEqual(asked.sort(), [["Say it in Mandarin:", "en-US"], ["你好!", "zh"]].sort());
     const again = await call("/api/autoclass/lessons/animal-homes/voice", { method: "POST", auth: false, json: { text: line } });
     assert.equal(again.body.cached, true);
     assert.equal(asked.length, 2, "each piece is voiced once");
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test("live JSON playback says a line in chunks with a pause after each, like a teacher", async () => {
+  const { call } = await setup();
+  const quiz = "Which one lives in a hive? A, a bee. B, a fish. Pick one!";
+  const marked = "Now ⏸ listen.";
+  const short = script.intro.say[1];
+  const paused = { ...script, intro: { ...script.intro, say: [quiz, short, marked] } };
+  assert.equal((await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: { script: paused } })).status, 201);
+
+  const live = await call("/api/autoclass/lessons/animal-homes/live", { auth: false });
+  assert.deepEqual(live.body.chunks[quiz].map((c) => c.text), ["Which one lives in a hive?", "A, a bee.", "B, a fish.", "Pick one!"]);
+  assert.deepEqual(live.body.chunks[quiz].map((c) => c.pause), [1100, 700, 700, 0]);
+  assert.deepEqual(live.body.chunks[marked], [{ text: "Now", pause: 900 }, { text: "listen.", pause: 0 }]);
+  for (const chunk of live.body.chunks[quiz]) assert.ok(live.body.voices[chunk.text], "every chunk has a recording");
+  assert.ok(live.body.voices[quiz], "the whole line too, for a results page's own player");
+
+  const origFetch = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (u, init) => {
+    if (String(u).includes("/api/router/tts")) {
+      asked.push(JSON.parse(init.body).text);
+      return new Response(JSON.stringify({ audio: "data:audio/mpeg;base64,SUQz" }));
+    }
+    return origFetch(u, init);
+  };
+  try {
+    const chunk = await call("/api/autoclass/lessons/animal-homes/voice", { method: "POST", auth: false, json: { text: "A, a bee." } });
+    assert.equal(chunk.status, 200, "a chunk of a lesson line may be voiced");
+    const whole = await call("/api/autoclass/lessons/animal-homes/voice", { method: "POST", auth: false, json: { text: marked } });
+    assert.equal(whole.status, 200);
+    assert.deepEqual(asked, ["A, a bee.", "Now listen."], "the pause mark is never read out");
   } finally {
     globalThis.fetch = origFetch;
   }

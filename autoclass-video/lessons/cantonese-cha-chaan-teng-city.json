@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "theme": "mist",
+  "eyebrow": "Lango Class · 用普通话学广东话",
+  "voice": {
+    "language": "zh-CN",
+    "speakingRate": 0.95
+  },
+  "intro": {
+    "title": [
+      "茶餐厅",
+      "点餐",
+      "样办"
+    ],
+    "hl": 1,
+    "sub": "先看整条街，再走进茶餐厅",
+    "emojis": [
+      "/uploads/autoclass/_media/ct-milktea.png",
+      "/uploads/autoclass/_media/ct-mtr.png",
+      "/uploads/autoclass/_media/ct-octopus.png",
+      "/uploads/autoclass/_media/ct-noodles.png"
+    ],
+    "say": [
+      "同学们好，我是 Tommy 叔叔！这一课的开头，我们先逛一逛香港的街。"
+    ]
+  },
+  "outro": {
+    "rows": [
+      [
+        "🙏",
+        "谢谢",
+        "广东话说",
+        "唔該"
+      ],
+      [
+        "🧋",
+        "冰奶茶不要冰",
+        "广东话说",
+        "凍奶茶走冰"
+      ]
+    ],
+    "say": "今天我们走进了茶餐厅，学会了点奶茶。回去试着说一句，香港就没那么难了！",
+    "bye": "拜拜！下次见！"
+  },
+  "analysis": {
+    "leadIn": [
+      "看看大家答得怎么样！",
+      "我们来对一对答案。",
+      "结果出来了，一起看。"
+    ],
+    "allRight": [
+      "哇，全部答对！太厉害了！",
+      "完美！一个都没错，给自己鼓个掌！",
+      "太棒了，全班都答对了！"
+    ],
+    "mostRight": [
+      "不错！大部分人都答对了。",
+      "很好，大多数同学都掌握了。",
+      "做得好，多数人答对了！"
+    ],
+    "mixed": [
+      "有人答对，有人还在犹豫，没关系。",
+      "这题答案分散，我们一起记住它。",
+      "有点难，这样才学得到东西！"
+    ],
+    "mostWrong": [
+      "这题有点难，只有少数人答对，我们一起记住。",
+      "没关系，答错了才记得牢。",
+      "这次答对的不多，不过现在大家都知道了。"
+    ],
+    "noneRight": [
+      "这题很刁钻，这次没人答对，现在知道了就好。",
+      "没关系，这题我们一起记住它。",
+      "没人答对，不过大家都试过了，很棒！"
+    ],
+    "noAnswers": [
+      "这次没听到答案，下一题记得用手机点一下！",
+      "好像没人答，别害羞，下一题点点看。",
+      "等了好久没有答案，下一题试一试吧！"
+    ],
+    "singleRight": [
+      "很好，你答对了！",
+      "答对了，你很厉害！",
+      "没错，就是这个答案！"
+    ],
+    "singleWrong": [
+      "很好的尝试，现在你知道答案了。",
+      "这次不对，没关系，我们记住它。",
+      "不错的尝试，下次一定行。"
+    ],
+    "someSilent": [
+      "有几位同学还没答，下次快一点点哦！",
+      "有同学来不及答，下一题加油！",
+      "别忘了在时间结束前点答案！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "谢谢大家开口！一起听听看。",
+      "你们都说出来了，真勇敢！"
+    ],
+    "allRight": [
+      "哇，大家都说得很清楚！",
+      "很棒，大家都很勇敢！"
+    ],
+    "mostRight": [
+      "说得很好，大部分人都很清楚。",
+      "不错，大家都在进步！"
+    ],
+    "mixed": [
+      "说得不错，继续努力！",
+      "有些声调还要多练，不过已经很好了。"
+    ],
+    "mostWrong": [
+      "这句有点难，大家已经很勇敢了。",
+      "声调很难，慢慢来，多说几遍就好。"
+    ],
+    "noneRight": [
+      "没关系，说话要多练，你们很勇敢。",
+      "声调需要时间，今天开口就是进步。"
+    ],
+    "noAnswers": [
+      "这次没听到声音，下次点一下麦克风，大声说！",
+      "麦克风没有开吗？下次点一下就能说话。"
+    ],
+    "singleRight": [
+      "你说得很清楚！",
+      "很棒，很地道！"
+    ],
+    "singleWrong": [
+      "很好的尝试，你很勇敢。",
+      "勇敢开口，就是第一步。"
+    ],
+    "someSilent": [
+      "有几位同学还没开口，下次试一试吧！",
+      "不用怕说错，开口就是进步。"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "zh",
+    "sttLanguage": "zh",
+    "outline": "这堂是“生活广东话”体验课，对象是在香港读书的内地硕士生，零基础，用普通话讲解。内容：六声（媽maa1、麻maa4、馬maa5、罵maa6）；声调对比：買maai5（买）、賣maai6（卖）；打招呼：早晨zou2 san4、你好nei5 hou2、食咗飯未sik6 zo2 faan6 mei6、慢慢行maan6 maan6 haang4；茶餐厅：唔該m4 goi1、凍奶茶dung3 naai5 caa4、走冰zau2 bing1、乾炒牛河gon1 caau2 ngau4 ho2、埋單maai4 daan1、夾埋幾錢gaap3 maai4 gei2 cin2、鴛鴦（奶茶加咖啡）；交通：去太古站heoi3 taai3 gu2 zaam6、八達通baat3 daat6 tung1、有冇散紙jau5 mou5 saan3 zi2、唔該前面落車m4 goi1 cin4 min6 lok6 ce1；买东西：幾錢gei2 cin2、平啲啦peng4 di1 laa1、可以碌卡嗎ho2 ji5 luk1 kaat1 maa3（普通话刷卡）、唔要喇唔該m4 jiu3 laa3 m4 goi1。语气词：喇laa3、囉lo1、咋zaa3。Lango 3.0 有免费粤语入门八课；英语课程的价钱和安排不要回答，说课后会有人说明。",
+    "audience": "mainland Chinese master's students studying in Hong Kong, zero Cantonese; answer in simple, friendly Mandarin, write Cantonese words in traditional characters with jyutping",
+    "leadIns": [
+      "哦，有人举手了！我听听你的问题。",
+      "等一下，有同学想问我。",
+      "噢，有问题！让我想一想。"
+    ],
+    "leadOuts": [
+      "好问题！好，我们继续。",
+      "谢谢你的提问！继续上课。",
+      "希望回答到你了！我们接着来。"
+    ]
+  },
+  "id": "cantonese-cha-chaan-teng-city",
+  "title": "茶餐厅点餐 · 城市场景样办",
+  "pace": 1.3,
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "emoji": "👋",
+      "q": "先说一声早上好，再说你的名字！",
+      "ask": "热身时间！点一下手机上的麦克风，说一声早上好，再说你的名字。普通话、英语都可以，不用害羞。",
+      "reveal": "好嘢！这么多声音。我来念几个名字，听听是谁。",
+      "seconds": 15
+    },
+    {
+      "kind": "city",
+      "spot": "cha-chaan-teng",
+      "title": [
+        "第二组：",
+        "茶餐厅点餐"
+      ],
+      "say": "来，我们先看看香港的街。你看，这里有一家茶餐厅！我们走进去。",
+      "arrive": "到了！门口写着<yue>茶餐廳</yue>。点餐之前，先学几句最有用的话。"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "第二组：",
+        "茶餐厅点餐"
+      ],
+      "hl": 1,
+      "say": "去茶餐厅，一定要会这几句。服务员很快，你要更快。",
+      "pairs": [
+        {
+          "emoji": "🙏",
+          "home": "唔該",
+          "sentence": "m4 goi1 · 谢谢 / 麻烦你",
+          "say": "最重要的一个词，<yue>唔該</yue>。点餐、让路、别人帮你，都说这个。",
+          "repeat": "跟我说：<yue>唔該</yue>！",
+          "image": "/uploads/autoclass/_media/ct-thanks.png"
+        },
+        {
+          "emoji": "🧋",
+          "image": "/uploads/autoclass/_media/ct-milktea.png",
+          "home": "凍奶茶",
+          "sentence": "dung3 naai5 caa4 · 冰奶茶",
+          "big": "奶茶",
+          "say": "港式奶茶很有名。冰的叫<yue>凍奶茶</yue>。热的叫<yue>熱奶茶</yue>。",
+          "chant": "跟我说：<yue>凍奶茶</yue>！"
+        },
+        {
+          "emoji": "🧊",
+          "image": "/uploads/autoclass/_media/ct-noice.png",
+          "home": "走冰",
+          "sentence": "zau2 bing1 · 不要冰",
+          "big": "走冰",
+          "say": "“走”就是不要。<yue>走冰</yue>，就是不要冰块，冰奶茶更浓。",
+          "chant": "跟我说：<yue>走冰</yue>！"
+        },
+        {
+          "emoji": "🍝",
+          "image": "/uploads/autoclass/_media/ct-noodles.png",
+          "home": "乾炒牛河",
+          "sentence": "gon1 caau2 ngau4 ho2 · 干炒牛河",
+          "big": "牛河",
+          "say": "最经典的一道，<yue>乾炒牛河</yue>，宽河粉炒牛肉。",
+          "chant": "跟我说：<yue>乾炒牛河</yue>！"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "emoji": "🧋",
+      "sentence": "唔該，一杯凍奶茶走冰。",
+      "language": "yue",
+      "ask": "现在你是客人！对服务员说：<yue>唔該，一杯凍奶茶走冰</yue>。",
+      "again": "再来一遍：<yue>唔該，一杯凍奶茶走冰</yue>。……很地道，服务员听得懂了！",
+      "seconds": 20
+    }
+  ]
+}
