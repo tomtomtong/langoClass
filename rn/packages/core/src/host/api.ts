@@ -45,6 +45,8 @@ export type CourseSummary = {
   lessonId?: string;
   sceneCount?: number;
   groupCode?: string;
+  // The poster's emoji when there is no banner (an autoclass lesson with no picture).
+  emoji?: string;
 };
 
 export type AutoclassSummary = {
@@ -53,6 +55,9 @@ export type AutoclassSummary = {
   language: string;
   scenes: number;
   mine: boolean;
+  // The first picture in the lesson (a site path), and an emoji about its topic (worker lessonCover).
+  cover: string | null;
+  emoji: string;
 };
 
 // An autoclass lesson as a course: the host lists, picks and starts it like any course.
@@ -61,7 +66,7 @@ export function autoclassCourse(lesson: AutoclassSummary, groupCode = ""): Cours
     id: 0,
     name: lesson.title || lesson.id,
     description: "",
-    banner: null,
+    banner: lesson.cover,
     langCode: lesson.language,
     exerciseCount: 0,
     sectionCount: 0,
@@ -69,6 +74,7 @@ export function autoclassCourse(lesson: AutoclassSummary, groupCode = ""): Cours
     lessonId: lesson.id,
     sceneCount: lesson.scenes,
     groupCode,
+    emoji: lesson.emoji,
   };
 }
 
@@ -223,6 +229,8 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
         language: lesson.language || "en-US",
         scenes: Number(lesson.scenes) || 0,
         mine: !!lesson.mine,
+        cover: typeof lesson.cover === "string" && lesson.cover ? lesson.cover : null,
+        emoji: typeof lesson.emoji === "string" ? lesson.emoji : "",
       }));
     },
     // Signing a TV in with a phone (worker/pairing.js): the TV asks for a code and waits; a phone

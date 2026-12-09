@@ -1,12 +1,11 @@
 // Pick the course, in the old host's look (public/host.html #screen-course): the classroom,
 // "Step 2 · Pick your course", and big cards with a picture, the name and an orange Select button.
 import { ScrollView, StyleSheet, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Path } from "react-native-svg";
 import { courseKey, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { C, Decor, Dock, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "./kit.tsx";
 import { Enter } from "./Impact.tsx";
+import { Poster } from "./Poster.tsx";
 
 export function CoursesStage({
   className,
@@ -50,12 +49,7 @@ export function CoursesStage({
                 </View>
               )}
               <View style={s.inner}>
-                <LinearGradient colors={course.lessonId ? ["#34D3C5", "#0EA5E9"] : ["#D184FF", "#FF91C7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.thumb}>
-                  <Svg width={64} height={64} viewBox="0 0 64 64" fill="none">
-                    <Path stroke="#fff" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" d="M32 14C26 10 16 9 8 11v35c8-2 18-1 24 3 6-4 16-5 24-3V11c-8-2-18-1-24 3z" />
-                    <Path stroke="#fff" strokeWidth={3.5} strokeLinecap="round" d="M32 14v35" />
-                  </Svg>
-                </LinearGradient>
+                <Poster course={course} height={220} style={s.thumb} />
                 <View style={s.body}>
                   <T size={28} color={C.inkStrong} lines={2} style={s.center}>
                     {course.name || t("common.course")}

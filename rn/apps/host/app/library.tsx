@@ -12,6 +12,7 @@ import { Body, Button, Card, Chip, Field, Grid, Heading, Screen } from "../src/k
 import { C, Decor, Dock, PillButton, Stage, StepTitle, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
 import { Enter } from "../src/stage/Impact.tsx";
 import { web } from "../src/stage/css.ts";
+import { Poster } from "../src/stage/Poster.tsx";
 import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
 import { useStartClass } from "../src/startClass.ts";
 
@@ -325,6 +326,7 @@ export default function Library() {
               testID={`library-course-${courseKey(course)}`}
               style={({ pressed, focused }: any) => [s.card, !!course.lessonId && s.lessonCard, (pressed || focused) && s.cardFocus]}
             >
+              <Poster course={course} height={190} />
               {!!course.lessonId && (
                 <View style={s.tag}>
                   <T w={800} size={15} color="#FFFFFF">
@@ -362,7 +364,7 @@ const s = StyleSheet.create({
   tag: { alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: C.teal },
   advanced: { alignSelf: "flex-start", paddingVertical: 8 },
   input: { height: 56, width: 220, borderRadius: 16, borderWidth: 2, borderColor: C.line, backgroundColor: "#FFFFFF", paddingHorizontal: 16, fontSize: 24, color: C.ink },
-  card: { width: 400, minHeight: 150, padding: 24, gap: 10, borderRadius: 26, borderWidth: 2, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.94)", justifyContent: "space-between" },
+  card: { width: 400, minHeight: 150, padding: 16, gap: 10, borderRadius: 26, borderWidth: 2, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.94)", justifyContent: "space-between" },
   lessonCard: { borderColor: C.teal, backgroundColor: C.tealSoft },
   cardFocus: { borderColor: "#2D73B5", borderWidth: 3, transform: [{ translateY: -4 }, { scale: 1.02 }] },
   panel: { position: "absolute", top: 130, height: 800, padding: 36, gap: 12, borderRadius: 32, borderWidth: 4, backgroundColor: "rgba(255,255,255,0.95)" },
