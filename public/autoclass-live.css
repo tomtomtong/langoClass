@@ -923,10 +923,13 @@
 .ls-tommy {
   position: absolute;
   z-index: 1; /* above the scene; the answer strip (z-index 3) and name cards stay on top */
-  right: calc((100% - var(--frame-w)) / 2 + var(--frame-w) * 0.022);
+  /* The clip has clear margin on its right (the bust ends at 85% of the box), so the box hangs out past the
+     frame edge by that much and the picture itself touches the edge. 23% wide bust = about 18% of the frame,
+     inside the 18 to 20cqw the scenes keep clear on the right. */
+  right: calc((100% - var(--frame-w)) / 2 - var(--frame-w) * 0.0345);
   bottom: 0;
-  width: calc(var(--frame-w) * 0.18);
-  height: calc(var(--frame-w) * 0.18);
+  width: calc(var(--frame-w) * 0.23);
+  height: calc(var(--frame-w) * 0.23);
   object-fit: contain;
   object-position: center bottom;
   pointer-events: none;
