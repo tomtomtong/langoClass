@@ -41,6 +41,12 @@ into the live player.
   up and Tommy reading a few answers by name. Only questions with a real answer are marked.
 - **Multiple-choice questions** show the question on the phones while Tommy reads it
   (`previewAt` in the cue); the answer options stay hidden until answers open.
+  **Listen first, then answer:** on the big screen the options are hidden while Tommy reads the
+  question, each one appears and lights up as he says it ("A，…"), and the phones open for answers
+  (with the timer) a beat after the last. This needs the `ask` line to say each option as its own
+  "A，…。" sentence, which is how the lessons are written; an `ask` without them shows all the options
+  at once, as before. The web player does this (`playQuiz` in `public/autoclass-live.js`); the React
+  host's timed player (`rn/packages/core/src/autoclass/live.ts`) does not yet.
 - **Polls have a voting page, a results page, then a teaching scene on what the class picked.**
   When voting closes, the screen switches to the Poll Results page (bars + percentages on the left,
   Uncle Tommy on the right, no bottom voting strip) and Tommy says one short line on the top choice

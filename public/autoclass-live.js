@@ -548,7 +548,8 @@
 
     // Says a line. `marks` = [{ at: 0..1, fn }]: each fn runs once when the voice reaches that share of the line,
     // so a slide can build up while Tommy talks (the voice has no word timings, so the share is an estimate).
-    async function speak(text, marks = []) {
+    // `onChunk(chunk)` runs as each chunk of the line is about to be voiced (the quiz lights each option as it is read).
+    async function speak(text, marks = [], onChunk = null) {
       const clean = String(text || "").trim();
       if (!clean || stopped) return;
       await waitIfPaused();
@@ -574,6 +575,7 @@
         const urls = await ensureVoiceUrls(chunk.text);
         await waitIfPaused();
         if (stopped) return;
+        onChunk?.(chunk, c);
         // A line in several voices: the share of the chunk is the piece's place plus how far into it.
         for (const [k, url] of urls.entries()) {
           if (stopped) return;
@@ -1042,11 +1044,22 @@
         if (stopped) return;
       }
       const correctIdx = Number(scene.correct);
+      // Listen first, then answer: when Tommy's `ask` is cut into the question and one chunk per option
+      // ("A，…"), the options stay hidden while he reads the question, each one lights up as he says it,
+      // and the answers open only after the last. An older line with no such chunks shows all at once.
+      const optionOfChunk = (chunk) => {
+        const m = /^([A-D])(?:[，,、.:：)）]|\s)/.exec(String(chunk.text || "").replace(/<\/?(?:zh|yue)>|⏸/g, "").trim());
+        return m ? m[1].charCodeAt(0) - 65 : -1;
+      };
+      const askChunks = chunksOf(String(scene.ask || "").trim());
+      const heardOptions = new Set(askChunks.map(optionOfChunk).filter((n) => n >= 0 && n < options.length));
+      const stepwise = options.length > 1 && heardOptions.size === options.length;
       setSceneHtml(`
-        <div class="ls-scene ls-quiz">
+        <div class="ls-scene ls-quiz${stepwise ? " is-listening" : ""}">
           <div>
             <span class="ls-eyebrow">${esc(L.quizTag)}</span>
             <h2 class="ls-quiz-q">${esc(scene.q || "")}</h2>
+            ${stepwise ? `<p class="ls-listen-chip ls-quiz-chip">${esc(L.listen)}</p>` : ""}
           </div>
           <div class="ls-quiz-body ${hasMedia ? "" : "no-media"}">
             ${hasMedia ? `<div class="ls-quiz-media${clip ? " is-record" : ""}">${clip ? recordMarkup(false) : mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
@@ -1073,8 +1086,25 @@
       `);
       pop();
       hooks.onPreviewQuiz?.(cue);
-      await speak(scene.ask);
+      const optEls = [...stageEl.querySelectorAll(".ls-quiz .ls-opt")];
+      await speak(scene.ask, [], stepwise
+        ? (chunk) => {
+            const idx = optionOfChunk(chunk);
+            optEls.forEach((el, i) => el.classList.toggle("is-reading", i === idx));
+            if (idx >= 0) optEls[idx]?.classList.add("is-heard");
+          }
+        : null);
       if (stopped) return;
+      if (stepwise) {
+        // Everything has been said: all options stay, the highlight goes, then a beat before the phones open.
+        optEls.forEach((el) => {
+          el.classList.remove("is-reading");
+          el.classList.add("is-heard");
+        });
+        stageEl.querySelector(".ls-quiz-chip")?.classList.add("is-done");
+        await delay(700 * PACE);
+        if (stopped) return;
+      }
       stageEl.classList.add("is-answering");
       const quizPayload = await hooks.onRunQuiz?.(cue);
       stageEl.classList.remove("is-answering");

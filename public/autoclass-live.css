@@ -339,6 +339,34 @@
   transform: scale(0.35) rotate(-18deg);
 }
 
+/* Listen first: the options stay hidden while Tommy reads the question, each one appears and lights up as he
+   says it. The class stays on after the reading, so the entrance animation does not run twice; `where` keeps
+   these rules as light as .ls-opt.is-correct, which comes later and wins. */
+:where(.ls-quiz.is-listening) .ls-opt:not(.is-heard) {
+  visibility: hidden;
+}
+
+:where(.ls-quiz.is-listening) .ls-opt.is-reading {
+  background: #fff3c4;
+  box-shadow: 0 0 0 0.35cqw var(--gold), 0 1.1cqw 2.6cqw rgba(190, 140, 20, 0.28);
+  scale: 1.03;
+}
+
+:where(.ls-quiz.is-listening) .ls-opt {
+  transition: background 0.3s ease, color 0.3s ease, box-shadow 0.35s ease, scale 0.3s ease;
+}
+
+.ls-quiz-chip {
+  margin: 1cqw 0 0;
+  display: inline-block;
+  font-size: 2cqw;
+  transition: opacity 0.4s ease;
+}
+
+.ls-quiz-chip.is-done {
+  opacity: 0;
+}
+
 .ls-opt.is-correct {
   background: #e6f7f1;
   box-shadow: 0 0 0 0.3cqw var(--teal), 0 1.1cqw 2.8cqw rgba(16, 132, 108, 0.22);
