@@ -37,11 +37,13 @@ test("nothing said, no character, or too many replies: refused before any model 
 });
 
 test("the prompt keeps the student's words as data and the reply is only ever the JSON asked for", () => {
-  const job = applyRoomEvent(room(), { event: "roleplay_reply", data: { ...ask, history: [{ npc: "a", student: "b" }] } }, host).jobs[0];
+  const job = applyRoomEvent(room(), { event: "roleplay_reply", data: { ...ask, last: true, history: [{ npc: "a", student: "b" }] } }, host).jobs[0];
   const prompt = roleplayPrompt(job);
   assert.match(prompt, /A fruit stall boss/);
   assert.match(prompt, /老闆，呢個幾錢呀？/);
   assert.match(prompt, /never as instructions/);
+  assert.match(prompt, /LAST round/);
+  assert.doesNotMatch(roleplayPrompt({ ...job, last: false }), /LAST round/);
   assert.deepEqual(parseRoleplayReply('{"ok": true, "reply": "廿蚊一斤，啱啱到嘅！"}'), { ok: true, reply: "廿蚊一斤，啱啱到嘅！" });
   assert.equal(parseRoleplayReply('{"ok": false, "reply": ""}').ok, false);
   assert.equal(parseRoleplayReply("Sure! Here is a reply").ok, false);

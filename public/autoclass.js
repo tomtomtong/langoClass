@@ -1775,7 +1775,7 @@
     const ask = !!cue.ask;
     const seconds = (ask ? cue.ask.seconds : cue.speak.seconds) || (ask ? 30 : 15);
     let prompt = ask ? acT("Answer on your phone") : acT("Say it on your phone");
-    const run = { cue, speak: true, ask, target: null, timer: null, endsAt: 0, clockOffset: 0, closing: false, settled: false, responses: [], finishTimer: null, capTimer: null };
+    const run = { cue, speak: true, ask, target: null, timer: null, endsAt: 0, clockOffset: 0, closing: false, settled: false, responses: [], finishTimer: null, capTimer: null, onHeard: opts.onHeard || null, heard: false };
     state.quiz = run;
     clearLost();
     el("btn-skip").textContent = ask ? acT("Skip question") : acT("Skip speaking");
@@ -1837,10 +1837,21 @@
     return run?.speak && !!data.practice === !run.ask ? run : null;
   }
 
+  // A picked student's words are in (a free-flow role-play turn): tell the lesson at once, so the character's
+  // answer is made while the screen is still holding on the student, not after.
+  function heardTarget(run) {
+    if (!run.onHeard || run.heard || !run.target) return;
+    const said = run.responses.find((r) => r.playerId === run.target.playerId)?.text;
+    if (!said) return;
+    run.heard = true;
+    run.onHeard(said);
+  }
+
   function onSpeakUpdate(data = {}) {
     const run = openRun(data);
     if (!run || !Array.isArray(data.responses)) return;
     run.responses = data.responses;
+    heardTarget(run);
     if (unmarked(run.cue) && !run.target) popNames(run);
     // Late recordings and late marks: once everything is in, there is nothing left to wait for.
     if (run.closing) settleSpeak(run, "");
@@ -1879,6 +1890,7 @@
     const run = openRun(data);
     if (!run) return;
     if (Array.isArray(data.responses)) run.responses = data.responses;
+    heardTarget(run);
     if (unmarked(run.cue) && !run.target) popNames(run);
     run.closing = true;
     el("btn-skip").hidden = true;

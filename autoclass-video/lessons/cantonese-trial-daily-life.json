@@ -592,38 +592,33 @@
       "role": "街市實戰 · 三輪對話",
       "language": "yue",
       "sentence": "老闆，呢個幾錢呀？",
-      "ask": "街市实战开始！这次没有标准答案，老板会真的听你说话，再回你。一共三轮，每一轮我随机抽一位同学上场，手机会亮起来。屏幕上的句子只是参考，想问价、想杀价、想买什么，自己说，说错也没关系！",
-      "npc": "街市水果檔嘅老闆娘，五十幾歲，爽快、愛笑、好健談，講廣東話口語。檔口賣蘋果、橙、香蕉。蘋果標價廿蚊一斤，客人講價可以笑住減到十八蚊，唔好減得更低。客人用一百蚊俾錢要記得講多謝。唔識講嘅客人你會鼓勵佢。",
-      "again": "三轮全部通关！街市老板被你们杀价杀得服服帖帖，给自己鼓个掌！",
+      "ask": "街市实战！这次老板会真的听你说话，再回你。一共三轮，每轮我随机抽一位同学，手机会亮。想问价、想杀价、想买什么，自己说，说错也没关系！",
+      "npc": "街市水果檔嘅老闆娘，五十幾歲，爽快、愛笑、好健談，講廣東話口語。檔口賣蘋果、橙、香蕉。價錢：蘋果廿蚊一斤，橙十五蚊一斤，香蕉十二蚊一斤，唔好講其他價錢。客人講價，可以笑住減兩蚊，唔好減得更多。客人俾錢，你會多謝佢。客人講得唔清楚或者唔識講，你鼓勵佢，用簡單廣東話重複一次佢想講嘅嘢。",
+      "again": "三轮全部通关！街市老板被你们聊得眉开眼笑，给自己鼓个掌！",
       "seconds": 20,
       "turns": [
         {
           "cue": "<yue>嚟啦嚟啦，睇下要啲咩呀？</yue>",
           "cueAudio": "/uploads/autoclass/_media/ct-roleplay-market-t1-cue.mp3",
           "sentence": "老闆，呢個幾錢呀？",
-          "reply": "<yue>廿蚊一斤，啱啱到嘅！</yue>",
-          "replyAudio": "/uploads/autoclass/_media/ct-roleplay-market-t1-reply.mp3",
+          "reply": "<yue>好呀好呀，慢慢睇，慢慢揀！</yue>",
+          "hold": "<yue>嗯，等我睇下呀…</yue>",
           "ai": true,
-          "pick": "来，先抽一位同学上场！",
-          "again": "开口就赢了，漂亮！"
+          "pick": "来，先抽一位同学上场！"
         },
         {
           "sentence": "平啲啦，老闆！",
-          "reply": "<yue>好啦好啦，算你十八蚊！</yue>",
-          "replyAudio": "/uploads/autoclass/_media/ct-roleplay-market-t2-reply.mp3",
+          "reply": "<yue>哈哈，好呀，講得好呀！</yue>",
+          "hold": "<yue>哦，等我諗下呀…</yue>",
           "ai": true,
-          "pick": "下一位，看看轮到谁！",
-          "again": "老板都被你逗笑了！"
+          "pick": "下一位，看看轮到谁！"
         },
         {
-          "cue": "<yue>仲要啲咩呀？</yue>",
-          "cueAudio": "/uploads/autoclass/_media/ct-roleplay-market-t3-cue.mp3",
           "sentence": "俾你一百蚊，唔該。",
-          "reply": "<yue>可以可以，多謝晒！</yue>",
-          "replyAudio": "/uploads/autoclass/_media/ct-roleplay-market-t3-reply.mp3",
+          "reply": "<yue>多謝晒，下次再嚟呀！</yue>",
+          "hold": "<yue>好呀，等我睇下…</yue>",
           "ai": true,
-          "pick": "最后一轮，抽谁呢？",
-          "again": "自由发挥，满分！"
+          "pick": "最后一轮，抽谁呢？"
         }
       ]
     },
