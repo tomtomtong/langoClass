@@ -992,23 +992,6 @@ select {
   background: linear-gradient(118deg, #fffdf6 0%, #fff1d6 55%, #ffe3ef 100%);
 }
 
-.result-summary {
-  position: absolute;
-  top: 1cqw;
-  right: 2cqw;
-  margin: 0;
-  color: #f59e0b;
-  font-size: 2cqw;
-  font-weight: 900;
-  letter-spacing: 0.06cqw;
-  -webkit-text-stroke: 0.05cqw #fff;
-  text-shadow: 0.06cqw 0.12cqw 0 #d97706;
-}
-
-.result-summary:empty {
-  display: none;
-}
-
 .result-question {
   margin: 1.4cqw 0 0;
   color: #a82472;
@@ -1418,7 +1401,6 @@ select {
 /* A warm-up question: no marks, just the question and the answers Tommy reads out by name. */
 .result.is-warmup .result-distribution,
 .result.is-warmup #result-correct,
-.result.is-warmup #result-summary,
 .result.is-warmup #result-got {
   display: none;
 }

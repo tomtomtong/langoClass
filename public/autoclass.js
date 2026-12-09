@@ -2483,11 +2483,6 @@
         : spell
           ? cue.spell.words.map((w) => `${w.emoji} ${w.word}`).join("  ·  ")
           : item.title;
-    el("result-summary").textContent = !summary.total
-      ? ""
-      : speak
-        ? acT("{n} / {total} had a go", { n: summary.answered, total: summary.total })
-        : `${summary.right} / ${summary.total} ${spell ? "🏆" : "✓"}`;
 
     const options = resultOptions(cue);
     const letterOf = (option, index) => (speak || ask || spell ? option.letter : `${option.letter || String.fromCharCode(65 + index)}.`);
