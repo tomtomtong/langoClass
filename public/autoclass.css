@@ -146,7 +146,9 @@ select {
 
 /* Stage: the video fills the window at 16:9; the overlays are placed in the frame's own units. */
 .stage {
-  --frame-w: min(100%, calc(100vh * 16 / 9));
+  /* Viewport units, not 100%: a percentage in `height` is a share of the stage's height, so Tommy's
+     calc(var(--frame-w) * ...) heights came out about half what the widths promised. */
+  --frame-w: min(100vw, calc(100vh * 16 / 9));
   position: fixed;
   inset: 0;
   background: #0d0b12;

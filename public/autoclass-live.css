@@ -924,12 +924,12 @@
   position: absolute;
   z-index: 1; /* above the scene; the answer strip (z-index 3) and name cards stay on top */
   /* The clip has clear margin on its right (the bust ends at 85% of the box), so the box hangs out past the
-     frame edge by that much and the picture itself touches the edge. 23% wide bust = about 18% of the frame,
-     inside the 18 to 20cqw the scenes keep clear on the right. */
-  right: calc((100% - var(--frame-w)) / 2 - var(--frame-w) * 0.0345);
+     frame edge by that much and the picture itself touches the edge. A 20% box is a bust about 16% of the
+     frame wide, inside the 18 to 20cqw the scenes keep clear on the right. */
+  right: calc((100% - var(--frame-w)) / 2 - var(--frame-w) * 0.03);
   bottom: 0;
-  width: calc(var(--frame-w) * 0.23);
-  height: calc(var(--frame-w) * 0.23);
+  width: calc(var(--frame-w) * 0.2);
+  height: calc(var(--frame-w) * 0.2);
   object-fit: contain;
   object-position: center bottom;
   pointer-events: none;
@@ -2556,6 +2556,85 @@
 @media (prefers-reduced-motion: reduce) {
   .city-pin-bob,
   .city-steam {
+    animation: none;
+  }
+}
+
+/* ---- Waiting card: Tommy and "one moment" while a line of his is still being made ---- */
+.ls-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(0.6cqw);
+  pointer-events: none;
+  animation: ls-loading-in 0.35s ease both;
+  transition: opacity 0.3s ease;
+}
+
+.ls-loading.is-out {
+  opacity: 0;
+}
+
+.ls-loading-card {
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
+  padding: 2cqw 4cqw 2cqw 2.4cqw;
+  border-radius: 3cqw;
+  background: var(--cream, #fffaf0);
+  box-shadow: 0 1.2cqw 3.4cqw rgba(80, 40, 120, 0.22);
+}
+
+.ls-loading-tommy {
+  width: 13cqw;
+  height: 14cqw;
+  object-fit: contain;
+  object-position: center bottom;
+  animation: ls-loading-bob 1.4s ease-in-out infinite;
+}
+
+.ls-loading-text {
+  margin: 0;
+  font-size: 3cqw;
+  font-weight: 900;
+  color: var(--ink, #2b2140);
+  white-space: nowrap;
+}
+
+.ls-loading-dots i {
+  display: inline-block;
+  width: 0.7cqw;
+  height: 0.7cqw;
+  margin-left: 0.7cqw;
+  border-radius: 50%;
+  background: var(--purple-deep, #5b3a9e);
+  animation: ls-loading-dot 1.2s ease-in-out infinite;
+}
+
+.ls-loading-dots i:nth-child(2) { animation-delay: 0.2s; }
+.ls-loading-dots i:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes ls-loading-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ls-loading-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.8cqw); }
+}
+
+@keyframes ls-loading-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-0.5cqw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-loading-tommy,
+  .ls-loading-dots i {
     animation: none;
   }
 }

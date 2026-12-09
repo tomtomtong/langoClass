@@ -62,7 +62,7 @@ function Tommy({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
   }
   // The corner picture has clear margin on its right (the head ends at about 87% of it), so it hangs out past
   // the edge by that much and Tommy himself touches the right edge and the bottom.
-  const width = hero ? 22 * u : 23 * u;
+  const width = hero ? 22 * u : 20 * u;
   return (
     <ExpoImage
       source={TOMMY_CORNER}

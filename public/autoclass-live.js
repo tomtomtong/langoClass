@@ -415,6 +415,41 @@
       else pause();
     }
 
+    // A line Tommy has not got a recording of yet is made on demand, which can take several seconds. A wait that long
+    // shows a card (Tommy and "one moment") instead of a frozen screen; a short one shows nothing.
+    let loadingEl = null;
+    let loadingCount = 0;
+    const LOADING_DELAY_MS = 700;
+    function showLoading() {
+      if (loadingEl || stopped) return;
+      const host = stageEl.closest(".frame") || tommyHost();
+      const box = document.createElement("div");
+      box.className = "ls-loading";
+      box.setAttribute("role", "status");
+      box.innerHTML = `<div class="ls-loading-card"><video class="ls-loading-tommy" src="${TOMMY_IDLE}" muted loop autoplay playsinline></video><p class="ls-loading-text">${esc(L.loading)}<span class="ls-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span></p></div>`;
+      host.appendChild(box);
+      box.querySelector("video")?.play?.().catch?.(() => {});
+      loadingEl = box;
+    }
+    function hideLoading() {
+      const box = loadingEl;
+      loadingEl = null;
+      if (!box) return;
+      box.classList.add("is-out");
+      setTimeout(() => box.remove(), 300);
+    }
+    async function whileLoading(promise) {
+      loadingCount += 1;
+      const timer = setTimeout(showLoading, LOADING_DELAY_MS);
+      try {
+        return await promise;
+      } finally {
+        clearTimeout(timer);
+        loadingCount -= 1;
+        if (loadingCount <= 0) hideLoading();
+      }
+    }
+
     function stop() {
       stopped = true;
       paused = false;
@@ -430,6 +465,8 @@
       pictures.length = 0;
       tommyEl?.remove();
       tommyEl = null;
+      loadingEl?.remove();
+      loadingEl = null;
       tommyTalking = false;
       stageEl.hidden = true;
       stageEl.classList.remove("is-hero");
@@ -572,7 +609,7 @@
         const from = start / total;
         const span = sizes[c] / total;
         start += sizes[c];
-        const urls = await ensureVoiceUrls(chunk.text);
+        const urls = await whileLoading(ensureVoiceUrls(chunk.text));
         await waitIfPaused();
         if (stopped) return;
         onChunk?.(chunk, c);
@@ -730,10 +767,10 @@
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
     const L = mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", quizTag: "小测验", listen: "🎧 请仔细听", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", quizTag: "小测验", listen: "🎧 请仔细听", loading: "稍等一下，正在准备", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", quizTag: "小測驗", listen: "🎧 專心聽下", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", quizTag: "Quick quiz", listen: "🎧 Listen closely", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", quizTag: "小測驗", listen: "🎧 專心聽下", loading: "等我一陣，準備緊", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", quizTag: "Quick quiz", listen: "🎧 Listen closely", loading: "One moment, getting ready", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A lesson can ask for longer quiet holds (script.pace, seconds). Without it, the short beats stay.
     const paceMs = (key) => {
       const n = Number(script.pace?.[key]);
@@ -1150,8 +1187,8 @@
 
     async function playPoll(scene, cue) {
       // Ensure ask/thanks audio are cached before opening the 2-page Poll overlay.
-      const askUrl = await ensureVoiceUrl(scene.ask);
-      const thanksUrl = await ensureVoiceUrl(scene.thanks);
+      const askUrl = await whileLoading(ensureVoiceUrl(scene.ask));
+      const thanksUrl = await whileLoading(ensureVoiceUrl(scene.thanks));
       if (stopped) return;
       cue.poll.askAudio = askUrl || cue.poll.askAudio;
       cue.poll.doneAudio = thanksUrl || cue.poll.doneAudio;
