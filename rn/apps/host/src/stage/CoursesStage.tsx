@@ -3,7 +3,7 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
-import type { CourseSummary } from "@lango/core";
+import { courseKey, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { C, Decor, Dock, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "./kit.tsx";
 import { Enter } from "./Impact.tsx";
@@ -38,9 +38,10 @@ export function CoursesStage({
       <ScrollView style={s.scroll} contentContainerStyle={s.grid}>
         {!courses && !error && <T size={28}>{t("course.loading")}</T>}
         {courses?.map((course, index) => {
-          const active = activeId != null && String(activeId) === String(course.id);
+          const key = courseKey(course);
+          const active = activeId != null && String(activeId) === key;
           return (
-            <Enter key={course.id} style={[s.card, active && s.cardActive]} from={{ y: 16, scale: 0.94 }} delay={120 + index * 70} duration={450}>
+            <Enter key={key} style={[s.card, active && s.cardActive]} from={{ y: 16, scale: 0.94 }} delay={120 + index * 70} duration={450}>
               {active && (
                 <View style={s.badge}>
                   <T size={20} color="#FFFFFF">
@@ -49,7 +50,7 @@ export function CoursesStage({
                 </View>
               )}
               <View style={s.inner}>
-                <LinearGradient colors={["#D184FF", "#FF91C7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.thumb}>
+                <LinearGradient colors={course.lessonId ? ["#34D3C5", "#0EA5E9"] : ["#D184FF", "#FF91C7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.thumb}>
                   <Svg width={64} height={64} viewBox="0 0 64 64" fill="none">
                     <Path stroke="#fff" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" d="M32 14C26 10 16 9 8 11v35c8-2 18-1 24 3 6-4 16-5 24-3V11c-8-2-18-1-24 3z" />
                     <Path stroke="#fff" strokeWidth={3.5} strokeLinecap="round" d="M32 14v35" />
@@ -60,10 +61,10 @@ export function CoursesStage({
                     {course.name || t("common.course")}
                   </T>
                   <T w={800} size={20} color={C.inkStrong} lines={2} style={s.center}>
-                    {course.description || t("course.chooseHint")}
+                    {course.lessonId ? `${t("host.autoclass")} · ${t("library.scenes", { n: course.sceneCount || 0 })}` : course.description || t("course.chooseHint")}
                   </T>
                 </View>
-                <PillButton label={t("class.select")} tone="orange" onPress={() => onPick(course)} testID={`course-${course.id}`} />
+                <PillButton label={t("class.select")} tone="orange" onPress={() => onPick(course)} testID={`course-${key}`} />
               </View>
             </Enter>
           );

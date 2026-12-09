@@ -132,6 +132,7 @@ const messages: Record<string, string> = {
  "library.pickClass": "Which class?",
  "library.noClass": "No class can use this course.",
  "library.preview": "What's inside",
+ "library.advanced": "Advanced",
  "library.exercises": "{n} exercises",
  "class.step": "Step 1 · Pick your class",
  "class.studentCount": "{n} students",

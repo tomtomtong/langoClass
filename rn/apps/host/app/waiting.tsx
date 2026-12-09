@@ -8,7 +8,7 @@ import { nav } from "../src/stage/Transition.tsx";
 import { AccessibilityInfo, Animated, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
-import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, lobbyRows, newlyJoined, waitingLeft, type LobbyRow } from "@lango/core";
+import { WAITING_SECONDS, WAITING_URGENT_SECONDS, autoclassHref, formatRoomCode, formatWaitingTimer, lobbyRows, newlyJoined, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n, type Tokens } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useJoinUrl } from "../src/useJoinUrl.ts";
@@ -53,7 +53,8 @@ export default function Waiting() {
   const start = () => {
     playEffect("startSession");
     playEffect(Math.random() < 0.5 ? "letsGo1" : "letsGo2");
-    nav.replace(course ? "/sections" : "/courses");
+    // An autoclass lesson is a course with no units: Start plays it.
+    nav.replace((course?.lessonId ? autoclassHref(course) : course ? "/sections" : "/courses") as any);
   };
 
   // The standard look is the old web host's; the elderly look keeps the plain screen.
@@ -73,7 +74,6 @@ export default function Waiting() {
           statusWrong={!!room.error || !room.connected}
           onBack={() => setConfirmEnd(true)}
           onStart={start}
-          onAutoclass={() => nav.push("/autoclass")}
         />
         <Confirm
           open={confirmEnd}
@@ -102,9 +102,6 @@ export default function Waiting() {
           </Body>
           <View style={{ minWidth: 160 }}>
             <Button label={music.muted ? t("host.autoclassMusicOff") : t("host.autoclassMusic")} onPress={music.toggleMusic} quiet testID="waiting-music" />
-          </View>
-          <View style={{ minWidth: 200 }}>
-            <Button label={t("host.autoclass")} onPress={() => nav.push("/autoclass")} quiet testID="autoclass" />
           </View>
           <View style={{ minWidth: 220 }}>
             <Button label={`${t("common.start")} ›`} onPress={start} preferred testID="start" />

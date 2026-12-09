@@ -40,6 +40,11 @@ export type CourseSummary = {
   exerciseCount: number;
   sectionCount: number;
   classIds: (number | string)[];
+  // An autoclass lesson picked as the class's course (autoclassCourse): it has no units, and Start
+  // in the waiting room plays it. groupCode links rooms ("" = today's rooms on the same lesson).
+  lessonId?: string;
+  sceneCount?: number;
+  groupCode?: string;
 };
 
 export type AutoclassSummary = {
@@ -49,6 +54,34 @@ export type AutoclassSummary = {
   scenes: number;
   mine: boolean;
 };
+
+// An autoclass lesson as a course: the host lists, picks and starts it like any course.
+export function autoclassCourse(lesson: AutoclassSummary, groupCode = ""): CourseSummary {
+  return {
+    id: 0,
+    name: lesson.title || lesson.id,
+    description: "",
+    banner: null,
+    langCode: lesson.language,
+    exerciseCount: 0,
+    sectionCount: 0,
+    classIds: [],
+    lessonId: lesson.id,
+    sceneCount: lesson.scenes,
+    groupCode,
+  };
+}
+
+// Tells courses apart, autoclass lessons included (they all have id 0).
+export function courseKey(course: CourseSummary): string {
+  return course.lessonId ? `autoclass:${course.lessonId}` : String(course.id);
+}
+
+// The screen an autoclass course plays on, straight into the lesson.
+export function autoclassHref(course: CourseSummary): string {
+  const group = course.groupCode ? `&group=${encodeURIComponent(course.groupCode)}` : "";
+  return `/autoclass?lesson=${encodeURIComponent(course.lessonId || "")}${group}&go=1`;
+}
 
 export type CmsExercise = {
   id: number;
