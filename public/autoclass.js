@@ -393,7 +393,6 @@
         state.liveMode = true;
         state.livePayload = await res.json();
         state.lesson = window.LangoAutoclassLive.buildSyntheticLesson(state.livePayload);
-        state.videoReady = true;
         video.hidden = true;
       } else {
         state.lesson = await res.json();
@@ -409,6 +408,7 @@
         (state.liveMode ? " · Live JSON" : "");
       if (state.liveMode) {
         initBackground(true);
+        void preloadLiveLesson(); // every voice line and file is fetched first; Start waits for it
       } else {
         const seeThrough = Boolean(state.lesson.videoAlpha) && playsSeeThrough();
         initBackground(seeThrough);
@@ -594,6 +594,35 @@
     if (video.paused) {
       document.addEventListener("click", () => video.play().catch(() => {}), { once: true });
     }
+  }
+
+  // A live lesson is fetched before the class starts, so no line or picture waits on the network halfway
+  // through: Tommy's missing voice lines are made and every recording, picture and sound is downloaded.
+  // Start waits for it; a failure never blocks it (the player fetches what is missing, as it always did).
+  async function preloadLiveLesson() {
+    const label = el("setup-lesson");
+    const base = label.textContent;
+    const start = el("start-class");
+    start.disabled = true;
+    state.videoReady = false;
+    const ready = () => {
+      state.videoReady = true;
+      start.disabled = false;
+    };
+    try {
+      const result = await window.LangoAutoclassLive.preloadLesson({
+        lessonId: LESSON,
+        payload: state.livePayload,
+        onProgress: (done, total) => {
+          label.textContent = `${base}${acT(" · getting the lesson ready {pct}%", { pct: Math.min(99, Math.floor((done / Math.max(1, total)) * 100)) })}`;
+        },
+      });
+      label.textContent = `${base}${acT(result.failed ? " · lesson ready (some files will load as needed)" : " · lesson ready")}`;
+    } catch (err) {
+      console.warn("autoclass: preload", err);
+      label.textContent = base;
+    }
+    ready();
   }
 
   // Stream the lesson instead of downloading it all first (a 25 MB render took most of a minute on
@@ -941,6 +970,12 @@
               state.liveDone = resolve;
               void runSpeak(cue, opts);
             }),
+          // A free-flow role-play turn: the room has a model write the character's answer and voices it (worker/room-roleplay.js).
+          onRoleplayReply: async (payload) => {
+            const got = await emit("roleplay_reply", payload);
+            const url = audioSource("", got.audioContent);
+            return got.reply && url ? { reply: got.reply, url } : null;
+          },
           onRunSpell: (cue) =>
             new Promise((resolve) => {
               state.liveDone = resolve;
@@ -1806,7 +1841,7 @@
     const run = openRun(data);
     if (!run || !Array.isArray(data.responses)) return;
     run.responses = data.responses;
-    if (unmarked(run.cue)) popNames(run);
+    if (unmarked(run.cue) && !run.target) popNames(run);
     // Late recordings and late marks: once everything is in, there is nothing left to wait for.
     if (run.closing) settleSpeak(run, "");
   }
@@ -1844,7 +1879,7 @@
     const run = openRun(data);
     if (!run) return;
     if (Array.isArray(data.responses)) run.responses = data.responses;
-    if (unmarked(run.cue)) popNames(run);
+    if (unmarked(run.cue) && !run.target) popNames(run);
     run.closing = true;
     el("btn-skip").hidden = true;
     if (run.ask) run.capTimer = setTimeout(() => finishSpeak(run.cue, true), ASK_MARK_MAX_MS);
@@ -1887,7 +1922,9 @@
         if (state.ended) return;
         phonesToWatch();
         if (!state.quiz) el("live").hidden = true;
-        notifyLiveDone({ turn: { target: run.target, spoke } });
+        // `text`: what the student said, for a free-flow turn (an open answer, so it was written down).
+        const said = run.responses.find((r) => r.playerId === run.target.playerId)?.text || "";
+        notifyLiveDone({ turn: { target: run.target, spoke, text: said } });
       }, RESULT_HOLD_MS);
       return;
     }

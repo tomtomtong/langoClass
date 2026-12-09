@@ -227,6 +227,7 @@ const messages: Record<string, string> = {
  "host.autoclassPause": "暂停",
  "host.autoclassResume": "继续",
  "host.autoclassLoading": "正在加载课堂…",
+ "host.autoclassPreparing": "正在准备课程… {pct}%",
  "host.autoclassCounts": "{questions} 道问题",
  "host.autoclassEveryone": "全部人都答了！",
  "host.autoclassClass": "全班怎样回答",

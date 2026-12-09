@@ -1408,6 +1408,7 @@
     // A role-play of several turns (scene.turns): the NPC speaks, one student is picked by lot (the room engine,
     // exercise.pickOne), their name lights up and only their phone records, then the NPC answers back. Nobody gets
     // a second turn before everyone online has had one, and a student who stays quiet is never remarked on.
+    const AI_REPLY_WAIT_MS = 11000; // the longest the class waits for a free-flow reply
     async function playRoleplayTurns(scene, cue) {
       const turns = scene.turns;
       const seconds = scene.seconds || 15;
@@ -1453,8 +1454,9 @@
       const pickName = scn.querySelector(".ls-rp-pick-name");
 
       // What the NPC says: its recording, or Tommy's voice when the turn has none.
+      const playable = (url) => isMediaUrl(url) || (typeof url === "string" && url.startsWith("data:audio/"));
       const npcSays = async (text, audioUrl, reply) => {
-        if (!text && !isMediaUrl(audioUrl)) return;
+        if (!text && !playable(audioUrl)) return;
         if (text) {
           npcWrap.classList.remove("is-hidden", "is-reply");
           npcText.textContent = untag(text);
@@ -1462,13 +1464,37 @@
           if (reply) npcWrap.classList.add("is-reply");
         }
         scn.classList.add("is-npc-speaking");
-        if (isMediaUrl(audioUrl)) {
+        if (playable(audioUrl)) {
           await playVoiceClip(audioUrl);
           await delay(200);
         } else {
           await speak(text);
         }
         scn.classList.remove("is-npc-speaking");
+      };
+
+      // A free-flow turn (turn.ai): the character answers what the student really said, in a voice made just now.
+      // It never holds the class for long: no words heard, no reply in time or any error, and the turn's scripted
+      // reply plays instead. The host page asks the room (hooks.onRoleplayReply, worker/room-roleplay.js).
+      const history = [];
+      let lastNpc = ""; // what the character said last: the line the student is answering
+      const aiReply = async (turn, said) => {
+        if (!said || !hooks.onRoleplayReply) return null;
+        npcWrap.classList.remove("is-hidden", "is-reply");
+        npcText.textContent = "…";
+        void npcWrap.offsetWidth;
+        scn.classList.add("is-npc-speaking"); // the bars move while the reply is being made
+        try {
+          const got = await Promise.race([
+            hooks.onRoleplayReply({ persona: scene.npc, npcLine: untag(turn.cue || lastNpc), text: said, history: history.slice(), language: scene.language }),
+            delay(AI_REPLY_WAIT_MS).then(() => null),
+          ]);
+          return got?.reply && got.url ? got : null;
+        } catch {
+          return null;
+        } finally {
+          scn.classList.remove("is-npc-speaking");
+        }
       };
 
       await speak(scene.ask);
@@ -1487,17 +1513,34 @@
         if (stopped) return;
         if (turn.pick) await speak(turn.pick);
         if (stopped) return;
-        const turnCue = {
-          ...cue,
-          speak: { sentence: turn.sentence, seconds },
-          exercise: {
-            ...cue.exercise,
-            id: `${cue.exercise.id}-t${i + 1}`,
-            pickOne: true,
-            pickExclude: picked.slice(),
-            items: [{ topic: turn.sentence, correctAnswer: turn.sentence, sttLanguage: scene.language || "en", timeLimit: seconds }],
-          },
-        };
+        const free = turn.ai === true && Boolean(scene.npc);
+        const turnSeconds = free ? Math.max(seconds, 20) : seconds; // an open answer gets time to think
+        const turnCue = free
+          ? {
+              // Heard and written down, never marked: an open answer, one picked student (the room's "warm-up" round).
+              ...cue,
+              ask: { question: untag(turn.cue || turn.sentence), seconds: turnSeconds, warmup: true },
+              exercise: {
+                ...cue.exercise,
+                id: `${cue.exercise.id}-t${i + 1}`,
+                practice: false,
+                autoclass: true,
+                pickOne: true,
+                pickExclude: picked.slice(),
+                items: [{ topic: untag(turn.cue || turn.sentence), correctAnswer: "", sttLanguage: scene.language || "en", timeLimit: turnSeconds }],
+              },
+            }
+          : {
+              ...cue,
+              speak: { sentence: turn.sentence, seconds },
+              exercise: {
+                ...cue.exercise,
+                id: `${cue.exercise.id}-t${i + 1}`,
+                pickOne: true,
+                pickExclude: picked.slice(),
+                items: [{ topic: turn.sentence, correctAnswer: turn.sentence, sttLanguage: scene.language || "en", timeLimit: seconds }],
+              },
+            };
         const onTarget = async (target) => {
           if (target.playerId != null) picked.push(String(target.playerId));
           pickName.textContent = target.displayName || "";
@@ -1514,7 +1557,16 @@
         scn.classList.remove("is-answering");
         if (stopped) return;
         scn.classList.add("is-lit");
-        await npcSays(turn.reply, turn.replyAudio, true);
+        const live = free ? await aiReply(turn, outcome?.turn?.text) : null;
+        if (stopped) return;
+        if (live) {
+          history.push({ npc: untag(turn.cue || lastNpc), student: outcome.turn.text });
+          lastNpc = untag(live.reply);
+          await npcSays(live.reply, live.url, true);
+        } else {
+          lastNpc = untag(turn.reply || "");
+          await npcSays(turn.reply, turn.replyAudio, true);
+        }
         if (stopped) return;
         scn.classList.add("is-done");
         if (outcome?.turn?.spoke) playSfx(CORRECT_SFX, 0.8);
@@ -1833,5 +1885,80 @@
     return { start, pause, resume, togglePause, stop, isPlaying, audioHold };
   }
 
-  window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson };
+  // Gets the whole lesson ready before the class starts, so nothing waits on the network halfway through:
+  // every line Tommy says that has no recording yet is made now, then every recording, picture, clip and
+  // sound effect is downloaded into the browser's cache. Voices made here are written back into
+  // `payload.voices`, so the player made afterwards knows they are ready and skips the round trip.
+  // `onProgress(done, total)` runs as items finish. It never throws: an item that fails is left for the
+  // player to fetch when it is due, as before. Resolves with { done, total, failed }.
+  async function preloadLesson({ lessonId, payload, onProgress, isCancelled }) {
+    const script = payload?.script || {};
+    const voices = payload.voices || (payload.voices = {});
+    const urlsOf = (entry) => (entry?.parts ? entry.parts.map((p) => p.url).filter(Boolean) : entry?.url ? [entry.url] : []);
+    const hasVoice = (text) => Boolean(voices[text]?.cached && urlsOf(voices[text]).length);
+    const files = new Set([START_SFX, CORRECT_SFX, PAGE_SFX, FANFARE_SFX, "/assets/soundeffect/applause-mid.mp3", payload.tommyVideo || ""].filter(Boolean));
+    const walk = (v) => {
+      if (typeof v === "string") {
+        if (isMediaUrl(v) && /\.(png|jpe?g|webp|gif|avif|mp3|m4a|wav|ogg)(\?|$)/i.test(v)) files.add(v);
+      } else if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    };
+    walk(script.scenes);
+    walk(script.intro);
+    walk(script.outro);
+    const missing = Object.keys(voices).filter((t) => !hasVoice(t));
+    for (const text of Object.keys(voices)) if (hasVoice(text)) urlsOf(voices[text]).forEach((u) => files.add(u)); // a line not made yet has only a guessed address
+    let total = missing.length + files.size; // grows a little after the lines are made (their recordings are downloaded too)
+    let done = 0;
+    let failed = 0;
+    const tick = () => onProgress?.(done, total);
+    const runAll = async (items, work, lanes) => {
+      const queue = [...items];
+      await Promise.all(
+        Array.from({ length: lanes }, async () => {
+          while (queue.length && !isCancelled?.()) {
+            try {
+              await work(queue.shift());
+            } catch {
+              failed += 1;
+            }
+            done += 1;
+            tick();
+          }
+        }),
+      );
+    };
+    tick();
+    // 1. The lines with no recording yet.
+    await runAll(
+      missing,
+      async (text) => {
+        const res = await fetch(`/api/autoclass/lessons/${encodeURIComponent(lessonId)}/voice`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !urlsOf(data).length) throw new Error("voice");
+        voices[text] = data.parts ? { parts: data.parts, cached: true } : { key: data.key || "", url: data.url, cached: true };
+        for (const u of urlsOf(data)) files.add(u);
+      },
+      3,
+    );
+    // 2. Every recording, picture, clip and effect (the new recordings were added to `files` above).
+    const toFetch = [...files];
+    total = done + toFetch.length;
+    await runAll(
+      toFetch,
+      async (url) => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(String(res.status));
+        await res.arrayBuffer(); // read it all, so the whole file lands in the cache
+      },
+      4,
+    );
+    return { done, total, failed };
+  }
+
+  window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson, preloadLesson };
 })();
