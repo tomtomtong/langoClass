@@ -1,0 +1,360 @@
+// The Courses tab (docs/host-tabs-plan.md, Phase 2): every course and autoclass lesson, with no room
+// open. A course shows what is inside it (its units and exercises) before the class starts; then
+// the teacher picks the class and starts it, and the course is already chosen in the waiting room.
+// An autoclass lesson starts the same way and opens straight on its screen.
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Redirect } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { exerciseSubtitleKey, sectionExercises, type AutoclassSummary, type ClassItem, type CmsExercise, type CmsSection, type CourseSummary } from "@lango/core";
+import { useI18n } from "@lango/ui";
+import { useHostSession } from "../src/HostSession.tsx";
+import { Body, Button, Card, Chip, Grid, Heading, Screen } from "../src/kit.tsx";
+import { C, Decor, Dock, PillButton, Stage, StepTitle, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
+import { Enter } from "../src/stage/Impact.tsx";
+import { web } from "../src/stage/css.ts";
+import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
+import { useStartClass } from "../src/startClass.ts";
+
+type Picked = { kind: "course"; course: CourseSummary } | { kind: "lesson"; lesson: AutoclassSummary };
+
+// The classes a course is for; a course with no classes set is for all of them (worker courseMatchesClass).
+function classesFor(classes: ClassItem[], course: CourseSummary | null): ClassItem[] {
+  const ids = (course?.classIds || []).map(String);
+  return ids.length ? classes.filter((item) => ids.includes(String(item.id))) : classes;
+}
+
+export default function Library() {
+  const { t } = useI18n();
+  const { api, user, prefs, last, setCourse } = useHostSession();
+  const [courses, setCourses] = useState<CourseSummary[] | null>(null);
+  const [lessons, setLessons] = useState<AutoclassSummary[]>([]);
+  const [classes, setClasses] = useState<ClassItem[]>([]);
+  const [loadError, setLoadError] = useState("");
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [sections, setSections] = useState<CmsSection[] | null>(null);
+  const [classId, setClassId] = useState("");
+  const { start, opening, error: startError } = useStartClass();
+  const error = loadError || startError;
+
+  const load = useCallback(() => {
+    setLoadError("");
+    setCourses(null);
+    api.courses().then(setCourses, (err) => setLoadError(String(err?.message || err)));
+    // Lessons and classes are extras here: the list still shows without them.
+    api.autoclassLibrary().then(setLessons, () => setLessons([]));
+    api.classes().then(setClasses, () => setClasses([]));
+  }, [api]);
+  useEffect(() => {
+    if (user) load();
+  }, [user, load]);
+
+  // The course's units, for the preview.
+  const pickedCourse = picked?.kind === "course" ? picked.course : null;
+  useEffect(() => {
+    setSections(null);
+    if (!pickedCourse) return;
+    let live = true;
+    api.course(pickedCourse.id).then(
+      (detail) => live && setSections([...detail.sections].sort((a, b) => (a.order || 0) - (b.order || 0))),
+      () => live && setSections([])
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, pickedCourse]);
+
+  const choices = useMemo(() => classesFor(classes, pickedCourse), [classes, pickedCourse]);
+  // The class used last, when it can take this; else the first one.
+  useEffect(() => {
+    if (!picked) return;
+    const lastId = String(last.classItem?.id ?? "");
+    setClassId(choices.some((item) => String(item.id) === lastId) ? lastId : String(choices[0]?.id ?? ""));
+  }, [picked, choices]);
+  if (!user) return <Redirect href="/" />;
+
+  const chosenClass = choices.find((item) => String(item.id) === classId) || null;
+  const startPicked = () => {
+    if (!picked || !chosenClass) return;
+    if (picked.kind === "course") void start(chosenClass, () => setCourse(picked.course));
+    else void start(chosenClass, undefined, `/autoclass?lesson=${encodeURIComponent(picked.lesson.id)}`);
+  };
+  const title = picked ? (picked.kind === "course" ? picked.course.name : picked.lesson.title || picked.lesson.id) : "";
+  const exerciseLabel = (exercise: CmsExercise) => {
+    const sub = exerciseSubtitleKey(exercise);
+    return sub.text || (sub.key ? t(sub.key) : "");
+  };
+
+  if (prefs.elderly) {
+    if (picked) {
+      return (
+        <Screen title={title} onBack={() => setPicked(null)} footer={<PlainTabBar active="courses" />}>
+          {picked.kind === "course" ? (
+            <>
+              {!!picked.course.description && <Body tone="muted">{picked.course.description}</Body>}
+              <Heading>{t("library.preview")}</Heading>
+              {!sections && <Body tone="muted">{t("section.loading")}</Body>}
+              {sections && !sections.length && <Body tone="muted">{t("section.none")}</Body>}
+              {sections?.map((section, index) => (
+                <Card key={section.id}>
+                  <Heading>{`${index + 1}. ${section.title || ""}`}</Heading>
+                  <Body tone="muted">{sectionExercises(section).map((exercise) => exercise.title || exerciseLabel(exercise)).join("、")}</Body>
+                </Card>
+              ))}
+            </>
+          ) : (
+            <Body tone="muted">{t("library.scenes", { n: picked.lesson.scenes })}</Body>
+          )}
+          <Heading>{t("library.pickClass")}</Heading>
+          {!choices.length && <Body tone="muted">{t("library.noClass")}</Body>}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {choices.map((item) => (
+              <Chip key={String(item.id)} label={item.name} active={String(item.id) === classId} onPress={() => setClassId(String(item.id))} testID={`pick-class-${item.id}`} />
+            ))}
+          </View>
+          {!!error && (
+            <Body tone="wrong" live>
+              {error}
+            </Body>
+          )}
+          <Button label={opening ? t("class.creating") : t("class.start")} onPress={startPicked} disabled={!chosenClass || !!opening} preferred testID="library-start" />
+        </Screen>
+      );
+    }
+    return (
+      <Screen title={t("library.title")} footer={<PlainTabBar active="courses" />}>
+        {!courses && !error && <Body tone="muted">{t("course.loading")}</Body>}
+        {!!error && (
+          <>
+            <Body tone="wrong" live>
+              {error}
+            </Body>
+            <Button label={t("host.retry")} onPress={load} quiet />
+          </>
+        )}
+        {courses && !courses.length && <Body tone="muted">{t("library.none")}</Body>}
+        {courses && courses.length > 0 && (
+          <Grid>
+            {courses.map((course) => (
+              <Card key={course.id} onPress={() => setPicked({ kind: "course", course })} testID={`library-course-${course.id}`}>
+                <Heading>{course.name || t("common.course")}</Heading>
+                <Body tone="muted">{`${t("library.sections", { n: course.sectionCount })} · ${t("library.exercises", { n: course.exerciseCount })}`}</Body>
+              </Card>
+            ))}
+          </Grid>
+        )}
+        {lessons.length > 0 && <Heading>{t("host.autoclass")}</Heading>}
+        {lessons.length > 0 && (
+          <Grid>
+            {lessons.map((lesson) => (
+              <Card key={lesson.id} onPress={() => setPicked({ kind: "lesson", lesson })} testID={`library-lesson-${lesson.id}`}>
+                <Heading>{lesson.title || lesson.id}</Heading>
+                <Body tone="muted">{t("library.scenes", { n: lesson.scenes })}</Body>
+              </Card>
+            ))}
+          </Grid>
+        )}
+      </Screen>
+    );
+  }
+
+  if (picked) {
+    return (
+      <Stage background="sky" onBack={() => setPicked(null)}>
+        <Decor />
+        <Enter style={[s.panel, s.detail, PANEL_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
+          <T w={800} size={22} color={picked.kind === "course" ? C.primary : C.teal} style={s.kicker}>
+            {picked.kind === "course" ? t("tabs.courses") : t("host.autoclass")}
+          </T>
+          <T size={50} color={C.title} lines={2} style={{ lineHeight: 58 }} accessibilityRole="header">
+            {title}
+          </T>
+          {picked.kind === "course" ? (
+            <>
+              {!!picked.course.description && (
+                <T w={700} size={22} color={C.ink} lines={2}>
+                  {picked.course.description}
+                </T>
+              )}
+              <T w={800} size={22} color={C.magenta} style={{ marginTop: 6 }}>
+                {t("library.preview")}
+              </T>
+              <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
+                {!sections && (
+                  <T w={700} size={22} color={C.ink}>
+                    {t("section.loading")}
+                  </T>
+                )}
+                {sections && !sections.length && (
+                  <T w={700} size={22} color={C.ink}>
+                    {t("section.none")}
+                  </T>
+                )}
+                {sections?.map((section, index) => (
+                  <View key={section.id} style={s.unit}>
+                    <T size={26} color={C.ink} lines={1}>
+                      {`${index + 1}. ${section.title || ""}`}
+                    </T>
+                    <View style={s.exRow}>
+                      {sectionExercises(section).map((exercise) => (
+                        <View key={exercise.id} style={s.exChip}>
+                          <T w={800} size={17} color={C.inkStrong} lines={1}>
+                            {exercise.title || exerciseLabel(exercise)}
+                          </T>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+            </>
+          ) : (
+            <T w={700} size={26} color={C.ink}>
+              {t("library.scenes", { n: picked.lesson.scenes })}
+            </T>
+          )}
+        </Enter>
+
+        <Enter style={[s.panel, s.pick, PANEL_SHADOW]} from={{ y: 22 }} delay={120} duration={550} ease="expo">
+          <T w={800} size={22} color={C.teal} style={s.kicker}>
+            {t("library.pickClass")}
+          </T>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
+            {!choices.length && (
+              <T w={700} size={22} color={C.ink}>
+                {t("library.noClass")}
+              </T>
+            )}
+            {choices.map((item) => {
+              const on = String(item.id) === classId;
+              return (
+                <Pressable
+                  key={String(item.id)}
+                  onPress={() => setClassId(String(item.id))}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  testID={`pick-class-${item.id}`}
+                  style={({ pressed, focused }: any) => [s.classRow, on && s.classOn, (pressed || focused) && s.classFocus]}
+                >
+                  <T size={26} color={on ? "#FFFFFF" : C.ink} lines={1}>
+                    {item.name}
+                  </T>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <PillButton
+            label={opening ? t("class.creating") : t("class.start")}
+            onPress={startPicked}
+            disabled={!chosenClass || !!opening}
+            height={76}
+            size={30}
+            next
+            preferred
+            testID="library-start"
+          />
+        </Enter>
+
+        {!!error && (
+          <View style={{ position: "absolute", top: 120, left: 0, right: 0 }}>
+            <Toast text={error} tone="wrong" />
+          </View>
+        )}
+        <UtilityBar onSettings />
+        <Dock>
+          <PillButton label={t("common.back")} onPress={() => setPicked(null)} tone="ghost" back testID="library-back" />
+        </Dock>
+      </Stage>
+    );
+  }
+
+  return (
+    <Stage background="sky">
+      <Decor />
+      <StepTitle step={t("tabs.courses")} title={t("library.title")} />
+      <ScrollView style={s.scroll} contentContainerStyle={s.grid}>
+        {!courses && !loadError && (
+          <T size={28} color={C.ink}>
+            {t("course.loading")}
+          </T>
+        )}
+        {courses && !courses.length && (
+          <T size={28} color={C.ink}>
+            {t("library.none")}
+          </T>
+        )}
+        {courses?.map((course, index) => (
+          <Enter key={course.id} from={{ y: 16, scale: 0.94 }} delay={120 + Math.min(index, 8) * 60} duration={450}>
+            <Pressable
+              onPress={() => setPicked({ kind: "course", course })}
+              accessibilityRole="button"
+              accessibilityLabel={course.name}
+              testID={`library-course-${course.id}`}
+              style={({ pressed, focused }: any) => [s.card, (pressed || focused) && s.cardFocus]}
+            >
+              <T size={28} color={C.ink} lines={2} style={{ lineHeight: 34 }}>
+                {course.name || t("common.course")}
+              </T>
+              <T w={800} size={18} color={C.inkStrong}>
+                {`${t("library.sections", { n: course.sectionCount })} · ${t("library.exercises", { n: course.exerciseCount })}`}
+              </T>
+            </Pressable>
+          </Enter>
+        ))}
+        {lessons.length > 0 && (
+          <View style={s.heading}>
+            <T w={800} size={30} color={C.title}>
+              {t("host.autoclass")}
+            </T>
+          </View>
+        )}
+        {lessons.map((lesson, index) => (
+          <Enter key={lesson.id} from={{ y: 16, scale: 0.94 }} delay={200 + Math.min(index, 8) * 60} duration={450}>
+            <Pressable
+              onPress={() => setPicked({ kind: "lesson", lesson })}
+              accessibilityRole="button"
+              accessibilityLabel={lesson.title || lesson.id}
+              testID={`library-lesson-${lesson.id}`}
+              style={({ pressed, focused }: any) => [s.card, s.lessonCard, (pressed || focused) && s.cardFocus]}
+            >
+              <T size={28} color={C.ink} lines={2} style={{ lineHeight: 34 }}>
+                {lesson.title || lesson.id}
+              </T>
+              <T w={800} size={18} color={C.inkStrong}>
+                {lesson.mine ? `${t("library.scenes", { n: lesson.scenes })} · ${t("library.mine")}` : t("library.scenes", { n: lesson.scenes })}
+              </T>
+            </Pressable>
+          </Enter>
+        ))}
+      </ScrollView>
+      {!!loadError && (
+        <View style={{ position: "absolute", top: 320, left: 0, right: 0, alignItems: "center", gap: 16 }}>
+          <Toast text={loadError} tone="wrong" />
+          <PillButton label={t("host.retry")} onPress={load} tone="ghost" width={260} />
+        </View>
+      )}
+      <UtilityBar onSettings />
+      <StageTabBar active="courses" />
+    </Stage>
+  );
+}
+
+const PANEL_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 18px 40px rgba(0,0,0,0.16)" });
+
+const s = StyleSheet.create({
+  scroll: { position: "absolute", top: 340, left: 120, right: 120, height: 590 },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 22, paddingVertical: 16 },
+  heading: { width: "100%", alignItems: "center", marginTop: 12 },
+  card: { width: 400, minHeight: 150, padding: 24, gap: 10, borderRadius: 26, borderWidth: 2, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.94)", justifyContent: "space-between" },
+  lessonCard: { borderColor: C.teal, backgroundColor: C.tealSoft },
+  cardFocus: { borderColor: "#2D73B5", borderWidth: 3, transform: [{ translateY: -4 }, { scale: 1.02 }] },
+  panel: { position: "absolute", top: 130, height: 800, padding: 36, gap: 12, borderRadius: 32, borderWidth: 4, backgroundColor: "rgba(255,255,255,0.95)" },
+  detail: { left: 140, width: 1060, borderColor: "rgba(162,89,255,0.35)" },
+  pick: { left: 1240, width: 540, borderColor: "rgba(0,127,120,0.3)" },
+  kicker: { letterSpacing: 1, textTransform: "uppercase" },
+  unit: { padding: 18, gap: 10, borderRadius: 20, backgroundColor: "rgba(236,72,153,0.07)", borderWidth: 2, borderColor: "rgba(236,72,153,0.12)" },
+  exRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  exChip: { maxWidth: 460, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: C.line },
+  classRow: { height: 72, paddingHorizontal: 24, borderRadius: 22, borderWidth: 2, borderColor: C.teal, backgroundColor: C.tealSoft, justifyContent: "center" },
+  classOn: { backgroundColor: C.primaryDeep, borderColor: C.primaryDeep },
+  classFocus: { borderColor: "#2D73B5", borderWidth: 3 },
+});
