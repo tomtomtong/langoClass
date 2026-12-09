@@ -8,6 +8,7 @@
 // Time only moves when a beat is done: a line cut off by a pause (a student's question, Pause) is
 // said again from the start. A `stop` beat holds the time until useAutoclass moves it.
 import { useEffect, useMemo, useState } from "react";
+import { Image } from "react-native";
 import { Autoclass } from "@lango/core";
 import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
 
@@ -28,6 +29,7 @@ export class LiveLessonPlayer {
   private origin = "";
   private lessonId = "";
   private gen = 0;
+  private loadId = 0; // a newer load() ends the older one's picture fetching
   private running = false;
   private audio: HTMLAudioElement | null = null;
   private speaking = false; // a line playing through playUrl (iOS and Android)
@@ -38,11 +40,38 @@ export class LiveLessonPlayer {
     this.lessonId = payload.id;
     this.voices = { ...(payload.voices || {}) };
     this.chunks = payload.chunks || {};
+    this.ready.clear();
+    this.prefetchPictures(live.beats);
     this.beats = live.beats;
     this.lines = live.lines;
     this.gen += 1;
     this.time = 0;
     this.setView(live.beats.find((b) => b.view)?.view ?? null); // the intro, before Start
+  }
+
+  // The lesson's pictures, fetched a few at a time in the order they show, so a card's picture is there when the
+  // card comes in instead of arriving halfway through its entrance.
+  private prefetchPictures(beats: Autoclass.LiveBeat[]) {
+    const urls: string[] = [];
+    const walk = (v: unknown) => {
+      if (typeof v === "string") {
+        if (/^(\/|https?:)/.test(v) && /\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(v)) {
+          const url = Autoclass.lessonMediaUrl(this.origin, v);
+          if (!urls.includes(url)) urls.push(url);
+        }
+      } else if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    };
+    for (const b of beats) {
+      walk(b.view);
+      b.marks?.forEach((m) => walk(m.view));
+    }
+    const mine = ++this.loadId;
+    let next = 0;
+    const lane = async () => {
+      while (next < urls.length && mine === this.loadId) await Image.prefetch(urls[next++]).catch(() => false);
+    };
+    void Promise.all([lane(), lane(), lane()]);
   }
 
   get currentTime() {
@@ -225,7 +254,7 @@ export class LiveLessonPlayer {
           }
         } else {
           await new Promise<void>((resolve) => {
-            const audio = new Audio(url);
+            const audio = this.take(url);
             this.audio = audio;
             const end = () => {
               if (this.audio === audio) this.audio = null;
@@ -259,8 +288,26 @@ export class LiveLessonPlayer {
     return this.chunks[text] || [{ text, pause: 0 }];
   }
 
+  // The recording's file is fetched ahead too, not only its address: an Audio made when the chunk is due
+  // waits for the network first, a stall between two chunks of one line.
+  private ready = new Map<string, HTMLAudioElement>();
+
+  private preload(url: string) {
+    if (typeof Audio === "undefined" || !url || this.ready.has(url)) return;
+    const el = new Audio();
+    el.preload = "auto";
+    el.src = url;
+    this.ready.set(url, el);
+  }
+
+  private take(url: string) {
+    const el = this.ready.get(url);
+    this.ready.delete(url);
+    return el || new Audio(url);
+  }
+
   private warm(line: string) {
-    for (const chunk of this.chunksOf(line)) void this.voiceUrls(chunk.text);
+    for (const chunk of this.chunksOf(line)) void this.voiceUrls(chunk.text).then((urls) => urls.forEach((u) => this.preload(u)));
   }
 
   private prefetch(text: string) {

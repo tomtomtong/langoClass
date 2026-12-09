@@ -11,7 +11,8 @@ import { Image as ExpoImage } from "expo-image";
 import { Autoclass } from "@lango/core";
 import { useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
-import { Bob, Drift, Enter, Pop, Reveal } from "./motion.tsx";
+import { Bob, Drift, Enter, Pop, Reveal, Swap } from "./motion.tsx";
+import { prefersReducedMotion } from "./stage/Impact.tsx";
 
 const C = { cream: "#FFFDF8", ink: "#1F1A24", purple: "#A1268E", deep: "#743C9B", muted: "#526579", gold: "#F9B545", correct: "#007F78", dim: "rgba(31,26,36,0.35)" };
 const TONES: Record<string, string> = { pink: "#E84C8A", purple: "#743C9B", teal: "#0F8C8C", gold: "#C98A12" };
@@ -82,18 +83,36 @@ function Tommy({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
   );
 }
 
+type SceneLayer = { id: number; kind: string; view: Autoclass.LiveView; leaving: boolean };
+
 export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin: string }) {
   const view = useLiveView(player);
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   const u = w / 100;
+  // A change of scene fades the old one out over the new one coming in, as the web page does. The old one is
+  // kept as it was (the same layer, never remounted), so its picture and cards do not start their entrance again.
+  const [layers, setLayers] = useState<SceneLayer[]>([]);
+  const nextId = useRef(1);
+  const cur = layers.find((l) => !l.leaving);
+  if (!view) {
+    if (layers.length) setLayers([]);
+  } else if (!cur || cur.kind !== view.kind) {
+    const keep = prefersReducedMotion() ? [] : layers.map((l) => ({ ...l, leaving: true }));
+    setLayers([...keep, { id: nextId.current++, kind: view.kind, view, leaving: false }]);
+  } else if (cur.view !== view) {
+    setLayers(layers.map((l) => (l === cur ? { ...l, view } : l)));
+  }
+  const fill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
   return (
-    <View onLayout={onLayout} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} testID="live-scene">
+    <View onLayout={onLayout} pointerEvents="none" style={fill} testID="live-scene">
       {!!view && u > 0 && (
         <>
-          <Enter key={view.kind} rise={2 * u} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
-            <Scene view={view} u={u} origin={origin} />
-          </Enter>
+          {layers.map((l) => (
+            <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
+              <Scene view={l.view} u={u} origin={origin} />
+            </Swap>
+          ))}
           <Tommy view={view} u={u} origin={origin} />
         </>
       )}

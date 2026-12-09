@@ -386,15 +386,13 @@
   font-weight: 900;
   opacity: 0;
   transform: translateY(1cqw);
-  filter: blur(5px);
   pointer-events: none;
-  transition: opacity 0.4s ease 0.36s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.36s, filter 0.4s ease 0.36s;
+  transition: opacity 0.4s ease 0.36s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.36s;
 }
 
 .ls-quiz.is-revealed .ls-quiz-line {
   opacity: 1;
   transform: none;
-  filter: none;
 }
 
 @keyframes ls-quiz-tag-in {
@@ -403,8 +401,8 @@
 }
 
 @keyframes ls-quiz-rise {
-  from { opacity: 0; transform: translateY(1cqw); filter: blur(5px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(1cqw); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes ls-quiz-media-in {
@@ -413,8 +411,8 @@
 }
 
 @keyframes ls-opt-in {
-  from { opacity: 0; transform: translateY(1.8cqw); filter: blur(5px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(1.8cqw); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes ls-opt-dim {
@@ -1764,9 +1762,9 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  background: radial-gradient(circle at 50% 45%, rgba(52, 33, 76, 0.68) 0%, rgba(28, 17, 44, 0.84) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  /* dense enough to hide the picture without a backdrop blur: blurring a full-size area every frame
+     of the reveal is what made it stutter on a TV-connected laptop */
+  background: radial-gradient(circle at 50% 45%, rgba(52, 33, 76, 0.95) 0%, rgba(28, 17, 44, 0.98) 100%);
   color: #fff;
   text-align: center;
   clip-path: inset(0 0 0 0);
@@ -2053,12 +2051,10 @@
   from {
     opacity: 0;
     transform: translateY(1.1cqw);
-    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 

@@ -396,6 +396,8 @@
         setCurrentAudio(null);
       }
       clearTimeout(talkOffTimer);
+      audioReady.clear();
+      pictures.length = 0;
       tommyEl?.remove();
       tommyEl = null;
       tommyTalking = false;
@@ -468,8 +470,50 @@
       for (let i = lineCursor; i < Math.min(orderedLines.length, lineCursor + 3); i++) warmLine(orderedLines[i]);
     }
 
+    // A recording's file is fetched ahead too, not only its address: a new Audio(url) made when the chunk is due
+    // waits for the network, which showed as a stall between two chunks of one line (a pause after every sentence).
+    const audioReady = new Map();
+    function preloadAudio(url) {
+      if (!url || stopped || audioReady.has(url)) return;
+      const el = new Audio();
+      el.preload = "auto";
+      el.src = url;
+      audioReady.set(url, el);
+    }
+    function takeAudio(url) {
+      const el = audioReady.get(url);
+      audioReady.delete(url);
+      return el || new Audio(url);
+    }
+
     function warmLine(line) {
-      for (const chunk of chunksOf(String(line || "").trim())) void ensureVoiceUrls(chunk.text);
+      for (const chunk of chunksOf(String(line || "").trim())) void ensureVoiceUrls(chunk.text).then((urls) => urls.forEach(preloadAudio));
+    }
+
+    // The lesson's pictures, fetched (and decoded) a few at a time in the order they show, so a card's picture is
+    // there when the card pops in instead of arriving halfway through its animation.
+    const pictures = [];
+    function preloadPictures() {
+      const urls = [];
+      const walk = (v) => {
+        if (typeof v === "string") {
+          if (isMediaUrl(v) && /\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(v) && !urls.includes(v)) urls.push(v);
+        } else if (Array.isArray(v)) v.forEach(walk);
+        else if (v && typeof v === "object") Object.values(v).forEach(walk);
+      };
+      walk(script.scenes);
+      walk(script.intro);
+      let next = 0;
+      const lane = async () => {
+        while (next < urls.length && !stopped) {
+          const img = new Image();
+          img.decoding = "async";
+          img.src = urls[next++];
+          pictures.push(img); // kept, so the decoded picture is not dropped before its scene
+          await (img.decode ? img.decode().catch(() => {}) : new Promise((r) => (img.onload = img.onerror = r)));
+        }
+      };
+      void Promise.all([lane(), lane(), lane()]);
     }
 
     // Says a line. `marks` = [{ at: 0..1, fn }]: each fn runs once when the voice reaches that share of the line,
@@ -506,7 +550,7 @@
           saidAny = true;
           setTommyTalking(true);
           await new Promise((resolve) => {
-            const audio = new Audio(url);
+            const audio = takeAudio(url);
             setCurrentAudio(audio, "duck");
             const fire = () => {
               const d = audio.duration;
@@ -556,14 +600,21 @@
       const tpl = document.createElement("template");
       tpl.innerHTML = html.trim();
       const sameKind = old && tpl.content.firstElementChild?.className === old.className;
-      const ghost = old && !sameKind && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? old.cloneNode(true) : null;
+      // The old scene itself fades out, not a clone of it: a clone starts every entrance animation inside
+      // it again (the card slides in, the picture and the big word pop up from nothing), which showed as
+      // the leaving scene flashing at every change. The new scene goes in front of it in the DOM, so a
+      // lookup like stageEl.querySelector(".ls-step") still finds the new one first.
+      const ghost = old && !sameKind && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? old : null;
       stageEl.hidden = false;
-      stageEl.innerHTML = html;
+      for (const n of [...stageEl.childNodes]) if (n !== ghost) n.remove();
+      stageEl.insertAdjacentHTML("afterbegin", html);
       if (sameKind) stageEl.querySelector(":scope > .ls-scene")?.style.setProperty("animation", "none");
       if (ghost) {
-        ghost.classList.add("ls-ghost");
         ghost.querySelectorAll("video, audio").forEach((n) => n.remove());
-        stageEl.appendChild(ghost);
+        // A scene that was re-rendered in place has `animation: none` inline: without this it would not fade
+        // out but sit over the next scene and then vanish in one frame.
+        ghost.style.removeProperty("animation");
+        ghost.classList.add("ls-ghost");
         setTimeout(() => ghost.remove(), 460);
       }
       ensureTommy();
@@ -1608,6 +1659,7 @@
       hooks.onMood?.("warm");
       // Warm first 3 lines immediately
       for (let i = 0; i < Math.min(orderedLines.length, 3); i++) warmLine(orderedLines[i]);
+      preloadPictures();
       // Tommy's lines on the results pages (how the class did, a wrong answer) are not in the scene order: make any
       // that were never recorded now, in the background, so they are ready when the answers come in.
       void (async () => {

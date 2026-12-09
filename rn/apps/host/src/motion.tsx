@@ -154,3 +154,27 @@ export function Drift({ children, style }: { children?: ReactNode; style?: Style
   const scale = t.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
   return <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>;
 }
+
+// One scene's layer: fades and rises in, and when a new scene comes it fades out over it (public/autoclass-live.css
+// ls-scene-out), so the stage is never blank between two scenes. It is one component for both, so the scene inside
+// stays mounted as it was: its pictures and cards do not start their entrance again while it leaves.
+export function Swap({ leaving, onGone, rise = 18, children, style }: { leaving: boolean; onGone: () => void; rise?: number; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const still = useReducedMotion();
+  const t = useRef(new Animated.Value(still ? 1 : 0)).current;
+  const gone = useRef(onGone);
+  gone.current = onGone;
+  useEffect(() => {
+    if (still) {
+      t.setValue(leaving ? 0 : 1);
+      if (leaving) gone.current();
+      return;
+    }
+    const anim = Animated.timing(t, { toValue: leaving ? 0 : 1, duration: leaving ? 320 : 380, easing: OUT, useNativeDriver: native });
+    anim.start(({ finished }) => {
+      if (finished && leaving) gone.current();
+    });
+    return () => anim.stop();
+  }, [t, leaving, still]);
+  const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [leaving ? 0 : rise, 0] });
+  return <Animated.View style={[style, { opacity: t, transform: [{ translateY }] }]}>{children}</Animated.View>;
+}
