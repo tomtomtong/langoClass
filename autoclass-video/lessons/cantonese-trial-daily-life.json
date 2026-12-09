@@ -363,6 +363,47 @@
       "seconds": 18
     },
     {
+      "kind": "quiz",
+      "bgm": "stand",
+      "intro": "进入闪电抢答！每题只有十二秒，手慢无！",
+      "q": "闪电抢答！茶餐厅伙计喊“一個靚仔”，端上来的是什么？",
+      "options": [
+        "一杯冰奶茶",
+        "一碗白米饭",
+        "一碟干炒牛河"
+      ],
+      "correct": 1,
+      "line": "茶餐厅暗号：靚仔 = 白米饭，靚女 = 白粥！",
+      "ask": "第一题！伙计冲厨房喊：<yue>一個靚仔</yue>！……端上来的是什么？A，冰奶茶。B，白米饭。C，干炒牛河。快选！",
+      "reveal": "答案是 B，一碗白米饭！下次别害羞地答“在”，小心白饭放你桌上！",
+      "timeLimit": 12,
+      "image": "/uploads/autoclass/_media/ct-quiz-waiter.jpg",
+      "wrongLines": {
+        "一杯冰奶茶": [
+          "冰奶茶是<yue>凍奶茶</yue>，<yue>靚仔</yue>是一碗白米饭！"
+        ],
+        "一碟干炒牛河": [
+          "牛河叫<yue>乾炒牛河</yue>，<yue>靚仔</yue>是白米饭，是不是很逗！"
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "bgm": "stand",
+      "emoji": "🧑‍🍳",
+      "image": "/uploads/autoclass/_media/ct-roleplay-boss.jpg",
+      "role": "Boss 戰 · 茶餐廳阿姐",
+      "cue": "靚仔，食咩呀？快啲啦！",
+      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-boss-cue-v2.mp3",
+      "reply": "好！牛河凍茶走冰，即刻嚟！",
+      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-boss-reply-v2.mp3",
+      "language": "yue",
+      "sentence": "唔該，一碟乾炒牛河，一杯凍奶茶走冰。",
+      "ask": "Boss 来了！茶餐厅阿姐手里拿着笔盯着你，等她开口就一口气回答：<yue>唔該，一碟乾炒牛河，一杯凍奶茶走冰</yue>！",
+      "again": "哈哈，阿姐还没来得及翻白眼，你已经通关了！再来一遍巩固一下：<yue>唔該，一碟乾炒牛河，一杯凍奶茶走冰</yue>！",
+      "seconds": 22
+    },
+    {
       "kind": "city",
       "bgm": "energy",
       "spot": "minibus",
@@ -520,6 +561,30 @@
       "detectives": false
     },
     {
+      "kind": "quiz",
+      "bgm": "playful",
+      "q": "闪电抢答！听一听，说话的人现在想干嘛？",
+      "options": [
+        "刷卡买单",
+        "叫老板便宜点",
+        "礼貌拒绝推销"
+      ],
+      "correct": 2,
+      "line": "唔要喇，唔該：不要了，谢谢！",
+      "ask": "再来一题！只用耳朵听：<yue>唔要喇，唔該</yue>！……他想干嘛？A，刷卡买单。B，叫老板便宜点。C，礼貌拒绝推销。抢答！",
+      "reveal": "答案是 C，礼貌拒绝推销！在铜锣湾遇到发传单的，这句比跑还管用！",
+      "timeLimit": 12,
+      "image": "/uploads/autoclass/_media/ct-quiz-street.jpg",
+      "wrongLines": {
+        "刷卡买单": [
+          "刷卡是<yue>碌卡</yue>，刚才那句<yue>唔要喇，唔該</yue>是礼貌拒绝！"
+        ],
+        "叫老板便宜点": [
+          "砍价是<yue>平啲啦</yue>，<yue>唔要喇，唔該</yue>是不要了！"
+        ]
+      }
+    },
+    {
       "kind": "speak",
       "bgm": "playful",
       "emoji": "🛒",
@@ -541,8 +606,6 @@
           "again": "问价问得漂亮！"
         },
         {
-          "cue": "<yue>廿蚊一斤，新鮮架！</yue>",
-          "cueAudio": "/uploads/autoclass/_media/ct-roleplay-market-t2-cue.mp3",
           "sentence": "平啲啦，老闆！",
           "reply": "<yue>好啦好啦，算你十八蚊！</yue>",
           "replyAudio": "/uploads/autoclass/_media/ct-roleplay-market-t2-reply.mp3",
@@ -569,71 +632,6 @@
       "ask": "自由发挥时间！想象你站在街市摊位前，老板正笑着看你。你想买什么？想问什么？说广东话、说普通话都行。点手机麦克风开始，说完再点一下！",
       "reveal": "哈哈，老板都被你们逗笑了！我来念几位同学的精彩发挥。",
       "seconds": 30
-    },
-    {
-      "kind": "quiz",
-      "bgm": "stand",
-      "intro": "进入闪电抢答！每题只有十二秒，手慢无！",
-      "q": "闪电抢答！茶餐厅伙计喊“一個靚仔”，端上来的是什么？",
-      "options": [
-        "一杯冰奶茶",
-        "一碗白米饭",
-        "一碟干炒牛河"
-      ],
-      "correct": 1,
-      "line": "茶餐厅暗号：靚仔 = 白米饭，靚女 = 白粥！",
-      "ask": "第一题！伙计冲厨房喊：<yue>一個靚仔</yue>！……端上来的是什么？A，冰奶茶。B，白米饭。C，干炒牛河。快选！",
-      "reveal": "答案是 B，一碗白米饭！下次别害羞地答“在”，小心白饭放你桌上！",
-      "timeLimit": 12,
-      "image": "/uploads/autoclass/_media/ct-quiz-waiter.jpg",
-      "wrongLines": {
-        "一杯冰奶茶": [
-          "冰奶茶是<yue>凍奶茶</yue>，<yue>靚仔</yue>是一碗白米饭！"
-        ],
-        "一碟干炒牛河": [
-          "牛河叫<yue>乾炒牛河</yue>，<yue>靚仔</yue>是白米饭，是不是很逗！"
-        ]
-      }
-    },
-    {
-      "kind": "quiz",
-      "bgm": "playful",
-      "q": "闪电抢答！听一听，说话的人现在想干嘛？",
-      "options": [
-        "刷卡买单",
-        "叫老板便宜点",
-        "礼貌拒绝推销"
-      ],
-      "correct": 2,
-      "line": "唔要喇，唔該：不要了，谢谢！",
-      "ask": "第二题！只用耳朵听：<yue>唔要喇，唔該</yue>！……他想干嘛？A，刷卡买单。B，叫老板便宜点。C，礼貌拒绝推销。抢答！",
-      "reveal": "答案是 C，礼貌拒绝推销！在铜锣湾遇到发传单的，这句比跑还管用！",
-      "timeLimit": 12,
-      "image": "/uploads/autoclass/_media/ct-quiz-street.jpg",
-      "wrongLines": {
-        "刷卡买单": [
-          "刷卡是<yue>碌卡</yue>，刚才那句<yue>唔要喇，唔該</yue>是礼貌拒绝！"
-        ],
-        "叫老板便宜点": [
-          "砍价是<yue>平啲啦</yue>，<yue>唔要喇，唔該</yue>是不要了！"
-        ]
-      }
-    },
-    {
-      "kind": "speak",
-      "bgm": "stand",
-      "emoji": "🧑‍🍳",
-      "image": "/uploads/autoclass/_media/ct-roleplay-boss.jpg",
-      "role": "終極 Boss · 茶餐廳阿姐",
-      "cue": "靚仔，食咩呀？快啲啦！",
-      "cueAudio": "/uploads/autoclass/_media/ct-roleplay-boss-cue-v2.mp3",
-      "reply": "好！牛河凍茶走冰，即刻嚟！",
-      "replyAudio": "/uploads/autoclass/_media/ct-roleplay-boss-reply-v2.mp3",
-      "language": "yue",
-      "sentence": "唔該，一碟乾炒牛河，一杯凍奶茶走冰。",
-      "ask": "终极 Boss 来了！茶餐厅阿姐手里拿着笔盯着你，等她开口就一口气回答：<yue>唔該，一碟乾炒牛河，一杯凍奶茶走冰</yue>！",
-      "again": "哈哈，阿姐还没来得及翻白眼，你已经通关了！再来一遍巩固一下：<yue>唔該，一碟乾炒牛河，一杯凍奶茶走冰</yue>！",
-      "seconds": 22
     },
     {
       "kind": "ask",

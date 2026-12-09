@@ -486,6 +486,17 @@ test("any scene may set an optional BGM mood and unknown moods are rejected", ()
   assert.deepEqual(paths(validateLessonScript(bad)), ["scenes[0].bgm"]);
 });
 
+test("a role-play turn may have no opening line: the previous reply is its prompt", () => {
+  const first = { cue: "飲咩呀？", sentence: "唔該，一杯凍奶茶。", reply: "好！" };
+  const second = { sentence: "平啲啦！", reply: "好啦！", cueAudio: undefined };
+  const script = copy();
+  script.scenes.push({ kind: "speak", sentence: first.sentence, language: "yue", ask: "開口！", again: "好！", turns: [first, second] });
+  const ok = validateLessonScript(script);
+  assert.deepEqual(ok.errors, []);
+  assert.equal("cue" in ok.script.scenes.at(-1).turns[1], false);
+  assert.ok(Array.isArray(spokenLines(ok.script)));
+});
+
 test("a speak scene may have 1 to 4 role-play turns, each with its own NPC lines", () => {
   const turn = { cue: "飲咩呀？", sentence: "唔該，一杯凍奶茶。", reply: "好！", pick: "我哋抽一位同學！", again: "好叻！" };
   const script = copy();
