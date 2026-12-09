@@ -1,6 +1,7 @@
 // The teacher's API calls, as public/host.js makes them: sign in, classes,
 // open and close a room, courses and the host's progress through a course.
 // Every call carries the token and the teacher id, like host.js api().
+import { presentCourseProgress, presentScoreRecord, type CourseProgress, type ScoreRecord } from "./progress.ts";
 
 export type Teacher = {
   id: number | string;
@@ -263,6 +264,16 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
     },
     async pairConfirm(code: string): Promise<void> {
       await call(`/api/pair/${encodeURIComponent(code)}/confirm`, { method: "POST", body: { user: auth() } });
+    },
+    // The Progress tab: how far the class got in each of its courses (worker/d1-api.js dashboardProgress).
+    async classProgress(classId: number | string): Promise<CourseProgress[]> {
+      const data = await call(`/api/cms/dashboard/progress?classId=${encodeURIComponent(String(classId))}`);
+      return (data?.courses || []).map(presentCourseProgress);
+    },
+    // Every score the class has saved, newest first (worker/d1-api.js listScores).
+    async classScores(classId: number | string): Promise<ScoreRecord[]> {
+      const data = await call(`/api/scores?classId=${encodeURIComponent(String(classId))}`);
+      return (data?.scores || []).map(presentScoreRecord);
     },
     async hostProgress(classId: number | string, courseId: number): Promise<HostProgress> {
       try {

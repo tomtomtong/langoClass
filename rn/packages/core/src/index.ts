@@ -17,4 +17,5 @@ export * from "./host/quiz.ts";
 export * from "./host/activity.ts";
 export * from "./host/captions.ts";
 export * from "./host/oldHost.ts";
+export * from "./host/progress.ts";
 export * as Autoclass from "./autoclass/index.ts";
