@@ -47,6 +47,8 @@ export type CourseSummary = {
   groupCode?: string;
   // The poster's emoji when there is no banner (an autoclass lesson with no picture).
   emoji?: string;
+  // An autoclass lesson the teacher made (the Courses tab's "My courses" row).
+  mine?: boolean;
 };
 
 export type AutoclassSummary = {
@@ -75,6 +77,7 @@ export function autoclassCourse(lesson: AutoclassSummary, groupCode = ""): Cours
     sceneCount: lesson.scenes,
     groupCode,
     emoji: lesson.emoji,
+    mine: lesson.mine,
   };
 }
 

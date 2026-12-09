@@ -1,7 +1,8 @@
 // The Courses tab (docs/host-tabs-plan.md, Phase 2): every course, with no room open. An autoclass
 // lesson is one of them, a course with no units. A course shows what is inside it before the class
 // starts; then the teacher picks the class and starts it, and the course is already chosen in the
-// waiting room, where Start opens its units or plays the lesson.
+// waiting room, where Start opens its units or plays the lesson. The standard look lists them in
+// rows like a streaming app (src/stage/CourseRows.tsx); the elderly look keeps one plain list.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Redirect } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -9,10 +10,10 @@ import { Autoclass, autoclassCourse, courseKey, exerciseSubtitleKey, sectionExer
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Chip, Field, Grid, Heading, Screen } from "../src/kit.tsx";
-import { C, Decor, Dock, PillButton, Stage, StepTitle, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
+import { C, Decor, Dock, PillButton, Stage, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
 import { Enter } from "../src/stage/Impact.tsx";
 import { web } from "../src/stage/css.ts";
-import { Poster } from "../src/stage/Poster.tsx";
+import { CourseRows, type CourseRow } from "../src/stage/CourseRows.tsx";
 import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
 import { useStartClass } from "../src/startClass.ts";
 
@@ -302,48 +303,39 @@ export default function Library() {
     );
   }
 
+  // The rows: what was used lately, the teacher's own, the autoclass lessons, then everything.
+  const byKey = new Map((courses || []).map((course) => [courseKey(course), course] as const));
+  // Before the list of recent courses was kept, only the last course was.
+  const recentKeys = last.recent?.length ? last.recent : last.course ? [courseKey(last.course)] : [];
+  const recent = recentKeys.map((key) => byKey.get(key)).filter((course): course is CourseSummary => !!course);
+  const rows: CourseRow[] = courses
+    ? [
+        { key: "recent", title: t("library.recent"), courses: recent },
+        { key: "mine", title: t("library.myCourses"), courses: courses.filter((course) => !course.lessonId || course.mine) },
+        { key: "autoclass", title: t("host.autoclass"), courses: courses.filter((course) => !!course.lessonId) },
+        { key: "all", title: t("library.all"), courses },
+      ].filter((row) => row.courses.length)
+    : [];
+  const hero = recent[0] || courses?.[0] || null;
+
   return (
     <Stage background="sky">
       <Decor />
-      <StepTitle step={t("tabs.courses")} title={t("library.title")} />
-      <ScrollView style={s.scroll} contentContainerStyle={s.grid}>
-        {!courses && !loadError && (
-          <T size={28} color={C.ink}>
+      {!courses && !loadError && (
+        <View style={s.message}>
+          <T size={30} color={C.ink}>
             {t("course.loading")}
           </T>
-        )}
-        {courses && !courses.length && (
-          <T size={28} color={C.ink}>
+        </View>
+      )}
+      {courses && !courses.length && (
+        <View style={s.message}>
+          <T size={30} color={C.ink}>
             {t("library.none")}
           </T>
-        )}
-        {courses?.map((course, index) => (
-          <Enter key={courseKey(course)} from={{ y: 16, scale: 0.94 }} delay={120 + Math.min(index, 8) * 60} duration={450}>
-            <Pressable
-              onPress={() => setPicked(course)}
-              accessibilityRole="button"
-              accessibilityLabel={course.lessonId ? `${course.name} · ${t("host.autoclass")}` : course.name}
-              testID={`library-course-${courseKey(course)}`}
-              style={({ pressed, focused }: any) => [s.card, !!course.lessonId && s.lessonCard, (pressed || focused) && s.cardFocus]}
-            >
-              <Poster course={course} height={190} />
-              {!!course.lessonId && (
-                <View style={s.tag}>
-                  <T w={800} size={15} color="#FFFFFF">
-                    {t("host.autoclass")}
-                  </T>
-                </View>
-              )}
-              <T size={28} color={C.ink} lines={2} style={{ lineHeight: 34 }}>
-                {course.name || t("common.course")}
-              </T>
-              <T w={800} size={18} color={C.inkStrong}>
-                {countLine(course)}
-              </T>
-            </Pressable>
-          </Enter>
-        ))}
-      </ScrollView>
+        </View>
+      )}
+      {!!courses?.length && <CourseRows hero={hero} heroLabel={recent[0] ? t("home.continue") : ""} rows={rows} countLine={countLine} onOpen={setPicked} />}
       {!!loadError && (
         <View style={{ position: "absolute", top: 320, left: 0, right: 0, alignItems: "center", gap: 16 }}>
           <Toast text={loadError} tone="wrong" />
@@ -359,14 +351,9 @@ export default function Library() {
 const PANEL_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 18px 40px rgba(0,0,0,0.16)" });
 
 const s = StyleSheet.create({
-  scroll: { position: "absolute", top: 340, left: 120, right: 120, height: 590 },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 22, paddingVertical: 16 },
-  tag: { alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: C.teal },
+  message: { position: "absolute", top: 420, left: 0, right: 0, alignItems: "center" },
   advanced: { alignSelf: "flex-start", paddingVertical: 8 },
   input: { height: 56, width: 220, borderRadius: 16, borderWidth: 2, borderColor: C.line, backgroundColor: "#FFFFFF", paddingHorizontal: 16, fontSize: 24, color: C.ink },
-  card: { width: 400, minHeight: 150, padding: 16, gap: 10, borderRadius: 26, borderWidth: 2, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.94)", justifyContent: "space-between" },
-  lessonCard: { borderColor: C.teal, backgroundColor: C.tealSoft },
-  cardFocus: { borderColor: "#2D73B5", borderWidth: 3, transform: [{ translateY: -4 }, { scale: 1.02 }] },
   panel: { position: "absolute", top: 130, height: 800, padding: 36, gap: 12, borderRadius: 32, borderWidth: 4, backgroundColor: "rgba(255,255,255,0.95)" },
   detail: { left: 140, width: 1060, borderColor: "rgba(162,89,255,0.35)" },
   pick: { left: 1240, width: 540, borderColor: "rgba(0,127,120,0.3)" },
