@@ -70,7 +70,7 @@
         (s.explain || []).forEach((item) => push(item.say));
       } else if (s.kind === "speak") {
         push(s.ask);
-        (s.turns || []).forEach((turn) => push([turn.pick, turn.cueAudio ? "" : turn.cue, turn.replyAudio ? "" : turn.reply, turn.again]));
+        (s.turns || []).forEach((turn) => push([turn.pick, turn.hold, turn.cueAudio ? "" : turn.cue, turn.replyAudio ? "" : turn.reply, turn.again]));
         push(s.again);
       }
     }
@@ -767,10 +767,10 @@
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
     const L = mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", quizTag: "小测验", listen: "🎧 请仔细听", loading: "稍等一下，正在准备", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", freeLine: "想说什么都行 🎤", takeawayTag: "重点", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", quizTag: "小测验", listen: "🎧 请仔细听", loading: "稍等一下，正在准备", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", quizTag: "小測驗", listen: "🎧 專心聽下", loading: "等我一陣，準備緊", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", quizTag: "Quick quiz", listen: "🎧 Listen closely", loading: "One moment, getting ready", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", freeLine: "想講乜都得 🎤", takeawayTag: "重點", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", quizTag: "小測驗", listen: "🎧 專心聽下", loading: "等我一陣，準備緊", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", freeLine: "Say anything you like 🎤", takeawayTag: "Key takeaway", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", quizTag: "Quick quiz", listen: "🎧 Listen closely", loading: "One moment, getting ready", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
     // A lesson can ask for longer quiet holds (script.pace, seconds). Without it, the short beats stay.
     const paceMs = (key) => {
       const n = Number(script.pace?.[key]);
@@ -1408,6 +1408,7 @@
     // A role-play of several turns (scene.turns): the NPC speaks, one student is picked by lot (the room engine,
     // exercise.pickOne), their name lights up and only their phone records, then the NPC answers back. Nobody gets
     // a second turn before everyone online has had one, and a student who stays quiet is never remarked on.
+    const AI_REPLY_WAIT_MS = 12000; // the longest the class waits for a free-flow reply
     async function playRoleplayTurns(scene, cue) {
       const turns = scene.turns;
       const seconds = scene.seconds || 15;
@@ -1453,8 +1454,9 @@
       const pickName = scn.querySelector(".ls-rp-pick-name");
 
       // What the NPC says: its recording, or Tommy's voice when the turn has none.
+      const playable = (url) => isMediaUrl(url) || (typeof url === "string" && url.startsWith("data:audio/"));
       const npcSays = async (text, audioUrl, reply) => {
-        if (!text && !isMediaUrl(audioUrl)) return;
+        if (!text && !playable(audioUrl)) return;
         if (text) {
           npcWrap.classList.remove("is-hidden", "is-reply");
           npcText.textContent = untag(text);
@@ -1462,13 +1464,29 @@
           if (reply) npcWrap.classList.add("is-reply");
         }
         scn.classList.add("is-npc-speaking");
-        if (isMediaUrl(audioUrl)) {
+        if (playable(audioUrl)) {
           await playVoiceClip(audioUrl);
           await delay(200);
         } else {
           await speak(text);
         }
         scn.classList.remove("is-npc-speaking");
+      };
+
+      // A free-flow turn (turn.ai): the character answers what the student really said, in a voice made just now.
+      // The answer is asked for the moment the words are in (onHeard), while the screen still holds on the student,
+      // and the character says a short "hmm, let me see" (turn.hold) if it is not ready yet. It never holds the class
+      // for long: no words heard, no reply in time or any error, and the turn's scripted reply (a neutral line) plays.
+      // The host page asks the room (hooks.onRoleplayReply, worker/room-roleplay.js).
+      const history = [];
+      let lastNpc = ""; // what the character said last: the line the student is answering
+      const askAi = (turn, said, last) => {
+        if (!said || !hooks.onRoleplayReply) return Promise.resolve(null);
+        const ask = Promise.resolve()
+          .then(() => hooks.onRoleplayReply({ persona: scene.npc, npcLine: untag(turn.cue || lastNpc), text: said, history: history.slice(), language: scene.language, last }))
+          .then((got) => (got?.reply && got.url ? got : null))
+          .catch(() => null);
+        return Promise.race([ask, delay(AI_REPLY_WAIT_MS).then(() => null)]);
       };
 
       await speak(scene.ask);
@@ -1478,7 +1496,9 @@
         if (stopped) return;
         scn.classList.remove("is-done", "is-lit", "is-picked", "is-settled");
         pickEl.classList.remove("is-on");
-        lineEl.innerHTML = wordsOf(turn.sentence);
+        const free = turn.ai === true && Boolean(scene.npc);
+        // A free-flow turn shows no sentence to read out: the student says what they like.
+        lineEl.innerHTML = free ? esc(L.freeLine) : wordsOf(turn.sentence);
         turnEl.textContent = L.turnOf(i + 1, turns.length);
         turnEl.classList.remove("is-pop");
         void turnEl.offsetWidth;
@@ -1487,17 +1507,33 @@
         if (stopped) return;
         if (turn.pick) await speak(turn.pick);
         if (stopped) return;
-        const turnCue = {
-          ...cue,
-          speak: { sentence: turn.sentence, seconds },
-          exercise: {
-            ...cue.exercise,
-            id: `${cue.exercise.id}-t${i + 1}`,
-            pickOne: true,
-            pickExclude: picked.slice(),
-            items: [{ topic: turn.sentence, correctAnswer: turn.sentence, sttLanguage: scene.language || "en", timeLimit: seconds }],
-          },
-        };
+        const turnSeconds = free ? Math.max(seconds, 20) : seconds; // an open answer gets time to think
+        const turnCue = free
+          ? {
+              // Heard and written down, never marked: an open answer, one picked student (the room's "warm-up" round).
+              ...cue,
+              ask: { question: untag(turn.cue || lastNpc || L.freeLine), seconds: turnSeconds, warmup: true },
+              exercise: {
+                ...cue.exercise,
+                id: `${cue.exercise.id}-t${i + 1}`,
+                practice: false,
+                autoclass: true,
+                pickOne: true,
+                pickExclude: picked.slice(),
+                items: [{ topic: untag(turn.cue || lastNpc || L.freeLine), correctAnswer: "", sttLanguage: scene.language || "en", timeLimit: turnSeconds }],
+              },
+            }
+          : {
+              ...cue,
+              speak: { sentence: turn.sentence, seconds },
+              exercise: {
+                ...cue.exercise,
+                id: `${cue.exercise.id}-t${i + 1}`,
+                pickOne: true,
+                pickExclude: picked.slice(),
+                items: [{ topic: turn.sentence, correctAnswer: turn.sentence, sttLanguage: scene.language || "en", timeLimit: seconds }],
+              },
+            };
         const onTarget = async (target) => {
           if (target.playerId != null) picked.push(String(target.playerId));
           pickName.textContent = target.displayName || "";
@@ -1509,12 +1545,43 @@
         };
         scn.classList.add("is-answering");
         stageEl.classList.add("is-answering");
-        const outcome = await hooks.onRunSpeak?.(turnCue, { onTarget });
+        // A free-flow turn: the answer is asked for as soon as the student's words are in (see askAi).
+        let aiAnswer = null;
+        let aiSettled = false;
+        const onHeard = (said) => {
+          if (!free || aiAnswer) return;
+          aiAnswer = askAi(turn, said, i === turns.length - 1).then((got) => ((aiSettled = true), got));
+        };
+        const outcome = await hooks.onRunSpeak?.(turnCue, { onTarget, onHeard });
         stageEl.classList.remove("is-answering");
         scn.classList.remove("is-answering");
         if (stopped) return;
         scn.classList.add("is-lit");
-        await npcSays(turn.reply, turn.replyAudio, true);
+        if (free && !aiAnswer) onHeard(outcome?.turn?.text);
+        let live = null;
+        if (aiAnswer) {
+          if (!aiSettled) {
+            // Not ready yet: the character fills the wait, or just thinks (the bars move) while it is made.
+            if (turn.hold) await npcSays(turn.hold, "", false);
+            else {
+              npcWrap.classList.remove("is-hidden", "is-reply");
+              npcText.textContent = "…";
+              scn.classList.add("is-npc-speaking");
+            }
+          }
+          live = await aiAnswer;
+          scn.classList.remove("is-npc-speaking");
+        }
+        if (stopped) return;
+        if (live) {
+          history.push({ npc: untag(turn.cue || lastNpc), student: outcome.turn.text });
+          lastNpc = untag(live.reply);
+          await npcSays(live.reply, live.url, true);
+        } else if (!free || outcome?.turn?.spoke) {
+          // The scripted reply: for a free-flow turn a neutral line, said only to a student who did speak (a silent one is never remarked on).
+          lastNpc = untag(turn.reply || "");
+          await npcSays(turn.reply, turn.replyAudio, true);
+        }
         if (stopped) return;
         scn.classList.add("is-done");
         if (outcome?.turn?.spoke) playSfx(CORRECT_SFX, 0.8);
@@ -1833,5 +1900,80 @@
     return { start, pause, resume, togglePause, stop, isPlaying, audioHold };
   }
 
-  window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson };
+  // Gets the whole lesson ready before the class starts, so nothing waits on the network halfway through:
+  // every line Tommy says that has no recording yet is made now, then every recording, picture, clip and
+  // sound effect is downloaded into the browser's cache. Voices made here are written back into
+  // `payload.voices`, so the player made afterwards knows they are ready and skips the round trip.
+  // `onProgress(done, total)` runs as items finish. It never throws: an item that fails is left for the
+  // player to fetch when it is due, as before. Resolves with { done, total, failed }.
+  async function preloadLesson({ lessonId, payload, onProgress, isCancelled }) {
+    const script = payload?.script || {};
+    const voices = payload.voices || (payload.voices = {});
+    const urlsOf = (entry) => (entry?.parts ? entry.parts.map((p) => p.url).filter(Boolean) : entry?.url ? [entry.url] : []);
+    const hasVoice = (text) => Boolean(voices[text]?.cached && urlsOf(voices[text]).length);
+    const files = new Set([START_SFX, CORRECT_SFX, PAGE_SFX, FANFARE_SFX, "/assets/soundeffect/applause-mid.mp3", payload.tommyVideo || ""].filter(Boolean));
+    const walk = (v) => {
+      if (typeof v === "string") {
+        if (isMediaUrl(v) && /\.(png|jpe?g|webp|gif|avif|mp3|m4a|wav|ogg)(\?|$)/i.test(v)) files.add(v);
+      } else if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    };
+    walk(script.scenes);
+    walk(script.intro);
+    walk(script.outro);
+    const missing = Object.keys(voices).filter((t) => !hasVoice(t));
+    for (const text of Object.keys(voices)) if (hasVoice(text)) urlsOf(voices[text]).forEach((u) => files.add(u)); // a line not made yet has only a guessed address
+    let total = missing.length + files.size; // grows a little after the lines are made (their recordings are downloaded too)
+    let done = 0;
+    let failed = 0;
+    const tick = () => onProgress?.(done, total);
+    const runAll = async (items, work, lanes) => {
+      const queue = [...items];
+      await Promise.all(
+        Array.from({ length: lanes }, async () => {
+          while (queue.length && !isCancelled?.()) {
+            try {
+              await work(queue.shift());
+            } catch {
+              failed += 1;
+            }
+            done += 1;
+            tick();
+          }
+        }),
+      );
+    };
+    tick();
+    // 1. The lines with no recording yet.
+    await runAll(
+      missing,
+      async (text) => {
+        const res = await fetch(`/api/autoclass/lessons/${encodeURIComponent(lessonId)}/voice`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !urlsOf(data).length) throw new Error("voice");
+        voices[text] = data.parts ? { parts: data.parts, cached: true } : { key: data.key || "", url: data.url, cached: true };
+        for (const u of urlsOf(data)) files.add(u);
+      },
+      3,
+    );
+    // 2. Every recording, picture, clip and effect (the new recordings were added to `files` above).
+    const toFetch = [...files];
+    total = done + toFetch.length;
+    await runAll(
+      toFetch,
+      async (url) => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(String(res.status));
+        await res.arrayBuffer(); // read it all, so the whole file lands in the cache
+      },
+      4,
+    );
+    return { done, total, failed };
+  }
+
+  window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson, preloadLesson };
 })();

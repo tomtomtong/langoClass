@@ -177,7 +177,13 @@ function Stage({
       <View style={s.footerRow}>
         <View style={{ flex: 1 }}>{music}</View>
         <View style={{ flex: 2 }}>
-          <Button label={`▶ ${t("host.autoclassStart")}`} onPress={ac.start} preferred testID="lesson-start" />
+          <Button
+            label={ac.prepare == null ? `▶ ${t("host.autoclassStart")}` : t("host.autoclassPreparing", { pct: ac.prepare })}
+            onPress={ac.start}
+            disabled={ac.prepare != null}
+            preferred
+            testID="lesson-start"
+          />
         </View>
       </View>
     );

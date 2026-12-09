@@ -39,6 +39,16 @@ into the live player.
   sharing question: an `ask` scene with `open: true` and no `answer`. Nobody is marked or scored;
   phones only say thank you; the results page has no donut or right/wrong count, only names popping
   up and Tommy reading a few answers by name. Only questions with a real answer are marked.
+- **Free-flow role-play turns** (a `speak` scene's turn with `ai: true`, and `npc` on the scene saying who the
+  character is): the picked student says whatever they like, then the character answers what they said, out
+  loud, in Cantonese (worker/room-roleplay.js, ~4 to 10 s). The screen shows no sentence to copy. The answer is
+  asked for the moment the words are in, and the turn's `hold` line ("hmm, let me see…") fills the wait. Give
+  the turn a scripted `reply` that is a NEUTRAL line ("好呀，慢慢睇"), never one about a specific price or
+  item: it plays if the words were not understood or the live reply fails or is slow, and it must fit
+  whatever the student said. Later turns carry on from the character's last reply, so give them no `cue`.
+  Keep the answer open (at least 20 s), and put the facts the character must keep to (every price, what is on
+  sale) in `npc`. The student's words are never shown on the big screen, since speech recognition
+  makes mistakes. Web player only for now: the React host's player has no `turns` yet.
 - **Multiple-choice questions** show the question on the phones while Tommy reads it
   (`previewAt` in the cue); the answer options stay hidden until answers open.
   **Listen first, then answer:** on the big screen the options are hidden while Tommy reads the
