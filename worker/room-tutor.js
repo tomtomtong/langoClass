@@ -258,6 +258,7 @@ export function tutorPrompt(job) {
     : language === "zh"
       ? `natural spoken Mandarin in Simplified Chinese characters ONLY (普通话口语、简体中文). Even if the student spoke Cantonese or Traditional Chinese, ALWAYS reply in pure spoken Mandarin — NEVER switch into Cantonese sentences or particles (such as 係、嘅、話、唔、咗、啲、咁、咩). ${NO_ROMANISATION}`
       : "simple English";
+  const questionLanguage = language === "yue" ? "Cantonese (Traditional Chinese)" : language === "zh" ? "Mandarin (Simplified Chinese)" : "English";
   const audience = lesson.audience || "young children (about 6 to 10 years old)";
   const name = clip(String(job.name || "").replace(/\s+/g, " ").trim(), 40);
   const who = name ? `A student named ${JSON.stringify(name)}` : "A student";
@@ -271,7 +272,7 @@ export function tutorPrompt(job) {
     JSON.stringify(String(job.question || "")),
     "",
     'Reply with ONE JSON object and nothing else: {"ok": true, "question": "...", "answer": "..."}',
-    "- question: the student's question tidied into one short, clean sentence of at most 15 words, keeping its meaning.",
+    `- question: the student's question tidied into one short, clean sentence of at most 15 words, keeping its meaning. Write it in ${questionLanguage}. Tommy reads it aloud before the answer, so ${language === "zh" ? "turn Cantonese wording into Mandarin (我哋→我们, 係→是, 點解→为什么), but keep as they are any Cantonese word or phrase the student is asking about" : "keep it in that language"}.`,
     `- answer: what you say out loud to the class. At most 40 words, two or three short, punchy sentences with a playful, friendly spark.${name ? ` Address ${JSON.stringify(name)} warmly by name (as given, without translating it).` : ""} Answer the question directly; if it is about the lesson, use the lesson. If it is not about the lesson but harmless, answer briefly with a light smile, then smoothly bring the class back to the lesson. No emojis, no markdown, no lists, no stage directions.`,
     `- Write the answer in ${reply}.`,
     'Set "ok" to false and "answer" to "" when the question is unclear, rude, unsafe, or about private things such as addresses, phone numbers or other people\'s families. Never repeat bad words.',
