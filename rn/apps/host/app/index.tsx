@@ -10,15 +10,17 @@ import { LoginForm } from "../src/LoginForm.tsx";
 import { PairPanel } from "../src/PairPanel.tsx";
 import { Button, Screen } from "../src/kit.tsx";
 import { LoginStage } from "../src/stage/LoginStage.tsx";
-import { TAB_PATHS } from "../src/HomeTabs.tsx";
+import { ELDERLY_TABS, TAB_PATHS } from "../src/HomeTabs.tsx";
 import { hasLinkClass } from "../src/oldHost.ts";
 
 export default function Login() {
   const { t } = useI18n();
   const { user, prefs, last } = useHostSession();
   const [pairing, setPairing] = useState(Platform.isTV);
-  // Signed in: the tab the app was left on, or Classes when a ?class= link picks one.
-  const home = hasLinkClass() ? TAB_PATHS.classes : TAB_PATHS[last.tab] || TAB_PATHS.home;
+  // Signed in: the tab the app was left on (one the elderly look has, else Home), or Classes when
+  // a ?class= link picks one.
+  const tab = prefs.elderly && !ELDERLY_TABS.includes(last.tab) ? "home" : last.tab;
+  const home = hasLinkClass() ? TAB_PATHS.classes : TAB_PATHS[tab] || TAB_PATHS.home;
   if (user) return <Redirect href={home} />;
   const done = () => nav.replace(home);
   // The web sign-in is the old page's (it has no phone pairing); the elderly look keeps the plain

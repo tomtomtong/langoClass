@@ -240,9 +240,10 @@ function makeStyles(t: Tokens) {
     body: { fontFamily: FONT, fontSize: t.font.body, lineHeight: Math.round(t.font.body * 1.4) },
     label: { fontFamily: FONT, fontSize: t.font.body, fontWeight: "700", color: t.color.ink },
     input: { minHeight: t.minTouch, borderWidth: 2, borderColor: t.color.line, borderRadius: t.radius.md, paddingHorizontal: t.space.md, fontSize: t.font.body, color: t.color.ink, backgroundColor: t.color.surface },
-    chip: { minHeight: 40, paddingHorizontal: t.space.md, borderRadius: 999, borderWidth: 2, borderColor: t.color.line, backgroundColor: t.color.surface, justifyContent: "center", ...SHADOW_SMALL },
+    // At least the look's touch size: 48 in the standard look, 64 in the elderly look.
+    chip: { minHeight: t.minTouch, paddingHorizontal: t.space.md, borderRadius: 999, borderWidth: 2, borderColor: t.color.line, backgroundColor: t.color.surface, justifyContent: "center", ...SHADOW_SMALL },
     chipActive: { borderColor: t.color.primary, backgroundColor: t.color.primary },
-    chipText: { fontFamily: FONT, fontSize: Math.max(15, t.font.body * 0.75), fontWeight: "700", color: t.color.ink },
+    chipText: { fontFamily: FONT, fontSize: Math.max(15, Math.round(t.font.body * 0.8)), fontWeight: "700", color: t.color.ink },
     chipTextActive: { color: t.color.onPrimary },
     // The old host's cards: well rounded, a soft shadow, a white rim.
     card: { backgroundColor: t.color.surface, borderRadius: 32, borderWidth: 2, borderColor: "rgba(255,255,255,0.9)", padding: t.space.lg, gap: t.space.sm, minHeight: t.minTouch, ...SHADOW },
