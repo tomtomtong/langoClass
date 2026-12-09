@@ -211,6 +211,7 @@ const messages: Record<string, string> = {
  "host.autoclassPause": "Pause",
  "host.autoclassResume": "Play",
  "host.autoclassLoading": "Loading the lesson…",
+ "host.autoclassPreparing": "Getting the lesson ready… {pct}%",
  "host.autoclassCounts": "{questions} questions",
  "host.autoclassEveryone": "Everyone has answered!",
  "host.autoclassClass": "How the class answered",

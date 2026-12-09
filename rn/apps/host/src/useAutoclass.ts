@@ -154,6 +154,8 @@ export function useAutoclass({
   const [lesson, setLesson] = useState<Autoclass.Lesson | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState<AutoclassStatus>("loading");
+  // Getting the lesson ready (its voice lines made and downloaded): a percent while that runs, null once done.
+  const [prepare, setPrepare] = useState<number | null>(null);
   const [live, setLive] = useState<Live | null>(null);
   const [result, setResult] = useState<ResultView | null>(null);
   const [totals, setTotals] = useState<LeaderboardRow[]>([]);
@@ -218,6 +220,12 @@ export function useAutoclass({
         player.load(lessonOrigin, data, live);
         setLesson(live.lesson);
         setStatus("ready");
+        // Start waits for this; a failure never blocks it.
+        setPrepare(0);
+        void player
+          .prepare((done, total) => alive && setPrepare(Math.min(99, Math.floor((done / Math.max(1, total)) * 100))), () => !alive)
+          .catch(() => {})
+          .finally(() => alive && setPrepare(null));
       })
       .catch((err) => {
         if (!alive) return;
@@ -1438,5 +1446,5 @@ export function useAutoclass({
     if (s.started) await emit("end_room_exercise", { exerciseId: Autoclass.watchExercise(lesson).id, exerciseType: "video" }).catch(() => {});
   }, [player, emit, lesson, syncAsking]);
 
-  return { lesson, error, status, live, result, totals, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, start, skip, togglePause, stop };
+  return { lesson, error, status, prepare, live, result, totals, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, start, skip, togglePause, stop };
 }

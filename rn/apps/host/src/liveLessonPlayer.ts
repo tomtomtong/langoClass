@@ -8,7 +8,7 @@
 // Time only moves when a beat is done: a line cut off by a pause (a student's question, Pause) is
 // said again from the start. A `stop` beat holds the time until useAutoclass moves it.
 import { useEffect, useMemo, useState } from "react";
-import { Image } from "react-native";
+import { Image, Platform } from "react-native";
 import { Autoclass } from "@lango/core";
 import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
 
@@ -75,6 +75,42 @@ export class LiveLessonPlayer {
       while (next < urls.length && mine === this.loadId) await Image.prefetch(urls[next++]).catch(() => false);
     };
     void Promise.all([lane(), lane(), lane()]);
+  }
+
+  // Gets the lesson ready before the class starts, so nothing waits on the network halfway through: every line
+  // Tommy says that has no recording yet is made now (3 at a time), then (on the web, where the browser keeps
+  // them) every recording is downloaded. Never throws: what fails is fetched when it is due, as before.
+  // `onProgress(done, total)` runs as items finish.
+  async prepare(onProgress?: (done: number, total: number) => void, cancelled?: () => boolean): Promise<void> {
+    const texts = Object.keys(this.voices);
+    const urlsOf = (v?: Autoclass.LiveVoice | null) => (v?.parts ? v.parts.map((p) => p.url) : v?.url ? [v.url] : []).filter(Boolean).map((u) => Autoclass.lessonMediaUrl(this.origin, u));
+    const missing = texts.filter((t) => !(this.voices[t]?.cached && urlsOf(this.voices[t]).length));
+    const web = Platform.OS === "web";
+    let total = missing.length + (web ? texts.length : 0);
+    let done = 0;
+    const tick = () => onProgress?.(done, total);
+    const run = async <T,>(items: T[], work: (item: T) => Promise<unknown>, lanes: number) => {
+      const queue = [...items];
+      await Promise.all(
+        Array.from({ length: lanes }, async () => {
+          while (queue.length && !cancelled?.()) {
+            await work(queue.shift() as T).catch(() => {});
+            done += 1;
+            tick();
+          }
+        }),
+      );
+    };
+    tick();
+    await run(missing, (text) => this.voiceUrls(text), 3);
+    if (!web || cancelled?.()) return;
+    const files = new Set<string>();
+    for (const text of texts) urlsOf(this.voices[text]).forEach((u) => files.add(u));
+    total = done + files.size;
+    await run([...files], async (url) => {
+      const res = await fetch(url);
+      if (res.ok) await res.arrayBuffer(); // all of it, so the whole file lands in the cache
+    }, 4);
   }
 
   get currentTime() {

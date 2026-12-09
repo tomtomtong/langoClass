@@ -1833,5 +1833,80 @@
     return { start, pause, resume, togglePause, stop, isPlaying, audioHold };
   }
 
-  window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson };
+  // Gets the whole lesson ready before the class starts, so nothing waits on the network halfway through:
+  // every line Tommy says that has no recording yet is made now, then every recording, picture, clip and
+  // sound effect is downloaded into the browser's cache. Voices made here are written back into
+  // `payload.voices`, so the player made afterwards knows they are ready and skips the round trip.
+  // `onProgress(done, total)` runs as items finish. It never throws: an item that fails is left for the
+  // player to fetch when it is due, as before. Resolves with { done, total, failed }.
+  async function preloadLesson({ lessonId, payload, onProgress, isCancelled }) {
+    const script = payload?.script || {};
+    const voices = payload.voices || (payload.voices = {});
+    const urlsOf = (entry) => (entry?.parts ? entry.parts.map((p) => p.url).filter(Boolean) : entry?.url ? [entry.url] : []);
+    const hasVoice = (text) => Boolean(voices[text]?.cached && urlsOf(voices[text]).length);
+    const files = new Set([START_SFX, CORRECT_SFX, PAGE_SFX, FANFARE_SFX, "/assets/soundeffect/applause-mid.mp3", payload.tommyVideo || ""].filter(Boolean));
+    const walk = (v) => {
+      if (typeof v === "string") {
+        if (isMediaUrl(v) && /\.(png|jpe?g|webp|gif|avif|mp3|m4a|wav|ogg)(\?|$)/i.test(v)) files.add(v);
+      } else if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    };
+    walk(script.scenes);
+    walk(script.intro);
+    walk(script.outro);
+    const missing = Object.keys(voices).filter((t) => !hasVoice(t));
+    for (const text of Object.keys(voices)) if (hasVoice(text)) urlsOf(voices[text]).forEach((u) => files.add(u)); // a line not made yet has only a guessed address
+    let total = missing.length + files.size; // grows a little after the lines are made (their recordings are downloaded too)
+    let done = 0;
+    let failed = 0;
+    const tick = () => onProgress?.(done, total);
+    const runAll = async (items, work, lanes) => {
+      const queue = [...items];
+      await Promise.all(
+        Array.from({ length: lanes }, async () => {
+          while (queue.length && !isCancelled?.()) {
+            try {
+              await work(queue.shift());
+            } catch {
+              failed += 1;
+            }
+            done += 1;
+            tick();
+          }
+        }),
+      );
+    };
+    tick();
+    // 1. The lines with no recording yet.
+    await runAll(
+      missing,
+      async (text) => {
+        const res = await fetch(`/api/autoclass/lessons/${encodeURIComponent(lessonId)}/voice`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !urlsOf(data).length) throw new Error("voice");
+        voices[text] = data.parts ? { parts: data.parts, cached: true } : { key: data.key || "", url: data.url, cached: true };
+        for (const u of urlsOf(data)) files.add(u);
+      },
+      3,
+    );
+    // 2. Every recording, picture, clip and effect (the new recordings were added to `files` above).
+    const toFetch = [...files];
+    total = done + toFetch.length;
+    await runAll(
+      toFetch,
+      async (url) => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(String(res.status));
+        await res.arrayBuffer(); // read it all, so the whole file lands in the cache
+      },
+      4,
+    );
+    return { done, total, failed };
+  }
+
+  window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson, preloadLesson };
 })();

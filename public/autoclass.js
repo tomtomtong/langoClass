@@ -393,7 +393,6 @@
         state.liveMode = true;
         state.livePayload = await res.json();
         state.lesson = window.LangoAutoclassLive.buildSyntheticLesson(state.livePayload);
-        state.videoReady = true;
         video.hidden = true;
       } else {
         state.lesson = await res.json();
@@ -409,6 +408,7 @@
         (state.liveMode ? " · Live JSON" : "");
       if (state.liveMode) {
         initBackground(true);
+        void preloadLiveLesson(); // every voice line and file is fetched first; Start waits for it
       } else {
         const seeThrough = Boolean(state.lesson.videoAlpha) && playsSeeThrough();
         initBackground(seeThrough);
@@ -594,6 +594,35 @@
     if (video.paused) {
       document.addEventListener("click", () => video.play().catch(() => {}), { once: true });
     }
+  }
+
+  // A live lesson is fetched before the class starts, so no line or picture waits on the network halfway
+  // through: Tommy's missing voice lines are made and every recording, picture and sound is downloaded.
+  // Start waits for it; a failure never blocks it (the player fetches what is missing, as it always did).
+  async function preloadLiveLesson() {
+    const label = el("setup-lesson");
+    const base = label.textContent;
+    const start = el("start-class");
+    start.disabled = true;
+    state.videoReady = false;
+    const ready = () => {
+      state.videoReady = true;
+      start.disabled = false;
+    };
+    try {
+      const result = await window.LangoAutoclassLive.preloadLesson({
+        lessonId: LESSON,
+        payload: state.livePayload,
+        onProgress: (done, total) => {
+          label.textContent = `${base}${acT(" · getting the lesson ready {pct}%", { pct: Math.min(99, Math.floor((done / Math.max(1, total)) * 100)) })}`;
+        },
+      });
+      label.textContent = `${base}${acT(result.failed ? " · lesson ready (some files will load as needed)" : " · lesson ready")}`;
+    } catch (err) {
+      console.warn("autoclass: preload", err);
+      label.textContent = base;
+    }
+    ready();
   }
 
   // Stream the lesson instead of downloading it all first (a 25 MB render took most of a minute on
