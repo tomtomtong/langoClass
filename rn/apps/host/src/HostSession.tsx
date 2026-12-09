@@ -209,13 +209,14 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     async (next: ClassItem) => {
       if (roomId) await endRoom();
       const opened = await api.startSession(next, prefs.locale);
-      const sameClass = String(classItem?.id) === String(next.id);
-      if (!sameClass) setCourseState(null);
+      // A new room starts with no course, so Start asks for one; "Continue last class" and the
+      // Courses tab set theirs right after (src/startClass.ts).
+      setCourseState(null);
       setClassItem(next);
       setRoomId(opened);
       remember(String(last.classItem?.id) === String(next.id) ? { classItem: next } : { classItem: next, course: null });
     },
-    [api, roomId, endRoom, prefs.locale, classItem, last.classItem, remember]
+    [api, roomId, endRoom, prefs.locale, last.classItem, remember]
   );
 
   const signOut = useCallback(async () => {
