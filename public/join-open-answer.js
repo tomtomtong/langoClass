@@ -283,9 +283,15 @@ function renderStudentOpenAnswer() {
     if (src && image.getAttribute("src") !== src) image.setAttribute("src", src);
   }
 
-  timerWrap.hidden = !answering;
-  area.hidden = !(answering && !mine) && !openAnswerBusy();
-  if (btn) btn.disabled = openAnswerSubmitting || !answering || openAnswerRemainingMs() <= 0;
+  // A role-play turn: the room named one student, and only their phone records (worker/room-open-answer.js).
+  const target = state?.target || null;
+  const myId = typeof roomParticipant !== "undefined" ? roomParticipant?.userId : "";
+  const notMyTurn = Boolean(target) && String(target.playerId) !== String(myId);
+  const myTurn = Boolean(target) && !notMyTurn;
+
+  timerWrap.hidden = !answering || notMyTurn;
+  area.hidden = (!(answering && !mine) || notMyTurn) && !openAnswerBusy();
+  if (btn) btn.disabled = openAnswerSubmitting || !answering || notMyTurn || openAnswerRemainingMs() <= 0;
 
   if (openAnswerBusy()) {
     // The record and submit handlers own the status line while they run.
@@ -295,10 +301,12 @@ function renderStudentOpenAnswer() {
       : phase === "done"
         ? uiT("openAnswer.waitNext")
         : uiT("openAnswer.submitted");
+  } else if (notMyTurn) {
+    status.textContent = uiT("openAnswer.listenTo", { name: target.displayName || "" });
   } else if (phase === "ready") {
-    status.textContent = uiT("openAnswer.waitTeacher");
+    status.textContent = uiT(myTurn ? "openAnswer.yourTurnReady" : "openAnswer.waitTeacher");
   } else if (answering) {
-    status.textContent = uiT("openAnswer.answerNow");
+    status.textContent = uiT(myTurn ? "openAnswer.yourTurnNow" : "openAnswer.answerNow");
   } else {
     status.textContent = uiT("openAnswer.noAnswer");
   }

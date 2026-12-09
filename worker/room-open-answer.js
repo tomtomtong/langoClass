@@ -21,6 +21,7 @@
 // the lesson video has just asked. Each answer is marked by the model as usual, but the room does
 // not read the question aloud again (the video did) and no points or semester scores are saved.
 import { audioRef, clip, done, isHost, isStudent, languageOf } from "./room-core.js";
+import { queueAnswerRecord } from "./room-answers.js";
 import { awardOpenAnswer, openAnswerPoints } from "./room-scores.js";
 
 const DEFAULT_ANSWER_SECONDS = 30;
@@ -49,6 +50,9 @@ export function openAnswerTopics(exercise) {
         practice: exercise?.practice === true,
         warmup: exercise?.warmup === true,
         quiet: exercise?.practice === true || exercise?.autoclass === true || exercise?.warmup === true,
+        // One student answers, picked by lot (a role-play turn): `pickExclude` are those who had a turn already.
+        pickOne: exercise?.pickOne === true,
+        pickExclude: Array.isArray(exercise?.pickExclude) ? exercise.pickExclude.slice(0, 200).map(String) : [],
       };
     })
     .filter(Boolean);
@@ -80,8 +84,22 @@ function newRound(topics, index, now) {
     practice: !!current.practice,
     warmup: !!current.warmup,
     quiet: !!current.quiet,
+    // The one student whose turn it is ({ playerId, displayName }), or null when everyone answers.
+    target: null,
     responses: [],
   };
+}
+
+// A role-play turn: one online student by lot, someone who has not had a turn yet when there is one.
+// Nobody online means nobody is picked and the round is open to all, as any round is.
+function pickTarget(state, topic, ctx) {
+  if (!topic?.pickOne) return null;
+  const online = onlineParticipants(state);
+  const fresh = online.filter((item) => !(topic.pickExclude || []).includes(String(item.userId)));
+  const pool = fresh.length ? fresh : online;
+  if (!pool.length) return null;
+  const chosen = pool[Math.min(pool.length - 1, Math.max(0, ctx.pick ? ctx.pick(pool.length) : 0))];
+  return { playerId: chosen.userId, displayName: chosen.displayName || "Student" };
 }
 
 export function startOpenAnswer(state, ctx) {
@@ -95,6 +113,7 @@ export function startOpenAnswer(state, ctx) {
   state.session.openAnswerExerciseId = unscored ? null : exercise?.id ?? null;
   state.session.openAnswerPoints = {};
   state.open = newRound(topics, 0, ctx.now);
+  state.open.target = pickTarget(state, topics[0], ctx);
   return roundStarted(state, ctx);
 }
 
@@ -105,6 +124,7 @@ export function nextOpenAnswer(state, ctx) {
   const nextIndex = round.questionIndex + 1;
   if (nextIndex >= round.topics.length) return done(state, { ack: { ok: false, error: "No more Everyone Answers questions." } });
   state.open = newRound(round.topics, nextIndex, ctx.now);
+  state.open.target = pickTarget(state, round.topics[nextIndex], ctx);
   return roundStarted(state, ctx);
 }
 
@@ -190,6 +210,7 @@ export function openAnswerSubmitCheck(state, ctx) {
     return { ok: false, error: "Join the class waiting room first." };
   }
   if (!round) return { ok: false, error: "There is no question to answer right now." };
+  if (round.target && String(round.target.playerId) !== String(playerId)) return { ok: false, error: "It is another student's turn." };
   if (round.phase === "ready") return { ok: false, error: "The question has not opened yet." };
   if (!accepting(round, ctx.now)) return { ok: false, error: "Time is up for this question." };
   if (responseOf(round, playerId)) return { ok: false, error: "You already submitted an answer." };
@@ -226,6 +247,7 @@ export function submitOpenAnswer(state, data, ctx) {
     analysisStatus: "pending",
   };
   round.responses.push(entry);
+  queueAnswerRecord(state, round, entry);
 
   const broadcasts = [frame("openanswer_update", state, round, ctx.now)];
   const jobs = [];
@@ -412,6 +434,7 @@ function onlineParticipants(state) {
 }
 
 function everyoneAnswered(state, round) {
+  if (round.target) return Boolean(responseOf(round, round.target.playerId));
   const online = onlineParticipants(state);
   return online.length > 0 && online.every((item) => responseOf(round, item.userId));
 }
@@ -463,7 +486,8 @@ function payload(state, round, now, forHost, viewerId = null) {
     closeReason: round.closeReason || "",
     submittedCount: round.responses.length,
     practice: !!round.practice,
-    totalStudents: Math.max(onlineParticipants(state).length, round.responses.length),
+    target: round.target ? { playerId: round.target.playerId, displayName: round.target.displayName } : null,
+    totalStudents: round.target ? 1 : Math.max(onlineParticipants(state).length, round.responses.length),
   };
   if (forHost) {
     return {

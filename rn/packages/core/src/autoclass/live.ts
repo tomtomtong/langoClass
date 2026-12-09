@@ -28,7 +28,7 @@ export type LiveView =
   | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number; sayWith?: LiveSayWith }
   | { kind: "speak"; tag: string; emoji: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
   | { kind: "spell"; tag: string; hint: string; words: { emoji: string; word: string }[]; answering: boolean; revealed: boolean }
-  | { kind: "appliance"; tag: string; hint: string; figure: string; inside: boolean; title: string; answering: boolean; revealed: boolean }
+  | { kind: "appliance"; tag: string; hint: string; figure: string; inside: boolean; title: string; query?: string; answering: boolean; revealed: boolean }
   | {
       kind: "fact";
       badge: string;
@@ -67,7 +67,24 @@ export type LiveBeat = {
   readyPoll?: Cue;
 };
 
-export type LiveLesson = { lesson: Lesson & { liveMode: true }; beats: LiveBeat[]; lines: string[] };
+// `pace` stretches every pause (the player's gaps between lines and the pauses inside a line too).
+export type LiveLesson = { lesson: Lesson & { liveMode: true }; beats: LiveBeat[]; lines: string[]; pace: number };
+
+// A lesson's `pace`: 1 by default, more for a slower class (1.3 gives every pause 30% more time).
+export function lessonPace(script: any): number {
+  const p = Number(script?.pace);
+  return Number.isFinite(p) && p > 0 ? Math.min(2, Math.max(0.6, p)) : 1;
+}
+
+// How long the class gets to say a phrase back after Tommy, in ms: older learners need time to
+// hear it, find the words and say them, so a longer phrase gets longer (each Chinese character, or
+// each word in English, adds a little).
+export function sayBackMs(text: unknown): number {
+  const said = plain(text).replace(/[\p{P}\p{S}\s]+/gu, " ");
+  const cjk = (said.match(/[\u3400-\u9fff\u3040-\u30ff]/g) || []).length;
+  const latin = (said.replace(/[\u3400-\u9fff\u3040-\u30ff]/g, " ").match(/[\p{L}\p{N}]+/gu) || []).length;
+  return Math.min(8000, 2500 + cjk * 400 + latin * 700);
+}
 
 const untag = (text: unknown) => String(text ?? "").replace(/<\/?(zh|yue)>|⏸/g, "");
 const plain = (text: unknown) => untag(text).replace(/\*\*/g, "");
@@ -82,9 +99,9 @@ function shareOf(line: string, phrase: unknown, fallback: number): number {
 
 // The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
 const LABELS = {
-  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", quizTag: "Quick quiz", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", pickedTag: "You picked", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" },
-  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", quizTag: "小測驗", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", pickedTag: "大家揀咗", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
-  zh: { sayWith: ["跟我说：", "！"], speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", quizTag: "小测验", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", pickedTag: "大家选了", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", factTag: (n: number) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" },
+  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", quizTag: "Quick quiz", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", pickedTag: "You picked", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" },
+  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", quizTag: "小測驗", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", pickedTag: "大家揀咗", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
+  zh: { sayWith: ["跟我说：", "！"], speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", quizTag: "小测验", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", pickedTag: "大家选了", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n: number) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" },
 };
 // A fact card's hand-drawn scenes are drawn only in a rendered video: live, the animal stands in.
 const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
@@ -171,12 +188,12 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         if (sayWith) {
           beats.push({ t: t + 3, view: { ...view(i, [...shown]), sayWith } as LiveView });
           say(t + 4, pair.chant || pair.repeat);
-          beats.push({ t: t + 5, view: view(i, [...shown]), wait: 1400 }); // a beat for the class to say it back
+          beats.push({ t: t + 5, view: view(i, [...shown]), wait: sayBackMs(pair.chant || pair.home || pair.repeat) }); // time for the class to say it back
         }
         breaks.push(t + 6);
-        beats.push({ t: t + 6, wait: 350 }); // a quiet moment: a student's question can be answered here
+        beats.push({ t: t + 6, wait: 1200 }); // a quiet moment before the next card: a student's question can be answered here
       });
-      beats.push({ t: base + 90, view: view(-1, shown), wait: 900 });
+      beats.push({ t: base + 90, view: view(-1, shown), wait: 1600 });
     } else if (scene.kind === "teach") {
       const title = words(scene.title);
       const hl = Number(scene.hl) || 0;
@@ -195,10 +212,10 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         if (sayWith) {
           beats.push({ t: t + 3, view: { ...card(i), sayWith } as LiveView });
           say(t + 4, pair.chant || pair.repeat);
-          beats.push({ t: t + 5, view: card(i), wait: 1400 }); // a beat for the class to say it back
+          beats.push({ t: t + 5, view: card(i), wait: sayBackMs(pair.chant || pair.home || pair.repeat) }); // time for the class to say it back
         }
         breaks.push(t + 6);
-        beats.push({ t: t + 6, wait: 350 }); // a quiet moment: a student's question can be answered here
+        beats.push({ t: t + 6, wait: 1200 }); // a quiet moment before the next card: a student's question can be answered here
       });
     } else if (scene.kind === "quiz") {
       q += 1;
@@ -226,7 +243,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       beats.push({ t: base + 50, stop: true });
       beats.push({ t: base + 51, view: quiz(true), sfx: "/assets/soundeffect/correct.mp3" });
       say(base + 52, scene.reveal);
-      beats.push({ t: base + 90, wait: 400 });
+      beats.push({ t: base + 90, wait: 1500 }); // a breath before the next scene
     } else if (scene.kind === "ask") {
       asks += 1;
       const id = `ask${asks}`;
@@ -248,7 +265,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       say(base + 2, scene.ask);
       beats.push({ t: base + 50, stop: true });
       say(base + 51, scene.reveal);
-      beats.push({ t: base + 90, wait: 400 });
+      beats.push({ t: base + 90, wait: 1500 }); // a breath before the next scene
     } else if (scene.kind === "speak") {
       speaks += 1;
       const id = `say${speaks}`;
@@ -281,7 +298,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       beats.push({ t: base + 50, stop: true });
       beats.push({ t: base + 51, view: view(false, false, false) });
       say(base + 52, scene.again, { marks: [{ at: 0.3, view: view(false, true, false) }, { at: 0.8, view: view(false, true, true) }] });
-      beats.push({ t: base + 90, wait: 400 });
+      beats.push({ t: base + 90, wait: 1500 }); // a breath before the next scene
     } else if (scene.kind === "spell") {
       spells += 1;
       const id = `spell${spells}`;
@@ -301,30 +318,45 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       beats.push({ t: base + 50, stop: true });
       beats.push({ t: base + 51, view: view(false, true), sfx: "/assets/soundeffect/correct.mp3" });
       say(base + 52, scene.reveal);
-      beats.push({ t: base + 60, wait: 800 });
-      beats.push({ t: base + 90, wait: 400 });
-    } else if (scene.kind === "appliance") {
+      beats.push({ t: base + 60, wait: 1200 });
+      beats.push({ t: base + 90, wait: 1500 }); // a breath before the next scene
+    } else if (scene.kind === "appliance" || scene.kind === "write") {
+      // A stroke-order writing scene runs as an appliance one (worker/room-appliance.js): each
+      // character is a step, finished when a student has traced it (@lango/writing).
+      const writing = scene.kind === "write";
+      const figure = writing ? "write" : String(scene.figure);
+      const steps = writing ? [...String(scene.characters)].map((text, n) => ({ id: `c${n + 1}`, text })) : (scene.steps || []).map(({ id, text }: any) => ({ id, text }));
       machines += 1;
       cues.push({
         at: base + 50,
         resumeAt: base + 50,
         appliance: {
           id: `autoclass-${script.id}-machine${machines}`,
-          figure: scene.figure,
+          figure,
           title: scene.title,
           seconds: scene.seconds || 120,
-          steps: (scene.steps || []).map(({ id, text }: any) => ({ id, text })),
+          steps,
         },
       });
-      const view = (answering: boolean, revealed: boolean): LiveView => ({ kind: "appliance", tag: L.machineTag, hint: L.machineHint, figure: String(scene.figure), inside: scene.inside === true, title: String(scene.title || ""), answering, revealed });
+      const view = (answering: boolean, revealed: boolean): LiveView => ({
+        kind: "appliance",
+        tag: writing ? L.writeTag : L.machineTag,
+        hint: writing ? L.writeHint : L.machineHint,
+        figure,
+        inside: scene.inside === true,
+        title: String(scene.title || ""),
+        ...(writing ? { query: `chars=${encodeURIComponent(String(scene.characters))}` } : {}),
+        answering,
+        revealed,
+      });
       beats.push({ t: base + 1, view: view(false, false) });
       say(base + 2, scene.ask);
       beats.push({ t: base + 49, view: view(true, false) });
       beats.push({ t: base + 50, stop: true });
       beats.push({ t: base + 51, view: view(false, true), sfx: "/assets/soundeffect/correct.mp3" });
       say(base + 52, scene.reveal);
-      beats.push({ t: base + 60, wait: 800 });
-      beats.push({ t: base + 90, wait: 400 });
+      beats.push({ t: base + 60, wait: 1200 });
+      beats.push({ t: base + 90, wait: 1500 }); // a breath before the next scene
     } else if (scene.kind === "city") {
       const view = (step: number): LiveView => ({ kind: "city", spot: String(scene.spot || ""), title: words(scene.title).join(""), step });
       beats.push({ t: base + 1, view: view(0), wait: 900, sfx: "/assets/soundeffect/Page_nextbutton.mp3" }); // the street, a moment to take it in
@@ -334,7 +366,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       beats.push({ t: base + 4, view: view(2), sfx: "/assets/soundeffect/user_correct_answer.mp3" });
       say(base + 5, scene.arrive);
       breaks.push(base + 6);
-      beats.push({ t: base + 6, wait: 500 });
+      beats.push({ t: base + 6, wait: 1000 });
     } else if (scene.kind === "fact") {
       facts += 1;
       const art = scene.art || {};
@@ -363,7 +395,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         beats.push({ t: base + 10, wait: 1800 }); // time to do it
       }
       breaks.push(base + 11);
-      beats.push({ t: base + 11, wait: 350 });
+      beats.push({ t: base + 11, wait: 1000 });
       beats.push({ t: base + 12, view: view(4), wait: 2600, sfx: "/assets/soundeffect/login_success.mp3" });
     } else if (scene.kind === "poll") {
       polls += 1;
@@ -424,6 +456,10 @@ export function liveLesson(payload: LivePayload): LiveLesson {
   beats.push({ t: end + 90, wait: 1000 });
   beats.push({ t: end + 99, view: null, end: true });
 
+  // A slower lesson (`pace` over 1) holds every quiet moment longer.
+  const pace = lessonPace(script);
+  if (pace !== 1) for (const beat of beats) if (beat.wait) beat.wait = Math.round(beat.wait * pace);
+
   const tutor = script.tutor
     ? {
         ...script.tutor,
@@ -448,5 +484,6 @@ export function liveLesson(payload: LivePayload): LiveLesson {
     },
     beats: beats.sort((a, b) => a.t - b.t),
     lines: [...new Set(lines)],
+    pace,
   };
 }

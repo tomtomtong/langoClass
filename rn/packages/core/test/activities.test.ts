@@ -6,6 +6,7 @@ import {
   initialSpellState,
   openAnswerResult,
   openAnswerStatusKey,
+  openAnswerTurn,
   parseOpenAnswerScores,
   skipWord,
   spellAnswered,
@@ -44,6 +45,13 @@ test("buzz: the teacher decides a retry, then the student records again", () => 
 test("open answer: status lines and results", () => {
   assert.equal(openAnswerStatusKey({ phase: "ready" }, null).key, "openAnswer.waitTeacher");
   assert.equal(openAnswerStatusKey({ phase: "answering" }, null).key, "openAnswer.answerNow");
+  // A role-play turn: the picked student is told, everyone else listens and never sees a record button's prompt.
+  const turn = { phase: "answering" as const, target: { playerId: "ada", displayName: "Ada" } };
+  assert.equal(openAnswerStatusKey(turn, null, "ada").key, "openAnswer.yourTurnNow");
+  assert.deepEqual(openAnswerStatusKey(turn, null, "bo"), { key: "openAnswer.listenTo", vars: { name: "Ada" } });
+  assert.equal(openAnswerStatusKey({ ...turn, phase: "ready" }, null, "ada").key, "openAnswer.yourTurnReady");
+  assert.equal(openAnswerTurn(turn, "bo"), "other");
+  assert.equal(openAnswerTurn({ phase: "ready" }, "bo"), "all");
   assert.deepEqual(openAnswerStatusKey({ phase: "answering", submittedCount: 3, totalStudents: 9 }, { text: "hi" }), {
     key: "openAnswer.waitingOthers",
     vars: { n: 3, total: 9 },

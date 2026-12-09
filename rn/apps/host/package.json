@@ -18,6 +18,7 @@
     "@lango/core": "*",
     "@lango/join": "*",
     "@lango/ui": "*",
+    "@lango/writing": "*",
     "@react-native-tvos/config-tv": "^0.1.7",
     "expo": "~57.0.34",
     "expo-audio": "~57.0.5",

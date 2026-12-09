@@ -121,3 +121,44 @@ test("the verdict is kind: it comes from the pronunciation score, and a missing 
   assert.equal(practiceVerdict(null), "tried");
   assert.equal(practiceVerdict("n/a"), "tried");
 });
+
+// A role-play turn: exercise.pickOne picks one online student by lot and only they may answer.
+function pickedRoom(exclude = [], pick = () => 1) {
+  const state = room();
+  state.session.exercise = { ...state.session.exercise, pickOne: true, pickExclude: exclude };
+  const started = applyRoomEvent(state, { event: "start_openanswer_round", data: {} }, { socketId: "host-1", role: "host", now: 2000, pick, caps: SPEECH });
+  return started;
+}
+
+test("a picked turn names one student, and the host and phones are told who", () => {
+  const started = pickedRoom();
+  assert.deepEqual(started.ack.target, { playerId: "bo", displayName: "Bo" });
+  assert.equal(started.ack.totalStudents, 1);
+  const frame = started.broadcasts.find((item) => item.event === "openanswer_round_started");
+  assert.equal(frame.data.target.playerId, "bo", "the phones see whose turn it is");
+});
+
+test("a picked turn skips students who already had one, until all have", () => {
+  assert.equal(pickedRoom(["ada"], () => 0).ack.target.playerId, "bo");
+  assert.equal(pickedRoom(["ada", "bo", "cy"], () => 2).ack.target.playerId, "cy", "everyone had a turn: the pool starts again");
+});
+
+test("only the picked student may answer, and the round closes after their go", () => {
+  let state = host(pickedRoom().state, "open_openanswer_window", {}, 3000).state;
+  const other = student(state, "ada", { hadAudio: true, score: 90 }, 4000);
+  assert.equal(other.ack.ok, false);
+  assert.equal(openAnswerSubmitCheck(state, { role: "session_player", playerId: "ada", now: 4000 }).ok, false);
+  assert.equal(openAnswerSubmitCheck(state, { role: "session_player", playerId: "bo", now: 4000 }).ok, true);
+  const mine = student(state, "bo", { hadAudio: true, score: 90 }, 4000);
+  assert.equal(mine.ack.ok, true);
+  assert.equal(mine.state.open.phase, "done");
+  assert.equal(mine.state.open.closeReason, "all");
+});
+
+test("a round with nobody online is open to all, as any round is", () => {
+  const state = room();
+  state.session.participants.forEach((item) => (item.online = false));
+  state.session.exercise = { ...state.session.exercise, pickOne: true };
+  const started = applyRoomEvent(state, { event: "start_openanswer_round", data: {} }, { socketId: "host-1", role: "host", now: 2000, pick: () => 0, caps: SPEECH });
+  assert.equal(started.ack.target, null);
+});

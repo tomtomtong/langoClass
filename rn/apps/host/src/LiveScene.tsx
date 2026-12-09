@@ -402,7 +402,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
       <View style={pad}>
         {eyebrow(view.tag, C.gold)}
         <View style={[card, { flex: 1, overflow: "hidden", borderRadius: 2.4 * u }]}>
-          {createElement("iframe", { ref: setApplianceFrame, src: `/figures/${view.figure}.html?embed=view${view.inside ? "&xr=1&labels=1" : ""}`, title: view.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
+          {createElement("iframe", { ref: setApplianceFrame, src: `/figures/${view.figure}.html?embed=view${view.inside ? "&xr=1&labels=1" : ""}${view.query ? `&${view.query}` : ""}`, title: view.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
         </View>
         {hintPill(view.hint, view.answering)}
       </View>

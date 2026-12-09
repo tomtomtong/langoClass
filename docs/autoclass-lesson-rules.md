@@ -79,6 +79,10 @@ into the live player.
   sentence over 40 Chinese characters (160 letters) runs together and `lessonWarnings()` flags it.
   Put `⏸` where Tommy should stop mid-sentence; it is never read out or shown. A line with nothing
   to cut keeps its one recording; a cut line gets a recording per chunk the first time it plays.
+- **Room to breathe between lines.** The players wait about a second between Tommy's lines, 1.2 s
+  before the next teaching card and 1.5 s before the next scene. After "跟我講" the class gets 2.5 s
+  plus 0.4 s a character (0.7 s an English word, 8 s at most) to say it back. A lesson for a slower
+  class sets `"pace": 1.3` (0.6 to 2): every pause, inside a line too, is stretched by it.
 
 ## Mandarin (or any other Chinese) inside a Cantonese lesson
 

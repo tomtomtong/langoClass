@@ -155,6 +155,7 @@
   },
   "id": "cantonese-cha-chaan-teng-city",
   "title": "茶餐厅点餐 · 城市场景样办",
+  "pace": 1.3,
   "scenes": [
     {
       "kind": "ask",

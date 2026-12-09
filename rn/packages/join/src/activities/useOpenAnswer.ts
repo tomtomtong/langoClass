@@ -1,7 +1,7 @@
 // "Everyone answers": every student records a spoken answer while the window
 // is open (worker/room-open-answer.js; join-open-answer.js).
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { OpenAnswerMine, OpenAnswerPayload, PlayerState, RoomSocket } from "@lango/core";
+import { openAnswerTurn, type OpenAnswerMine, type OpenAnswerPayload, type PlayerState, type RoomSocket } from "@lango/core";
 import type { Recorder } from "../audio/types.ts";
 import { emitAck, recordErrorKey, useRecording } from "./common.ts";
 
@@ -71,6 +71,9 @@ export function useOpenAnswer(session: RoomSocket, state: PlayerState, recorder:
   }, [active, seat, session, apply, rec.cancel]);
 
   const answering = round?.phase === "answering";
+  // A role-play turn: only the picked student records, the others listen (worker/room-open-answer.js).
+  const myId = seat?.userId ?? null;
+  const turn = openAnswerTurn(round, myId);
   useEffect(() => {
     if (!answering) return;
     const timer = setInterval(() => setNow(Date.now()), 250);
@@ -106,12 +109,12 @@ export function useOpenAnswer(session: RoomSocket, state: PlayerState, recorder:
       await submitRef.current(false);
       return;
     }
-    if (!answering || remainingMs <= 0) return;
+    if (!answering || remainingMs <= 0 || turn === "other") return;
     setMessageKey("");
     const failed = await rec.start(() => void submitRef.current(true), remainingMs);
     if (failed && !failed.ok) setMessageKey(recordErrorKey(failed));
-  }, [rec.phase, rec.start, answering, remainingMs]);
+  }, [rec.phase, rec.start, answering, remainingMs, turn]);
 
-  return { active, round, mine, messageKey, remainingMs, record: rec, toggleRecord };
+  return { active, round, mine, myId, turn, messageKey, remainingMs, record: rec, toggleRecord };
 }
 export type OpenAnswerRoom = ReturnType<typeof useOpenAnswer>;

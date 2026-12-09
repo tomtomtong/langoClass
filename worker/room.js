@@ -13,6 +13,7 @@ import { speakQuestion } from "./question-tts.js";
 import { createRoomState, emptyRoomState, syncRoomRoster } from "./room-state.js";
 import { resolveAudioRefs } from "./room-core.js";
 import { queueOpenScores } from "./room-scores.js";
+import { saveAnswers } from "./answer-store.js";
 import { saveScoreBatch } from "./score-store.js";
 import { recordBatchRewards, rewardsShown, sendPendingGrants } from "./reward-grants.js";
 import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-log.js";
@@ -54,6 +55,8 @@ export class RoomDurableObject extends DurableObject {
     const state = createRoomState(input);
     const unsaved = this.#read()?.pendingScores;
     if (unsaved?.length) state.pendingScores = unsaved;
+    const unsavedAnswers = this.#read()?.pendingAnswers;
+    if (unsavedAnswers?.length) state.pendingAnswers = unsavedAnswers;
     this.ctx.storage.sql.exec("DELETE FROM audio");
     this.#write(state);
     return summarize(state);
@@ -606,7 +609,29 @@ export class RoomDurableObject extends DurableObject {
   // Saves queued score batches and their Lango 3.0 wallet grants (worker/reward-grants.js), then
   // drops the finished ones from the latest stored state; other events may have queued more while
   // D1 was writing. A batch stays until both are saved: saving its scores again changes nothing.
+  // Open-question answers (room-answers.js) go to D1 along with the scores, at the same moments.
+  async #flushAnswers() {
+    const pending = this.#read()?.pendingAnswers;
+    if (!pending?.length) return;
+    if (!this.env.DB) {
+      console.error(JSON.stringify({ message: "answers_save_failed", error: "DB binding missing", answers: pending.length }));
+      return;
+    }
+    try {
+      await saveAnswers(this.env.DB, pending);
+    } catch (error) {
+      logRuntime(this.env, this.ctx, "answers_save_failed", error);
+      return;
+    }
+    const keys = new Set(pending.map((item) => item.key));
+    const latest = this.#read();
+    if (!latest) return;
+    latest.pendingAnswers = (latest.pendingAnswers || []).filter((item) => !keys.has(item.key));
+    this.#write(latest);
+  }
+
   async #flushScores() {
+    await this.#flushAnswers();
     const pending = this.#read()?.pendingScores;
     if (!pending?.length) return;
     if (!this.env.DB) {
@@ -726,7 +751,7 @@ export class RoomDurableObject extends DurableObject {
   async #finishClose() {
     const state = this.#read();
     if (!state?.closed) return 0;
-    const left = state.pendingScores?.length || 0;
+    const left = (state.pendingScores?.length || 0) + (state.pendingAnswers?.length || 0);
     if (left) {
       await this.ctx.storage.setAlarm(Date.now() + SCORE_RETRY_MS);
       return left;
