@@ -642,7 +642,7 @@
       stageEl.insertAdjacentHTML("afterbegin", html);
       if (sameKind) stageEl.querySelector(":scope > .ls-scene")?.style.setProperty("animation", "none");
       if (ghost) {
-        ghost.querySelectorAll("video, audio").forEach((n) => n.remove());
+        ghost.querySelectorAll("video, audio, .ls-saywith").forEach((n) => n.remove());
         // A scene that was re-rendered in place has `animation: none` inline: without this it would not fade
         // out but sit over the next scene and then vanish in one frame.
         ghost.style.removeProperty("animation");
@@ -753,12 +753,15 @@
       box.innerHTML = pair.chant ? esc(untag(pair.chant)) : L.sayWithMe(pair.home || "");
       stageEl.querySelector(".ls-scene")?.appendChild(box);
       requestAnimationFrame(() => box.classList.add("is-in"));
-      await speak(line);
-      if (stopped) return;
-      const echo = paceMs("echo");
-      if (echo) box.classList.add("is-hold");
-      await delay(echo || sayBackMs(pair.chant || pair.home || pair.repeat) * PACE);
-      box.remove();
+      try {
+        await speak(line);
+        if (stopped) return;
+        const echo = paceMs("echo");
+        if (echo) box.classList.add("is-hold");
+        await delay(echo || sayBackMs(pair.chant || pair.home || pair.repeat) * PACE);
+      } finally {
+        box.remove(); // a skip must not leave the box behind to show over the next scene
+      }
     }
 
     function mediaMarkup(src, fallbackEmoji = "✨") {
