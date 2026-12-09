@@ -136,6 +136,15 @@ test("the prompt carries the lesson, the language, the student's name and the qu
   assert.doesNotMatch(anonymous, /warmly by name/);
 });
 
+test("a Mandarin lesson has Tommy tidy and answer a Cantonese question in Mandarin", () => {
+  const prompt = tutorPrompt({ name: "小明", question: "我哋喺小巴點樣叫有落？", language: "zh", lesson });
+  assert.match(prompt, /question: .*Write it in Mandarin \(Simplified Chinese\)/);
+  assert.match(prompt, /turn Cantonese wording into Mandarin/);
+  assert.match(prompt, /Write the answer in natural spoken Mandarin/);
+  const yue = tutorPrompt({ question: "why", language: "yue", lesson });
+  assert.match(yue, /Write it in Cantonese/);
+});
+
 test("the spoken question names who asked in the answer's language", () => {
   assert.equal(tutorQuestionLine("陳伯", "點解蜜蜂會造蜜糖？", "yue"), "陳伯問：點解蜜蜂會造蜜糖？");
   assert.equal(tutorQuestionLine("Ada", "點解蜜蜂會造蜜糖？", "yue"), "Ada 問：點解蜜蜂會造蜜糖？");
