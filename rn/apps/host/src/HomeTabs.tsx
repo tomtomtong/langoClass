@@ -29,6 +29,9 @@ const TABS: { key: HomeTab; label: string }[] = [
   { key: "account", label: "tabs.settings" },
 ];
 
+// The elderly look keeps three tabs (docs/host-tabs-plan.md): classes start from Home's list.
+export const ELDERLY_TABS: HomeTab[] = ["home", "courses", "account"];
+
 // Remembers the tab, so the app opens on it next time.
 function useRememberTab(active: HomeTab) {
   const { setLastTab } = useHostSession();
@@ -88,14 +91,14 @@ export function StageTabBar({ active }: { active: HomeTab }) {
   );
 }
 
-// The elderly look's bar (pass it as the <Screen> footer): big buttons in a row.
+// The elderly look's bar (pass it as the <Screen> footer): three big buttons in a row.
 export function PlainTabBar({ active }: { active: HomeTab }) {
   const { t } = useI18n();
   const { s: ks, tokens } = useStyles();
   useRememberTab(active);
   return (
     <View style={{ flexDirection: "row", gap: tokens.space.md }} accessibilityRole="tablist">
-      {TABS.map((tab) => {
+      {TABS.filter((tab) => ELDERLY_TABS.includes(tab.key)).map((tab) => {
         const on = tab.key === active;
         return (
           <Pressable
