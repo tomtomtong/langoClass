@@ -1,77 +1,141 @@
-// Pick the class, in the old host's look (public/host.html #screen-class): the rainbow sky,
-// "Step 1 · Pick your class", and a row of small cards, each with its own Select button.
+// The Classes tab in the standard look: the teacher's classes in a list on the left and the chosen
+// class on the right, with its students and the "Start class" button that opens the room. It
+// matches the Home tab's two panels, so nothing floats in an empty sky and nothing pops up.
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import type { ClassItem } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { C, Decor, Dock, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "./kit.tsx";
+import { C, Decor, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "./kit.tsx";
 import { Enter } from "./Impact.tsx";
+import { web } from "./css.ts";
 
 export function ClassesStage({
   teacher,
   classes,
+  selected,
+  students,
   opening,
   error,
   activeId,
   studentCount,
   onPick,
+  onStart,
   onRetry,
-  onBack,
   children,
 }: {
   teacher: string;
   classes: ClassItem[] | null;
+  // The class shown on the right, and its students' names.
+  selected: ClassItem | null;
+  students: string[];
   opening: string;
   error: string;
+  // The class the teacher last opened, marked in the list.
   activeId?: string;
   studentCount: (item: ClassItem) => number | null;
   onPick: (item: ClassItem) => void;
+  onStart: (item: ClassItem) => void;
   onRetry: () => void;
-  // With the tabs (app/classes.tsx) there is no Back; the bar and the class sheet come as children.
-  onBack?: () => void;
+  // The tab bar.
   children?: ReactNode;
 }) {
   const { t } = useI18n();
+  const count = (item: ClassItem) => {
+    const n = studentCount(item);
+    return n == null ? String(item.level || "") : n === 1 ? t("class.studentCountOne") : t("class.studentCount", { n });
+  };
+  const selectedId = selected ? String(selected.id) : "";
   return (
     <Stage background="sky">
       <Decor />
       <TopChip label={t("class.loggedInPrefix")} value={teacher} />
-      <StepTitle step={t("class.step")} title={t("class.title")} />
-      <ScrollView style={s.scroll} contentContainerStyle={s.grid}>
-        {!classes && !error && <T size={28} color={C.ink}>{t("class.loading")}</T>}
-        {classes && !classes.length && <T size={28} color={C.ink}>{t("class.none")}</T>}
-        {classes?.map((item, index) => {
-          const n = studentCount(item);
-          const id = String(item.id);
-          return (
-            <Enter key={id} from={{ y: 16, scale: 0.94 }} delay={120 + index * 70} duration={450}>
-            <Pressable
-              onPress={() => onPick(item)}
-              disabled={!!opening}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.name} ${t("class.select")}`}
-              testID={`class-${id}`}
-              style={({ pressed, focused }: any) => [s.card, activeId === id && s.cardActive, (pressed || focused) && s.cardPressed, !!opening && opening !== id && { opacity: 0.6 }]}
-            >
-              <View style={s.inner}>
-                <T size={29.6} color={C.ink} lines={1} style={{ lineHeight: 33 }}>
-                  {item.name}
-                </T>
-                <T w={800} size={17.6} color={C.inkStrong} style={{ lineHeight: 25 }}>
-                  {opening === id ? t("class.creating") : n == null ? String(item.level || "") : n === 1 ? t("class.studentCountOne") : t("class.studentCount", { n })}
-                </T>
-                <LinearGradient colors={["#A1268E", "#743C9B"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={s.select}>
-                  <T size={17} color="#FFFFFF">
-                    {t("class.select")}
+      <StepTitle step={t("tabs.classes")} title={t("home.myClasses")} />
+
+      <Enter style={[s.panel, s.list, PANEL_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
+          {!classes && !error && (
+            <T w={700} size={24} color={C.ink}>
+              {t("class.loading")}
+            </T>
+          )}
+          {classes && !classes.length && (
+            <T w={700} size={24} color={C.ink} style={{ lineHeight: 34 }}>
+              {t("class.none")}
+            </T>
+          )}
+          {classes?.map((item) => {
+            const id = String(item.id);
+            const on = id === selectedId;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => onPick(item)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={item.name}
+                testID={`class-${id}`}
+                style={({ pressed, focused }: any) => [s.row, on && s.rowOn, (pressed || focused) && s.rowFocus]}
+              >
+                <View style={{ flex: 1 }}>
+                  <T size={30} color={on ? "#FFFFFF" : C.ink} lines={1}>
+                    {item.name}
                   </T>
-                </LinearGradient>
-              </View>
-            </Pressable>
-            </Enter>
-          );
-        })}
-      </ScrollView>
+                  <T w={800} size={20} color={on ? "rgba(255,255,255,0.9)" : C.inkStrong}>
+                    {count(item)}
+                  </T>
+                </View>
+                {activeId === id && (
+                  <View style={[s.lastBadge, on && { backgroundColor: "rgba(255,255,255,0.22)" }]}>
+                    <T w={800} size={16} color={on ? "#FFFFFF" : C.primary}>
+                      {t("home.continue")}
+                    </T>
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </Enter>
+
+      <Enter style={[s.panel, s.detail, PANEL_SHADOW]} from={{ y: 22 }} delay={120} duration={550} ease="expo">
+        {selected ? (
+          <>
+            <T size={60} color={C.title} lines={1} style={{ lineHeight: 68 }}>
+              {selected.name}
+            </T>
+            <T w={800} size={26} color={C.teal}>
+              {t("class.students")} · {students.length}
+            </T>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={s.students}>
+              {students.length ? (
+                students.map((name, index) => (
+                  <View key={index} style={s.student}>
+                    <T w={800} size={22} color={C.ink} lines={1}>
+                      {name}
+                    </T>
+                  </View>
+                ))
+              ) : (
+                <T w={700} size={24} color={C.ink}>
+                  {t("class.noStudents")}
+                </T>
+              )}
+            </ScrollView>
+            <PillButton
+              label={opening === selectedId ? t("class.creating") : t("class.start")}
+              onPress={() => onStart(selected)}
+              disabled={!!opening}
+              tone="orange"
+              height={80}
+              size={32}
+              next
+              preferred
+              testID="class-start"
+            />
+          </>
+        ) : null}
+      </Enter>
+
       {!!error && (
         <View style={s.error}>
           <Toast text={error} tone="wrong" />
@@ -80,36 +144,24 @@ export function ClassesStage({
           </View>
         </View>
       )}
-      <UtilityBar onSettings={!onBack} />
-      {onBack && (
-        <Dock>
-          <PillButton label={t("common.login")} onPress={onBack} tone="ghost" back testID="back" />
-        </Dock>
-      )}
+      <UtilityBar onSettings />
       {children}
     </Stage>
   );
 }
 
+const PANEL_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 18px 40px rgba(0,0,0,0.16)" });
+
 const s = StyleSheet.create({
-  scroll: { position: "absolute", top: 374, left: 63, right: 63, height: 561 },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 22, paddingVertical: 20, paddingHorizontal: 200 },
-  card: {
-    width: 285,
-    padding: 8,
-    borderRadius: 28,
-    borderWidth: 2,
-    borderColor: C.teal,
-    backgroundColor: C.tealSoft,
-    shadowColor: "#344356",
-    shadowOpacity: 0.14,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 4,
-  },
-  cardActive: { borderColor: C.primary, borderWidth: 3 },
-  cardPressed: { transform: [{ translateY: -4 }, { scale: 1.02 }], borderColor: "#2D73B5" },
-  inner: { backgroundColor: C.surface, borderRadius: 20, height: 200, paddingTop: 41, paddingHorizontal: 18, alignItems: "center", gap: 6 },
-  select: { alignSelf: "stretch", marginTop: 5, height: 47, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "rgba(255,255,255,0.35)" },
+  // The same panels as the Home tab (app/home.tsx).
+  panel: { position: "absolute", top: 360, height: 560, padding: 32, gap: 14, borderRadius: 32, borderWidth: 4, backgroundColor: "rgba(255,255,255,0.94)" },
+  list: { left: 200, width: 600, borderColor: "rgba(0,127,120,0.3)" },
+  detail: { left: 840, width: 880, padding: 40, borderColor: "rgba(162,89,255,0.35)" },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16, paddingHorizontal: 22, borderRadius: 22, borderWidth: 2, borderColor: C.teal, backgroundColor: C.tealSoft },
+  rowOn: { borderColor: C.primaryDeep, backgroundColor: C.primaryDeep },
+  rowFocus: { borderColor: "#2D73B5", borderWidth: 4, transform: [{ scale: 1.02 }] },
+  lastBadge: { paddingHorizontal: 14, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(162,89,255,0.12)" },
+  students: { flexDirection: "row", flexWrap: "wrap", gap: 12, paddingVertical: 6 },
+  student: { maxWidth: 380, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 999, backgroundColor: C.tealSoft, borderWidth: 2, borderColor: "rgba(0,127,120,0.25)" },
   error: { position: "absolute", top: 300, left: 0, right: 0 },
 });

@@ -1,9 +1,10 @@
 // The waiting room in the old host's look (public/host.html #screen-waiting): the room code and
-// QR code in a small card, Uncle Tommy beside a big "Start In" clock, and the class as round
+// QR code in a small card, Uncle Tommy saying the "Start In" countdown in a speech bubble, and the class as round
 // avatars that light up as each student joins.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Path } from "react-native-svg";
 import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n } from "@lango/ui";
 import { Enter } from "./Impact.tsx";
@@ -193,8 +194,8 @@ function Student({ row, index, pop }: { row: LobbyRow; index: number; pop: boole
   );
 }
 
-// "Start In 05 : 00": five minutes from when the waiting room opens, in the big gold ring, with a
-// pulse on each of the last ten seconds.
+// "Start In 05 : 00": five minutes from when the waiting room opens, said by Uncle Tommy in a speech
+// bubble beside him (so it never covers him), with a pulse on each of the last ten seconds.
 function Clock() {
   const { t } = useI18n();
   const { origin } = useHostSession();
@@ -212,26 +213,30 @@ function Clock() {
     pulse.setValue(1.15);
     Animated.spring(pulse, { toValue: 1, friction: 5, useNativeDriver: true }).start();
   }, [left, urgent, reduced, pulse]);
+  const edge = urgent ? "#EA580C" : "#FECA57";
   return (
     <>
-    <Enter style={s.clockGlow} from={{ scale: 0.86 }} delay={100} duration={700} ease="back">
-      <LinearGradient colors={["#FFE08A", "#FECA57", "#FF9F43"]} style={s.clockRing}>
-        <View style={s.clockFace}>
-          <T w={800} size={42} color={C.magenta} style={{ letterSpacing: 0.8 }}>
+      <Enter style={s.bubble} from={{ x: -30, scale: 0.86 }} delay={420} duration={600} ease="back">
+        <View style={[s.bubbleFace, { borderColor: edge }, web({ boxShadow: "0 18px 40px rgba(193,112,18,0.22)" })]}>
+          <T w={800} size={40} color={C.magenta} style={{ letterSpacing: 0.8 }}>
             {t("waiting.startIn")}
           </T>
           <Animated.Text
-            style={[{ fontSize: 72, color: urgent ? "#EA580C" : C.orange, letterSpacing: 1, textShadowColor: "rgba(255,255,255,0.85)", textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 }, nunito(900), { transform: [{ scale: pulse }] }]}
+            style={[{ fontSize: 104, lineHeight: 120, color: urgent ? "#EA580C" : C.orange, letterSpacing: 2 }, nunito(900), { transform: [{ scale: pulse }] }]}
             accessibilityLiveRegion={urgent ? "polite" : "none"}
             testID="waiting-clock"
           >
             {formatWaitingTimer(left)}
           </Animated.Text>
         </View>
-      </LinearGradient>
-    </Enter>
-    {/* The ticking watch on the ring (host.js initWaitingClockLottie). */}
-    <Lottie path="/assets/lottie/clock.json" origin={origin} style={s.watch} />
+        {/* The tail points down at Tommy; its white covers the bubble's edge where they join. */}
+        <Svg width={70} height={90} viewBox="0 0 70 90" style={s.tail} pointerEvents="none">
+          <Path d="M64 8 L0 82 L64 50 Z" fill="#FFFFFF" />
+          <Path d="M58 14 L0 82 L58 52" fill="none" stroke={edge} strokeWidth={5} strokeLinejoin="round" />
+        </Svg>
+      </Enter>
+      {/* The ticking watch on the bubble's corner (host.js initWaitingClockLottie). */}
+      <Lottie path="/assets/lottie/clock.json" origin={origin} style={s.watch} />
     </>
   );
 }
@@ -262,10 +267,11 @@ const s = StyleSheet.create({
   qrWrap: { alignItems: "center", gap: 6 },
   qr: { width: 196, height: 196, borderRadius: 12, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   tommy: { position: "absolute", left: 35, top: 530 },
-  clockGlow: { position: "absolute", left: 200, top: 410, width: 470, height: 470, borderRadius: 235, alignItems: "center", justifyContent: "center" },
-  watch: { position: "absolute", left: 517, top: 373, width: 152, height: 152 },
-  clockRing: { width: 470, height: 470, borderRadius: 235, padding: 22, shadowColor: "#C17012", shadowOpacity: 0.22, shadowRadius: 48, shadowOffset: { width: 0, height: 22 } },
-  clockFace: { flex: 1, borderRadius: 999, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", gap: 4 },
+  // Up and to the right of Tommy's head, clear of him and of the students' panel.
+  bubble: { position: "absolute", left: 330, top: 420, width: 520, height: 250 },
+  bubbleFace: { flex: 1, borderRadius: 56, borderWidth: 5, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#C17012", shadowOpacity: 0.22, shadowRadius: 40, shadowOffset: { width: 0, height: 18 }, elevation: 6 },
+  tail: { position: "absolute", left: -60, top: 150 },
+  watch: { position: "absolute", left: 760, top: 360, width: 130, height: 130 },
   panel: { position: "absolute", left: 890, top: 118, width: 1000, height: 780, borderRadius: 56, padding: 10, backgroundColor: "rgba(162,89,255,0.28)" },
   panelInner: { flex: 1, borderRadius: 46, paddingTop: 39, paddingHorizontal: 40, paddingBottom: 24 },
   panelHeader: { flexDirection: "row", alignItems: "flex-start", gap: 20, marginBottom: 31 },

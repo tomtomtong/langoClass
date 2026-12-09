@@ -549,8 +549,42 @@ function lessonSummary(lesson) {
     title: lesson.script?.title || "",
     language: lesson.script?.voice?.language || "en-US",
     scenes: (lesson.script?.scenes || []).length,
+    cover: lessonCover(lesson.script),
+    emoji: lessonEmoji(lesson.script),
     updatedAt: lesson.updatedAt,
   };
+}
+
+// The lesson's poster on the host's course list: the first picture in it, in scene order (a scene's
+// own picture, its hand-drawn art, a fact card's, then a quiz option's), or null.
+export function lessonCover(script) {
+  const picture = (value) => (typeof value === "string" && value.startsWith("/") ? value : "");
+  for (const scene of script?.scenes || []) {
+    const found =
+      picture(scene?.image) ||
+      picture(scene?.art?.image) ||
+      (scene?.pairs || []).map((pair) => picture(pair?.image)).find(Boolean) ||
+      (scene?.options || []).map((option) => picture(option?.image)).find(Boolean);
+    if (found) return found;
+  }
+  return null;
+}
+
+// An emoji for a poster with no picture: the first one about the topic, in scene order (a fact
+// card's, a scene's own, an explanation's, a quiz option's), skipping the warm-up's (often just a
+// wave), which is the last resort.
+export function lessonEmoji(script) {
+  const text = (value) => (typeof value === "string" ? value : "");
+  const scenes = script?.scenes || [];
+  for (const scene of scenes) {
+    const found =
+      (scene?.pairs || []).map((pair) => text(pair?.emoji)).find(Boolean) ||
+      (!scene?.warmup && text(scene?.emoji)) ||
+      (scene?.explain || []).map((item) => text(item?.emoji)).find(Boolean) ||
+      (scene?.options || []).map((option) => text(option?.emoji)).find(Boolean);
+    if (found) return found;
+  }
+  return scenes.map((scene) => text(scene?.emoji)).find(Boolean) || "";
 }
 
 // { down: true } takes a lesson off every screen (its cues stop being served); { down: false } puts it back.

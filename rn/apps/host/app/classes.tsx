@@ -1,14 +1,13 @@
-// The Classes tab (public/host.js enterClassStep): picking a class shows its students and a
-// "Start class" button; only that button opens the room.
+// The Classes tab: picking a class shows its students and a "Start class" button; only that
+// button opens the room.
 import { useCallback, useEffect, useState } from "react";
 import { Redirect } from "expo-router";
-import { ScrollView, Text, View } from "react-native";
+import { Text } from "react-native";
 import { teacherDisplayName, type ClassItem } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Grid, Heading, Screen, useStyles } from "../src/kit.tsx";
 import { ClassesStage } from "../src/stage/ClassesStage.tsx";
-import { C, PillButton, Sheet, T } from "../src/stage/kit.tsx";
 import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
 import { takeLinkClass } from "../src/oldHost.ts";
 import { studentCount, studentNames, useStartClass } from "../src/startClass.ts";
@@ -41,53 +40,25 @@ export default function Classes() {
 
   const names = picked ? studentNames(picked) : [];
 
-  // The standard look is the old web host's; the elderly look keeps the plain screen.
+  // The standard look shows one class beside the list: the one picked, else the last one opened,
+  // else the first.
   if (!prefs.elderly) {
+    const shown = picked || classes?.find((item) => String(item.id) === String(classItem?.id)) || classes?.[0] || null;
     return (
       <ClassesStage
         teacher={teacherDisplayName(user)}
         classes={classes}
+        selected={shown}
+        students={shown ? studentNames(shown) : []}
         opening={opening}
         error={error}
         activeId={classItem ? String(classItem.id) : undefined}
         studentCount={studentCount}
         onPick={setPicked}
+        onStart={(item) => void start(item)}
         onRetry={load}
       >
         <StageTabBar active="classes" />
-        <Sheet open={!!picked} onClose={() => setPicked(null)} title={picked?.name || ""}>
-          <T w={800} size={22} color={C.ink}>
-            {t("class.students")} · {names.length}
-          </T>
-          <ScrollView style={{ maxHeight: 280 }} contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-            {names.length ? (
-              names.map((name, index) => (
-                <View key={index} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: C.tealSoft }}>
-                  <T w={800} size={18} color={C.ink}>
-                    {name}
-                  </T>
-                </View>
-              ))
-            ) : (
-              <T w={700} size={18} color={C.ink}>
-                {t("class.noStudents")}
-              </T>
-            )}
-          </ScrollView>
-          <View style={{ flexDirection: "row", gap: 14 }}>
-            <PillButton label={t("common.back")} onPress={() => setPicked(null)} tone="ghost" height={60} size={22} style={{ flex: 1 }} testID="class-sheet-close" />
-            <PillButton
-              label={opening ? t("class.creating") : t("class.start")}
-              onPress={() => picked && void start(picked, () => setPicked(null))}
-              disabled={!!opening}
-              height={60}
-              size={22}
-              style={{ flex: 1 }}
-              preferred
-              testID="class-start"
-            />
-          </View>
-        </Sheet>
       </ClassesStage>
     );
   }

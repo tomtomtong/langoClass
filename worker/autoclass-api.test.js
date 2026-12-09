@@ -385,3 +385,21 @@ test("live JSON playback says a line in chunks with a pause after each, like a t
     globalThis.fetch = origFetch;
   }
 });
+
+test("a lesson's poster is its first picture in scene order, else its first emoji", async () => {
+  const { lessonCover, lessonEmoji } = await import("./autoclass-api.js");
+  const lesson = {
+    scenes: [
+      { kind: "ask", warmup: true, emoji: "🐦" },
+      { kind: "mcq", options: [{ text: "Nest", emoji: "🪺" }, { text: "Cave", image: "/uploads/autoclass/_media/cave.jpg" }] },
+      { kind: "facts", image: "/uploads/autoclass/_media/burrow.jpg" },
+    ],
+  };
+  assert.equal(lessonCover(lesson), "/uploads/autoclass/_media/cave.jpg");
+  assert.equal(lessonEmoji(lesson), "🪺");
+  assert.equal(lessonEmoji({ scenes: [{ kind: "ask", warmup: true, emoji: "👋" }] }), "👋");
+  assert.equal(lessonCover({ scenes: [{ art: { scene: "street" } }, { pairs: [{ image: "/uploads/autoclass/_media/a.png" }] }] }), "/uploads/autoclass/_media/a.png");
+  assert.equal(lessonCover({ scenes: [{ image: "https://elsewhere.example/x.jpg" }] }), null);
+  assert.equal(lessonCover(null), null);
+  assert.equal(lessonEmoji({ scenes: [] }), "");
+});
