@@ -253,7 +253,7 @@
       "ask": "不看字，只用耳朵！听好：<yue>早唞呀，聽日見</yue>。……现在最可能是几点？A，早上八点。B，中午十二点。C，晚上十一点。",
       "reveal": "答案是 C，晚上十一点！<yue>早唞</yue>虽然带个早字，但晚上才说，意思是早点睡！",
       "timeLimit": 18,
-      "image": "/uploads/autoclass/_media/ct-quiz-time.jpg",
+      "image": "/uploads/autoclass/_media/ct-quiz-time2.jpg",
       "wrongLines": {
         "早上八点": [
           "上当啦！早上是<yue>早晨</yue>，刚才那句<yue>早唞</yue>是晚安！"
