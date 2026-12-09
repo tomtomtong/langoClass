@@ -20,7 +20,8 @@ function useLastSection(): string {
   const { api, last } = useHostSession();
   const [title, setTitle] = useState("");
   const classId = last.classItem?.id;
-  const courseId = last.course?.id;
+  // An autoclass lesson has no units to have been on.
+  const courseId = last.course?.lessonId ? undefined : last.course?.id;
   useEffect(() => {
     setTitle("");
     if (classId == null || courseId == null) return;

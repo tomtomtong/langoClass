@@ -39,7 +39,8 @@ export function WaitingStage({
   statusWrong: boolean;
   onBack: () => void;
   onStart: () => void;
-  onAutoclass: () => void;
+  // Autoclass lessons are courses now (Courses tab, course picker); this button is gone.
+  onAutoclass?: () => void;
 }) {
   const { t } = useI18n();
   const [qr, setQr] = useState(false);
@@ -114,7 +115,7 @@ export function WaitingStage({
       <UtilityBar className={className} />
       <Dock>
         <PillButton label={t("common.back")} onPress={onBack} tone="ghost" back testID="back" />
-        <PillButton label={t("host.autoclass")} onPress={onAutoclass} tone="ghost" testID="autoclass" />
+        {onAutoclass && <PillButton label={t("host.autoclass")} onPress={onAutoclass} tone="ghost" testID="autoclass" />}
         <PillButton label={t("common.start")} onPress={onStart} width={220} preferred testID="start" />
       </Dock>
       <QrSheet open={qr} roomCode={roomCode} onClose={() => setQr(false)} />

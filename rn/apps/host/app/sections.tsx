@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { emptyHostProgress, exerciseDone, exerciseSubtitleKey, hostModeOf, lobbyRows, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress } from "@lango/core";
+import { autoclassHref, emptyHostProgress, exerciseDone, exerciseSubtitleKey, hostModeOf, lobbyRows, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Chip, Grid, Heading, Screen, useStyles } from "../src/kit.tsx";
@@ -28,7 +28,7 @@ export default function Sections() {
   const [unlockingId] = useState(takeSectionUnlock);
 
   const load = useCallback(async () => {
-    if (!course || !classItem) return;
+    if (!course || !classItem || course.lessonId) return;
     setError("");
     setSections(null);
     try {
@@ -56,6 +56,8 @@ export default function Sections() {
   if (!user) return <Redirect href="/" />;
   if (!room.roomId || !classItem) return <Redirect href="/classes" />;
   if (!course) return <Redirect href="/courses" />;
+  // An autoclass lesson has no units: it plays on its own screen.
+  if (course.lessonId) return <Redirect href={autoclassHref(course) as any} />;
 
   const selected = cards.find((card) => Number(card.section.id) === selectedId) || null;
   const exercises = selected ? sectionExercises(selected.section) : [];
