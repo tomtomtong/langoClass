@@ -1,6 +1,6 @@
 # Host app 加 tab plan
 
-狀態：Phase 1 已上 live；Phase 2 做好（branch `host-tabs-phase2`）。日期：2026-12-07
+狀態：Phase 1、2、2b、2c、3 都已上 live；長者模式減到 3 個 tab。日期：2026-12-10
 相關：[host-app-plan.md](host-app-plan.md)、[rewards-integration-design.md](rewards-integration-design.md)、[autoclass-lesson-rules.md](autoclass-lesson-rules.md)
 
 ## 1. 而家點行
@@ -25,13 +25,15 @@
 | 進度 | 每班每課程完成 %；上堂紀錄（日期、人數、平均分、邊個冇嚟） | `/api/cms/dashboard/progress?classIds=`、`/api/scores` |
 | 設定 | 搬而家嘅 `settings.tsx`：長者模式、聲音、帳戶、登出 | 現有 |
 
+實際做咗 5 個 tab：主頁、課程、班別、進度、設定（`/home`、`/library`、`/classes`、`/progress`、`/account`）。長者模式得 3 個：主頁、課程、設定。
+
 開咗堂之後（等候室、quiz、slides、video、autoclass 等）照舊全屏，冇 tab；離開照舊經「End this class?」。
 
 ## 4. Layout
 
 - 標準畫面：底部一條玻璃 tab bar（似 Lango 3.0），畫喺 1920 x 1080 stage 上面，所以手機、平板、web、TV 都係同一條，跟 stage 一齊縮放（`src/HomeTabs.tsx` StageTabBar）。原本諗 web 同 TV 用 sidebar，但 host 成個畫面係一個縮放 stage，一條 bar 已經夠用。
 - TV：tab 同卡都可以 D-pad focus；主頁嘅主要掣（繼續上次／返回課堂）係 preferred focus，撳 OK 即開堂。
-- 長者模式：tab 減到 3 個（主頁、課程、設定），字同掣再大，每頁一個主要按鈕。改之前要讀 `docs/autoclass-lesson-rules.md`。
+- 長者模式：tab 減到 3 個（主頁、課程、設定，`HomeTabs.tsx` `ELDERLY_TABS`）；班喺主頁嘅「我的班級」list 一撳開堂。上次停喺班別或進度嘅話，重開 app 會返主頁。頂部語言、長者模式、登出掣跟 `minTouch`（長者 64px）。字同掣再大，每頁一個主要按鈕。改之前要讀 `docs/autoclass-lesson-rules.md`。
 
 ## 5. 主要改動
 
@@ -50,11 +52,13 @@ CMS 嘅編輯（改課程、出題）留喺 CMS。Host 只做「準備同上堂�
 
 1. **Phase 1（做好）**：tab bar + 主頁 + 班別 + 設定；撳班睇學生名單，撳「開堂」先開房；記住上次個 tab、班、課程（`lango_host_next_last`）；返回課堂；結束課堂返主頁。
 2. **Phase 2（做好）**：課程 tab（`/library`，因為 `/courses` 係開咗房之後揀課程嗰頁）。唔使開房就睇到所有課程同已發佈嘅 autoclass lesson；撳課程睇單元同練習（備課預覽），揀班（預設上次個班，只列課程啱用嘅班），撳「開堂」→ 等候室已經揀好課程，撳開始直接入單元；autoclass lesson 開堂直接入 lesson 畫面。未做：唔開房試播 autoclass（要有房同 socket，留返之後）；長者模式仍然係 4 個 tab，未減到 3 個。
-2b. **自動課堂當課程（做好，branch `autoclass-as-course`）**：自動課堂同課程放埋一個 list，自動課堂 card 有「自動課堂」標籤；詳情頁顯示幾多幕，組號收埋喺「進階」；開堂入等候室，撳「開始」直接播（`/autoclass?lesson=…&go=1`），唔再出打 lesson ID 嘅表格；刪走等候室嘅「自動課堂」掣；開咗房之後揀課程嗰頁都列埋自動課堂。下一步：自動課堂加後端封面圖，然後 Netflix 款課程 list（繼續上次／最近用過、我嘅課程、自動課堂、全部）。
-3. **Phase 3**：進度 tab、上堂紀錄、學生名單同跟進。
+2b. **自動課堂當課程（做好，PR #125）**：自動課堂同課程放埋一個 list，自動課堂 card 有「自動課堂」標籤；詳情頁顯示幾多幕，組號收埋喺「進階」；開堂入等候室，撳「開始」直接播（`/autoclass?lesson=…&go=1`）；刪走等候室嘅「自動課堂」掣；開咗房之後揀課程嗰頁都列埋自動課堂。封面圖（PR #126）：後端揀 lesson 第一張網站圖做封面，冇圖就用第一個 emoji（唔計熱身），`src/stage/Poster.tsx`。
+2c. **Netflix 款課程 list（做好，PR #129）**：課程 tab 頂部大 banner（上次用過嘅課程，冇就第一個），下面一行行橫向卡：繼續上次／最近用過、我的課程、自動課堂、全部（`src/stage/CourseRows.tsx`）。記住最近 12 個課程（`lango_host_next_last.recent`）。長者模式照舊一個簡單 list。
+   另外：班別 tab 改成左右兩格（班 list + 學生同「開始上課」，PR #128）；等候室倒數改成 Tommy 嘅對話氣泡（PR #127）。
+3. **Phase 3（做好，PR #130）**：進度 tab（`/progress`）。揀班睇每個課程完成 %、最近 4 堂（由分數紀錄計，一間房當一堂：日期、課程、幾多學生、平均分），同「上一堂冇嚟」（班表上面喺上一堂冇分數嘅學生，先對 ID 再對名）。邏輯喺 `@lango/core` `host/progress.ts`，有測試。冇分數嘅堂唔會出現。長者模式冇呢個 tab。
 4. **之後**：接 Lango 3.0 rewards，主頁顯示班嘅每週 XP 榜。
 
 ## 8. 未決定
 
-- 五個 tab 啱唔啱？autoclass 要唔要獨立一個 tab？
-- 開房改成撳「開堂」先開，OK 唔 OK？
+- 手機直向：host 成個 1920 x 1080 stage 縮到好細，用唔到。要決定支唔支援手機（唔支援就叫人打橫部機）。
+- 長者模式要唔要睇到進度？
