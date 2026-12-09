@@ -32,7 +32,7 @@ type OpenRoom = { roomId: string; classItem: ClassItem | null; course: CourseSum
 // What the teacher used last, kept after the room ends: the home tab offers it again and the app
 // opens on the tab it was left on.
 const LAST_KEY = "lango_host_next_last";
-export type HomeTab = "home" | "classes" | "account";
+export type HomeTab = "home" | "courses" | "classes" | "account";
 export type Last = { tab: HomeTab; classItem: ClassItem | null; course: CourseSummary | null };
 
 // audioIsolation: the music goes quiet under videos and speech; upNextCards: the "Up next" card
@@ -209,13 +209,14 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     async (next: ClassItem) => {
       if (roomId) await endRoom();
       const opened = await api.startSession(next, prefs.locale);
-      const sameClass = String(classItem?.id) === String(next.id);
-      if (!sameClass) setCourseState(null);
+      // A new room starts with no course, so Start asks for one; "Continue last class" and the
+      // Courses tab set theirs right after (src/startClass.ts).
+      setCourseState(null);
       setClassItem(next);
       setRoomId(opened);
       remember(String(last.classItem?.id) === String(next.id) ? { classItem: next } : { classItem: next, course: null });
     },
-    [api, roomId, endRoom, prefs.locale, classItem, last.classItem, remember]
+    [api, roomId, endRoom, prefs.locale, last.classItem, remember]
   );
 
   const signOut = useCallback(async () => {

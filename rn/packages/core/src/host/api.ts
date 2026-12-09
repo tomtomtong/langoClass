@@ -42,6 +42,14 @@ export type CourseSummary = {
   classIds: (number | string)[];
 };
 
+export type AutoclassSummary = {
+  id: string;
+  title: string;
+  language: string;
+  scenes: number;
+  mine: boolean;
+};
+
 export type CmsExercise = {
   id: number;
   type: string;
@@ -155,8 +163,9 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
     async endSession(roomId: string, classItem: ClassItem | null): Promise<void> {
       await call("/api/session/end", { method: "POST", body: { roomId, class: classItem, user: auth() } });
     },
-    async courses(classId: number | string): Promise<CourseSummary[]> {
-      const data = await call(`/api/cms/courses?classId=${encodeURIComponent(String(classId))}`);
+    // The class's courses, or every course of the teacher's when no class is given.
+    async courses(classId?: number | string): Promise<CourseSummary[]> {
+      const data = await call(classId == null ? "/api/cms/courses" : `/api/cms/courses?classId=${encodeURIComponent(String(classId))}`);
       return (data?.courses || []).map((course: any) => ({
         id: course.id,
         name: course.name || "",
@@ -171,6 +180,17 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
     async course(courseId: number): Promise<{ course: Record<string, unknown>; sections: CmsSection[] }> {
       const data = await call(`/api/cms/courses/${courseId}`);
       return { course: data?.course || {}, sections: data?.sections || [] };
+    },
+    // Published autoclass lessons a class can play, the teacher's own first (worker/autoclass-api.js).
+    async autoclassLibrary(): Promise<AutoclassSummary[]> {
+      const data = await call("/api/autoclass/library");
+      return (data?.lessons || []).map((lesson: any) => ({
+        id: String(lesson.id || ""),
+        title: lesson.title || "",
+        language: lesson.language || "en-US",
+        scenes: Number(lesson.scenes) || 0,
+        mine: !!lesson.mine,
+      }));
     },
     // Signing a TV in with a phone (worker/pairing.js): the TV asks for a code and waits; a phone
     // that is signed in confirms it, and the TV collects the sign-in.

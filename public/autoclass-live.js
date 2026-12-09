@@ -1671,20 +1671,29 @@
       stageEl.classList.add("is-hero");
       const outro = script.outro || {};
       const rows = outro.rows || [];
+      // One cream sheet (it stays readable on any background the host picks): the heading, then what the class
+      // learned as a 2 x 2 of picture + situation + the phrase itself, big, then Tommy's goodbye.
       setSceneHtml(`
         <div class="ls-scene ls-outro">
-          <span class="ls-eyebrow is-purple">${esc(outro.badge || L.doneBadge)}</span>
-          <div class="ls-outro-grid">
-            ${rows
-              .map(
-                (r) => `<div class="ls-outro-card">
-                  <div class="ls-outro-thumb">${mediaMarkup(r[4] || r[0], r[0] || "✨")}</div>
-                  <div><strong>${esc(r[1] || "")}</strong><span>${esc([r[2], r[3]].filter(Boolean).join(" "))}</span></div>
-                </div>`
-              )
-              .join("")}
-          </div>
-          ${outro.bye ? `<p class="ls-outro-bye">${esc(outro.bye)}</p>` : ""}
+          <section class="ls-outro-sheet">
+            <h2 class="ls-outro-title">${esc(outro.badge || "Lesson complete")}</h2>
+            <ol class="ls-outro-list">
+              ${rows
+                .map((r, i) => {
+                  const phrase = r[3] || r[2] || "";
+                  const lead = r[3] ? r[2] || "" : "";
+                  return `<li class="ls-outro-item" style="--i:${i}">
+                    <div class="ls-outro-thumb">${mediaMarkup(r[4] || r[0], r[0] || "✨")}</div>
+                    <div class="ls-outro-text">
+                      <small><b>${esc(r[1] || "")}</b>${lead ? `<span>${esc(lead)}</span>` : ""}</small>
+                      <strong${[...phrase].length > 4 ? ' class="is-long"' : ""}><span class="ls-outro-key">${esc(phrase)}</span></strong>
+                    </div>
+                  </li>`;
+                })
+                .join("")}
+            </ol>
+            ${outro.bye ? `<p class="ls-outro-bye">${esc(outro.bye)}</p>` : ""}
+          </section>
         </div>
       `);
       useFullBodyTommy();

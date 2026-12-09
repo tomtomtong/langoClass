@@ -1,6 +1,6 @@
 # Host app 加 tab plan
 
-狀態：Phase 1 做好（branch `host-tabs`）。日期：2026-12-07
+狀態：Phase 1 已上 live；Phase 2 做好（branch `host-tabs-phase2`）。日期：2026-12-07
 相關：[host-app-plan.md](host-app-plan.md)、[rewards-integration-design.md](rewards-integration-design.md)、[autoclass-lesson-rules.md](autoclass-lesson-rules.md)
 
 ## 1. 而家點行
@@ -49,7 +49,7 @@ CMS 嘅編輯（改課程、出題）留喺 CMS。Host 只做「準備同上堂�
 ## 7. 分階段
 
 1. **Phase 1（做好）**：tab bar + 主頁 + 班別 + 設定；撳班睇學生名單，撳「開堂」先開房；記住上次個 tab、班、課程（`lango_host_next_last`）；返回課堂；結束課堂返主頁。
-2. **Phase 2**：課程 tab（先揀課程再揀班）、備課預覽、autoclass library。
+2. **Phase 2（做好）**：課程 tab（`/library`，因為 `/courses` 係開咗房之後揀課程嗰頁）。唔使開房就睇到所有課程同已發佈嘅 autoclass lesson；撳課程睇單元同練習（備課預覽），揀班（預設上次個班，只列課程啱用嘅班），撳「開堂」→ 等候室已經揀好課程，撳開始直接入單元；autoclass lesson 開堂直接入 lesson 畫面。未做：唔開房試播 autoclass（要有房同 socket，留返之後）；長者模式仍然係 4 個 tab，未減到 3 個。
 3. **Phase 3**：進度 tab、上堂紀錄、學生名單同跟進。
 4. **之後**：接 Lango 3.0 rewards，主頁顯示班嘅每週 XP 榜。
 
