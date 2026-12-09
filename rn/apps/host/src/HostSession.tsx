@@ -2,7 +2,7 @@
 // class and room that are open, the language and the elderly look.
 // The room socket lives here so it survives moving between screens.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { OLD_PREFS_KEY, OLD_THEME_KEY, autoclassLessonOf, createHostApi, createI18n, hostModeOf, localeFromOldPrefs, teacherFromOldPrefs, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
+import { OLD_PREFS_KEY, OLD_THEME_KEY, autoclassLessonOf, courseKey, createHostApi, createI18n, hostModeOf, localeFromOldPrefs, teacherFromOldPrefs, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
 import en from "@lango/core/i18n/en";
 import yue from "@lango/core/i18n/yue";
 import zhTW from "@lango/core/i18n/zh-TW";
@@ -32,8 +32,10 @@ type OpenRoom = { roomId: string; classItem: ClassItem | null; course: CourseSum
 // What the teacher used last, kept after the room ends: the home tab offers it again and the app
 // opens on the tab it was left on.
 const LAST_KEY = "lango_host_next_last";
-export type HomeTab = "home" | "courses" | "classes" | "account";
-export type Last = { tab: HomeTab; classItem: ClassItem | null; course: CourseSummary | null };
+export type HomeTab = "home" | "courses" | "classes" | "progress" | "account";
+// recent: the courses chosen lately, newest first, as courseKey()s (the Courses tab's first row).
+export type Last = { tab: HomeTab; classItem: ClassItem | null; course: CourseSummary | null; recent?: string[] };
+const RECENT_MAX = 12;
 
 // audioIsolation: the music goes quiet under videos and speech; upNextCards: the "Up next" card
 // between exercises (the old settings screen's two switches, both on at first).
@@ -116,7 +118,13 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
   const setCourse = useCallback(
     (next: CourseSummary | null) => {
       setCourseState(next);
-      if (next) remember({ course: next });
+      if (!next) return;
+      setLast((prev) => {
+        const key = courseKey(next);
+        const saved = { ...prev, course: next, recent: [key, ...(prev.recent || []).filter((item) => item !== key)].slice(0, RECENT_MAX) };
+        saveJson(LAST_KEY, saved);
+        return saved;
+      });
     },
     [remember]
   );
