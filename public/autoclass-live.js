@@ -1408,6 +1408,7 @@
     // A role-play of several turns (scene.turns): the NPC speaks, one student is picked by lot (the room engine,
     // exercise.pickOne), their name lights up and only their phone records, then the NPC answers back. Nobody gets
     // a second turn before everyone online has had one, and a student who stays quiet is never remarked on.
+    const AI_REPLY_WAIT_MS = 11000; // the longest the class waits for a free-flow reply
     async function playRoleplayTurns(scene, cue) {
       const turns = scene.turns;
       const seconds = scene.seconds || 15;
@@ -1453,8 +1454,9 @@
       const pickName = scn.querySelector(".ls-rp-pick-name");
 
       // What the NPC says: its recording, or Tommy's voice when the turn has none.
+      const playable = (url) => isMediaUrl(url) || (typeof url === "string" && url.startsWith("data:audio/"));
       const npcSays = async (text, audioUrl, reply) => {
-        if (!text && !isMediaUrl(audioUrl)) return;
+        if (!text && !playable(audioUrl)) return;
         if (text) {
           npcWrap.classList.remove("is-hidden", "is-reply");
           npcText.textContent = untag(text);
@@ -1462,13 +1464,37 @@
           if (reply) npcWrap.classList.add("is-reply");
         }
         scn.classList.add("is-npc-speaking");
-        if (isMediaUrl(audioUrl)) {
+        if (playable(audioUrl)) {
           await playVoiceClip(audioUrl);
           await delay(200);
         } else {
           await speak(text);
         }
         scn.classList.remove("is-npc-speaking");
+      };
+
+      // A free-flow turn (turn.ai): the character answers what the student really said, in a voice made just now.
+      // It never holds the class for long: no words heard, no reply in time or any error, and the turn's scripted
+      // reply plays instead. The host page asks the room (hooks.onRoleplayReply, worker/room-roleplay.js).
+      const history = [];
+      let lastNpc = ""; // what the character said last: the line the student is answering
+      const aiReply = async (turn, said) => {
+        if (!said || !hooks.onRoleplayReply) return null;
+        npcWrap.classList.remove("is-hidden", "is-reply");
+        npcText.textContent = "…";
+        void npcWrap.offsetWidth;
+        scn.classList.add("is-npc-speaking"); // the bars move while the reply is being made
+        try {
+          const got = await Promise.race([
+            hooks.onRoleplayReply({ persona: scene.npc, npcLine: untag(turn.cue || lastNpc), text: said, history: history.slice(), language: scene.language }),
+            delay(AI_REPLY_WAIT_MS).then(() => null),
+          ]);
+          return got?.reply && got.url ? got : null;
+        } catch {
+          return null;
+        } finally {
+          scn.classList.remove("is-npc-speaking");
+        }
       };
 
       await speak(scene.ask);
@@ -1487,17 +1513,34 @@
         if (stopped) return;
         if (turn.pick) await speak(turn.pick);
         if (stopped) return;
-        const turnCue = {
-          ...cue,
-          speak: { sentence: turn.sentence, seconds },
-          exercise: {
-            ...cue.exercise,
-            id: `${cue.exercise.id}-t${i + 1}`,
-            pickOne: true,
-            pickExclude: picked.slice(),
-            items: [{ topic: turn.sentence, correctAnswer: turn.sentence, sttLanguage: scene.language || "en", timeLimit: seconds }],
-          },
-        };
+        const free = turn.ai === true && Boolean(scene.npc);
+        const turnSeconds = free ? Math.max(seconds, 20) : seconds; // an open answer gets time to think
+        const turnCue = free
+          ? {
+              // Heard and written down, never marked: an open answer, one picked student (the room's "warm-up" round).
+              ...cue,
+              ask: { question: untag(turn.cue || turn.sentence), seconds: turnSeconds, warmup: true },
+              exercise: {
+                ...cue.exercise,
+                id: `${cue.exercise.id}-t${i + 1}`,
+                practice: false,
+                autoclass: true,
+                pickOne: true,
+                pickExclude: picked.slice(),
+                items: [{ topic: untag(turn.cue || turn.sentence), correctAnswer: "", sttLanguage: scene.language || "en", timeLimit: turnSeconds }],
+              },
+            }
+          : {
+              ...cue,
+              speak: { sentence: turn.sentence, seconds },
+              exercise: {
+                ...cue.exercise,
+                id: `${cue.exercise.id}-t${i + 1}`,
+                pickOne: true,
+                pickExclude: picked.slice(),
+                items: [{ topic: turn.sentence, correctAnswer: turn.sentence, sttLanguage: scene.language || "en", timeLimit: seconds }],
+              },
+            };
         const onTarget = async (target) => {
           if (target.playerId != null) picked.push(String(target.playerId));
           pickName.textContent = target.displayName || "";
@@ -1514,7 +1557,16 @@
         scn.classList.remove("is-answering");
         if (stopped) return;
         scn.classList.add("is-lit");
-        await npcSays(turn.reply, turn.replyAudio, true);
+        const live = free ? await aiReply(turn, outcome?.turn?.text) : null;
+        if (stopped) return;
+        if (live) {
+          history.push({ npc: untag(turn.cue || lastNpc), student: outcome.turn.text });
+          lastNpc = untag(live.reply);
+          await npcSays(live.reply, live.url, true);
+        } else {
+          lastNpc = untag(turn.reply || "");
+          await npcSays(turn.reply, turn.replyAudio, true);
+        }
         if (stopped) return;
         scn.classList.add("is-done");
         if (outcome?.turn?.spoke) playSfx(CORRECT_SFX, 0.8);

@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { applyRoomEvent, applyRoomJob, applyRoomTimer, buzzSubmitCheck, markSocketClosed, openAnswerSubmitCheck, tutorAskCheck } from "./room-events.js";
+import { parseRoleplayReply, roleplayPrompt } from "./room-roleplay.js";
 import { parseTutorReply, tutorDropped, tutorJobFor, tutorLanguage, tutorPrompt, tutorQuestionLine } from "./room-tutor.js";
 import { clearRoomGroup, hostCheck, joinCheck, roomGroupCode, setRoomGroup } from "./room-group.js";
 import { TUTOR_AUDIO_PREFIX } from "./group.js";
@@ -286,6 +287,7 @@ export class RoomDurableObject extends DurableObject {
         return { audioId: this.#saveAudio(speech.audioContent), format: speech.format };
       }
       if (job.kind === "tutor-answer") return await this.#tutorAnswer(env, job);
+      if (job.kind === "roleplay-reply") return await this.#roleplayReply(env, job);
       if (job.kind === "open-highlights") return await this.#highlights(env, job);
       if (job.kind === "result-cheer") return await this.#cheer(env, job);
       if (job.kind === "poll-summary") return await this.#pollSummary(env, job);
@@ -316,6 +318,17 @@ export class RoomDurableObject extends DurableObject {
       return { ok: false, error: error instanceof Error ? error.message : "Model request failed." };
     }
     return {};
+  }
+
+  // What a role-play character says back to a student: a model writes it, the Cantonese voice reads it.
+  // No voice means no reply: the lesson plays its scripted line instead (a text-only reply would be silent).
+  async #roleplayReply(env, job) {
+    const reply = parseRoleplayReply(
+      await completeText(env, [{ role: "user", content: roleplayPrompt(job) }], 200, { title: "Lango Autoclass", timeoutMs: 12000 })
+    );
+    if (!reply.ok) return { ok: false, error: "No reply." };
+    const speech = await speakAsTommy(env, reply.reply, { language: job.language });
+    return { ok: true, reply: reply.reply, audioId: this.#saveAudio(speech.audioContent), format: speech.format };
   }
 
   // Uncle Tommy's answer to a student's question: a model writes it, his voice reads it.
