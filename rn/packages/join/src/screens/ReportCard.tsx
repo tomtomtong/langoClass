@@ -7,9 +7,10 @@ import { useI18n } from "@lango/ui";
 import { Body, Button, Card, Title } from "./kit.tsx";
 import { canMakeReportPdf, downloadReportPdf } from "../report/pdf.ts";
 
-// Following our RedNote account unlocks the report. RedNote has no public way to check a follow, so
-// it is on trust: "go follow" opens the profile, "I have followed" unlocks, and a phone remembers it.
+// Following our RedNote or Instagram account (either one) unlocks the report. RedNote has no public way to check a follow, so
+// it is on trust: "go follow" opens a profile, "I have followed" unlocks, and a phone remembers it.
 const REDNOTE_URL = "https://www.rednote.com/user/profile/6921129e0000000037033f15?xsec_token=ABNjRUVfGVqRjUUjnSbgbPYWaQTd3Ds7QEgSn-SqDH_8c%3D&xsec_source=pc_user";
+const INSTAGRAM_URL = "https://www.instagram.com/lango_learning/";
 const FOLLOWED_KEY = "lango_rednote_followed";
 
 function readFollowed(): boolean {
@@ -54,6 +55,14 @@ export function ReportCard({ data, name, corn }: { data: ClassReportData; name: 
             Linking.openURL(REDNOTE_URL).catch(() => {});
           }}
           testID="report-follow-go"
+        />
+        <Button
+          label={`📷 ${t("report.followGoIg")}`}
+          onPress={() => {
+            setOpened(true);
+            Linking.openURL(INSTAGRAM_URL).catch(() => {});
+          }}
+          testID="report-follow-ig"
         />
         {opened && <Body>{t("report.followBack")}</Body>}
         <Button
