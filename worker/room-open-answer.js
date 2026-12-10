@@ -218,6 +218,19 @@ export function openAnswerSubmitCheck(state, ctx) {
   return { ok: true, sttLanguage: round.sttLanguage || "", practice: !!round.practice, warmup: !!round.warmup, sentence: round.correctAnswer || round.topic || "" };
 }
 
+// A student has stopped recording and the recording is on its way (it is written down before the host sees it): the
+// host is told at once, so the big screen can show that someone is done and is being listened to.
+export function openAnswerSending(state, data, ctx) {
+  const round = state?.open;
+  const playerId = ctx.playerId;
+  if (!round || round.phase !== "answering" || !isStudent(ctx) || !participantOf(state, playerId)) return done(state, { ack: { ok: false } });
+  if (round.target && String(round.target.playerId) !== String(playerId)) return done(state, { ack: { ok: false } });
+  return done(state, {
+    ack: { ok: true },
+    broadcasts: [{ event: "openanswer_sending", hostOnly: true, data: { playerId, displayName: participantOf(state, playerId).displayName || "" } }],
+  });
+}
+
 export function submitOpenAnswer(state, data, ctx) {
   const check = openAnswerSubmitCheck(state, ctx);
   if (!check.ok) return done(state, { ack: check });

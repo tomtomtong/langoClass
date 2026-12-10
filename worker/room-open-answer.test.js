@@ -414,3 +414,12 @@ test("an autoclass question is marked but not re-read, and saves no points", () 
   assert.equal(ended.ack.ok, true);
   assert.deepEqual(ended.state.pendingScores || [], [], "not even zeros");
 });
+
+test("a student who stops recording tells the host their recording is on its way", () => {
+  const state = openedRoom();
+  const sent = student(state, "ada", "openanswer_sending", {}, 4000);
+  assert.equal(sent.ack.ok, true);
+  assert.deepEqual(sent.broadcasts, [{ event: "openanswer_sending", hostOnly: true, data: { playerId: "ada", displayName: "Ada" } }]);
+  assert.equal(host(state, "openanswer_sending", {}, 4000).broadcasts.length, 0, "only a student can send it");
+  assert.equal(student(createRoomWith(), "ada", "openanswer_sending", {}, 4000).broadcasts.length, 0, "no round open, nothing to say");
+});

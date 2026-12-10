@@ -870,3 +870,15 @@ body.theme-elderly #app .passive-waiting-ui__message-card {
   min-height: 0 !important;
   padding: 28px 20px !important;
 }
+
+/* The steps after "stop" (open-answer.css): bigger for older eyes. */
+body.theme-elderly #app .oa-proc-steps li {
+  font-size: 26px;
+}
+body.theme-elderly #app .oa-proc-mark {
+  width: 36px;
+  height: 36px;
+}
+body.theme-elderly #app .oa-proc-slow {
+  font-size: 24px;
+}
