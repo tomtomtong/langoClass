@@ -89,6 +89,8 @@ export function useOpenAnswer(session: RoomSocket, state: PlayerState, recorder:
         return;
       }
       setMessageKey(timedOut ? "buzzin.timeLimitSubmit" : "buzzin.submitting");
+      // Tell the big screen this recording is on its way (its words reach the host only after they are written down).
+      session.emit("openanswer_sending", {}, () => {});
       const res = await emitAck(session, "submit_openanswer_response", { audioBase64: result.recording.base64, format: result.recording.format }, SUBMIT_ACK_MS);
       rec.sent();
       if (!res.ok) {
