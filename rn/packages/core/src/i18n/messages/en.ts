@@ -150,6 +150,8 @@ const messages: Record<string, string> = {
  "progress.done": "{done} / {total} exercises",
  "progress.lastSection": "Last: {section}",
  "progress.notStarted": "Not started",
+ "host.turnTitle": "Turn your phone sideways",
+ "host.turnBody": "The class screens need a wide screen. Turn your phone, or use a tablet, computer or TV.",
  "class.step": "Step 1 · Pick your class",
  "class.studentCount": "{n} students",
  "class.studentCountOne": "1 student",
