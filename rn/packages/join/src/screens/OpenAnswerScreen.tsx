@@ -1,6 +1,7 @@
 // "Everyone answers": record a spoken answer while the window is open, then
 // see a kind result. Warm-ups and "say it with me" only say thank you.
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Animated, StyleSheet, Text, View } from "react-native";
 import { openAnswerResult, openAnswerStatusKey } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import type { OpenAnswerRoom } from "../activities/useOpenAnswer.ts";
@@ -43,7 +44,7 @@ export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title:
               <Text style={[o.ringText, seconds <= 5 && { color: "#E11D48" }]}>{seconds}</Text>
             </View>
           )}
-          {!!room.messageKey && <Text style={o.status}>{t(room.messageKey)}</Text>}
+          {record.phase === "sending" ? <ProcessingSteps glass /> : !!room.messageKey && <Text style={o.status}>{t(room.messageKey)}</Text>}
           {result && (
             <View style={o.result} testID="openanswer-result">
               <Text style={[o.verdict, { color: result.tone === "correct" ? "#2F8A2A" : result.tone === "partial" ? "#C2410C" : "#743C9B" }]}>{t(result.verdictKey)}</Text>
@@ -89,7 +90,7 @@ export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title:
       )}
       {!(record.phase === "recording") && <Body live>{t(status.key, status.vars)}</Body>}
       {canRecord && <RecordButton {...record} onPress={room.toggleRecord} />}
-      {!!room.messageKey && <Body live>{t(room.messageKey)}</Body>}
+      {record.phase === "sending" ? <ProcessingSteps /> : !!room.messageKey && <Body live>{t(room.messageKey)}</Body>}
       {result && (
         <View style={s.result} testID="openanswer-result">
           <Text style={[s.verdict, { color: toneColor }]}>{t(result.verdictKey)}</Text>
@@ -122,6 +123,68 @@ export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title:
     </Card>
   );
 }
+
+// After "stop" the recording is sent and written down, which takes a few seconds. Instead of one grey line the
+// student sees the steps go by, so the phone never looks stuck. The steps are a guess at the wait (the room answers
+// when it is done); after a while it asks them kindly to keep the screen open. The step in progress breathes slowly,
+// and stays still under reduced motion.
+const PROC_KEYS = ["openAnswer.procSend", "openAnswer.procListen", "openAnswer.procSoon"];
+export function ProcessingSteps({ glass = false }: { glass?: boolean }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const [stage, setStage] = useState(0);
+  const [slow, setSlow] = useState(false);
+  const breathe = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const timers = [setTimeout(() => setStage(1), 1500), setTimeout(() => setStage(2), 6000), setTimeout(() => setSlow(true), 9000)];
+    let loop: Animated.CompositeAnimation | null = null;
+    let live = true;
+    AccessibilityInfo.isReduceMotionEnabled?.().then(
+      (reduce) => {
+        if (!live || reduce) return;
+        loop = Animated.loop(Animated.sequence([Animated.timing(breathe, { toValue: 1.25, duration: 800, useNativeDriver: false }), Animated.timing(breathe, { toValue: 1, duration: 800, useNativeDriver: false })]));
+        loop.start();
+      },
+      () => {}
+    );
+    return () => {
+      live = false;
+      timers.forEach(clearTimeout);
+      loop?.stop();
+    };
+  }, [breathe]);
+  const ink = glass ? "#743C9B" : tokens.color.ink;
+  const done = glass ? "#00806F" : tokens.color.correct;
+  const size = Math.round(tokens.font.body * 1.4);
+  return (
+    <View style={p.box} accessibilityLiveRegion="polite" testID="openanswer-processing">
+      {PROC_KEYS.map((key, i) => (
+        <View key={key} style={[p.row, { opacity: i <= stage ? 1 : 0.4 }]}>
+          {i < stage ? (
+            <View style={[p.mark, { width: size, height: size, borderRadius: size / 2, backgroundColor: done, borderColor: done }]}>
+              <Text style={p.tick}>✓</Text>
+            </View>
+          ) : (
+            <Animated.View style={[p.mark, { width: size, height: size, borderRadius: size / 2, borderColor: i === stage ? "#B11980" : ink }, i === stage && { transform: [{ scale: breathe }] }]}>
+              {i === stage && <View style={[p.dot, { width: size / 2, height: size / 2, borderRadius: size / 4 }]} />}
+            </Animated.View>
+          )}
+          <Text style={[p.text, { color: ink, fontSize: Math.round(tokens.font.body * 1.15) }]}>{t(key)}</Text>
+        </View>
+      ))}
+      {slow && <Text style={[p.text, { color: ink, fontSize: tokens.font.body }]}>{t("openAnswer.procSlow")}</Text>}
+    </View>
+  );
+}
+
+const p = StyleSheet.create({
+  box: { alignSelf: "stretch", gap: 12, paddingVertical: 6 },
+  row: { flexDirection: "row", alignItems: "center", gap: 14 },
+  mark: { borderWidth: 3, alignItems: "center", justifyContent: "center" },
+  dot: { backgroundColor: "#B11980" },
+  tick: { color: "#FFFFFF", fontWeight: "900", fontSize: 14, lineHeight: 16 },
+  text: { fontWeight: "800", flexShrink: 1 },
+});
 
 // The bar under an open question: the record button while the student can answer, else "Listen first".
 export function OpenAnswerBar({ room }: { room: OpenAnswerRoom }) {

@@ -153,6 +153,7 @@
     ["Thank you! Marking the answers…", "多謝！Tommy 叔叔睇緊大家嘅答案…", "謝謝！Tommy 叔叔正在看大家的答案…", "谢谢！Tommy 叔叔正在看大家的答案…"],
     ["Thank you for speaking!", "多謝大家開口講！", "謝謝大家開口說！", "谢谢大家开口说！"],
     ["{name} had a go", "{name} 試咗", "{name} 試過了", "{name} 试过了"],
+    ["{name} is done. Listening…", "{name} 講完喇，聽緊…", "{name} 說完了，正在聽…", "{name} 说完了，正在听…"],
     ["{n} of {total} had a go", "{n} / {total} 個試咗", "{n} / {total} 人試過了", "{n} / {total} 人试过了"],
     ["Great", "好叻", "很棒", "很棒"],
     ["Almost", "差少少", "差一點", "差一点"],

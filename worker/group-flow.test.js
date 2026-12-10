@@ -12,6 +12,7 @@ export const speakAsTommy = (...a) => globalThis.__ai.speakAsTommy(...a);
 export const transcribe = (...a) => globalThis.__ai.transcribe(...a);
 export const transcribeTimed = (...a) => globalThis.__ai.transcribe(...a);
 export const evaluatePronunciation = (...a) => globalThis.__ai.evaluatePronunciation(...a);
+export const evaluatePronunciationDetail = (...a) => globalThis.__ai.evaluatePronunciation(...a);
 export const speechReady = () => true;
 export const textModelReady = () => true;
 export const speechProvider = () => "stub";

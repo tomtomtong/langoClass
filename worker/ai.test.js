@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import gameplayTtsStyle from "../lib/gameplay-tts-style.js";
 import { INWORLD_MANDARIN_REASONING_CONTEXT, INWORLD_REASONING_CONTEXT, INWORLD_TTS_MODEL } from "../video-container/voice.mjs";
-import { completeText, evaluatePronunciation, speak, speakAsTommy, speechProvider, speechReady, suntoneLanguage, transcribe } from "./ai.js";
+import { completeText, evaluatePronunciation, evaluatePronunciationDetail, speak, speakAsTommy, speechProvider, speechReady, suntoneLanguage, transcribe } from "./ai.js";
 import { buzzFeedbackPrompt, parseBuzzFeedback } from "./buzz-feedback.js";
 
 const originalFetch = globalThis.fetch;
@@ -252,4 +252,40 @@ test("pronunciation marking maps languages like the app, clamps the score and re
   await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "ねこ", language: "ja" }), /boom/);
   globalThis.fetch = async () => new Response(JSON.stringify({ result: {} }));
   await assert.rejects(evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "ねこ", language: "ja" }), /no score/);
+});
+
+test("the detailed pronunciation marking keeps Suntone's dimensions and each word's own score", async () => {
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({
+        result: {
+          overall: 78.6,
+          pronunciation: 81,
+          fluency: 70.2,
+          integrity: 100,
+          rhythm: "64",
+          tone: 55,
+          words: [
+            { word: "早", scores: { overall: 90 } },
+            { word: "晨", overall: 42 },
+            { word: "，", charType: 1, overall: 0 },
+            { word: "未知" },
+          ],
+        },
+      })
+    );
+  const detail = await evaluatePronunciationDetail({}, { audioBase64: WAV, format: "wav", text: "早晨", language: "yue" });
+  assert.deepEqual(detail, {
+    overall: 78.6,
+    pronunciation: 81,
+    fluency: 70.2,
+    integrity: 100,
+    rhythm: 64,
+    tone: 55,
+    words: [{ word: "早", overall: 90 }, { word: "晨", overall: 42 }],
+  });
+  globalThis.fetch = async () => new Response(JSON.stringify({ result: { overall: 60, sentences: [{ details: [{ word: "你", scores: { overall: 30 } }] }] } }));
+  const bare = await evaluatePronunciationDetail({}, { audioBase64: WAV, format: "wav", text: "你好", language: "yue" });
+  assert.deepEqual(bare, { overall: 60, words: [{ word: "你", overall: 30 }] }, "dimensions a core does not return are left out");
+  assert.equal(await evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "你好", language: "yue" }), 60);
 });
