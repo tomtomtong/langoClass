@@ -756,3 +756,83 @@ body:not(.hk-elderly) #app.lango-host .host-openanswer-screen {
 .openanswer-result.is-practice .openanswer-said {
   display: none;
 }
+
+/* After "stop": the steps going by while the recording is sent and written down, so the phone never looks stuck.
+   Slow, calm movement only (no flashing); a still tick or dot under reduced motion. */
+#screen-room-openanswer.is-processing .openanswer-record-status {
+  display: none !important;
+}
+.openanswer-processing {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: #f4ecfb;
+  color: #743c9b;
+  text-align: left;
+}
+.openanswer-processing[hidden] {
+  display: none;
+}
+.oa-proc-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.oa-proc-steps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 20px;
+  font-weight: 800;
+  opacity: 0.4;
+  transition: opacity 0.4s ease;
+}
+.oa-proc-steps li.is-now,
+.oa-proc-steps li.is-done {
+  opacity: 1;
+}
+.oa-proc-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid currentColor;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  line-height: 1;
+}
+.oa-proc-steps li.is-now .oa-proc-mark {
+  border-color: #b11980;
+  background: radial-gradient(circle, #b11980 0 36%, transparent 40%);
+  animation: oa-proc-breathe 1.6s ease-in-out infinite;
+}
+.oa-proc-steps li.is-done .oa-proc-mark {
+  background: #00806f;
+  border-color: #00806f;
+  color: #fff;
+}
+.oa-proc-steps li.is-done .oa-proc-mark::after {
+  content: "✓";
+}
+.oa-proc-slow {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+@keyframes oa-proc-breathe {
+  50% {
+    transform: scale(1.18);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oa-proc-steps li.is-now .oa-proc-mark {
+    animation: none;
+  }
+}

@@ -23,6 +23,7 @@
 import { audioRef, clip, done, isHost, isStudent, languageOf } from "./room-core.js";
 import { queueAnswerRecord } from "./room-answers.js";
 import { awardOpenAnswer, openAnswerPoints } from "./room-scores.js";
+import { PRACTICE_ALMOST, PRACTICE_GREAT, practiceDetail, recordPronunciation } from "./room-report.js";
 
 const DEFAULT_ANSWER_SECONDS = 30;
 const MIN_ANSWER_SECONDS = 10;
@@ -32,8 +33,7 @@ const MAX_ANSWER_SECONDS = 120;
 const LATE_GRACE_MS = 8000;
 const RESPONSE_MAX = 500;
 // The pronunciation score (0 to 100) a practice go needs for each verdict.
-const PRACTICE_GREAT = 80;
-const PRACTICE_ALMOST = 50;
+
 
 export function openAnswerTopics(exercise) {
   const items = Array.isArray(exercise?.items) ? exercise.items : [];
@@ -218,6 +218,19 @@ export function openAnswerSubmitCheck(state, ctx) {
   return { ok: true, sttLanguage: round.sttLanguage || "", practice: !!round.practice, warmup: !!round.warmup, sentence: round.correctAnswer || round.topic || "" };
 }
 
+// A student has stopped recording and the recording is on its way (it is written down before the host sees it): the
+// host is told at once, so the big screen can show that someone is done and is being listened to.
+export function openAnswerSending(state, data, ctx) {
+  const round = state?.open;
+  const playerId = ctx.playerId;
+  if (!round || round.phase !== "answering" || !isStudent(ctx) || !participantOf(state, playerId)) return done(state, { ack: { ok: false } });
+  if (round.target && String(round.target.playerId) !== String(playerId)) return done(state, { ack: { ok: false } });
+  return done(state, {
+    ack: { ok: true },
+    broadcasts: [{ event: "openanswer_sending", hostOnly: true, data: { playerId, displayName: participantOf(state, playerId).displayName || "" } }],
+  });
+}
+
 export function submitOpenAnswer(state, data, ctx) {
   const check = openAnswerSubmitCheck(state, ctx);
   if (!check.ok) return done(state, { ack: check });
@@ -332,10 +345,15 @@ function submitPractice(state, data, ctx, text) {
     spokenFeedback: null,
     answerVerdict: null,
     practiceVerdict: practiceVerdict(data.score),
+    // The number only goes back to this student, for their own report (mineOf; room-report.js).
+    practiceScore: practiceScore(data.score),
+    practiceDetail: practiceDetail(data.detail),
     isCorrect: null,
     points: 0,
     analysisStatus: "done",
   });
+  // The number is kept only for the student's own report at the end of the class (room-report.js).
+  recordPronunciation(state, playerId, data.score, data.detail);
   const result = done(state, { broadcasts: [frame("openanswer_update", state, round, ctx.now)] });
   if (round.phase === "answering" && everyoneAnswered(state, round)) {
     const closed = closeWindow(state, ctx.now, "all");
@@ -349,6 +367,12 @@ function submitPractice(state, data, ctx, text) {
 // "great", "almost" or "tried" from the pronunciation score. Kind on purpose: a score that is low
 // or missing is "tried", and a student is never told they were wrong (young and older voices are
 // often marked low).
+export function practiceScore(score) {
+  const value = Number(score);
+  if (score == null || !Number.isFinite(value)) return null;
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
 export function practiceVerdict(score) {
   const value = Number(score);
   if (score == null || !Number.isFinite(value)) return "tried";
@@ -462,6 +486,8 @@ function mineOf(round, playerId) {
     analysisStatus: entry.analysisStatus,
     hasResponseAudio: Boolean(entry.responseAudio),
     practiceVerdict: entry.practiceVerdict || null,
+    practiceScore: entry.practiceScore ?? null,
+    practiceDetail: entry.practiceDetail ?? null,
     warmup: entry.warmup === true,
   };
 }

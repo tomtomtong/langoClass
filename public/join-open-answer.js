@@ -93,6 +93,50 @@ function setOpenAnswerRecordStatus(message) {
   el.textContent = message || "";
 }
 
+// After "stop" the recording is sent and turned into text, which takes a few seconds. Instead of one grey line the
+// student sees the steps going by, so the phone never looks stuck; the steps are only a guess at the wait (the room
+// answers when it is done), and after a while it asks them kindly to keep the screen open.
+let openAnswerProcTimers = [];
+function setOpenAnswerProcStage(box, stage) {
+  box.querySelectorAll("li").forEach((li) => {
+    const n = Number(li.dataset.step);
+    li.classList.toggle("is-done", n < stage);
+    li.classList.toggle("is-now", n === stage);
+  });
+}
+function showOpenAnswerProcessing() {
+  hideOpenAnswerProcessing();
+  let box = openAnswerEl("processing");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "room-openanswer-processing";
+    box.className = "openanswer-processing";
+    box.setAttribute("aria-live", "polite");
+    box.innerHTML =
+      '<ol class="oa-proc-steps">' +
+      ["procSend", "procListen", "procSoon"].map((key, i) => `<li data-step="${i + 1}"><span class="oa-proc-mark" aria-hidden="true"></span><span>${uiT(`openAnswer.${key}`)}</span></li>`).join("") +
+      '</ol><p class="oa-proc-slow" hidden></p>';
+    openAnswerEl("record-status")?.after(box);
+  }
+  box.querySelector(".oa-proc-slow").textContent = uiT("openAnswer.procSlow");
+  box.querySelector(".oa-proc-slow").hidden = true;
+  box.hidden = false;
+  $("#screen-room-openanswer")?.classList.add("is-processing");
+  setOpenAnswerProcStage(box, 1);
+  openAnswerProcTimers = [
+    setTimeout(() => setOpenAnswerProcStage(box, 2), 1500),
+    setTimeout(() => setOpenAnswerProcStage(box, 3), 6000),
+    setTimeout(() => (box.querySelector(".oa-proc-slow").hidden = false), 9000),
+  ];
+}
+function hideOpenAnswerProcessing() {
+  openAnswerProcTimers.forEach(clearTimeout);
+  openAnswerProcTimers = [];
+  const box = openAnswerEl("processing");
+  if (box) box.hidden = true;
+  $("#screen-room-openanswer")?.classList.remove("is-processing");
+}
+
 function setOpenAnswerRecordingMode(active) {
   openAnswerEl("recording-panel")?.toggleAttribute("hidden", !active);
   $("#screen-room-openanswer")?.classList.toggle("is-recording", !!active);
@@ -105,6 +149,7 @@ function setOpenAnswerRecordingMode(active) {
 
 function resetStudentOpenAnswerUi() {
   cancelOpenAnswerRecording();
+  hideOpenAnswerProcessing();
   openAnswerSubmitting = false;
   openAnswerMine = null;
   openAnswerState = null;
@@ -401,8 +446,10 @@ async function finishOpenAnswerRecording({ timedOut = false } = {}) {
   openAnswerSubmitting = true;
   if (btn) btn.disabled = true;
   say(timedOut ? uiT("buzzin.timeLimitSubmit") : uiT("buzzin.submitting"));
+  showOpenAnswerProcessing();
   const fail = (message) => {
     openAnswerSubmitting = false;
+    hideOpenAnswerProcessing();
     // The answer can be sent again until the window shuts.
     renderStudentOpenAnswer();
     say(message || uiT("buzzin.submitError"));
@@ -410,6 +457,10 @@ async function finishOpenAnswerRecording({ timedOut = false } = {}) {
 
   try {
     const wavBlob = await recorder.stop();
+    // Tell the big screen this recording is on its way (the words reach it only after they are written down).
+    try {
+      getRoomSessionSocket()?.emit("openanswer_sending", {});
+    } catch {}
     openAnswerRecorder = null;
     openAnswerRecordStartedAt = 0;
     openAnswerRecordEndsAt = 0;
@@ -435,6 +486,7 @@ async function finishOpenAnswerRecording({ timedOut = false } = {}) {
         return;
       }
       openAnswerSubmitting = false;
+      hideOpenAnswerProcessing();
       setOpenAnswerRecordStatus("");
       applyStudentOpenAnswerPayload(res);
     });
