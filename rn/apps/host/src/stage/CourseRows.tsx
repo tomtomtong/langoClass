@@ -107,10 +107,10 @@ function Row({ row, index, countLine, onOpen }: { row: CourseRow; index: number;
   return (
     <Enter from={{ y: 18 }} delay={120 + index * 80} duration={500} ease="expo">
       <View style={s.rowHead}>
-        <T size={34} color={C.title} style={s.glow} accessibilityRole="header">
+        <T size={34} color="#FFFFFF" style={s.glow} accessibilityRole="header">
           {row.title}
         </T>
-        <T w={800} size={22} color={C.inkStrong} style={s.glow}>
+        <T w={800} size={22} color="rgba(255,255,255,0.8)" style={s.glow}>
           {row.courses.length}
         </T>
         <View style={{ flex: 1 }} />
@@ -198,7 +198,8 @@ const s = StyleSheet.create({
   heroText: { flex: 1, gap: 10, paddingLeft: 14, paddingVertical: 6 },
   heroPoster: { width: 560 },
   rowHead: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: SIDE, marginBottom: 4 },
-  glow: { textShadowColor: "rgba(255,255,255,0.9)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 12 },
+  // Row titles sit on the dimmed picture (app/library.tsx), so they are white with a dark shadow.
+  glow: { textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
   arrow: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.92)", borderWidth: 2, borderColor: "rgba(162,89,255,0.3)" },
   arrowFocus: { borderColor: "#2D73B5", borderWidth: 4 },
   card: { width: CARD, padding: 14, gap: 8, borderRadius: 24, borderWidth: 2, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.95)" },
