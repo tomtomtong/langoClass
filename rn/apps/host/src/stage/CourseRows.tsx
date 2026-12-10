@@ -49,8 +49,8 @@ export function CourseRows({
       };
   return (
     <Animated.ScrollView
-      style={s.scroller}
-      contentContainerStyle={{ paddingBottom: 24 }}
+      style={[s.scroller, FADE_Y]}
+      contentContainerStyle={{ paddingTop: EDGE, paddingBottom: 72 }}
       onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: false })}
       scrollEventThrottle={16}
       showsVerticalScrollIndicator={false}
@@ -124,6 +124,7 @@ function Row({ row, index, countLine, onOpen }: { row: CourseRow; index: number;
       <ScrollView
         ref={list}
         horizontal
+        style={FADE_X}
         showsHorizontalScrollIndicator={false}
         onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
         onContentSizeChange={(contentWidth: number) => setContent(contentWidth)}
@@ -179,11 +180,20 @@ function Arrow({ dir, on, label, onPress, testID }: { dir: 1 | -1; on: boolean; 
   );
 }
 
+// The scroll areas fade out at their edges instead of cutting the cards off: the rows at the top
+// and above the tab bar, each row at the sides (inside its side margin, so a row at rest is clear).
+const EDGE = 20;
+const fade = (dir: string, stops: string) => {
+  const mask = `linear-gradient(${dir}, ${stops})`;
+  return web({ WebkitMaskImage: mask, maskImage: mask });
+};
+const FADE_Y = fade("to bottom", `transparent 0, #000 ${EDGE}px, #000 calc(100% - 110px), transparent 100%`);
+const FADE_X = fade("to right", `transparent 0, #000 ${SIDE - 40}px, #000 calc(100% - ${SIDE - 40}px), transparent 100%`);
 const HERO_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 18px 40px rgba(0,0,0,0.16)" });
 
 const s = StyleSheet.create({
   // From under the top bar to above the tab bar; the banner sits at its top, the rows below.
-  scroller: { position: "absolute", top: 60, left: 0, right: 0, height: 876 },
+  scroller: { position: "absolute", top: 60 - EDGE, left: 0, right: 0, height: 876 + EDGE + 40 },
   hero: { marginHorizontal: SIDE, marginBottom: 24, height: HERO, flexDirection: "row", gap: 40, padding: 30, borderRadius: 36, borderWidth: 4, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.95)" },
   heroText: { flex: 1, gap: 10, paddingLeft: 14, paddingVertical: 6 },
   heroPoster: { width: 560 },
