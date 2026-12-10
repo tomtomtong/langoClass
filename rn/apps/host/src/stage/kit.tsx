@@ -4,7 +4,7 @@
 // sizes here are the old page's own pixel sizes. The elderly look keeps the plain screens in
 // src/kit.tsx (docs/autoclass-lesson-rules.md).
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
@@ -13,7 +13,7 @@ import { formatRoomCode, lobbyRows } from "@lango/core";
 import { useHostSession } from "../HostSession.tsx";
 import { useBackButton } from "../kit.tsx";
 import { useJoinUrl } from "../useJoinUrl.ts";
-import { Burst, Enter, Float, Wedges, useImpactFrame, useSquash, type ImpactKind } from "./Impact.tsx";
+import { Burst, Enter, Float, Wedges, prefersReducedMotion, useImpactFrame, useSquash, type ImpactKind } from "./Impact.tsx";
 import { nav } from "./Transition.tsx";
 import { playEffect, setSound, useSound } from "../sound.ts";
 import { web } from "./css.ts";
@@ -101,12 +101,7 @@ function TurnPhone() {
   return (
     <View style={s.turn} accessibilityViewIsModal testID="turn-phone">
       <View style={s.turnCard}>
-        <Svg width={120} height={120} viewBox="0 0 64 64" fill="none" accessible={false}>
-          <Path d="M20 8h18a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4Z" stroke={C.primaryDeep} strokeWidth={3.5} strokeLinejoin="round" />
-          <Path d="M26 38h6" stroke={C.primaryDeep} strokeWidth={3.5} strokeLinecap="round" />
-          <Path d="M48 30a14 14 0 0 1-6 22H24" stroke={C.orange} strokeWidth={3.5} strokeLinecap="round" />
-          <Path d="M29 47l-5 5 5 5" stroke={C.orange} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
-        </Svg>
+        <TurnIcon />
         <T size={30} color={C.title} style={{ textAlign: "center", lineHeight: 38 }} accessibilityRole="header">
           {t("host.turnTitle")}
         </T>
@@ -114,6 +109,39 @@ function TurnPhone() {
           {t("host.turnBody")}
         </T>
       </View>
+    </View>
+  );
+}
+
+// The phone turns sideways along the arrow, holds, turns back, and goes again. The arrow fades
+// while the phone is on its side. With reduce motion on, it stays still.
+function TurnIcon() {
+  const turn = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const native = Platform.OS !== "web";
+    const to = (value: number, duration: number) => Animated.timing(turn, { toValue: value, duration, easing: Easing.inOut(Easing.cubic), useNativeDriver: native });
+    const loop = Animated.loop(Animated.sequence([Animated.delay(700), to(1, 800), Animated.delay(1000), to(0, 600)]));
+    loop.start();
+    return () => loop.stop();
+  }, [turn]);
+  const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "90deg"] });
+  const arrow = turn.interpolate({ inputRange: [0, 1], outputRange: [1, 0.25] });
+  return (
+    <View style={{ width: 120, height: 120 }} accessible={false}>
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, opacity: arrow }}>
+        <Svg width={120} height={120} viewBox="0 0 64 64" fill="none">
+          <Path d="M48 30a14 14 0 0 1-6 22H24" stroke={C.orange} strokeWidth={3.5} strokeLinecap="round" />
+          <Path d="M29 47l-5 5 5 5" stroke={C.orange} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </Animated.View>
+      {/* The phone's own box is centred on the phone (29,26), so it turns about its middle. */}
+      <Animated.View style={{ position: "absolute", top: -11.25, left: -5.6, transform: [{ rotate }] }}>
+        <Svg width={120} height={120} viewBox="-3 -6 64 64" fill="none">
+          <Path d="M20 8h18a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4Z" stroke={C.primaryDeep} strokeWidth={3.5} strokeLinejoin="round" />
+          <Path d="M26 38h6" stroke={C.primaryDeep} strokeWidth={3.5} strokeLinecap="round" />
+        </Svg>
+      </Animated.View>
     </View>
   );
 }
