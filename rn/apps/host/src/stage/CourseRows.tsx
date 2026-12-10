@@ -64,7 +64,7 @@ export function CourseRows({
                   {heroLabel}
                 </T>
               )}
-              <T size={56} color={C.title} lines={2} style={{ lineHeight: 64 }} accessibilityRole="header">
+              <T size={48} color={C.title} lines={2} style={{ lineHeight: 56 }} accessibilityRole="header">
                 {hero.name || t("common.course")}
               </T>
               <T w={800} size={24} color={C.inkStrong}>
@@ -194,9 +194,10 @@ const HERO_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 
 const s = StyleSheet.create({
   // From under the top bar to above the tab bar; the banner sits at its top, the rows below.
   scroller: { position: "absolute", top: 60 - EDGE, left: 0, right: 0, height: 876 + EDGE + 40 },
-  hero: { marginHorizontal: SIDE, marginBottom: 24, height: HERO, flexDirection: "row", gap: 40, padding: 30, borderRadius: 36, borderWidth: 4, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.95)" },
+  // At least HERO tall, taller when a long name and description need it, so the button stays inside.
+  hero: { marginHorizontal: SIDE, marginBottom: 24, minHeight: HERO, flexDirection: "row", gap: 40, padding: 30, borderRadius: 36, borderWidth: 4, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.95)" },
   heroText: { flex: 1, gap: 10, paddingLeft: 14, paddingVertical: 6 },
-  heroPoster: { width: 560 },
+  heroPoster: { width: 560, alignSelf: "center" },
   rowHead: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: SIDE, marginBottom: 4 },
   // Row titles sit on the dimmed picture (app/library.tsx), so they are white with a dark shadow.
   glow: { textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
