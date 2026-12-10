@@ -6,7 +6,7 @@ import { clearRoomGroup, hostCheck, joinCheck, roomGroupCode, setRoomGroup } fro
 import { TUTOR_AUDIO_PREFIX } from "./group.js";
 import { highlightsPrompt, parseHighlights } from "./room-highlights.js";
 import { parsePollSummary, pollSummaryPrompt } from "./room-poll.js";
-import { completeText, evaluatePronunciation, speak, speakAsTommy, speechReady, textModelReady, transcribe } from "./ai.js";
+import { completeText, evaluatePronunciationDetail, speak, speakAsTommy, speechReady, textModelReady, transcribe } from "./ai.js";
 import { withSettings } from "./app-settings.js";
 import { buzzFeedbackPrompt, parseBuzzFeedback } from "./buzz-feedback.js";
 import { semesterLeaderboard } from "./d1-api.js";
@@ -17,6 +17,7 @@ import { queueOpenScores } from "./room-scores.js";
 import { saveAnswers } from "./answer-store.js";
 import { saveScoreBatch } from "./score-store.js";
 import { recordBatchRewards, rewardsShown, sendPendingGrants } from "./reward-grants.js";
+import { reportFrames } from "./room-report.js";
 import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-log.js";
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
 
@@ -108,7 +109,8 @@ export class RoomDurableObject extends DurableObject {
       this.#write(state);
       // Scores first, so the phones hear about the last exercise's corn before the class ends.
       await this.#flushScores();
-      this.#broadcast([{ event: "session_ended", data: { reason } }]);
+      // Each phone gets its own class report just before it hears the class ended.
+      this.#broadcast([...reportFrames(state), { event: "session_ended", data: { reason } }]);
     }
     return { ok: true, scoresPending: await this.#finishClose() };
   }
@@ -526,13 +528,13 @@ export class RoomDurableObject extends DurableObject {
     const audio = String(data?.audioBase64 || "").trim();
     if (!audio) return { hadAudio: false };
     try {
-      const score = await evaluatePronunciation(await withSettings(this.env), {
+      const detail = await evaluatePronunciationDetail(await withSettings(this.env), {
         audioBase64: audio,
         format: data?.format,
         text: check.sentence,
         language: check.sttLanguage,
       });
-      return { hadAudio: true, score };
+      return { hadAudio: true, score: detail.overall, detail };
     } catch (error) {
       console.error(JSON.stringify({ message: "practice_score_failed", error: error instanceof Error ? error.message : String(error) }));
       return { hadAudio: true };

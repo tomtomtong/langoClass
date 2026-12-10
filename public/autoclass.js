@@ -143,6 +143,12 @@
     socket.on("tutor_answer", onTutorAnswer);
     socket.on("tutor_declined", onTutorDeclined);
     socket.on("openanswer_update", onSpeakUpdate);
+    // A picked student has stopped recording and the recording is on its way: say so on the big screen, so the
+    // few seconds before their words arrive do not look like nothing is happening.
+    socket.on("openanswer_sending", (data) => {
+      const run = state.quiz;
+      if (run?.speak && run.target && String(run.target.playerId) === String(data?.playerId)) run.sending = true;
+    });
     socket.on("openanswer_closed", onSpeakClosed);
     socket.on("openanswer_highlights", onHighlights);
     socket.on("result_cheer", onCheer);
@@ -993,6 +999,14 @@
               void runResult();
             });
           },
+          // Between two of Tommy's lines: an answer plays unless a question, the results or a preview is on screen.
+          onTutorBreak: () => {
+            if (!answerWaiting() || state.quiz || state.preview || resultBusy) return Promise.resolve();
+            return new Promise((resolve) => {
+              state.liveDone = resolve;
+              void runTutor();
+            });
+          },
           onTutorCheck: () => {
             if (!answerWaiting()) return Promise.resolve();
             return new Promise((resolve) => {
@@ -1819,7 +1833,9 @@
       setLiveFill(run.target ? Math.min(1, run.responses.length) : run.responses.length / Math.max(1, onlineCount(), run.responses.length));
       el("live-text").textContent = !run.closing
         ? run.target
-          ? prompt
+          ? run.sending
+            ? acT("{name} is done. Listening…", { name: run.target.displayName || acT("A student") })
+            : prompt
           : `${prompt} · ${run.responses.length} / ${Math.max(onlineCount(), run.responses.length)}`
         : ask
           ? acT("Thank you! Marking the answers…")

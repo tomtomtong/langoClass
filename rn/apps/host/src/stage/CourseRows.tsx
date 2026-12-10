@@ -1,14 +1,15 @@
 // The Courses tab's list in the standard look, like a streaming app: one course up top in a big
 // banner (the last one used, else the first), then rows that scroll sideways: recently used, the
 // teacher's own, autoclass lessons and everything. On a TV the D-pad moves along a row and
-// scrolls it; on the web the arrows beside each row's title scroll it too.
+// scrolls it; on the web the arrows beside each row's title scroll it too. The banner scrolls away
+// with the rows, shrinking and fading as it goes, so the rows get the whole screen.
 import { useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Animated, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { courseKey, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { C, PillButton, T } from "./kit.tsx";
-import { Enter } from "./Impact.tsx";
+import { Enter, prefersReducedMotion } from "./Impact.tsx";
 import { Poster } from "./Poster.tsx";
 import { web } from "./css.ts";
 
@@ -17,6 +18,7 @@ export type CourseRow = { key: string; title: string; courses: CourseSummary[] }
 const CARD = 300;
 const GAP = 22;
 const SIDE = 100;
+const HERO = 340;
 
 export function CourseRows({
   hero,
@@ -33,39 +35,59 @@ export function CourseRows({
   onOpen: (course: CourseSummary) => void;
 }) {
   const { t } = useI18n();
+  const y = useRef(new Animated.Value(0)).current;
+  // As the banner scrolls out it lags behind the rows (they slide over it), shrinks and fades.
+  const still = prefersReducedMotion();
+  const away = still
+    ? undefined
+    : {
+        opacity: y.interpolate({ inputRange: [0, HERO * 0.85], outputRange: [1, 0], extrapolate: "clamp" }),
+        transform: [
+          { translateY: y.interpolate({ inputRange: [0, HERO], outputRange: [0, HERO * 0.45], extrapolate: "clamp" }) },
+          { scale: y.interpolate({ inputRange: [0, HERO], outputRange: [1, 0.86], extrapolate: "clamp" }) },
+        ],
+      };
   return (
-    <>
+    <Animated.ScrollView
+      style={[s.scroller, FADE_Y]}
+      contentContainerStyle={{ paddingTop: EDGE, paddingBottom: 72 }}
+      onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: false })}
+      scrollEventThrottle={16}
+      showsVerticalScrollIndicator={false}
+    >
       {hero && (
-        <Enter style={[s.hero, HERO_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
-          <View style={s.heroText}>
-            {!!heroLabel && (
-              <T w={800} size={24} color={hero.lessonId ? C.teal : C.primary}>
-                {heroLabel}
+        <Animated.View style={away}>
+          <Enter style={[s.hero, HERO_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
+            <View style={s.heroText}>
+              {!!heroLabel && (
+                <T w={800} size={24} color={hero.lessonId ? C.teal : C.primary}>
+                  {heroLabel}
+                </T>
+              )}
+              <T size={48} color={C.title} lines={2} style={{ lineHeight: 56 }} accessibilityRole="header">
+                {hero.name || t("common.course")}
               </T>
-            )}
-            <T size={56} color={C.title} lines={2} style={{ lineHeight: 64 }} accessibilityRole="header">
-              {hero.name || t("common.course")}
-            </T>
-            <T w={800} size={24} color={C.inkStrong}>
-              {hero.lessonId ? `${t("host.autoclass")} · ${countLine(hero)}` : countLine(hero)}
-            </T>
-            {!!hero.description && (
-              <T w={700} size={22} color={C.ink} lines={2} style={{ lineHeight: 30 }}>
-                {hero.description}
+              <T w={800} size={24} color={C.inkStrong}>
+                {hero.lessonId ? `${t("host.autoclass")} · ${countLine(hero)}` : countLine(hero)}
               </T>
-            )}
-            <View style={{ flex: 1 }} />
-            <PillButton label={t("library.open")} onPress={() => onOpen(hero)} height={72} size={28} width={400} next preferred testID="library-hero" />
-          </View>
-          <Poster course={hero} height={272} style={s.heroPoster} />
-        </Enter>
+              {!!hero.description && (
+                <T w={700} size={22} color={C.ink} lines={2} style={{ lineHeight: 30 }}>
+                  {hero.description}
+                </T>
+              )}
+              <View style={{ flex: 1 }} />
+              <PillButton label={t("library.open")} onPress={() => onOpen(hero)} height={72} size={28} width={400} next preferred testID="library-hero" />
+            </View>
+            <Poster course={hero} height={272} style={s.heroPoster} />
+          </Enter>
+        </Animated.View>
       )}
-      <ScrollView style={s.rows} contentContainerStyle={{ gap: 26, paddingBottom: 24 }}>
+      <View style={{ gap: 26 }}>
         {rows.map((row, index) => (
           <Row key={row.key} row={row} index={index} countLine={countLine} onOpen={onOpen} />
         ))}
-      </ScrollView>
-    </>
+      </View>
+    </Animated.ScrollView>
   );
 }
 
@@ -85,10 +107,10 @@ function Row({ row, index, countLine, onOpen }: { row: CourseRow; index: number;
   return (
     <Enter from={{ y: 18 }} delay={120 + index * 80} duration={500} ease="expo">
       <View style={s.rowHead}>
-        <T size={34} color={C.title} style={s.glow} accessibilityRole="header">
+        <T size={34} color="#FFFFFF" style={s.glow} accessibilityRole="header">
           {row.title}
         </T>
-        <T w={800} size={22} color={C.inkStrong} style={s.glow}>
+        <T w={800} size={22} color="rgba(255,255,255,0.8)" style={s.glow}>
           {row.courses.length}
         </T>
         <View style={{ flex: 1 }} />
@@ -102,6 +124,7 @@ function Row({ row, index, countLine, onOpen }: { row: CourseRow; index: number;
       <ScrollView
         ref={list}
         horizontal
+        style={FADE_X}
         showsHorizontalScrollIndicator={false}
         onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
         onContentSizeChange={(contentWidth: number) => setContent(contentWidth)}
@@ -157,15 +180,27 @@ function Arrow({ dir, on, label, onPress, testID }: { dir: 1 | -1; on: boolean; 
   );
 }
 
+// The scroll areas fade out at their edges instead of cutting the cards off: the rows at the top
+// and above the tab bar, each row at the sides (inside its side margin, so a row at rest is clear).
+const EDGE = 20;
+const fade = (dir: string, stops: string) => {
+  const mask = `linear-gradient(${dir}, ${stops})`;
+  return web({ WebkitMaskImage: mask, maskImage: mask });
+};
+const FADE_Y = fade("to bottom", `transparent 0, #000 ${EDGE}px, #000 calc(100% - 110px), transparent 100%`);
+const FADE_X = fade("to right", `transparent 0, #000 ${SIDE - 40}px, #000 calc(100% - ${SIDE - 40}px), transparent 100%`);
 const HERO_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 18px 40px rgba(0,0,0,0.16)" });
 
 const s = StyleSheet.create({
-  hero: { position: "absolute", top: 60, left: SIDE, right: SIDE, height: 340, flexDirection: "row", gap: 40, padding: 30, borderRadius: 36, borderWidth: 4, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.95)" },
+  // From under the top bar to above the tab bar; the banner sits at its top, the rows below.
+  scroller: { position: "absolute", top: 60 - EDGE, left: 0, right: 0, height: 876 + EDGE + 40 },
+  // At least HERO tall, taller when a long name and description need it, so the button stays inside.
+  hero: { marginHorizontal: SIDE, marginBottom: 24, minHeight: HERO, flexDirection: "row", gap: 40, padding: 30, borderRadius: 36, borderWidth: 4, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.95)" },
   heroText: { flex: 1, gap: 10, paddingLeft: 14, paddingVertical: 6 },
-  heroPoster: { width: 560 },
-  rows: { position: "absolute", top: 424, left: 0, right: 0, height: 512 },
+  heroPoster: { width: 560, alignSelf: "center" },
   rowHead: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: SIDE, marginBottom: 4 },
-  glow: { textShadowColor: "rgba(255,255,255,0.9)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 12 },
+  // Row titles sit on the dimmed picture (app/library.tsx), so they are white with a dark shadow.
+  glow: { textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
   arrow: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.92)", borderWidth: 2, borderColor: "rgba(162,89,255,0.3)" },
   arrowFocus: { borderColor: "#2D73B5", borderWidth: 4 },
   card: { width: CARD, padding: 14, gap: 8, borderRadius: 24, borderWidth: 2, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.95)" },

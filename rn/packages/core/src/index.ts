@@ -10,6 +10,7 @@ export * from "./room/playerState.ts";
 export * from "./room/buzzView.ts";
 export * from "./room/openAnswerView.ts";
 export * from "./room/spell.ts";
+export * from "./room/classReport.ts";
 export * from "./host/api.ts";
 export * from "./host/course.ts";
 export * from "./host/lobby.ts";

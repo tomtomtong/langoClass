@@ -115,7 +115,14 @@ export function suntoneLanguage(value) {
   return SUNTONE_CODES[speakLangCode(value)] || "";
 }
 
-export async function evaluatePronunciation(env, { audioBase64, format, text, language } = {}) {
+export async function evaluatePronunciation(env, args = {}) {
+  return (await evaluatePronunciationDetail(env, args)).overall;
+}
+
+// The same marking with every dimension Suntone returns: overall, pronunciation (accuracy), fluency,
+// integrity (completeness), rhythm and tone where the core has them, and each word's own score.
+// Only numbers and the words themselves are kept (0 to 100).
+export async function evaluatePronunciationDetail(env, { audioBase64, format, text, language } = {}) {
   const code = suntoneLanguage(language);
   if (!code) throw new Error(`Pronunciation marking does not cover "${language || "this language"}".`);
   const audio = audioPayload(audioBase64, format);
@@ -137,9 +144,38 @@ export async function evaluatePronunciation(env, { audioBase64, format, text, la
   const response = await timedFetch(`${routerBase(env)}/evaluate`, { method: "POST", body: form }, EVALUATE_TIMEOUT_MS);
   const data = await readJson(response);
   if (!response.ok) throw new Error(`Pronunciation (router): ${errorMessage(data, response.status)}`);
-  const overall = Number((data?.result || data)?.overall);
+  const result = data?.result || data;
+  const overall = Number(result?.overall);
   if (!Number.isFinite(overall)) throw new Error("Pronunciation (router): no score returned.");
-  return Math.max(0, Math.min(100, overall));
+  const detail = { overall: clampScore(overall) };
+  for (const key of ["pronunciation", "fluency", "integrity", "rhythm", "tone"]) {
+    const value = result?.[key];
+    if (value != null && value !== "" && Number.isFinite(Number(value))) detail[key] = clampScore(Number(value));
+  }
+  const words = suntoneWords(result);
+  if (words.length) detail.words = words;
+  return detail;
+}
+
+function clampScore(value) {
+  return Math.max(0, Math.min(100, value));
+}
+
+// Each word with its own score, from result.words or result.sentences[].details (punctuation, charType 1, skipped).
+function suntoneWords(result) {
+  const list = Array.isArray(result?.words)
+    ? result.words
+    : (Array.isArray(result?.sentences) ? result.sentences : []).flatMap((sentence) => (Array.isArray(sentence?.details) ? sentence.details : []));
+  const out = [];
+  for (const item of list) {
+    if (!item || typeof item !== "object" || Number(item.charType) === 1) continue;
+    const word = typeof item.word === "string" ? item.word.trim() : "";
+    const scores = item.scores && typeof item.scores === "object" ? item.scores : {};
+    const overall = Number(scores.overall ?? item.overall ?? scores.overall_pron ?? scores.pronunciation ?? item.pronunciation);
+    if (!word || !Number.isFinite(overall)) continue;
+    out.push({ word: word.slice(0, 40), overall: clampScore(Math.round(overall)) });
+  }
+  return out.slice(0, 40);
 }
 
 export function speechProvider(env, variant) {

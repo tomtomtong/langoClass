@@ -9,6 +9,10 @@ export type OpenAnswerMine = {
   analysis?: string | null;
   spokenFeedback?: string | null;
   practiceVerdict?: "great" | "almost" | "tried" | null;
+  // The pronunciation score (0 to 100) of a practice go, for the student's own report only.
+  practiceScore?: number | null;
+  // Suntone's dimension scores and the weakest words of that go, for the same report.
+  practiceDetail?: Record<string, unknown> | null;
   warmup?: boolean;
 };
 

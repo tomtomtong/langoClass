@@ -17,6 +17,7 @@ import {
   closeOpenAnswerTimer,
   getOpenAnswer,
   nextOpenAnswer,
+  openAnswerSending,
   openAnswerTimer,
   openAnswerWindow,
   startOpenAnswer,
@@ -144,6 +145,8 @@ export function applyRoomEvent(state, message, ctx) {
       return setTutor(state, data, ctx);
     case "ask_question":
       return askQuestion(state, data, ctx);
+    case "openanswer_sending":
+      return openAnswerSending(state, data, ctx);
     case "roleplay_reply":
       return roleplayReply(state, data, ctx);
     default:

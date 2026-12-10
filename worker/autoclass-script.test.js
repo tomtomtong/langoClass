@@ -107,7 +107,7 @@ test("a lesson needs a scene that is not a poll, and not too many scenes", () =>
   none.scenes = [];
   assert.deepEqual(paths(validateLessonScript(none)), ["scenes"]);
   const many = copy();
-  many.scenes = Array.from({ length: 25 }, () => many.scenes[0]);
+  many.scenes = Array.from({ length: 26 }, () => many.scenes[0]);
   assert.deepEqual(paths(validateLessonScript(many)), ["scenes"]);
 });
 

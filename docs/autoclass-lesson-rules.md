@@ -121,6 +121,12 @@ in `job.mjs`):
 
 ## The students' phones (join page)
 
+- **My report (PDF)**: after class the ended screen offers a PDF made on the phone (`rn/packages/join/src/report/`,
+  styled like Lango 3.0's school report). It is the one place a student sees their pronunciation scores
+  (each sentence and the average, with Suntone's dimensions: accuracy, fluency, completeness, rhythm and tone where the core returns them, and the words to practise again, with a kind level word); during class "say it with me" still shows
+  only a kind word. The comparison with the class (`worker/room-report.js`) is sent only when at least
+  half the class is behind them and 4 or more students were scored, never with a name.
+
 - Elderly theme: targets at least 64px, one-column answers, big type, Cantonese by default.
 - Nothing may sit under the "You: name" strip or run off the bottom of the screen; check every
   screen at 390px wide (join, waiting, watch, question, results, open answer, finished, ended).

@@ -4,7 +4,7 @@
 // sizes here are the old page's own pixel sizes. The elderly look keeps the plain screens in
 // src/kit.tsx (docs/autoclass-lesson-rules.md).
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
@@ -13,7 +13,7 @@ import { formatRoomCode, lobbyRows } from "@lango/core";
 import { useHostSession } from "../HostSession.tsx";
 import { useBackButton } from "../kit.tsx";
 import { useJoinUrl } from "../useJoinUrl.ts";
-import { Burst, Enter, Float, Wedges, useImpactFrame, useSquash, type ImpactKind } from "./Impact.tsx";
+import { Burst, Enter, Float, Wedges, prefersReducedMotion, useImpactFrame, useSquash, type ImpactKind } from "./Impact.tsx";
 import { nav } from "./Transition.tsx";
 import { playEffect, setSound, useSound } from "../sound.ts";
 import { web } from "./css.ts";
@@ -72,17 +72,76 @@ export function T({ w = 900, size, color = C.ink, style, children, lines, ...res
   );
 }
 
+// Narrower than this and standing up, the window is a phone held upright: the stage would be too
+// small to use, so the host asks for it to be turned (phones upright are not supported; tablets are).
+const PHONE_UPRIGHT_MAX_WIDTH = 600;
+
 // The 1920 x 1080 stage, scaled to fit and centred; the picture behind fills the whole window.
 // backdrop: drawn over the picture and under the stage, filling the window (the sign-in video).
 export function Stage({ background, backdrop, children, onBack }: { background?: Background; backdrop?: ReactNode; children: ReactNode; onBack?: (() => void) | null }) {
   const { width, height } = useWindowDimensions();
   useBackButton(onBack);
   const scale = Math.min(width / STAGE_W, height / STAGE_H);
+  const upright = height > width && width < PHONE_UPRIGHT_MAX_WIDTH;
   return (
     <View style={s.window}>
       {background && <Image source={BACKGROUNDS[background]} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />}
       {backdrop}
-      <View style={[s.stage, { left: (width - STAGE_W) / 2, top: (height - STAGE_H) / 2, transform: [{ scale }] }]}>{children}</View>
+      <View style={[s.stage, { left: (width - STAGE_W) / 2, top: (height - STAGE_H) / 2, transform: [{ scale }] }]} importantForAccessibility={upright ? "no-hide-descendants" : "auto"} aria-hidden={upright}>
+        {children}
+      </View>
+      {upright && <TurnPhone />}
+    </View>
+  );
+}
+
+// "Turn your phone": covers the stage while a phone is held upright, and goes once it is turned.
+function TurnPhone() {
+  const { t } = useI18n();
+  return (
+    <View style={s.turn} accessibilityViewIsModal testID="turn-phone">
+      <View style={s.turnCard}>
+        <TurnIcon />
+        <T size={30} color={C.title} style={{ textAlign: "center", lineHeight: 38 }} accessibilityRole="header">
+          {t("host.turnTitle")}
+        </T>
+        <T w={700} size={19} color={C.ink} style={{ textAlign: "center", lineHeight: 28 }}>
+          {t("host.turnBody")}
+        </T>
+      </View>
+    </View>
+  );
+}
+
+// The phone turns sideways along the arrow, holds, turns back, and goes again. The arrow fades
+// while the phone is on its side. With reduce motion on, it stays still.
+function TurnIcon() {
+  const turn = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const native = Platform.OS !== "web";
+    const to = (value: number, duration: number) => Animated.timing(turn, { toValue: value, duration, easing: Easing.inOut(Easing.cubic), useNativeDriver: native });
+    const loop = Animated.loop(Animated.sequence([Animated.delay(700), to(1, 800), Animated.delay(1000), to(0, 600)]));
+    loop.start();
+    return () => loop.stop();
+  }, [turn]);
+  const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "90deg"] });
+  const arrow = turn.interpolate({ inputRange: [0, 1], outputRange: [1, 0.25] });
+  return (
+    <View style={{ width: 120, height: 120 }} accessible={false}>
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, opacity: arrow }}>
+        <Svg width={120} height={120} viewBox="0 0 64 64" fill="none">
+          <Path d="M48 30a14 14 0 0 1-6 22H24" stroke={C.orange} strokeWidth={3.5} strokeLinecap="round" />
+          <Path d="M29 47l-5 5 5 5" stroke={C.orange} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </Animated.View>
+      {/* The phone's own box is centred on the phone (29,26), so it turns about its middle. */}
+      <Animated.View style={{ position: "absolute", top: -11.25, left: -5.6, transform: [{ rotate }] }}>
+        <Svg width={120} height={120} viewBox="-3 -6 64 64" fill="none">
+          <Path d="M20 8h18a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4Z" stroke={C.primaryDeep} strokeWidth={3.5} strokeLinejoin="round" />
+          <Path d="M26 38h6" stroke={C.primaryDeep} strokeWidth={3.5} strokeLinecap="round" />
+        </Svg>
+      </Animated.View>
     </View>
   );
 }
@@ -630,6 +689,8 @@ const s = StyleSheet.create({
   sliderFill: { position: "absolute", left: 0, height: 8, borderRadius: 4, backgroundColor: "#FF9F43" },
   sliderKnob: { position: "absolute", marginLeft: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: "#FFFFFF", borderWidth: 3, borderColor: "#FF9F43" },
   window: { flex: 1, backgroundColor: "#EAF1FF", overflow: "hidden" },
+  turn: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: "rgba(232,239,255,0.97)" },
+  turnCard: { maxWidth: 420, alignItems: "center", gap: 16, padding: 32, borderRadius: 32, borderWidth: 3, borderColor: "rgba(162,89,255,0.3)", backgroundColor: "#FFFFFF" },
   stage: { position: "absolute", width: STAGE_W, height: STAGE_H },
   edge: { borderRadius: 999 },
   face: { borderRadius: 999, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16 },

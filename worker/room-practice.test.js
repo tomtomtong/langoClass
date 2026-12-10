@@ -53,6 +53,7 @@ test("an answer is marked at once, with no model call and no points", () => {
   assert.equal(sent.ack.ok, true);
   assert.equal(sent.jobs.length, 0, "no marking model");
   assert.equal(sent.ack.mine.practiceVerdict, "great");
+  assert.equal(sent.ack.mine.practiceScore, 92, "the student's own number, for their report");
   assert.equal(sent.ack.mine.points, 0);
   assert.equal(sent.ack.mine.analysisStatus, "done");
   assert.equal(sent.ack.mine.hasResponseAudio, false);
@@ -67,6 +68,7 @@ test("a missing score (marking failed or not covered) still counts as a go", () 
   const sent = student(opened(), "bo", { hadAudio: true }, 4000);
   assert.equal(sent.ack.ok, true);
   assert.equal(sent.ack.mine.practiceVerdict, "tried");
+  assert.equal(sent.ack.mine.practiceScore, null);
   const empty = student(opened(), "bo", {}, 4000);
   assert.equal(empty.ack.ok, false, "but something must have been recorded");
 });
@@ -161,4 +163,71 @@ test("a round with nobody online is open to all, as any round is", () => {
   state.session.exercise = { ...state.session.exercise, pickOne: true };
   const started = applyRoomEvent(state, { event: "start_openanswer_round", data: {} }, { socketId: "host-1", role: "host", now: 2000, pick: () => 0, caps: SPEECH });
   assert.equal(started.ack.target, null);
+});
+
+// The class report: each student's own pronunciation level, and a comparison only when it is good news.
+import { reportFrames } from "./room-report.js";
+
+function reportRoom(scores) {
+  const state = room();
+  state.session.participants = Object.keys(scores).map((userId, i) => ({ userId, displayName: userId, online: true, joinedAt: i }));
+  state.session.pron = scores;
+  return state;
+}
+
+test("a practice go keeps its number for the student's own report", () => {
+  const sent = student(opened(), "ada", { hadAudio: true, score: 92 }, 4000);
+  assert.deepEqual(sent.state.session.pron, { ada: [92] });
+  const none = student(opened(), "bo", { hadAudio: true }, 4000);
+  assert.equal(none.state.session.pron, undefined, "no score, nothing kept");
+});
+
+test("the report is one frame for each student, with a level and no raw mark", () => {
+  const frames = reportFrames(reportRoom({ ada: [90, 70], bo: [40], cy: [60], di: [30] }));
+  assert.equal(frames.length, 4);
+  const ada = frames.find((f) => f.toPlayer === "ada");
+  assert.equal(ada.event, "class_report");
+  assert.equal(ada.data.pronunciation.goes, 2);
+  assert.equal(ada.data.pronunciation.level, "great");
+  assert.equal(ada.data.pronunciation.beatPercent, 100);
+  assert.equal(JSON.stringify(ada).includes("scores"), false);
+});
+
+test("a comparison is sent only when at least half the others are behind", () => {
+  const frames = reportRoom({ ada: [90], bo: [85], cy: [40], di: [20] });
+  const byId = Object.fromEntries(reportFrames(frames).map((f) => [f.toPlayer, f.data.pronunciation]));
+  assert.equal(byId.ada.beatPercent, 100);
+  assert.equal(byId.bo.beatPercent, 67);
+  assert.equal(byId.cy.beatPercent, undefined, "one of three is behind: not shown");
+  assert.equal(byId.di.beatPercent, undefined);
+  assert.equal(byId.di.level, "tried");
+});
+
+test("a small class gets no comparison at all", () => {
+  const byId = Object.fromEntries(reportFrames(reportRoom({ ada: [95], bo: [10] })).map((f) => [f.toPlayer, f.data.pronunciation]));
+  assert.equal(byId.ada.beatPercent, undefined);
+  assert.equal(byId.ada.level, "great");
+});
+
+test("nobody scored: no report frames", () => {
+  assert.deepEqual(reportFrames(room()), []);
+});
+
+const DETAIL = { overall: 80, pronunciation: 85, fluency: 70, rhythm: 60, words: [{ word: "奶", overall: 40 }, { word: "茶", overall: 55 }, { word: "冰", overall: 90 }] };
+
+test("a go keeps Suntone's dimensions and the weakest words, for that student only", () => {
+  const sent = student(opened(), "ada", { hadAudio: true, score: 80, detail: DETAIL }, 4000);
+  assert.deepEqual(sent.ack.mine.practiceDetail, { pronunciation: 85, fluency: 70, rhythm: 60, weak: ["奶", "茶"] });
+  assert.equal(sent.ack.mine.practiceVerdict, "great");
+  const none = student(opened(), "bo", { hadAudio: true, score: 80 }, 4000);
+  assert.equal(none.ack.mine.practiceDetail, null);
+});
+
+test("the class report carries the student's average on each dimension", () => {
+  const state = reportRoom({ ada: [90, 70], bo: [40], cy: [60], di: [30] });
+  state.session.pronDims = { ada: [{ pronunciation: 90, fluency: 80 }, { pronunciation: 70 }] };
+  const ada = reportFrames(state).find((f) => f.toPlayer === "ada").data.pronunciation;
+  assert.deepEqual(ada.dimensions, { pronunciation: 80, fluency: 80 });
+  const bo = reportFrames(state).find((f) => f.toPlayer === "bo").data.pronunciation;
+  assert.equal(bo.dimensions, undefined, "no dimensions came back: none shown");
 });

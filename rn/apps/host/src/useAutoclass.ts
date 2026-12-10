@@ -1294,6 +1294,20 @@ export function useAutoclass({
   }, [lesson, player, askCheer, sayLine, sayHighlights, media, watch, runTutor]);
 
   // ---- The video loop (watchForCue) ----
+  // A student's question is answered between two of Tommy's lines, not only at the few quiet moments of a scene.
+  useEffect(() => {
+    if (!lesson) return;
+    player.onLineDone = () => {
+      if (!s.started || s.ended || s.quiz || s.result || s.preview || s.tutor || !answerWaiting()) return false;
+      void runTutor(); // pauses the player at once, so the lesson does not run on
+      return !player.playing;
+    };
+    return () => {
+      player.onLineDone = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson, player, runTutor]);
+
   useEffect(() => {
     if (!lesson) return;
     const timer = setInterval(() => {
