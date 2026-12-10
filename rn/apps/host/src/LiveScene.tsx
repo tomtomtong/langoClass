@@ -5,7 +5,7 @@
 // and a projector, with big type for the
 // older learners (docs/autoclass-lesson-rules.md). Things come in as on the web page, gently
 // (src/motion.tsx).
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Image, Platform, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Autoclass } from "@lango/core";
@@ -155,6 +155,22 @@ function CityScene({ view, u, origin }: { view: Extract<Autoclass.LiveView, { ki
   );
 }
 
+// A hand-drawn animated scene (public/autoclass-scene-frame.html in an iframe, as the street is). `hold`: it shows
+// still and starts when `go` turns true (a story card's reveal). Where there is no page to show, `fallback` (the
+// animal as an emoji) stands in.
+function SceneArt({ scene, hold, go, origin, fallback }: { scene: string; hold: boolean; go: boolean; origin: string; fallback: ReactNode }) {
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const goes = useRef(go);
+  goes.current = go;
+  const send = () => {
+    if (goes.current) frame.current?.contentWindow?.postMessage({ cf: "scene", go: true }, "*");
+  };
+  useEffect(send, [go]);
+  if (Platform.OS !== "web") return <>{fallback}</>;
+  const src = `${Autoclass.lessonMediaUrl(origin, "/autoclass-scene-frame.html")}?scene=${encodeURIComponent(scene)}${hold ? "&hold=1" : ""}`;
+  return createElement("iframe", { ref: (el: HTMLIFrameElement | null) => (frame.current = el), src, title: scene, onLoad: send, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any);
+}
+
 function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origin: string }) {
   const card: ViewStyle = { backgroundColor: C.cream, borderRadius: 1.6 * u, shadowColor: "#502878", shadowOpacity: 0.12, shadowRadius: 2 * u, shadowOffset: { width: 0, height: 0.8 * u } };
   const pad: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, paddingHorizontal: 6 * u, paddingVertical: 5 * u, paddingRight: 20 * u, justifyContent: "center", gap: 1.6 * u };
@@ -230,9 +246,15 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
         )}
         {view.pair && (
           <Enter key={view.active} rise={2 * u} style={[card, { flexDirection: "row", alignItems: "center", gap: 2.4 * u, padding: 2 * u }]}>
-            <View style={{ width: 16 * u, height: 16 * u, alignItems: "center", justifyContent: "center", backgroundColor: "#F3ECF2", borderRadius: 1.4 * u }}>
-              {media(view.pair.media, 13 * u)}
-            </View>
+            {view.pair.scene ? (
+              <View style={{ width: 30 * u, height: 16 * u, overflow: "hidden", backgroundColor: "#F3ECF2", borderRadius: 1.4 * u }}>
+                <SceneArt scene={view.pair.scene} hold={false} go origin={origin} fallback={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>{media(view.pair.media, 13 * u)}</View>} />
+              </View>
+            ) : (
+              <View style={{ width: 16 * u, height: 16 * u, alignItems: "center", justifyContent: "center", backgroundColor: "#F3ECF2", borderRadius: 1.4 * u }}>
+                {media(view.pair.media, 13 * u)}
+              </View>
+            )}
             <View style={{ flex: 1, gap: 0.6 * u }}>
               <Text style={{ fontSize: 3.6 * u, fontWeight: "900", color: C.deep }}>{view.pair.big || view.pair.home}</Text>
               <Text style={{ fontSize: 2.6 * u, fontWeight: "700", color: C.ink }}>{view.pair.sentence}</Text>
@@ -424,6 +446,9 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
     return (
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
         <View style={[box, card, { alignItems: "center", justifyContent: "center" }]}>
+          {view.scene ? (
+            <SceneArt scene={view.scene} hold go={view.step >= 1} origin={origin} fallback={<Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>} />
+          ) : (
           <Drift style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
             {isUrl(view.media) ? (
               <Image source={{ uri: Autoclass.lessonMediaUrl(origin, view.media) }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
@@ -431,6 +456,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
               <Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>
             )}
           </Drift>
+          )}
         </View>
         {view.step === 0 && (
           <View style={[box, { backgroundColor: "rgba(43,29,58,0.75)", alignItems: "center", justifyContent: "center", gap: 1.2 * u }]}>

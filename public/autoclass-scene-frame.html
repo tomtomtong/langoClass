@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lango scene</title>
+<!-- A hand-drawn animated scene of an autoclass story card or Animal Homes card (public/autoclass-scenes), hosted
+     in an iframe so the live page and the React host draw it the same way, as the city frame does.
+     Query: ?scene=elephant-jump  (any key of SCENES)  &hold=1  (show it still, play on { cf: "scene", go: true }).
+     It says { cf: "scene-ready" } to its parent once drawn. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  #art { position: absolute; inset: 0; }
+  #art .scene-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div id="art"></div>
+<script src="/vendor/gsap/gsap.min.js"></script>
+<script type="module">
+  import { SCENES, SCENE_FIT } from "/autoclass-scenes/index.js";
+
+  const q = new URLSearchParams(location.search);
+  const name = q.get("scene") || "";
+  const hold = q.get("hold") === "1";
+  const make = SCENES[name];
+  const tell = (cf) => parent.postMessage({ cf }, "*");
+  if (!make || !window.gsap) {
+    tell("scene-error");
+  } else {
+    // The scenes are written for the rendered video: `at` is when the picture arrives, `go` when the action
+    // starts, `leave` when it ends (the idle motions repeat until then). Held: the picture shows at once,
+    // 0.6 s into its fade-in, and the action starts 0.7 s after the go message.
+    const drawn = make("sc", { at: 0, go: 1, leave: 90 });
+    const fit = SCENE_FIT[name] || { par: "xMidYMid slice" };
+    const art = document.getElementById("art");
+    art.innerHTML = drawn.svg.replace('class="scene-svg"', `class="scene-svg" preserveAspectRatio="${fit.par}"${fit.bg ? ` style="background:${fit.bg}"` : ""}`);
+    const tl = gsap.timeline({ paused: true });
+    new Function("tl", drawn.lines)(tl);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      tl.time(0.6); // one still picture
+    } else if (hold) {
+      tl.time(0.6);
+      addEventListener("message", (e) => {
+        if (e.data?.cf === "scene" && e.data.go && e.source === parent) tl.play();
+      });
+    } else {
+      tl.play(0);
+    }
+    tell("scene-ready");
+  }
+</script>
+</body>
+</html>

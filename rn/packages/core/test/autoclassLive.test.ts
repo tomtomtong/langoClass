@@ -140,3 +140,15 @@ test("liveLesson gives the class time to say a phrase back, more for a longer on
   assert.ok(Math.abs(total(slow) - total(usual) * 1.5) < usual.beats.length, "every wait stretched");
   assert.equal(waits(9).pace, 2);
 });
+
+test("liveLesson hands a drawn scene to the stage: on a story card and on an Animal Homes pair", () => {
+  const byId = (id: string) => lessons.find((l) => l.id === id);
+  const trivia = Autoclass.liveLesson({ id: "k", script: byId("kids-trivia-1-animals"), voices: {} });
+  const facts = trivia.beats.map((b) => b.view).filter((v: any) => v && v.kind === "fact") as any[];
+  assert.ok(facts.some((v) => v.scene === "octopus-hearts"), "the octopus card names its scene");
+  assert.ok(facts.every((v) => !v.scene || !/^(\/|https?:)/.test(v.scene)));
+  const homes = Autoclass.liveLesson({ id: "h", script: byId("animal-homes"), voices: {} });
+  const pairs = homes.beats.map((b) => b.view).filter((v: any) => v && v.kind === "teach" && v.pair) as any[];
+  assert.deepEqual([...new Set(pairs.filter((v) => v.pair.scene).map((v) => v.pair.scene))].sort(), ["home-burrow", "home-cave", "home-hive", "home-nest", "home-pond", "home-river"]);
+  assert.ok(pairs.every((v) => v.pair.media), "the emoji is still there to stand in");
+});
