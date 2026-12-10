@@ -150,6 +150,8 @@ const messages: Record<string, string> = {
  "progress.done": "{done} / {total} 个练习",
  "progress.lastSection": "上次：{section}",
  "progress.notStarted": "未开始",
+ "host.turnTitle": "请将手机横过来",
+ "host.turnBody": "上课画面需要宽屏幕。请将手机横过来，或改用平板、电脑或电视。",
  "class.step": "步骤 1 · 选择班级",
  "class.studentCount": "{n} 位学生",
  "class.studentCountOne": "1 位学生",
