@@ -993,6 +993,14 @@
               void runResult();
             });
           },
+          // Between two of Tommy's lines: an answer plays unless a question, the results or a preview is on screen.
+          onTutorBreak: () => {
+            if (!answerWaiting() || state.quiz || state.preview || resultBusy) return Promise.resolve();
+            return new Promise((resolve) => {
+              state.liveDone = resolve;
+              void runTutor();
+            });
+          },
           onTutorCheck: () => {
             if (!answerWaiting()) return Promise.resolve();
             return new Promise((resolve) => {

@@ -20,6 +20,8 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 export class LiveLessonPlayer {
   playing = false;
+  // Runs when Tommy has finished a line; true if the host took the moment (it paused the player).
+  onLineDone: (() => boolean) | null = null;
   view: Autoclass.LiveView | null = null;
   private time = 0;
   private beats: Autoclass.LiveBeat[] = [];
@@ -223,6 +225,9 @@ export class LiveLessonPlayer {
         if (gen !== this.gen) continue; // seeked or paused meanwhile: look again
         if (!done) return;
         this.time = beat.t;
+        // A line has just been said: a student's answer can play now (the host pauses the player and plays it
+        // again afterwards, from the next beat), instead of waiting for the next quiet moment of the scene.
+        if (beat.say && this.onLineDone?.()) return;
         if (beat.end) {
           this.playing = false;
           this.emit("playingChange", { isPlaying: false });

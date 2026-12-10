@@ -591,6 +591,9 @@
       if (!clean || stopped) return;
       await waitIfPaused();
       if (stopped) return;
+      // A student's question is answered between two of Tommy's lines, not only when a scene or a card ends.
+      await hooks.onTutorBreak?.();
+      if (stopped) return;
       const chunks = chunksOf(clean);
       warmLine(clean); // every chunk at once, so the next is ready while this one plays
       prefetchAhead(clean);
