@@ -148,10 +148,12 @@ const glassStyles = StyleSheet.create({
   // .join-name-badge: a dark pill at the top, still in the flow so nothing sits under it.
   badgeRow: { backgroundColor: "transparent", alignItems: "center", paddingTop: 10, paddingBottom: 0, minHeight: 0 },
   badge: { backgroundColor: "rgba(0,0,0,0.7)", color: "#FFFFFF", fontSize: 15.2, fontWeight: "800", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5, overflow: "hidden", maxWidth: "90%" },
-  bar: { backgroundColor: "#FFFDF8", borderTopWidth: 2, borderColor: "rgba(116,60,155,0.18)", paddingHorizontal: 18, paddingTop: 38, paddingBottom: 36, gap: 8 },
+  bar: { backgroundColor: "#FFFDF8", borderTopWidth: 2, borderColor: "rgba(116,60,155,0.18)", paddingHorizontal: 18, paddingTop: 14, paddingBottom: 14, gap: 8 },
+  // A question's own bar: one line of hint, no button that cannot be pressed (it used to take a quarter of the screen).
+  barSlim: { minHeight: 56, justifyContent: "center", paddingTop: 12, paddingBottom: 12 },
   barButton: { height: 72, borderRadius: 999, backgroundColor: "#ECE8F1", alignItems: "center", justifyContent: "center" },
   barButtonText: { color: "#6B6478", fontSize: 24, fontWeight: "800" },
-  barHint: { color: "#6B6478", fontSize: 18, fontWeight: "700", textAlign: "center" },
+  barHint: { color: "#5E5670", fontSize: 20, fontWeight: "800", textAlign: "center" },
   // .general-waiting-ui__message-card
   tall: { minHeight: 574, borderRadius: 52, borderWidth: 7, justifyContent: "center" },
   bigText: { fontSize: 30, lineHeight: 43, fontWeight: "900" },
@@ -170,16 +172,24 @@ const glassStyles = StyleSheet.create({
 // record controls of an open question while it is open (`children`).
 export function ListenBar({ hintKey = "join.barListenHint", children, hint }: { hintKey?: string; children?: ReactNode; hint?: string }) {
   const { t } = useI18n();
+  // Room for the phone's home bar under the text (the page sits under the browser's bottom toolbar on iOS).
+  const inset = css({ paddingBottom: "max(14px, env(safe-area-inset-bottom))", boxShadow: "0 -6px 20px rgba(40,20,60,0.12)" });
+  if (!children)
+    return (
+      <View style={[glassStyles.bar, glassStyles.barSlim, inset]}>
+        <Text style={glassStyles.barHint} accessibilityLiveRegion="polite">
+          {hint ?? t(hintKey)}
+        </Text>
+      </View>
+    );
   return (
-    <View style={[glassStyles.bar, css({ boxShadow: "0 -6px 20px rgba(40,20,60,0.12)" })]}>
-      {children || (
-        <View style={glassStyles.barButton} accessibilityRole="button" accessibilityState={{ disabled: true }}>
-          <Text style={glassStyles.barButtonText}>🎤 {t("join.barListen")}</Text>
-        </View>
+    <View style={[glassStyles.bar, inset]}>
+      {children}
+      {!!hint && (
+        <Text style={glassStyles.barHint} accessibilityLiveRegion="polite">
+          {hint}
+        </Text>
       )}
-      <Text style={glassStyles.barHint} accessibilityLiveRegion="polite">
-        {hint ?? (children ? "" : t(hintKey))}
-      </Text>
     </View>
   );
 }

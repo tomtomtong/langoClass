@@ -300,7 +300,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       <I18nProvider i18n={i18n}>
         <Page
           backdrop={backdrop}
-          footer={!backdrop ? undefined : screen.name === "question" ? <ListenBar /> : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} /> : screen.name === "watch" ? <TutorBar room={tutor} /> : undefined}
+          footer={!backdrop ? undefined : screen.name === "question" ? <ListenBar hintKey={screen.phase === "open" ? "join.barListenHint" : "join.barListen"} /> : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} /> : screen.name === "watch" ? <TutorBar room={tutor} /> : undefined}
           top={!!backdrop && (screen.name === "question" || screen.name === "waiting" || screen.name === "finished" || screen.name === "fastResults" || (screen.name === "activity" && (screen.kind === "buzzin" || screen.kind === "openAnswer")))}
           name={screen.name === "ended" ? "" : state.seat?.displayName}
           offline={!!state.seat && !state.connected && screen.name !== "ended"}

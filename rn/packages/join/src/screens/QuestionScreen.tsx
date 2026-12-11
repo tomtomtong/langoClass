@@ -1,6 +1,6 @@
 // An MC question: Tommy reads it (question only, options hidden), then answers open.
 import { useState } from "react";
-import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import type { QuestionPayload, QuestionPhase } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import { Body, Card, useGlass, useStyles } from "./kit.tsx";
@@ -48,17 +48,22 @@ export function QuestionScreen({
   const image = imageFailed ? "" : mediaUrl(origin, question.image);
   const urgent = secondsLeft !== null && secondsLeft <= (phase === "open" ? 5 : 1);
   const glass = useGlass();
+  // On a short phone screen (an iOS in-app browser leaves ~680pt) the picture, the gaps and the title
+  // give way so the question and all four answers sit on one screen without scrolling.
+  const { height: screenHeight } = useWindowDimensions();
+  const compact = screenHeight < 820;
 
   // The standard look is the old join page's (public/style.css .player-mcq-*): the title, the purple
   // card with the gold clock on its corner, and round 3D answer pills in the old colours.
   if (glass)
     return (
       <View style={[kit.column, g.column]}>
-        <Text style={g.title} accessibilityRole="header">
+        <Text style={[g.title, compact && g.titleCompact]} accessibilityRole="header">
           {t("mcq.title")}
         </Text>
-        <View style={[g.card, web({ backgroundImage: "linear-gradient(91.93deg, rgba(177,25,128,0.8) 11%, rgba(116,60,155,0.8) 97%)", backgroundColor: "transparent", boxShadow: "0 0 25px rgba(255,105,180,0.5), inset 0 0 12px rgba(255,255,255,0.5)" })]}>
-          {!!image && <Image source={{ uri: image }} style={s.image} resizeMode="contain" onError={() => setImageFailed(true)} accessibilityIgnoresInvertColors />}
+        {compact && <View style={g.ringRoom} />}
+        <View style={[g.card, compact && g.cardCompact, web({ backgroundImage: "linear-gradient(91.93deg, rgba(177,25,128,0.8) 11%, rgba(116,60,155,0.8) 97%)", backgroundColor: "transparent", boxShadow: "0 0 25px rgba(255,105,180,0.5), inset 0 0 12px rgba(255,255,255,0.5)" })]}>
+          {!!image && <Image source={{ uri: image }} style={[s.image, compact && { height: Math.max(84, Math.round(screenHeight * 0.13)) }]} resizeMode="contain" onError={() => setImageFailed(true)} accessibilityIgnoresInvertColors />}
           <Text style={g.question} testID="question-text">
             {question.text}
           </Text>
@@ -68,7 +73,7 @@ export function QuestionScreen({
           </View>
         </View>
         {options.length > 0 && (
-          <View style={g.options} accessibilityRole="radiogroup">
+          <View style={[g.options, compact && g.optionsCompact]} accessibilityRole="radiogroup">
             {options.map((option, index) => {
               const color = PILLS[index % PILLS.length];
               const chosen = answerIndex === index;
@@ -226,6 +231,11 @@ const g = StyleSheet.create({
   ring: { position: "absolute", top: -40, right: -40, width: 88, height: 88, borderRadius: 44, borderWidth: 12, borderColor: "#FECA57", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   ringText: { color: "#FF9F43", fontSize: 48, fontWeight: "900" },
   options: { gap: 30, marginTop: 32 },
+  // Short screens: the ring on the card's corner still needs ~44pt above the card; the gaps shrink, the 62pt answers do not.
+  titleCompact: { position: "absolute", width: 1, height: 1, opacity: 0 }, // still read out, no longer drawn
+  ringRoom: { height: 46 },
+  cardCompact: { minHeight: 0, paddingVertical: 16 },
+  optionsCompact: { gap: 14, marginTop: 20 },
   option: { minHeight: 62, borderRadius: 100, borderWidth: 3, borderColor: "rgba(255,255,255,0.5)", alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
   optionText: { fontSize: 20, fontWeight: "900", textAlign: "center" },
 });
