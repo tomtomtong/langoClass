@@ -1252,6 +1252,34 @@
   padding: 0.9cqw 3cqw;
 }
 
+.ls-qa-clock {
+  padding: 1cqw 3.4cqw;
+  border-radius: 999px;
+  background: var(--purple-deep);
+  color: #fff;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.3s ease;
+}
+
+.ls-qa-time {
+  font-size: 6cqw;
+  line-height: 1.1;
+}
+
+.ls-qa-clock.is-low {
+  background: #c0392b;
+}
+
+.ls-qa-clock.is-up {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.ls-qa-clock.is-up .ls-qa-time {
+  font-size: 2.8cqw;
+}
+
 .ls-qa-hint {
   margin: 0;
   max-width: 60cqw;

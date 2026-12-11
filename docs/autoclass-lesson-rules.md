@@ -39,7 +39,7 @@ into the live player.
   hand and the only time his answers play: the rest of the lesson has nothing on the phone to pull the eye
   away. Tommy opens it, answers each question as it comes, and closes it when the time is up and nothing
   is waiting (or the class has used its questions); a lost question cannot hold the class past 45 s.
-  Put one after each group that taught a different topic (a part, a round, a station), 60 s is enough there, and one at the end (90 s); each has its own `tutor.maxAnswers` (default 3). A lesson with no `qa`
+  Put one after each group that taught a different topic (a part, a round, a station), 60 s is enough there, and one at the end (90 s); each has its own `tutor.maxAnswers` (default 3). The big screen shows a countdown (m:ss, red for the last 10 s, silent) so the class knows when it ends; at zero it says Tommy is finishing the last questions. A lesson with no `qa`
   scene keeps the old way (hand always on, answers at quiet moments), so add one to every new lesson.
 - **Open questions** give older learners at least 20 seconds.
 - **A question with no right answer** (a memory, an opinion: "which ad do you remember?") is a

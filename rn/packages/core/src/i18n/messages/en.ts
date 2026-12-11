@@ -238,6 +238,7 @@ const messages: Record<string, string> = {
  "host.autoclassEnded": "Lesson finished!",
  "host.autoclassSkip": "Skip",
  "host.autoclassAnswerPhone": "Answer on your phone",
+ "host.autoclassQaPhone": "Ask Tommy on your phone",
  "host.autoclassMarking": "Thank you! Marking the answers…",
  "host.autoclassGot": "Got it",
  "host.autoclassPartly": "Partly",

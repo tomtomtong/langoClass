@@ -238,6 +238,7 @@ const messages: Record<string, string> = {
  "host.autoclassEnded": "课堂完成！",
  "host.autoclassSkip": "跳过",
  "host.autoclassAnswerPhone": "在手机上说出答案",
+ "host.autoclassQaPhone": "在手机上点「问 Tommy」提问",
  "host.autoclassMarking": "谢谢！Tommy 正在看大家的答案…",
  "host.autoclassGot": "答到",
  "host.autoclassPartly": "答到一点",
