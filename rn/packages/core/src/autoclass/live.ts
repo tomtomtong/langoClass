@@ -24,7 +24,7 @@ export type LiveStep = { chip: string; tone: string; name: string; emoji: string
 export type LiveSayWith = { lead: string; word: string; end: string };
 export type LiveView =
   | { kind: "intro"; eyebrow: string; title: string[]; hl: number; sub: string; tiles: string[] }
-  | { kind: "teach"; tag: string; title: string[]; hl: number; dots: number; active: number; pair: { media: string; big: string; home: string; sentence: string } | null; sayWith?: LiveSayWith }
+  | { kind: "teach"; tag: string; title: string[]; hl: number; dots: number; active: number; pair: { media: string; scene?: string; big: string; home: string; sentence: string } | null; sayWith?: LiveSayWith }
   | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number; sayWith?: LiveSayWith }
   | { kind: "speak"; tag: string; emoji: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
   | { kind: "spell"; tag: string; hint: string; words: { emoji: string; word: string }[]; answering: boolean; revealed: boolean }
@@ -33,6 +33,8 @@ export type LiveView =
       kind: "fact";
       badge: string;
       media: string;
+      // a hand-drawn animated scene (public/autoclass-scene-frame.html), drawn in place of `media`
+      scene?: string;
       hook: string;
       bubble: string;
       why: { tag: string; text: string };
@@ -103,7 +105,7 @@ const LABELS = {
   yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", quizTag: "小測驗", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", pickedTag: "大家揀咗", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
   zh: { sayWith: ["跟我说：", "！"], speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", quizTag: "小测验", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", pickedTag: "大家选了", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n: number) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" },
 };
-// A fact card's hand-drawn scenes are drawn only in a rendered video: live, the animal stands in.
+// What stands in for a hand-drawn scene until its page has loaded (and on a screen that cannot show the page).
 const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
 
 export function liveLesson(payload: LivePayload): LiveLesson {
@@ -200,7 +202,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       const pairs: any[] = scene.pairs || [];
       const card = (i: number): LiveView => {
         const p = pairs[i];
-        return { kind: "teach", tag: L.takeawayTag, title, hl, dots: pairs.length, active: i, pair: p ? { media: String(p.image || p.emoji || "💡"), big: String(p.big || ""), home: String(p.home || ""), sentence: plain(p.sentence) } : null };
+        return { kind: "teach", tag: L.takeawayTag, title, hl, dots: pairs.length, active: i, pair: p ? { media: String(p.image || p.emoji || "💡"), ...(p.stage?.scene ? { scene: String(p.stage.scene) } : {}), big: String(p.big || ""), home: String(p.home || ""), sentence: plain(p.sentence) } : null };
       };
       beats.push({ t: base + 1, view: card(0) });
       say(base + 2, scene.say);
@@ -374,6 +376,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         kind: "fact",
         badge: L.factTag(facts),
         media: String(art.image || SCENE_EMOJI[art.scene] || "🔍"),
+        ...(!art.image && art.scene ? { scene: String(art.scene) } : {}),
         hook: String(scene.hook || ""),
         bubble: String(scene.bubble || ""),
         why: { tag: L.whyTag, text: String(scene.why || "") },
