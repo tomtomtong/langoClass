@@ -62,7 +62,7 @@ export function QuestionScreen({
           {t("mcq.title")}
         </Text>
         {compact && <View style={g.ringRoom} />}
-        <View style={[g.card, compact && g.cardCompact, web({ backgroundImage: "linear-gradient(91.93deg, rgba(177,25,128,0.8) 11%, rgba(116,60,155,0.8) 97%)", backgroundColor: "transparent", boxShadow: "0 0 25px rgba(255,105,180,0.5), inset 0 0 12px rgba(255,255,255,0.5)" })]}>
+        <View style={[g.card, compact && g.cardCompact, compact && !image && g.cardCompactNoImage, web({ backgroundImage: "linear-gradient(91.93deg, rgba(177,25,128,0.8) 11%, rgba(116,60,155,0.8) 97%)", backgroundColor: "transparent", boxShadow: "0 0 25px rgba(255,105,180,0.5), inset 0 0 12px rgba(255,255,255,0.5)" })]}>
           {!!image && <Image source={{ uri: image }} style={[s.image, compact && { height: Math.max(84, Math.round(screenHeight * 0.13)) }]} resizeMode="contain" onError={() => setImageFailed(true)} accessibilityIgnoresInvertColors />}
           <Text style={g.question} testID="question-text">
             {question.text}
@@ -105,7 +105,11 @@ export function QuestionScreen({
             })}
           </View>
         )}
-        {!!feedbackKey && <Body live>{t(feedbackKey)}</Body>}
+        {!!feedbackKey && (
+          <Text style={g.feedback} accessibilityLiveRegion="polite">
+            {t(feedbackKey)}
+          </Text>
+        )}
       </View>
     );
 
@@ -235,6 +239,9 @@ const g = StyleSheet.create({
   titleCompact: { position: "absolute", width: 1, height: 1, opacity: 0 }, // still read out, no longer drawn
   ringRoom: { height: 46 },
   cardCompact: { minHeight: 0, paddingVertical: 16 },
+  // No picture: the timer ring on the corner would sit on the first line, so the text starts below it.
+  cardCompactNoImage: { paddingTop: 44 },
+  feedback: { color: "#FFFFFF", fontSize: 20, fontWeight: "800", lineHeight: 26, textAlign: "center", marginTop: 14 },
   optionsCompact: { gap: 14, marginTop: 20 },
   option: { minHeight: 62, borderRadius: 100, borderWidth: 3, borderColor: "rgba(255,255,255,0.5)", alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
   optionText: { fontSize: 20, fontWeight: "900", textAlign: "center" },

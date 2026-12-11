@@ -11,7 +11,7 @@ export function StatusScreen({ titleKey, title, statusKey, action, big }: { titl
   // The old waiting room (general-waiting-ui): the title over a tall card with the message in big type.
   if (big && glass && !action)
     return (
-      <View style={{ marginTop: -22, minHeight: Math.max(560, height - 104) }}>
+      <View style={{ marginTop: -4, minHeight: Math.max(560, height - 104) }}>
         <Title>{title || (titleKey ? t(titleKey) : "")}</Title>
         <View style={{ flex: 1, justifyContent: "center", paddingTop: 89, paddingBottom: 8 }}>
         <Card tall>

@@ -170,7 +170,7 @@ function GlassFinished({ exerciseLeaderboard, semesterLeaderboard, totalQuestion
 }
 
 const f = StyleSheet.create({
-  shell: { flexGrow: 1, alignItems: "center", gap: 19, marginTop: -13, marginHorizontal: -6 },
+  shell: { flexGrow: 1, alignItems: "center", gap: 19, marginTop: 8, marginHorizontal: -6 },
   title: { color: "#FFFFFF", fontSize: 30, fontWeight: "900", lineHeight: 33, textAlign: "center" },
   panel: { alignSelf: "stretch", flexGrow: 1, paddingVertical: 24, paddingHorizontal: 10, borderWidth: 5, borderColor: "rgba(162,89,255,0.6)", borderRadius: 43, alignItems: "center", gap: 12, backgroundColor: "rgba(255,255,255,0.92)" },
   tabs: { alignSelf: "stretch", minHeight: 42, flexDirection: "row", alignItems: "center", gap: 8 },
@@ -334,7 +334,7 @@ const q = StyleSheet.create({
   statusRight: { backgroundColor: "#5FD45A", color: "#FFFFFF" },
   statusWrong: { backgroundColor: "#F2686B", color: "#FFFFFF" },
   line: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 9, paddingHorizontal: 11, borderRadius: 12 },
-  lineLabel: { width: 92, fontSize: 13, fontWeight: "900" },
+  lineLabel: { width: 112, fontSize: 13, fontWeight: "900" },
   lineValue: { flex: 1, fontSize: 14, fontWeight: "900", lineHeight: 18 },
   empty: { color: "#743C9B", fontSize: 16, fontWeight: "800", textAlign: "center", paddingVertical: 18 },
   footer: { minHeight: 82, justifyContent: "center", alignItems: "center" },
