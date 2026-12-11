@@ -72,7 +72,11 @@
         (s.explain || []).forEach((item) => push(item.say));
       } else if (s.kind === "speak") {
         push(s.ask);
-        (s.turns || []).forEach((turn) => push([turn.pick, turn.hold, turn.cueAudio ? "" : turn.cue, turn.replyAudio ? "" : turn.reply, turn.again]));
+        // A character voice reads the NPC lines live. Tommy's cache is only for his own lines, and for
+        // an NPC line when the scene names no voice and has no recording.
+        (s.turns || []).forEach((turn) =>
+          push([turn.pick, s.voice ? "" : turn.hold, turn.cueAudio || s.voice ? "" : turn.cue, turn.replyAudio || s.voice ? "" : turn.reply, turn.again])
+        );
         push(s.again);
       }
     }
@@ -1497,23 +1501,46 @@
         if (playable(audioUrl)) {
           await playVoiceClip(audioUrl);
           await delay(200);
+        } else if (scene.voice && hooks.onCharacterVoice) {
+          // No recording: say it as the character, not as Tommy. Tommy is the fallback if that voice fails.
+          let url = "";
+          try {
+            url = await hooks.onCharacterVoice({ text: untag(text), voice: scene.voice, language: scene.language });
+          } catch {
+            url = "";
+          }
+          if (playable(url)) {
+            await playVoiceClip(url);
+            await delay(200);
+          } else await speak(text);
         } else {
           await speak(text);
         }
         scn.classList.remove("is-npc-speaking");
       };
 
-      // A free-flow turn (turn.ai): the character answers what the student really said, in a voice made just now.
-      // The answer is asked for the moment the words are in (onHeard), while the screen still holds on the student,
-      // and the character says a short "hmm, let me see" (turn.hold) if it is not ready yet. It never holds the class
-      // for long: no words heard, no reply in time or any error, and the turn's scripted reply (a neutral line) plays.
-      // The host page asks the room (hooks.onRoleplayReply, worker/room-roleplay.js).
+      // A free-flow turn (turn.ai): the character answers what the student really said, in the character's own
+      // voice (scene.voice, the same one as the recorded cue). The answer is asked for the moment the words are in
+      // (onHeard), while the screen still holds on the student, and the character says a short "hmm, let me see"
+      // (turn.hold) if it is not ready yet, in that same voice. It never holds the class for long: no words heard,
+      // no reply in time or any error, and the turn's scripted reply (a neutral line) plays, also in that voice.
+      // The host page asks the room (hooks.onRoleplayReply / onCharacterVoice, worker/room-roleplay.js).
       const history = [];
       let lastNpc = ""; // what the character said last: the line the student is answering
       const askAi = (turn, said, last) => {
         if (!said || !hooks.onRoleplayReply) return Promise.resolve(null);
         const ask = Promise.resolve()
-          .then(() => hooks.onRoleplayReply({ persona: scene.npc, npcLine: untag(turn.cue || lastNpc), text: said, history: history.slice(), language: scene.language, last }))
+          .then(() =>
+            hooks.onRoleplayReply({
+              persona: scene.npc,
+              npcLine: untag(turn.cue || lastNpc),
+              text: said,
+              history: history.slice(),
+              language: scene.language,
+              voice: scene.voice,
+              last,
+            })
+          )
           .then((got) => (got?.reply && got.url ? got : null))
           .catch(() => null);
         return Promise.race([ask, delay(AI_REPLY_WAIT_MS).then(() => null)]);
@@ -1578,9 +1605,17 @@
         // A free-flow turn: the answer is asked for as soon as the student's words are in (see askAi).
         let aiAnswer = null;
         let aiSettled = false;
+        let holdClip = null;
         const onHeard = (said) => {
           if (!free || aiAnswer) return;
           aiAnswer = askAi(turn, said, i === turns.length - 1).then((got) => ((aiSettled = true), got));
+          // The wait line is made at the same time as the reply, in the character's voice, so it is ready to fill the gap.
+          if (turn.hold && scene.voice && hooks.onCharacterVoice) {
+            holdClip = Promise.resolve()
+              .then(() => hooks.onCharacterVoice({ text: untag(turn.hold), voice: scene.voice, language: scene.language }))
+              .then((url) => (playable(url) ? url : ""))
+              .catch(() => "");
+          }
         };
         const outcome = await hooks.onRunSpeak?.(turnCue, { onTarget, onHeard });
         stageEl.classList.remove("is-answering");
@@ -1592,7 +1627,7 @@
         if (aiAnswer) {
           if (!aiSettled) {
             // Not ready yet: the character fills the wait, or just thinks (the bars move) while it is made.
-            if (turn.hold) await npcSays(turn.hold, "", false);
+            if (turn.hold) await npcSays(turn.hold, holdClip ? await holdClip : "", false);
             else {
               npcWrap.classList.remove("is-hidden", "is-reply");
               npcText.textContent = "…";

@@ -990,6 +990,11 @@
             const url = audioSource("", got.audioContent);
             return got.reply && url ? { reply: got.reply, url } : null;
           },
+          // A character line that is already written (the wait line, the scripted fallback), in that character's voice.
+          onCharacterVoice: async (payload) => {
+            const got = await emit("roleplay_voice", payload);
+            return audioSource("", got.audioContent);
+          },
           onRunSpell: (cue) =>
             new Promise((resolve) => {
               state.liveDone = resolve;

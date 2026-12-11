@@ -27,7 +27,7 @@ import {
 import { REACTION_EMOJIS, sendLost, sendReaction, setEmoji, setReactions } from "./room-reactions.js";
 import { applyPollSummaryJob, closePoll, endPoll, pollForStudent, sendPollVote, startPoll } from "./room-poll.js";
 import { applyTutorJob, askQuestion, setTutor, tutorForStudent } from "./room-tutor.js";
-import { applyRoleplayJob, roleplayReply } from "./room-roleplay.js";
+import { applyRoleplayJob, applyRoleplayVoiceJob, roleplayReply, roleplayVoice } from "./room-roleplay.js";
 import { applyCheerJob, requestCheer } from "./room-cheer.js";
 import { applyHighlightsJob, requestHighlights } from "./room-highlights.js";
 import { applianceForStudent, closeAppliance, endAppliance, sendApplianceStep, startAppliance } from "./room-appliance.js";
@@ -150,6 +150,8 @@ export function applyRoomEvent(state, message, ctx) {
       return openAnswerSending(state, data, ctx);
     case "roleplay_reply":
       return roleplayReply(state, data, ctx);
+    case "roleplay_voice":
+      return roleplayVoice(state, data, ctx);
     default:
       return done(state, { ack: { ok: false, error: `Unknown event: ${event || "message"}` } });
   }
@@ -807,6 +809,7 @@ export function applyRoomJob(state, job, outcome, now) {
   if (job.kind === "open-topic" || job.kind === "open-analyze") return applyOpenAnswerJob(state, job, outcome, now);
   if (job.kind === "tutor-answer") return applyTutorJob(state, job, outcome, now);
   if (job.kind === "roleplay-reply") return applyRoleplayJob(state, job, outcome);
+  if (job.kind === "roleplay-voice") return applyRoleplayVoiceJob(state, job, outcome);
   if (job.kind === "open-highlights") return applyHighlightsJob(state, job, outcome);
   if (job.kind === "result-cheer") return applyCheerJob(state, job, outcome);
   if (job.kind === "poll-summary") return applyPollSummaryJob(state, job, outcome);

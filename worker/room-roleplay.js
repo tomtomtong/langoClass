@@ -8,13 +8,25 @@
 //   { ok: true, reply, audioContent, format }   the words and the voice
 //   { ok: false, error }                        nothing to play: the lesson plays the scripted line instead
 // The lesson page never waits long for it, and a turn always has a scripted reply to fall back on.
+//
+// `voice` is the character's ElevenLabs voice (the same one as the recorded cue). The reply, and a
+// line asked with roleplay_voice (the "hmm, let me see" while the reply is made), are read in it.
+// With no voice, the reply is read in Tommy's Cantonese voice.
 import { audioRef, clip, done, dropRomanisation, isHost, languageOf, NO_ROMANISATION } from "./room-core.js";
 
 // Each reply costs a model call and a voice call: this many in one class session.
 export const ROLEPLAY_MAX_REPLIES = 40;
+// A character line with no recording (the wait line, the scripted fallback) is only a voice call.
+export const ROLEPLAY_MAX_LINES = 80;
 const REPLY_MAX = 120;
 const TEXT_MAX = 300;
 const HISTORY_MAX = 4;
+
+// ElevenLabs voice ids are 20 to 30 letters and digits. Anything else is dropped, and Tommy's voice is used.
+export function characterVoice(value) {
+  const id = String(value || "").trim();
+  return /^[A-Za-z0-9]{20,30}$/.test(id) ? id : "";
+}
 
 export function roleplayReply(state, data, ctx) {
   if (!isHost(ctx)) return done(state, { ack: { ok: false, error: "Only the host can ask for a role-play reply." } });
@@ -32,6 +44,7 @@ export function roleplayReply(state, data, ctx) {
     .slice(-HISTORY_MAX)
     .map((turn) => ({ npc: clip(String(turn?.npc || ""), 120), student: clip(String(turn?.student || ""), 160) }))
     .filter((turn) => turn.npc || turn.student);
+  const voice = characterVoice(data?.voice);
   return done(state, {
     deferAck: true,
     jobs: [
@@ -43,8 +56,36 @@ export function roleplayReply(state, data, ctx) {
         last: data?.last === true,
         history,
         language: languageOf(data?.language) === "zh" ? "zh" : "yue",
+        ...(voice ? { voice } : {}),
         audience: clip(session.tutor?.lesson?.audience, 200),
         variant: session.variant || "",
+      },
+    ],
+  });
+}
+
+// A character line that is already written (the wait line, or the scripted reply when the live one fails).
+// Host only. The ack is the voice: { ok: true, audioContent, format } or { ok: false }.
+export function roleplayVoice(state, data, ctx) {
+  if (!isHost(ctx)) return done(state, { ack: { ok: false, error: "Only the host can ask for a role-play line." } });
+  const text = clip(String(data?.text || "").replace(/\s+/g, " ").trim(), TEXT_MAX);
+  const voice = characterVoice(data?.voice);
+  if (!text) return done(state, { ack: { ok: false, error: "Nothing to say." } });
+  if (!voice) return done(state, { ack: { ok: false, error: "The character has no voice." } });
+  const session = state.session;
+  session.roleplayLines = Number(session.roleplayLines) || 0;
+  if (session.roleplayLines >= ROLEPLAY_MAX_LINES) {
+    return done(state, { ack: { ok: false, error: "That is all the role-play lines for today." } });
+  }
+  session.roleplayLines += 1;
+  return done(state, {
+    deferAck: true,
+    jobs: [
+      {
+        kind: "roleplay-voice",
+        text,
+        voice,
+        language: languageOf(data?.language) === "zh" ? "zh" : "yue",
       },
     ],
   });
@@ -111,4 +152,9 @@ export function applyRoleplayJob(state, job, outcome) {
   return done(state, {
     ack: { ok: true, reply: outcome.reply, ...(outcome.audioId ? { audioContent: audioRef(outcome.audioId), format: outcome.format || "mp3" } : {}) },
   });
+}
+
+export function applyRoleplayVoiceJob(state, job, outcome) {
+  if (!outcome?.audioId) return done(state, { ack: { ok: false, error: outcome?.error || "No voice." } });
+  return done(state, { ack: { ok: true, audioContent: audioRef(outcome.audioId), format: outcome.format || "mp3" } });
 }

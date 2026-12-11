@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRoomState } from "./room-state.js";
 import { applyRoomEvent, applyRoomJob } from "./room-events.js";
-import { ROLEPLAY_MAX_REPLIES, parseRoleplayReply, roleplayPrompt } from "./room-roleplay.js";
+import { ROLEPLAY_MAX_LINES, ROLEPLAY_MAX_REPLIES, parseRoleplayReply, roleplayPrompt } from "./room-roleplay.js";
 
 function room() {
   return createRoomState({ roomId: "123456", teacherId: 835, classItem: { id: 62, name: "5A" }, now: 1000 });
@@ -20,10 +20,34 @@ test("only the host asks for a reply, and it is answered by the job", () => {
   assert.equal(asked.jobs.length, 1);
   assert.equal(asked.jobs[0].kind, "roleplay-reply");
   assert.equal(asked.jobs[0].language, "yue");
+  assert.equal(asked.jobs[0].voice, undefined);
+
+  const voiced = applyRoomEvent(room(), { event: "roleplay_reply", data: { ...ask, voice: "YCAPSHGzUmYdPAwR2mmV" } }, host);
+  assert.equal(voiced.jobs[0].voice, "YCAPSHGzUmYdPAwR2mmV");
+  assert.equal(applyRoomEvent(room(), { event: "roleplay_reply", data: { ...ask, voice: "tommy" } }, host).jobs[0].voice, undefined);
 
   const played = applyRoomJob(asked.state, asked.jobs[0], { ok: true, reply: "廿蚊一斤！", audioId: 7, format: "mp3" }, 4000);
   assert.deepEqual(played.ack, { ok: true, reply: "廿蚊一斤！", audioContent: "audio:7", format: "mp3" });
   assert.equal(applyRoomJob(asked.state, asked.jobs[0], { ok: false }, 4000).ack.ok, false);
+});
+
+test("a written character line is voiced in that character's voice", () => {
+  const refused = applyRoomEvent(room(), { event: "roleplay_voice", data: { text: "嗯，等我睇下呀", voice: "YCAPSHGzUmYdPAwR2mmV" } }, ada);
+  assert.equal(refused.ack.ok, false);
+
+  const asked = applyRoomEvent(room(), { event: "roleplay_voice", data: { text: "嗯，等我睇下呀", voice: "YCAPSHGzUmYdPAwR2mmV", language: "yue" } }, host);
+  assert.equal(asked.deferAck, true);
+  assert.equal(asked.jobs[0].kind, "roleplay-voice");
+  assert.equal(asked.jobs[0].voice, "YCAPSHGzUmYdPAwR2mmV");
+  assert.equal(asked.jobs[0].text, "嗯，等我睇下呀");
+  const played = applyRoomJob(asked.state, asked.jobs[0], { audioId: 3, format: "mp3" }, 4000);
+  assert.deepEqual(played.ack, { ok: true, audioContent: "audio:3", format: "mp3" });
+  assert.equal(applyRoomJob(asked.state, asked.jobs[0], { ok: false }, 4000).ack.ok, false);
+  assert.equal(applyRoomEvent(room(), { event: "roleplay_voice", data: { text: "嗯", voice: "nope" } }, host).ack.ok, false);
+
+  const state = room();
+  state.session.roleplayLines = ROLEPLAY_MAX_LINES;
+  assert.equal(applyRoomEvent(state, { event: "roleplay_voice", data: { text: "嗯", voice: "YCAPSHGzUmYdPAwR2mmV" } }, host).ack.ok, false);
 });
 
 test("nothing said, no character, or too many replies: refused before any model is asked", () => {

@@ -104,6 +104,18 @@ test("speakAsTommy reads Cantonese with the ElevenLabs Cantonese voice", async (
   assert.equal(body.languageCode, "yue");
 });
 
+test("speakAsTommy reads a role-play reply in the character's Cantonese voice", async () => {
+  const voices = [];
+  globalThis.fetch = async (_url, init) => {
+    voices.push(JSON.parse(init.body).voiceId);
+    return new Response(JSON.stringify({ audio: "data:audio/mpeg;base64,SUQz" }));
+  };
+  const env = { CMS_API_BASE: "https://cms.example" };
+  await speakAsTommy(env, "廿蚊一斤！", { language: "yue", voice: "YCAPSHGzUmYdPAwR2mmV" });
+  await speakAsTommy(env, "廿蚊一斤！", { language: "yue", voice: "not-a-voice" });
+  assert.deepEqual(voices, ["YCAPSHGzUmYdPAwR2mmV", "SPRXwABrRtJGzRFBpO1H"]);
+});
+
 test("ElevenLabs speech goes through the CMS router", async () => {
   globalThis.fetch = async (url, init) => {
     assert.equal(url, "https://cms.example/api/router/elevenlabs-tts");

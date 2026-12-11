@@ -227,7 +227,7 @@ export async function speakAsTommy(env, text, { language = "en", speakingRate = 
   const code = speakLangCode(language) || "en";
   // Cantonese and Mandarin both use ElevenLabs v4 with their respective voices.
   if (code === "yue" || (code === "zh" && (!voice || voice === ELEVENLABS_MANDARIN_VOICE_ID))) {
-    return speakWithElevenLabs(env, trimmed, code);
+    return speakWithElevenLabs(env, trimmed, code, code === "yue" ? voice : undefined);
   }
   const body = {
     voice: voice || (code === "zh" ? INWORLD_MANDARIN_TTS_VOICE : INWORLD_TTS_VOICE),
@@ -402,18 +402,21 @@ async function speakWithOpenRouter(env, text, code, purpose) {
   return { audioContent, format: "mp3" };
 }
 
-async function speakWithElevenLabs(env, text, code) {
+async function speakWithElevenLabs(env, text, code, voiceId) {
   const endpoint = elevenLabsEndpoint(env);
   const stability = Number(setting(env, "ELEVENLABS_STABILITY", String(ELEVENLABS_STABILITY)));
+  // A role-play character passes its own ElevenLabs voice. Anything else stays Tommy's Cantonese voice.
+  const character = code === "yue" && /^[A-Za-z0-9]{20,30}$/.test(String(voiceId || "").trim()) ? String(voiceId).trim() : "";
   const data = await postJson(endpoint, {
     body: {
       text,
       voiceId:
-        code === "yue"
+        character ||
+        (code === "yue"
           ? ELEVENLABS_CANTONESE_VOICE_ID
           : code === "zh"
             ? ELEVENLABS_MANDARIN_VOICE_ID
-            : setting(env, "ELEVENLABS_VOICE_ID", ELEVENLABS_VOICE_ID),
+            : setting(env, "ELEVENLABS_VOICE_ID", ELEVENLABS_VOICE_ID)),
       modelId: ELEVENLABS_MODEL_ID,
       languageCode: code,
       stability: Number.isFinite(stability) ? stability : ELEVENLABS_STABILITY,

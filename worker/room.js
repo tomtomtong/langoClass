@@ -289,6 +289,10 @@ export class RoomDurableObject extends DurableObject {
         return { audioId: this.#saveAudio(speech.audioContent), format: speech.format };
       }
       if (job.kind === "tutor-answer") return await this.#tutorAnswer(env, job);
+      if (job.kind === "roleplay-voice") {
+        const speech = await speakAsTommy(env, job.text, { language: job.language, voice: job.voice });
+        return { audioId: this.#saveAudio(speech.audioContent), format: speech.format };
+      }
       if (job.kind === "roleplay-reply") return await this.#roleplayReply(env, job);
       if (job.kind === "open-highlights") return await this.#highlights(env, job);
       if (job.kind === "result-cheer") return await this.#cheer(env, job);
@@ -322,14 +326,15 @@ export class RoomDurableObject extends DurableObject {
     return {};
   }
 
-  // What a role-play character says back to a student: a model writes it, the Cantonese voice reads it.
-  // No voice means no reply: the lesson plays its scripted line instead (a text-only reply would be silent).
+  // What a role-play character says back to a student: a model writes it, then that character's voice
+  // reads it (job.voice, the same ElevenLabs voice as the recorded cue). With no voice, Tommy reads it.
+  // No voice audio means no reply: the lesson plays its scripted line instead (a text-only reply would be silent).
   async #roleplayReply(env, job) {
     const reply = parseRoleplayReply(
       await completeText(env, [{ role: "user", content: roleplayPrompt(job) }], 200, { title: "Lango Autoclass", timeoutMs: 12000 })
     );
     if (!reply.ok) return { ok: false, error: "No reply." };
-    const speech = await speakAsTommy(env, reply.reply, { language: job.language });
+    const speech = await speakAsTommy(env, reply.reply, { language: job.language, voice: job.voice });
     return { ok: true, reply: reply.reply, audioId: this.#saveAudio(speech.audioContent), format: speech.format };
   }
 

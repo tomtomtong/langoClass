@@ -554,6 +554,29 @@ test("a speak scene may have 1 to 4 role-play turns, each with its own NPC lines
   assert.ok(lines.includes("我哋抽一位同學！") && lines.includes("好叻！"));
   assert.ok(lines.includes("飲咩呀？"), "a turn with no recording has Tommy read the NPC line");
 
+  const cast = copy();
+  cast.scenes.push({
+    kind: "speak",
+    sentence: turn.sentence,
+    language: "yue",
+    ask: "開口！",
+    again: "好！",
+    npc: "街市水果檔嘅老闆娘。",
+    voice: "YCAPSHGzUmYdPAwR2mmV",
+    turns: [{ ...turn, hold: "嗯，等我睇下呀。", ai: true }],
+  });
+  const withVoice = validateLessonScript(cast);
+  assert.deepEqual(withVoice.errors, []);
+  assert.equal(withVoice.script.scenes.at(-1).voice, "YCAPSHGzUmYdPAwR2mmV");
+  const castLines = spokenLines(withVoice.script);
+  assert.equal(castLines.includes("飲咩呀？"), false);
+  assert.equal(castLines.includes("嗯，等我睇下呀。"), false);
+  assert.ok(castLines.includes("開口！"));
+
+  const badVoice = copy();
+  badVoice.scenes.push({ ...cast.scenes.at(-1), voice: "tommy" });
+  assert.ok(paths(validateLessonScript(badVoice)).includes(`scenes[${badVoice.scenes.length - 1}].voice`));
+
   const none = copy();
   none.scenes.push({ ...script.scenes.at(-1), turns: [] });
   assert.deepEqual(paths(validateLessonScript(none)), [`scenes[${none.scenes.length - 1}].turns`]);
