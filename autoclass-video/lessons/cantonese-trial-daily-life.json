@@ -652,13 +652,6 @@
       "seconds": 40
     },
     {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "问答时间",
-      "say": "这一部分讲完了。大家有什么想问我的吗？用手机点「问 Tommy」那个按钮，慢慢说。",
-      "close": "好，我们继续！"
-    },
-    {
       "kind": "teach",
       "bgm": "warm",
       "title": [
