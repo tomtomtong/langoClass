@@ -11,8 +11,8 @@ function isLocal(host: string): boolean {
   return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".localhost");
 }
 
-export function useJoinUrl(api: HostApi, origin: string, roomId: string): string {
-  const fallback = roomId ? studentJoinUrl(origin, { roomId, path: JOIN_PATH }) : "";
+export function useJoinUrl(api: HostApi, origin: string, roomId: string, lang = ""): string {
+  const fallback = roomId ? studentJoinUrl(origin, { roomId, path: JOIN_PATH, lang }) : "";
   const [url, setUrl] = useState(fallback);
   useEffect(() => {
     setUrl(fallback);
@@ -26,11 +26,11 @@ export function useJoinUrl(api: HostApi, origin: string, roomId: string): string
     if (!isLocal(host)) return;
     let live = true;
     api.networkUrls().then(({ port, addresses }) => {
-      if (live && addresses?.length) setUrl(studentJoinUrl(`http://${addresses[0]}:${port || new URL(origin).port}`, { roomId, path: JOIN_PATH }));
+      if (live && addresses?.length) setUrl(studentJoinUrl(`http://${addresses[0]}:${port || new URL(origin).port}`, { roomId, path: JOIN_PATH, lang }));
     });
     return () => {
       live = false;
     };
-  }, [api, origin, roomId]);
+  }, [api, origin, roomId, lang]);
   return url;
 }

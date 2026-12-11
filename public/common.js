@@ -123,7 +123,7 @@ function formatRoomCode(roomId) {
 }
 
 /** Student join path — studentId only; server resolves the open waiting room. */
-function studentJoinQuery({ roomId = "", studentId = "", name = "" } = {}) {
+function studentJoinQuery({ roomId = "", studentId = "", name = "", lang = "" } = {}) {
   const params = new URLSearchParams();
   const sid = String(studentId || "").trim();
   if (sid) params.set("studentId", sid);
@@ -131,6 +131,9 @@ function studentJoinQuery({ roomId = "", studentId = "", name = "" } = {}) {
   if (displayName) params.set("name", displayName.slice(0, 40));
   const room = normalizePin(roomId);
   if (room) params.set("room", room);
+  // The class language, so the join page speaks it before the student is in the room.
+  const language = String(lang || "").trim();
+  if (language) params.set("lang", language.slice(0, 16));
   const qs = params.toString();
   const base = typeof langoJoinPagePath === "function" ? langoJoinPagePath() : "/join.html";
   return qs ? `${base}?${qs}` : base;

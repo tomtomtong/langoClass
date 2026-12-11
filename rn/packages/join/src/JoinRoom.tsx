@@ -82,7 +82,10 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   // The room's look (join.js): "standard" has the photo behind it, "mist" and elderly the plain
   // light-blue page. A look forced by the app (Lango 3.0) stays plain.
   const backdrop = !variant && look.theme === "" ? `${origin.replace(/\/+$/, "")}/assets/BG/${encodeURIComponent("Quick Questions - question.png")}` : "";
-  const activeLocale = look.uiLocale || look.theme ? lookLocale(look) : locale || (elderlyLook ? "yue" : "en");
+  // Before the room has said its language (the join form) it is the link's `lang`, then the browser's.
+  // A room that sent only a look ("mist") has not picked a language, so that does not make it English.
+  const roomHasLanguage = !!look.uiLocale || look.theme === "elderly";
+  const activeLocale = roomHasLanguage ? lookLocale(look) : locale || (elderlyLook ? "yue" : "en");
   const i18n = useMemo(
     () => createI18n({ locale: activeLocale, messages: MESSAGES, overlays: elderlyLook ? [elderly[activeLocale]] : [] }),
     [activeLocale, elderlyLook]
