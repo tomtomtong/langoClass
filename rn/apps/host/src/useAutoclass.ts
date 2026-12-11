@@ -42,7 +42,7 @@ export type Live = {
   total: number;
   endsAt: number | null;
   everyone: boolean;
-  phase: "mc" | "ask" | "marking" | "speak" | "spoken" | "poll" | "voted" | "spell" | "machine" | "timeUp";
+  phase: "mc" | "ask" | "marking" | "speak" | "spoken" | "poll" | "voted" | "spell" | "machine" | "qa" | "timeUp";
   names: string[];
   // A spelling race: words spelled so far, and how many spelled them all.
   spelled?: number;
@@ -1106,6 +1106,7 @@ export function useAutoclass({
       if (run.timer) clearInterval(run.timer);
       s.quiz = null;
       s.qaOpen = false;
+      setLive(null);
       void syncAsking();
       s.cueIndex += 1;
       if (s.ended) return;
@@ -1124,9 +1125,17 @@ export function useAutoclass({
       s.qaBase = s.answered;
       s.qaOpen = true;
       setStatus("question");
+      // The strip shows the clock, so the class knows how long is left to ask.
+      setLive({ answered: 0, total: 0, endsAt: run.endsAt, everyone: false, phase: "qa", names: [] });
+      let timeUp = false;
       void syncAsking();
       run.timer = setInterval(() => {
-        if (s.quiz !== run || s.ended || s.tutor) return;
+        if (s.quiz !== run || s.ended) return;
+        if (Date.now() >= run.endsAt && !timeUp) {
+          timeUp = true;
+          setLive((prev) => (prev ? { ...prev, endsAt: null, phase: "timeUp" } : prev));
+        }
+        if (s.tutor) return;
         if (answerWaiting()) {
           void runTutor();
           return;
@@ -1473,7 +1482,8 @@ export function useAutoclass({
 
   // Answering countdown sound effects: "go" chime when an answering timer opens, gentle tick-tock
   // each second, rising urgent beeps on 5..1, and a warm double-chime when time runs out.
-  const endsAt = live?.endsAt ?? null;
+  // Q&A time shows its clock but stays quiet: a minute of ticking would pull the eye from the questions.
+  const endsAt = live?.phase === "qa" ? null : (live?.endsAt ?? null);
   useEffect(() => {
     if (!endsAt) return;
     playGoChime();

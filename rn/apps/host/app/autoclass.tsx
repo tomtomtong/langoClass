@@ -374,6 +374,9 @@ function LiveStrip({ live, left }: { live: Live; left: number | null }) {
     case "timeUp":
       text = t("host.autoclassTimeUp");
       break;
+    case "qa":
+      text = t("host.autoclassQaPhone");
+      break;
     case "poll":
       text = join(t("host.autoclassVotePhone"), live.total ? t("host.autoclassVoted", { n: live.answered, total: live.total }) : "");
       break;
