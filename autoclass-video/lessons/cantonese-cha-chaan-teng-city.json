@@ -34,9 +34,9 @@
       ],
       [
         "🧋",
-        "冰奶茶不要冰",
+        "奶茶不要太甜",
         "广东话说",
-        "凍奶茶走冰"
+        "凍奶茶少甜"
       ]
     ],
     "say": "今天我们走进了茶餐厅，学会了点奶茶。回去试着说一句，香港就没那么难了！",
@@ -140,7 +140,7 @@
     "maxAnswers": 3,
     "language": "zh",
     "sttLanguage": "zh",
-    "outline": "这堂是“生活广东话”体验课，对象是在香港读书的内地硕士生，零基础，用普通话讲解。内容：六声（媽maa1、麻maa4、馬maa5、罵maa6）；声调对比：買maai5（买）、賣maai6（卖）；打招呼：早晨zou2 san4、你好nei5 hou2、食咗飯未sik6 zo2 faan6 mei6、慢慢行maan6 maan6 haang4；茶餐厅：唔該m4 goi1、凍奶茶dung3 naai5 caa4、走冰zau2 bing1、乾炒牛河gon1 caau2 ngau4 ho2、埋單maai4 daan1、夾埋幾錢gaap3 maai4 gei2 cin2、鴛鴦（奶茶加咖啡）；交通：去太古站heoi3 taai3 gu2 zaam6、八達通baat3 daat6 tung1、有冇散紙jau5 mou5 saan3 zi2、唔該前面落車m4 goi1 cin4 min6 lok6 ce1；买东西：幾錢gei2 cin2、平啲啦peng4 di1 laa1、可以碌卡嗎ho2 ji5 luk1 kaat1 maa3（普通话刷卡）、唔要喇唔該m4 jiu3 laa3 m4 goi1。语气词：喇laa3、囉lo1、咋zaa3。Lango 3.0 有免费粤语入门八课；英语课程的价钱和安排不要回答，说课后会有人说明。",
+    "outline": "这堂是“生活广东话”体验课，对象是在香港读书的内地硕士生，零基础，用普通话讲解。内容：六声（媽maa1、麻maa4、馬maa5、罵maa6）；声调对比：買maai5（买）、賣maai6（卖）；打招呼：早晨zou2 san4、你好nei5 hou2、食咗飯未sik6 zo2 faan6 mei6、慢慢行maan6 maan6 haang4；茶餐厅：唔該m4 goi1、凍奶茶dung3 naai5 caa4、少甜siu2 tim4、乾炒牛河gon1 caau2 ngau4 ho2、埋單maai4 daan1、夾埋幾錢gaap3 maai4 gei2 cin2、鴛鴦（奶茶加咖啡）；交通：去太古站heoi3 taai3 gu2 zaam6、八達通baat3 daat6 tung1、有冇散紙jau5 mou5 saan3 zi2、唔該前面落車m4 goi1 cin4 min6 lok6 ce1；买东西：幾錢gei2 cin2、平啲啦peng4 di1 laa1、可以碌卡嗎ho2 ji5 luk1 kaat1 maa3（普通话刷卡）、唔要喇唔該m4 jiu3 laa3 m4 goi1。语气词：喇laa3、囉lo1、咋zaa3。Lango 3.0 有免费粤语入门八课；英语课程的价钱和安排不要回答，说课后会有人说明。",
     "audience": "mainland Chinese master's students studying in Hong Kong, zero Cantonese; answer in simple, friendly Mandarin, write Cantonese words in traditional characters with jyutping",
     "leadIns": [
       "哦，有人举手了！我听听你的问题。",
@@ -203,13 +203,12 @@
           "chant": "跟我说：<yue>凍奶茶</yue>！"
         },
         {
-          "emoji": "🧊",
-          "image": "/uploads/autoclass/_media/ct-noice.png",
-          "home": "走冰",
-          "sentence": "zau2 bing1 · 不要冰",
-          "big": "走冰",
-          "say": "“走”就是不要。<yue>走冰</yue>，就是不要冰块，冰奶茶更浓。",
-          "chant": "跟我说：<yue>走冰</yue>！"
+          "emoji": "🍯",
+          "home": "少甜",
+          "sentence": "siu2 tim4 · 少放糖",
+          "big": "少甜",
+          "say": "“少”就是少放一点。<yue>少甜</yue>，就是少放糖，不会太甜。",
+          "chant": "跟我说：<yue>少甜</yue>！"
         },
         {
           "emoji": "🍝",
@@ -225,10 +224,10 @@
     {
       "kind": "speak",
       "emoji": "🧋",
-      "sentence": "唔該，一杯凍奶茶走冰。",
+      "sentence": "唔該，一杯凍奶茶少甜。",
       "language": "yue",
       "ask": "现在你是客人！服务员拿着单子站在旁边，看屏幕上的句子，点开麦克风，大声点单！",
-      "again": "再来一遍：<yue>唔該，一杯凍奶茶走冰</yue>。……很地道，服务员听得懂了！",
+      "again": "再来一遍：<yue>唔該，一杯凍奶茶少甜</yue>。……很地道，服务员听得懂了！",
       "seconds": 20
     }
   ]
