@@ -55,6 +55,11 @@ export function activityEntries(before, after, state) {
     else if (online) add("student_reconnected", "info", extra);
     else add("student_offline", "warn", extra);
   }
+  // Leaving takes the student off the class, so they disappear rather than sitting offline.
+  for (const userId of Object.keys(before.players || {})) {
+    if (after.players[userId] !== undefined) continue;
+    add("student_offline", "warn", { student_code: studentRef(state, userId) });
+  }
   return entries;
 }
 

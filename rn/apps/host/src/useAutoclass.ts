@@ -663,6 +663,36 @@ export function useAutoclass({
     [emit, finishAppliance]
   );
 
+  // Someone left. Polls, races and play-alongs were waiting on the old class size;
+  // once everyone still here is done, stop waiting. Quiz totals come from the room.
+  const onlineNow = participants.filter((p) => p && p.online !== false).length;
+  useEffect(() => {
+    const run = s.quiz;
+    if (!run || !("closing" in run) || run.closing) return;
+    const finished = live?.finished || 0;
+    if (run.kind === "poll" && !run.allIn && onlineNow > 0 && run.voters >= onlineNow) {
+      run.allIn = true;
+      const cue = run.cue;
+      setTimeout(() => closePoll(cue), Autoclass.POLL_ALL_IN_MS);
+    }
+    if (run.kind === "spell" && !run.allInTimer && onlineNow > 0 && finished > 0 && finished >= onlineNow) {
+      const cue = run.cue;
+      run.allInTimer = setTimeout(() => closeSpell(cue), Autoclass.SPELL_ALL_IN_MS);
+    }
+    if (run.kind === "appliance" && !run.allInTimer && onlineNow > 0 && finished > 0 && finished >= onlineNow) {
+      const cue = run.cue;
+      run.allInTimer = setTimeout(() => closeAppliance(cue), 1500);
+    }
+    if (!onlineNow) return;
+    setLive((prev) => {
+      if (!prev || prev.everyone || prev.phase === "mc") return prev;
+      if (prev.phase !== "poll" && prev.phase !== "ask" && prev.phase !== "speak") return prev;
+      const total = Math.max(onlineNow, prev.answered);
+      if (total === prev.total) return prev;
+      return { ...prev, total };
+    });
+  }, [onlineNow, live?.finished, closePoll, closeSpell, closeAppliance]);
+
   const runAppliance = useCallback(
     async (cue: Autoclass.Cue) => {
       const machine = cue.appliance as { id: string; figure: string; title: string; seconds: number; steps: { id: string; text: string }[] };

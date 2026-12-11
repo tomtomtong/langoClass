@@ -183,6 +183,24 @@
     }
     el("joined-names").textContent = online.map((p) => p.displayName || p.name).join(", ") || acT("nobody yet");
     renderLobbyPlayers(online);
+    noteClassSize();
+  }
+
+  // Someone left (or joined). A poll, spelling race or play-along that was waiting
+  // on them can end once everyone still here is done. The answer strip for a
+  // quiz is updated by the room's answer_count, which no longer counts leavers.
+  function noteClassSize() {
+    const run = state.quiz;
+    if (!run || run.closing) return;
+    const online = onlineCount();
+    if (!online) return;
+    if (run.poll && (run.voters || 0) >= online) setTimeout(() => closePoll(run.cue), POLL_ALL_IN_MS);
+    if (run.spell && run.progress && run.progress.finished >= online && !run.allInTimer) {
+      run.allInTimer = setTimeout(() => closeSpell(run.cue), SPELL_ALL_IN_MS);
+    }
+    if (run.appliance && run.progress && run.progress.finished >= online && !run.allInTimer) {
+      run.allInTimer = setTimeout(() => closeAppliance(run.cue), APPLIANCE_ALL_IN_MS);
+    }
   }
 
   // The waiting room's "connected students" panel, like the host's: a round coloured badge with the

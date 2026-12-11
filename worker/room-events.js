@@ -15,6 +15,7 @@ import {
   applyOpenAnswerJob,
   closeOpenAnswerEarly,
   closeOpenAnswerTimer,
+  departStudent,
   getOpenAnswer,
   nextOpenAnswer,
   openAnswerSending,
@@ -178,15 +179,53 @@ export function markSocketClosed(state, ctx) {
   const socketId = ctx.socketId;
   const meta = state.sockets?.[socketId] || null;
   if (state.sockets) delete state.sockets[socketId];
-  const participant = (state.session.participants || []).find((item) => item.socketId === socketId);
-  if (participant) {
-    participant.online = false;
-    participant.offlineSince = ctx.now;
-  }
+  const participants = state.session.participants || [];
+  const index = participants.findIndex((item) => item.socketId === socketId);
+  // A student who leaves is taken off the class. Keeping the seat counted them in
+  // "2 / 4 answered" and held the question open for someone who is gone.
+  const left = index >= 0 ? participants.splice(index, 1)[0] : null;
   const wasHost = meta?.role === "host" || state.session.hostSocketId === socketId;
   if (wasHost && state.session.hostSocketId === socketId) state.session.hostSocketId = null;
-  if (wasHost && !hasHostSocket(state)) return beginHostGrace(state, ctx.now);
-  return done(state, { broadcasts: [lobby(state)] });
+  const released = left ? releaseStudent(state, left.userId, ctx.now) : null;
+  if (wasHost && !hasHostSocket(state)) {
+    const grace = beginHostGrace(state, ctx.now);
+    if (released?.broadcasts?.length) grace.broadcasts = [...released.broadcasts, ...grace.broadcasts];
+    return grace;
+  }
+  return done(state, {
+    broadcasts: [lobby(state), ...(released?.broadcasts || [])],
+    clearTimer: !!released?.clearTimer,
+  });
+}
+
+// Drop a student who just left from whatever the class is doing, and say so.
+function releaseStudent(state, userId, now) {
+  const quiz = releaseQuizPlayer(state, userId, now);
+  const open = departStudent(state, userId, now);
+  return {
+    broadcasts: [...(quiz.broadcasts || []), ...(open.broadcasts || [])],
+    clearTimer: !!(quiz.clearTimer || open.clearTimer),
+  };
+}
+
+function releaseQuizPlayer(state, userId, now) {
+  const game = state.game;
+  if (!game?.isRoomGame) return done(state);
+  const had = game.players.some((item) => item.id === userId);
+  syncGamePlayers(state);
+  if (game.status !== "question" || !had) return done(state);
+  const answeredNow = Object.keys(game.answers || {}).length;
+  const total = game.players.length;
+  const count = {
+    event: "answer_count",
+    hostOnly: true,
+    data: { questionIndex: game.currentQuestionIndex, answered: answeredNow, total },
+  };
+  // Nobody left to wait for: the people still here have all answered, or the class is empty.
+  if (total > 0 && answeredNow < total) return done(state, { broadcasts: [count] });
+  const finished = finishQuestion(state, now);
+  finished.broadcasts = [count, ...(finished.broadcasts || [])];
+  return finished;
 }
 
 function hostSession(state, data, ctx) {
@@ -368,13 +407,15 @@ function createRoomGame(state, data, ctx) {
     fastMode: quiz.fastMode,
     exercise: exerciseLabel(state.session.exercise),
     courseId: state.session.courseId ?? null,
-    players: (state.session.participants || []).map((item) => ({
-      id: item.userId,
-      name: item.displayName,
-      score: 0,
-      correctAnswers: 0,
-      participated: false,
-    })),
+    players: (state.session.participants || [])
+      .filter((item) => item.online !== false)
+      .map((item) => ({
+        id: item.userId,
+        name: item.displayName,
+        score: 0,
+        correctAnswers: 0,
+        participated: false,
+      })),
     currentQuestionIndex: -1,
     questionStartedAt: null,
     previewEndsAt: null,
@@ -1091,6 +1132,7 @@ function openQuestion(state, now) {
 function finishQuestion(state, now) {
   const game = state.game;
   if (!game || game.status !== "question") return done(state, { clearTimer: true });
+  syncGamePlayers(state);
   const question = game.quiz.questions[game.currentQuestionIndex];
   const optionCount = question?.options?.length || 0;
   const answerCounts = Array.from({ length: optionCount }, () => 0);
@@ -1340,7 +1382,16 @@ function participantName(state, data, playerId) {
 
 function syncGamePlayers(state) {
   if (!state.game?.isRoomGame) return;
-  for (const participant of state.session.participants || []) {
+  const online = (state.session.participants || []).filter((item) => item.online !== false);
+  const ids = new Set(online.map((item) => item.userId));
+  state.game.players = state.game.players.filter((item) => ids.has(item.id));
+  // An answer from someone who has left must not keep the question open.
+  if (state.game.status === "question" && state.game.answers) {
+    for (const id of Object.keys(state.game.answers)) {
+      if (!ids.has(id)) delete state.game.answers[id];
+    }
+  }
+  for (const participant of online) {
     if (!state.game.players.some((item) => item.id === participant.userId)) {
       state.game.players.push({
         id: participant.userId,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRoomState } from "./room-state.js";
-import { applyRoomEvent, applyRoomJob, applyRoomTimer, openAnswerSubmitCheck } from "./room-events.js";
+import { applyRoomEvent, applyRoomJob, applyRoomTimer, markSocketClosed, openAnswerSubmitCheck } from "./room-events.js";
 
 const SPEECH = { speech: true, text: true };
 const NO_MODEL = { speech: false, text: false };
@@ -413,6 +413,21 @@ test("an autoclass question is marked but not re-read, and saves no points", () 
   const ended = host(marked.state, "end_room_exercise", { exerciseId: "autoclass-x-ask1", exerciseType: "openanswer" }, 9000);
   assert.equal(ended.ack.ok, true);
   assert.deepEqual(ended.state.pendingScores || [], [], "not even zeros");
+});
+
+test("a student who leaves is not waited on for an open answer", () => {
+  let state = openedRoom(NO_MODEL);
+  const cy = state.session.participants.find((item) => item.userId === "cy");
+  cy.socketId = "cy-socket";
+  state = answer(state, "ada", "apple", 4000, NO_MODEL).state;
+  state = answer(state, "bo", "pear", 5000, NO_MODEL).state;
+  assert.equal(state.open.phase, "answering");
+
+  const left = markSocketClosed(state, { socketId: "cy-socket", now: 6000 });
+  assert.equal(left.state.session.participants.some((item) => item.userId === "cy"), false);
+  assert.equal(left.state.open.phase, "done");
+  assert.equal(left.state.open.closeReason, "all");
+  assert.equal(left.clearTimer, true);
 });
 
 test("a student who stops recording tells the host their recording is on its way", () => {

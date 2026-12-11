@@ -174,6 +174,19 @@ export function closeOpenAnswerEarly(state, ctx) {
   return closed;
 }
 
+// A student has left the class. Stop waiting on them: close once everyone still
+// here has answered (or the picked student, or the whole class, has gone).
+export function departStudent(state, userId, now) {
+  const round = state.open;
+  if (!round || round.phase !== "answering" || !userId) return done(state);
+  const targetGone = round.target?.playerId === userId;
+  const stillHere = onlineParticipants(state);
+  if (targetGone || stillHere.length === 0 || everyoneAnswered(state, round)) {
+    return closeWindow(state, now, "all");
+  }
+  return done(state, { broadcasts: [frame("openanswer_update", state, round, now)] });
+}
+
 export function closeOpenAnswerTimer(state, now) {
   const round = state.open;
   if (!round || round.phase !== "answering") return done(state, { clearTimer: true });

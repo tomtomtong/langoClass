@@ -169,6 +169,69 @@ test("buzz_in keeps the first student on that room", () => {
   assert.equal(buzz.broadcasts[0].data.currentTurn.playerId, "ada");
 });
 
+test("a student who leaves is taken off the class, and the question closes once everyone still here has answered", () => {
+  let state = room();
+  state = applyRoomEvent(state, { event: "host_session", data: {} }, {
+    socketId: "host-1", role: null, now: 2000, pick: () => 0,
+  }).state;
+  state = applyRoomEvent(state, { event: "join_session", data: { displayName: "Ada", userId: "ada" } }, {
+    socketId: "sock-ada", role: null, now: 3000, pick: () => 0,
+  }).state;
+  state = applyRoomEvent(state, { event: "join_session", data: { displayName: "Bo", userId: "bo" } }, {
+    socketId: "sock-bo", role: null, now: 3000, pick: () => 0,
+  }).state;
+  state = applyRoomEvent(state, {
+    event: "create_room_game",
+    data: { quiz: { title: "Demo", questions: [{ text: "2+2", options: ["3", "4"], correctIndex: 1, timeLimit: 15 }] } },
+  }, { socketId: "host-1", role: "host", now: 4000, pick: () => 0 }).state;
+  state = applyRoomEvent(state, { event: "start_room_game", data: {} }, {
+    socketId: "host-1", role: "host", now: 4000, pick: () => 0,
+  }).state;
+  state = applyRoomTimer(state, state.timer.at).state;
+
+  state = applyRoomEvent(state, { event: "submit_answer", data: { answerIndex: 1 } }, {
+    socketId: "sock-ada", role: "player", playerId: "ada", now: 6000, pick: () => 0,
+  }).state;
+  assert.equal(state.game.status, "question");
+
+  const left = markSocketClosed(state, { socketId: "sock-bo", now: 7000 });
+  assert.deepEqual(left.state.session.participants.map((item) => item.userId), ["ada"]);
+  assert.deepEqual(left.state.game.players.map((item) => item.id), ["ada"]);
+  assert.deepEqual(left.broadcasts.find((frame) => frame.event === "answer_count").data, {
+    questionIndex: 0, answered: 1, total: 1,
+  });
+  assert.equal(left.state.game.status, "results");
+  assert.equal(left.clearTimer, true);
+  assert.equal(left.broadcasts.find((frame) => frame.event === "session_lobby_update").data.count, 1);
+  assert.equal(left.broadcasts.some((frame) => frame.event === "question_results"), true);
+});
+
+test("a student who leaves while others still owe an answer only lowers the count", () => {
+  let state = room();
+  state = applyRoomEvent(state, { event: "join_session", data: { displayName: "Ada", userId: "ada" } }, {
+    socketId: "sock-ada", role: null, now: 3000, pick: () => 0,
+  }).state;
+  state = applyRoomEvent(state, { event: "join_session", data: { displayName: "Bo", userId: "bo" } }, {
+    socketId: "sock-bo", role: null, now: 3000, pick: () => 0,
+  }).state;
+  state = applyRoomEvent(state, {
+    event: "create_room_game",
+    data: { quiz: { title: "Demo", questions: [{ text: "2+2", options: ["3", "4"], correctIndex: 1, timeLimit: 15 }] } },
+  }, { socketId: "host-1", role: "host", now: 4000, pick: () => 0 }).state;
+  state = applyRoomEvent(state, { event: "start_room_game", data: {} }, {
+    socketId: "host-1", role: "host", now: 4000, pick: () => 0,
+  }).state;
+  state = applyRoomTimer(state, state.timer.at).state;
+
+  const left = markSocketClosed(state, { socketId: "sock-bo", now: 7000 });
+  assert.deepEqual(left.state.session.participants.map((item) => item.userId), ["ada"]);
+  assert.equal(left.state.game.status, "question");
+  assert.equal(left.clearTimer, false);
+  assert.deepEqual(left.broadcasts.find((frame) => frame.event === "answer_count").data, {
+    questionIndex: 0, answered: 0, total: 1,
+  });
+});
+
 test("the last host socket starts a one-minute grace and pauses the question", () => {
   let state = room();
   state.sockets = { "host-1": { role: "host", playerId: null }, "quiz-host": { role: "host", playerId: null } };

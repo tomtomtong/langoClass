@@ -43,7 +43,7 @@ test("opening a room logs the school, class and roster size", () => {
   });
 });
 
-test("students joining, dropping and coming back are logged by student code, not name", () => {
+test("students joining and leaving are logged by student code, not name", () => {
   let state = room();
   let result = step(state, (s) => applyRoomEvent(s, { event: "join_session", data: { userId: "1001" } }, ctx("sock-a")).state);
   assert.deepEqual(result.entries.map((e) => e.code), ["student_joined"]);
@@ -54,9 +54,11 @@ test("students joining, dropping and coming back are logged by student code, not
   result = step(result.state, (s) => markSocketClosed(s, { socketId: "sock-a", now: 3000 }).state);
   assert.deepEqual(result.entries.map((e) => [e.code, e.level]), [["student_offline", "warn"]]);
   assert.equal(result.entries[0].context.online_count, 0);
+  assert.equal(result.state.session.participants.length, 0);
 
+  // Coming back is a new join: the seat was not kept.
   result = step(result.state, (s) => applyRoomEvent(s, { event: "join_session", data: { userId: "1001" } }, ctx("sock-b")).state);
-  assert.deepEqual(result.entries.map((e) => e.code), ["student_reconnected"]);
+  assert.deepEqual(result.entries.map((e) => e.code), ["student_joined"]);
 });
 
 test("teacher presence and the class ending are logged", () => {
@@ -95,7 +97,7 @@ test("the live view lists open rooms by school with who is offline", () => {
   assert.equal(live.online_count, 1);
   assert.equal(live.teacher_online, false);
   assert.equal(live.log_session_id, "class-room-123456-1000");
-  assert.deepEqual(live.offline, [{ student: "STU-0605", name: "Bo Chan", since: 5000 }]);
+  assert.deepEqual(live.offline, []);
 
   const other = { ...live, school_id: "0002", room_id: "654321", online_count: 3 };
   const unknown = { ...live, school_id: "", room_id: "111111", online_count: 0 };
