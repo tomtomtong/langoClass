@@ -256,6 +256,13 @@
       "image": "/uploads/autoclass/_media/unsdg-green-city.jpg"
     },
     {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Q&A time",
+      "say": "That's the end of this part. Does anyone have a question for me? Tap the Ask Tommy button on your phone and take your time.",
+      "close": "Great, let's carry on!"
+    },
+    {
       "kind": "teach",
       "title": [
         "Worked",

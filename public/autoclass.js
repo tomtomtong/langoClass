@@ -56,6 +56,7 @@
     usedBreaks: new Set(),
     asking: false, // whether the phones currently show the hand button
     qaOpen: false, // a `qa` scene is on: in a lesson that has one, questions are taken and answered only then
+    qaBase: 0, // how many answers were played before this Q&A scene opened: each one has its own allowance
     finishing: false, // the video has ended: no new questions, and the ones still waiting are answered first
     groupError: "", // why the room could not be linked, shown beside the group chip
     group: null, // { code, members, title }: linked to other places running this lesson (see "Group")
@@ -1023,6 +1024,7 @@
           },
           // A Q&A scene opens and closes the hand button on the phones; qaStatus tells it when to stop waiting.
           onQa: (open) => {
+            if (open && !state.qaOpen) state.qaBase = state.answered;
             state.qaOpen = Boolean(open);
             void syncAsking();
           },
@@ -1030,7 +1032,7 @@
             const tutor = tutorConfig();
             return {
               idle: !tutorBusy && !answerReady() && !state.hands.size,
-              full: !tutor || state.answered + state.hands.size >= tutor.maxAnswers,
+              full: !tutor || askedSoFar(tutor) >= tutor.maxAnswers,
             };
           },
           onEnded: () => onVideoEnded(),
@@ -2127,12 +2129,17 @@
     return !tutor?.qa || state.qaOpen;
   }
 
+  // The questions used up against the allowance: a lesson with Q&A scenes gives each its own `maxAnswers`.
+  function askedSoFar(tutor) {
+    return state.answered + state.hands.size - (tutor?.qa ? state.qaBase : 0);
+  }
+
   // The phones show the hand button only while Tommy can still take questions: the class gets
   // at most `maxAnswers`, counting the ones already waiting.
   async function syncAsking() {
     const tutor = tutorConfig();
     if (!tutor || !state.socket) return;
-    const want = !state.finishing && qaAllows(tutor) && state.answered + state.hands.size < tutor.maxAnswers;
+    const want = !state.finishing && qaAllows(tutor) && askedSoFar(tutor) < tutor.maxAnswers;
     if (want === state.asking) return;
     state.asking = want;
     await emit("set_tutor", {
