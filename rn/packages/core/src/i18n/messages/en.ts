@@ -347,7 +347,7 @@ const messages: Record<string, string> = {
  "join.failedRoom": "Failed to join room.",
  "join.gameTitle": "Join a Game",
  "join.getAppBody": "Your scores are kept, and one tap takes you into class.",
- "join.getAppButton": "Download Lango 3.0",
+ "join.getAppButton": "Open the Lango app",
  "join.signUpTitle": "Create a Lango account",
  "join.signUpBody": "Sign up to make the next class easier to join.",
  "join.signUpButton": "Sign up for Lango",

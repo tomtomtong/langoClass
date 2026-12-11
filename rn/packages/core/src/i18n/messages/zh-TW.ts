@@ -347,7 +347,7 @@ const messages: Record<string, string> = {
  "join.failedRoom": "無法加入房間。",
  "join.gameTitle": "加入遊戲",
  "join.getAppBody": "分數會保存，一按就能進入課室。",
- "join.getAppButton": "下載 Lango 3.0",
+ "join.getAppButton": "開啟 Lango App",
  "join.signUpTitle": "註冊 Lango 帳號",
  "join.signUpBody": "註冊帳號，下次上課更方便。",
  "join.signUpButton": "註冊 Lango 帳號",
