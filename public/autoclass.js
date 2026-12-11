@@ -349,8 +349,14 @@
     chooseBackground(BACKGROUNDS.some(([, value]) => value === saved) && saved !== "custom" ? saved : "");
   }
 
+  // The phones speak the page's language (autoclass-i18n.js: the teacher's, else Cantonese), so the
+  // big screen and the students' join page never end up in two languages.
+  function hostUiLocale() {
+    return window.acLocale || "yue";
+  }
+
   function hostSessionData() {
-    return { uiLocale: "en", theme: chosenTheme() };
+    return { uiLocale: hostUiLocale(), theme: chosenTheme() };
   }
 
   function initLookChoice() {
@@ -675,7 +681,7 @@
       state.classItem = state.classes.find((c) => String(c.id) === el("class-select").value) || state.classes[0];
       const result = await api("/api/session/start", {
         method: "POST",
-        body: { class: state.classItem, user: state.user, uiLocale: "en" },
+        body: { class: state.classItem, user: state.user, uiLocale: hostUiLocale() },
       });
       state.roomId = result.roomId || result.sessionId;
       await connectRoom(state.roomId);
@@ -695,7 +701,7 @@
 
   // The room's link, PIN and QR code, on the setup card and the room card.
   function showRoomInfo() {
-    const joinUrl = studentJoinUrl(location.origin, { roomId: state.roomId });
+    const joinUrl = studentJoinUrl(location.origin, { roomId: state.roomId, lang: hostUiLocale() });
     el("room-link").href = joinUrl;
     el("room-link").textContent = joinUrl;
     el("room-pin").textContent = state.roomId;

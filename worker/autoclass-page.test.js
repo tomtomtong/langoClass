@@ -25,3 +25,11 @@ test("autoclass is a 404 unless AUTOCLASS is on", async () => {
 test("other paths are left alone", async () => {
   assert.equal(await serveAutoclassPage(get("/host.html"), { ASSETS: assets, AUTOCLASS: "1" }, "/host.html"), null);
 });
+
+test("the autoclass page tells the room its own language, never a fixed English", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../public/autoclass.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /uiLocale:\s*"en"/);
+  assert.match(source, /uiLocale:\s*hostUiLocale\(\)/);
+  assert.match(source, /lang:\s*hostUiLocale\(\)/);
+});

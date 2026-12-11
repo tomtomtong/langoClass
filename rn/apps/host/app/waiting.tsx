@@ -26,7 +26,7 @@ export default function Waiting() {
   const s = makeStyles(tokens);
   const { width, height } = useWindowDimensions();
   const { api, origin, user, room, classItem, course, endRoom, prefs } = useHostSession();
-  const joinUrl = useJoinUrl(api, origin, room.roomId);
+  const joinUrl = useJoinUrl(api, origin, room.roomId, prefs.locale);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // The app-wide music (src/sound.ts); its switch is the Sound menu's music switch.
   const sound = useSound();

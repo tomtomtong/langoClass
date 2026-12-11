@@ -615,8 +615,8 @@ function SoundRow({ label, on, volume, onToggle, onVolume, testID }: { label: st
 // The big QR code and room code, from the room code pill ("Tap for QR").
 export function QrSheet({ open, roomCode, onClose }: { open: boolean; roomCode: string; onClose: () => void }) {
   const { t } = useI18n();
-  const { api, origin } = useHostSession();
-  const url = useJoinUrl(api, origin, open ? roomCode : "");
+  const { api, origin, prefs } = useHostSession();
+  const url = useJoinUrl(api, origin, open ? roomCode : "", prefs.locale);
   return (
     <Sheet open={open} onClose={onClose} title={t("waiting.scanToJoin")}>
       <View style={{ alignItems: "center", gap: 16 }}>
