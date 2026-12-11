@@ -31,7 +31,7 @@ import { UpNextCard } from "./screens/UpNextCard.tsx";
 import { RewardPop, RewardTotalCard } from "./screens/RewardPop.tsx";
 import { Button, Card, ListenBar, Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
-import { GetAppCard, StatusScreen } from "./screens/StatusScreen.tsx";
+import { GetAppCard, SignUpCard, StatusScreen } from "./screens/StatusScreen.tsx";
 import { QuestionScreen } from "./screens/QuestionScreen.tsx";
 import { ResultScreen } from "./screens/ResultScreen.tsx";
 import { FastResultsScreen, FinishedScreen } from "./screens/FinishedScreen.tsx";
@@ -288,6 +288,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           <StatusScreen titleKey="join.endedTitle" statusKey={screen.statusKey} action={{ labelKey: "join.rejoin", onPress: () => { room.leave(); if (findsRoom) findAgain(true); } }} />
           <RewardTotalCard room={reward} />
           <ReportCard data={classReport} name={state.seat?.displayName || ""} corn={reward.total} />
+          {!studentId && !!look.signUp && <SignUpCard url={look.signUp} />}
           {!studentId && !!appDownloadUrl && <GetAppCard url={appDownloadUrl} />}
         </>
       );

@@ -42,3 +42,16 @@ export function GetAppCard({ url }: { url: string }) {
     </Card>
   );
 }
+
+// Guests only, under "class has ended": opens the page where they make a Lango App account. The link
+// is the lesson's own (its school's sign-up invite), so only a course that has one shows this card.
+export function SignUpCard({ url }: { url: string }) {
+  const { t } = useI18n();
+  return (
+    <Card>
+      <Title>{t("join.signUpTitle")}</Title>
+      <Body>{t("join.signUpBody")}</Body>
+      <Button label={`📝 ${t("join.signUpButton")}`} onPress={() => Linking.openURL(url).catch(() => {})} testID="sign-up" />
+    </Card>
+  );
+}

@@ -357,7 +357,7 @@
   }
 
   function hostSessionData() {
-    return { uiLocale: hostUiLocale(), theme: chosenTheme() };
+    return { uiLocale: hostUiLocale(), theme: chosenTheme(), signUp: state.lesson?.signUpUrl || "" };
   }
 
   function initLookChoice() {
