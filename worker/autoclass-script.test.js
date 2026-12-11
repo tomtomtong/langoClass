@@ -433,6 +433,16 @@ test("a qa scene: validated with defaults, its lines spoken, and a missing line 
   assert.deepEqual(paths(validateLessonScript(bad)).sort(), ["scenes[1].say", "scenes[1].seconds"]);
 });
 
+test("a qa scene does not count against the 25-scene limit", () => {
+  const script = copy();
+  const teach = script.scenes.find((s) => s.kind === "teach");
+  script.scenes = Array.from({ length: 25 }, () => structuredClone(teach));
+  script.scenes.push({ kind: "qa", say: "有咩想問我？" });
+  assert.deepEqual(paths(validateLessonScript(script)).filter((p) => p === "scenes"), []);
+  script.scenes.push(structuredClone(teach));
+  assert.deepEqual(paths(validateLessonScript(script)).filter((p) => p === "scenes"), ["scenes"]);
+});
+
 test("a qa scene with the tutor switched off draws a warning", () => {
   const script = copy();
   script.tutor = { enabled: false };
