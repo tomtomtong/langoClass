@@ -94,11 +94,22 @@
       const v = text ? voices[String(text).trim()] : null;
       return v?.url || v?.parts?.[0]?.url || null;
     };
+    // Every recording of a line: one, or one per voice for a line with <zh>…</zh> / <yue>…</yue> tags.
+    const voiceUrls = (text) => {
+      const v = text ? voices[String(text).trim()] : null;
+      const urls = v?.parts?.length ? v.parts.map((part) => part?.url) : [v?.url];
+      return urls.filter(Boolean);
+    };
+    // A line on the results page: the words shown without the voice tags, every recording said in turn.
+    const resultLine = (text) => {
+      const urls = voiceUrls(text);
+      return { text: String(text ?? "").replace(/<\/?(zh|yue)>|⏸/g, ""), url: urls[0] || null, urls };
+    };
     const mapBank = (bank = {}) => {
       const out = {};
       for (const [key, list] of Object.entries(bank)) {
         if (!Array.isArray(list)) continue;
-        out[key] = list.map((text) => ({ text, url: voiceUrl(text) })).filter((item) => item.url); // the results page plays `url`
+        out[key] = list.map(resultLine).filter((item) => item.url); // the results page plays `urls`
       }
       return out;
     };
@@ -189,7 +200,7 @@
           for (const [optText, lines] of Object.entries(s.wrongLines)) {
             const idx = (s.options || []).indexOf(optText);
             if (idx >= 0 && Array.isArray(lines)) {
-              wrong[String(idx)] = lines.map((text) => ({ text, url: voiceUrl(text) })).filter((item) => item.url);
+              wrong[String(idx)] = lines.map(resultLine).filter((item) => item.url);
             }
           }
         }

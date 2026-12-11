@@ -121,7 +121,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
     const out: Record<string, Line[]> = {};
     for (const [key, texts] of Object.entries(b)) {
       if (!Array.isArray(texts)) continue;
-      out[key] = texts.map((text) => ({ text, audio: voiceUrl(text) }) as any).filter((l: any) => l.audio);
+      out[key] = texts.map((text) => ({ text: untag(text), audio: voiceUrl(text) }) as any).filter((l: any) => l.audio);
     }
     return out;
   };
@@ -224,7 +224,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       const wrong: Record<string, Line[]> = {};
       for (const [option, texts] of Object.entries(scene.wrongLines || {})) {
         const i = (scene.options || []).indexOf(option);
-        if (i >= 0 && Array.isArray(texts)) wrong[String(i)] = texts.map((text) => ({ text, audio: voiceUrl(text) }) as any).filter((l: any) => l.audio);
+        if (i >= 0 && Array.isArray(texts)) wrong[String(i)] = texts.map((text) => ({ text: untag(text), audio: voiceUrl(text) }) as any).filter((l: any) => l.audio);
       }
       cues.push({
         at: base + 50,
