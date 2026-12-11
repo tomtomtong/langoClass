@@ -2674,7 +2674,7 @@
     caption.classList.remove("is-swapping");
     const started = Date.now();
     setTommyMood(run.speakMood || "happy");
-    await playClip(run, line.url);
+    for (const url of line.urls?.length ? line.urls : [line.url]) await playClip(run, url);
     setTommyMood("neutral");
     // If the recording is missing the words still stay long enough to read.
     const left = Math.max(1800, line.text.length * 55) - (Date.now() - started);

@@ -50,3 +50,21 @@ test("a refreshed host page is offered its room back, and the saved room is drop
   assert.deepEqual(resumePoint(75), { index: 2, at: 63 }, "past the second question: carry on after it");
   assert.deepEqual(resumePoint(500), { index: 3, at: 120 });
 });
+
+test("Tommy's lines on the results page show no voice tags and every voice of a tagged line is played", () => {
+  const source = read("../public/autoclass-live.js");
+  const body = source.slice(source.indexOf("const voiceUrls = "), source.indexOf("const mapBank = "));
+  const voices = {
+    "中招啦！<yue>唔該</yue>是麻烦别人。": { parts: [{ url: "/a.mp3" }, { url: "/b.mp3" }, { url: "/c.mp3" }] },
+    "一句": { url: "/one.mp3" },
+  };
+  const { resultLine } = new Function("voices", `${body}; return { resultLine };`)(voices);
+  const tagged = resultLine("中招啦！<yue>唔該</yue>是麻烦别人。");
+  assert.equal(tagged.text, "中招啦！唔該是麻烦别人。");
+  assert.deepEqual(tagged.urls, ["/a.mp3", "/b.mp3", "/c.mp3"]);
+  assert.equal(tagged.url, "/a.mp3");
+  assert.deepEqual(resultLine("一句").urls, ["/one.mp3"]);
+  assert.equal(resultLine("沒錄音").url, null);
+
+  assert.match(read("../public/autoclass.js"), /for \(const url of line\.urls\?\.length \? line\.urls : \[line\.url\]\) await playClip\(run, url\)/);
+});
