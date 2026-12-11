@@ -467,6 +467,13 @@
       "reveal": "Love those ideas! See? No capes required — tiny habits across every team are how big change actually starts.",
       "seconds": 30,
       "open": true
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "Q&A time",
+      "say": "That's all for today. Does anyone have a question for me? Tap the Ask Tommy button on your phone and take your time. I'll answer them one by one.",
+      "close": "Thank you all for working so hard today! See you next time!"
     }
   ],
   "outro": {

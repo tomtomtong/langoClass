@@ -34,6 +34,13 @@ into the live player.
 - **Reveal videos** (the original ad) are big with room around them, never full frame.
 - **A student's question to Tommy** is answered right away, and Tommy says the question aloud first.
   There is no "I don't get it" button.
+- **Questions to Tommy belong in a Q&A scene, not the whole lesson.** A `qa` scene (`say`, optional
+  `close` and `title`, `seconds` 30 to 300, default 90) is the only time the phones show the ask-Tommy
+  hand and the only time his answers play: the rest of the lesson has nothing on the phone to pull the eye
+  away. Tommy opens it, answers each question as it comes, and closes it when the time is up and nothing
+  is waiting (or the class has used its questions); a lost question cannot hold the class past 45 s.
+  Put one after a group of scenes that taught something (a lesson may have several). A lesson with no `qa`
+  scene keeps the old way (hand always on, answers at quiet moments), so add one to every new lesson.
 - **Open questions** give older learners at least 20 seconds.
 - **A question with no right answer** (a memory, an opinion: "which ad do you remember?") is a
   sharing question: an `ask` scene with `open: true` and no `answer`. Nobody is marked or scored;

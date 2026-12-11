@@ -8,6 +8,8 @@ import type { Lesson } from "./lesson.ts";
 
 export type Tutor = {
   enabled?: boolean;
+  // The lesson has a Q&A scene: questions are taken, and answers played, only during one.
+  qa?: boolean;
   maxAnswers?: number;
   language?: string;
   sttLanguage?: string;
@@ -35,6 +37,7 @@ export type TutorAnswer = {
 
 export const TUTOR_WINDOW_S = 0.6; // a break is used if the video is this close after it
 export const TUTOR_MAX_MS = 75_000; // an answer never holds the class longer than this
+export const QA_GRACE_MS = 45_000; // Q&A time ends this long after its time is up, even with a question still unanswered
 const DEFAULT_MAX_ANSWERS = 3;
 
 export function tutorOf(lesson: Lesson | null | undefined): Tutor | null {

@@ -51,6 +51,8 @@
         push([s.hookSay, s.say, s.whySay, s.doSay]);
       } else if (s.kind === "city") {
         push([s.say, s.arrive]);
+      } else if (s.kind === "qa") {
+        push([s.say, s.close]);
       } else if (s.kind === "spell") {
         push([s.ask, s.reveal]);
       } else if (s.kind === "appliance") {
@@ -262,6 +264,8 @@
           leadIns: (script.tutor.leadIns || []).map((t) => voiceUrl(t)).filter(Boolean),
           leadOuts: (script.tutor.leadOuts || []).map((t) => voiceUrl(t)).filter(Boolean),
           breaks: [],
+          // A lesson with a Q&A scene takes questions only during it (public/autoclass.js qaAllows).
+          qa: (script.scenes || []).some((s) => s.kind === "qa"),
           anchor: { x: 1460, y: 660, w: 380, h: 380 },
         }
       : null;
@@ -781,10 +785,10 @@
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
     const L = mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", freeLine: "想说什么都行 🎤", takeawayTag: "重点", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", quizTag: "小测验", listen: "🎧 请仔细听", loading: "稍等一下，正在准备", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", freeLine: "想说什么都行 🎤", takeawayTag: "重点", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", quizTag: "小测验", listen: "🎧 请仔细听", loading: "稍等一下，正在准备", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡", qaTag: "问答时间", qaHint: "✋ 有问题？用手机点「问 Tommy」" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", freeLine: "想講乜都得 🎤", takeawayTag: "重點", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", quizTag: "小測驗", listen: "🎧 專心聽下", loading: "等我一陣，準備緊", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", freeLine: "Say anything you like 🎤", takeawayTag: "Key takeaway", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", quizTag: "Quick quiz", listen: "🎧 Listen closely", loading: "One moment, getting ready", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", freeLine: "想講乜都得 🎤", takeawayTag: "重點", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", quizTag: "小測驗", listen: "🎧 專心聽下", loading: "等我一陣，準備緊", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡", qaTag: "問答時間", qaHint: "✋ 有問題？用手機㩒「問 Tommy」" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", freeLine: "Say anything you like 🎤", takeawayTag: "Key takeaway", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", quizTag: "Quick quiz", listen: "🎧 Listen closely", loading: "One moment, getting ready", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card", qaTag: "Q&A time", qaHint: "✋ Got a question? Tap “Ask Tommy” on your phone" };
     // A lesson can ask for longer quiet holds (script.pace, seconds). Without it, the short beats stay.
     const paceMs = (key) => {
       const n = Number(script.pace?.[key]);
@@ -1802,6 +1806,40 @@
       await delay(2600);
     }
 
+    // Q&A time: the one stretch where the phones show the "ask Tommy" hand. Tommy opens it, each question is
+    // answered as it comes in (the host's onTutorCheck plays it), and it closes once `seconds` have gone and
+    // nothing is waiting (or the class has used up its questions). A question lost on the way cannot hold the
+    // class: QA_GRACE_MS after the time is up it closes anyway.
+    const QA_GRACE_MS = 45000;
+    async function playQa(scene) {
+      setSceneHtml(`
+        <div class="ls-scene ls-qa">
+          <span class="ls-eyebrow is-gold">${esc(scene.title || L.qaTag)}</span>
+          <p class="ls-qa-hint">${esc(L.qaHint)}</p>
+        </div>
+      `);
+      const until = Date.now() + (scene.seconds || 90) * 1000;
+      hooks.onQa?.(true);
+      try {
+        await speak(scene.say);
+        while (!stopped) {
+          await waitIfPaused();
+          if (stopped) break;
+          await hooks.onTutorCheck?.();
+          if (stopped) break;
+          const status = hooks.qaStatus?.() || { idle: true, full: true };
+          const now = Date.now();
+          if (status.idle && (now >= until || status.full)) break;
+          if (now >= until + QA_GRACE_MS) break;
+          await delay(400);
+        }
+      } finally {
+        hooks.onQa?.(false);
+      }
+      if (stopped) return;
+      if (scene.close) await speak(scene.close);
+    }
+
     async function playOutro() {
       stageEl.classList.add("is-hero");
       const outro = script.outro || {};
@@ -1911,6 +1949,8 @@
           await playAppliance({ ...scene, figure: "write", query: `chars=${encodeURIComponent(scene.characters)}`, write: true }, cue);
         } else if (scene.kind === "city") {
           await playCity(scene);
+        } else if (scene.kind === "qa") {
+          await playQa(scene);
         } else if (scene.kind === "fact") {
           facts += 1;
           await playFact(scene, facts);

@@ -125,6 +125,23 @@ test("liveLesson plays a city scene: the street, a dive that starts while Tommy 
   assert.ok(live.beats.find((b) => b.say === "到了！")!.t > said!.t, "arrive comes after the line");
 });
 
+test("liveLesson plays a qa scene: Tommy opens it, the class is held at a qa cue, and the tutor only asks inside it", () => {
+  const base = lessons.find((l) => l.id === "animal-homes");
+  const script = { ...base, scenes: [{ kind: "qa", title: "問答時間", say: "有咩想問我？", close: "多謝大家！", seconds: 60 }] };
+  const live = Autoclass.liveLesson({ id: "q", script, voices: {} });
+  assert.equal(live.lesson.cues.length, 1);
+  const cue = live.lesson.cues[0];
+  assert.equal(Autoclass.cueKind(cue), "qa");
+  assert.deepEqual(cue.qa, { seconds: 60 });
+  assert.ok(live.beats.some((b) => b.stop && b.t === cue.at), "the class is held at the cue");
+  const view = live.beats.map((b) => b.view).find((v: any) => v?.kind === "qa") as any;
+  assert.equal(view.tag, "問答時間");
+  assert.ok(live.beats.find((b) => b.say === "多謝大家！")!.t > cue.at, "the closing line comes after the hold");
+  assert.equal((live.lesson.tutor as any).qa, true);
+  const without = Autoclass.liveLesson({ id: "n", script: { ...base, scenes: [] }, voices: {} });
+  assert.notEqual((without.lesson.tutor as any)?.qa, true, "a lesson with no qa scene keeps the old way");
+});
+
 test("liveLesson gives the class time to say a phrase back, more for a longer one, stretched by pace", () => {
   assert.ok(Autoclass.sayBackMs("早晨") < Autoclass.sayBackMs("唔該，一杯凍檸茶，少甜"));
   assert.ok(Autoclass.sayBackMs("<zh>你好</zh>！") >= 2500);

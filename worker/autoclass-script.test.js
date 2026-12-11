@@ -420,6 +420,28 @@ test("a city scene: validated, its lines spoken, and an unknown spot or a missin
   assert.deepEqual(paths(validateLessonScript(bad)).sort(), ["scenes[1].say", "scenes[1].spot"]);
 });
 
+test("a qa scene: validated with defaults, its lines spoken, and a missing line or a bad time refused", () => {
+  const script = copy();
+  script.scenes.splice(1, 0, { kind: "qa", say: "有咩想問我？㩒電話嘅手掣！", close: "好，多謝大家！" });
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.script.scenes[1], { kind: "qa", say: "有咩想問我？㩒電話嘅手掣！", close: "好，多謝大家！", seconds: 90 });
+  assert.ok(spokenLines(result.script).includes("好，多謝大家！"));
+
+  const bad = copy();
+  bad.scenes.splice(1, 0, { kind: "qa", seconds: 5 });
+  assert.deepEqual(paths(validateLessonScript(bad)).sort(), ["scenes[1].say", "scenes[1].seconds"]);
+});
+
+test("a qa scene with the tutor switched off draws a warning", () => {
+  const script = copy();
+  script.tutor = { enabled: false };
+  script.scenes.splice(1, 0, { kind: "qa", say: "有咩想問我？" });
+  const result = validateLessonScript(script);
+  assert.deepEqual(result.errors, []);
+  assert.ok(lessonWarnings(result.script).some((w) => /qa/.test(w)));
+});
+
 test("a city scene's arrive line is optional", () => {
   const script = copy();
   script.scenes.splice(1, 0, { kind: "city", spot: "cha-chaan-teng", title: ["茶餐厅"], say: "到了！" });
