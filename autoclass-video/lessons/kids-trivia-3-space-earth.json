@@ -124,6 +124,13 @@
       "image": "/uploads/autoclass/_media/kt3-space.jpg"
     },
     {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "問答時間",
+      "say": "呢部分講完喇。大家有冇咩想問我呀？用電話㩒「問 Tommy」嗰粒掣，慢慢講。",
+      "close": "好，我哋繼續！"
+    },
+    {
       "kind": "teach",
       "title": [
         "地球",
@@ -214,6 +221,13 @@
           ]
         }
       ]
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "問答時間",
+      "say": "呢部分講完喇。大家有冇咩想問我呀？用電話㩒「問 Tommy」嗰粒掣，慢慢講。",
+      "close": "好，我哋繼續！"
     },
     {
       "kind": "teach",

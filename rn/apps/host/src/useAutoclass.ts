@@ -193,6 +193,7 @@ export function useAutoclass({
     answered: 0,
     asking: false,
     qaOpen: false, // a Q&A scene is on: in a lesson that has one, questions are taken and answered only then
+    qaBase: 0, // how many answers were played before this Q&A scene opened: each one has its own allowance
     usedBreaks: new Set<number>(),
     tutor: null as null | Run,
     // Several places: the group this room is in, another place's answer picked for a quiet moment,
@@ -984,13 +985,15 @@ export function useAutoclass({
   // A lesson with a Q&A scene takes questions only during it, so the phones show no hand (and no
   // answer cuts in) while the class is learning. A lesson without one keeps the old way.
   const qaAllows = (tutor: Autoclass.Tutor | null) => !tutor?.qa || s.qaOpen;
+  // Answers played so far against the allowance: a lesson with Q&A scenes gives each its own `maxAnswers`.
+  const answeredNow = (tutor: Autoclass.Tutor | null) => s.answered - (tutor?.qa ? s.qaBase : 0);
 
   // The phones show the hand button only while Tommy can still take questions.
   const syncAsking = useCallback(
     async (off = false) => {
       const tutor = Autoclass.tutorOf(lesson);
       if (!tutor || !lesson) return;
-      const want = !off && qaAllows(tutor) && Autoclass.wantAsking(tutor, s.answered, s.hands.size);
+      const want = !off && qaAllows(tutor) && Autoclass.wantAsking(tutor, answeredNow(tutor), s.hands.size);
       if (want === s.asking) return;
       s.asking = want;
       await emit("set_tutor", {
@@ -1118,6 +1121,7 @@ export function useAutoclass({
       const seconds = Number((cue.qa as { seconds?: number } | undefined)?.seconds) || 90;
       const run: QaRun = { kind: "qa", cue, endsAt: Date.now() + seconds * 1000, timer: null };
       s.quiz = run;
+      s.qaBase = s.answered;
       s.qaOpen = true;
       setStatus("question");
       void syncAsking();
@@ -1130,7 +1134,7 @@ export function useAutoclass({
         const tutor = Autoclass.tutorOf(lesson);
         const now = Date.now();
         const idle = s.hands.size === 0;
-        const full = !tutor || !Autoclass.wantAsking(tutor, s.answered, s.hands.size);
+        const full = !tutor || !Autoclass.wantAsking(tutor, answeredNow(tutor), s.hands.size);
         if ((idle && (now >= run.endsAt || full)) || now >= run.endsAt + Autoclass.QA_GRACE_MS) finishQa(cue);
       }, 400);
     },
