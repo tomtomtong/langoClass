@@ -318,9 +318,9 @@ export default function Library() {
     : [];
   const hero = recent[0] || courses?.[0] || null;
 
+  // The picture behind is dimmed and blurred so the course cards stand out from it.
   return (
-    <Stage background="sky">
-      <Decor />
+    <Stage background="sky" backdrop={<View style={[s.dim, DIM_BLUR]} />}>
       {!courses && !loadError && (
         <View style={s.message}>
           <T size={30} color={C.ink}>
@@ -348,9 +348,11 @@ export default function Library() {
   );
 }
 
+const DIM_BLUR = web({ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" });
 const PANEL_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 18px 40px rgba(0,0,0,0.16)" });
 
 const s = StyleSheet.create({
+  dim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(12,22,48,0.45)" },
   message: { position: "absolute", top: 420, left: 0, right: 0, alignItems: "center" },
   advanced: { alignSelf: "flex-start", paddingVertical: 8 },
   input: { height: 56, width: 220, borderRadius: 16, borderWidth: 2, borderColor: C.line, backgroundColor: "#FFFFFF", paddingHorizontal: 16, fontSize: 24, color: C.ink },

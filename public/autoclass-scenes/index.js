@@ -1,0 +1,12 @@
+// The hand-drawn animated scenes of the story ("fact") cards and the Animal Homes teaching cards, for the
+// live player (public/autoclass-scene-frame.html). elephant-jump.js, octopus-hearts.js, seahorse-dad.js and
+// animal-homes.js are byte-for-byte copies of video-container/autoclass/scenes/*.mjs (the rendered video
+// still uses those); worker/autoclass-scenes.test.js fails when they drift apart.
+import { elephantJump } from "./elephant-jump.js";
+import { octopusHearts } from "./octopus-hearts.js";
+import { seahorseDad } from "./seahorse-dad.js";
+import { HOME_SCENES } from "./animal-homes.js";
+
+export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES };
+// A wide scene whose actors stand near the edges is shown whole (fitted to the bottom, the sky colour above it).
+export const SCENE_FIT = { "elephant-jump": { par: "xMidYMax meet", bg: "#d6ebe5" } };

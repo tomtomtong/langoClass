@@ -790,8 +790,8 @@
       const n = Number(script.pace?.[key]);
       return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) : 0;
     };
-    // A fact card's hand-drawn scenes are drawn only in the rendered video: live, the animal stands in.
-    const SCENE_EMOJI = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
+    // A fact card's hand-drawn scenes (and Animal Homes' pair.stage.scene) play in a little page of their own
+    // (autoclass-scene-frame.html, the way the city does).
     const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
 
     // "Say it with me" after a teaching pair: the word (or the chant) on screen, Tommy says it, and a beat
@@ -813,6 +813,17 @@
       } finally {
         box.remove(); // a skip must not leave the box behind to show over the next scene
       }
+    }
+
+    // The frame of a drawn scene. `hold`: it shows still and plays when `go()` is called (the story card's reveal).
+    const sceneFrame = (name, hold) =>
+      `<iframe class="ls-scene-frame" src="/autoclass-scene-frame.html?scene=${encodeURIComponent(name)}${hold ? "&hold=1" : ""}" title="" tabindex="-1" aria-hidden="true"></iframe>`;
+    function sceneGo(root) {
+      const frame = root?.querySelector(".ls-scene-frame");
+      if (!frame) return;
+      const send = () => frame.contentWindow?.postMessage({ cf: "scene", go: true }, "*");
+      send();
+      frame.addEventListener("load", send, { once: true }); // not loaded yet: its page listens by then
     }
 
     function mediaMarkup(src, fallbackEmoji = "✨") {
@@ -992,7 +1003,7 @@
               pair
                 ? `<div class="ls-pair-card">
                     <div class="ls-pair-media">
-                      ${mediaMarkup(pair.image || pair.emoji, pair.emoji || "💡")}
+                      ${pair.stage?.scene ? sceneFrame(pair.stage.scene, false) : mediaMarkup(pair.image || pair.emoji, pair.emoji || "💡")}
                       ${pair.big ? `<span class="ls-pair-big">${esc(pair.big)}</span>` : ""}
                       <span class="ls-spark s1">✦</span><span class="ls-spark s2">✦</span><span class="ls-spark s3">✦</span>
                     </div>
@@ -1682,7 +1693,9 @@
       const art = scene.art || {};
       const pic = art.image
         ? `<img class="ls-fact-pic" src="${esc(art.image)}" alt="" />`
-        : `<span class="ls-fact-emoji">${esc(SCENE_EMOJI[art.scene] || "🔍")}</span>`;
+        : art.scene
+          ? sceneFrame(art.scene, true)
+          : `<span class="ls-fact-emoji">🔍</span>`;
       const kids = scene.detectives === false ? "" : DETECTIVES.map((src, i) => `<img class="ls-fact-kid is-k${i + 1}" src="${src}" alt="" />`).join("");
       setSceneHtml(`
         <div class="ls-scene ls-fact">
@@ -1768,6 +1781,7 @@
       }
       scn?.classList.remove("is-counting");
       on("is-revealed");
+      sceneGo(scn);
       playTone([[523, 0], [659, 0.07], [784, 0.14], [1047, 0.21]], { decay: 0.48, level: 0.9 });
       await speak(scene.say);
       if (stopped) return;
@@ -1933,6 +1947,10 @@
       else if (v && typeof v === "object") Object.values(v).forEach(walk);
     };
     walk(script.scenes);
+    // the drawn scenes' page, their drawing code and the animation library
+    if (/"scene":\s*"/.test(JSON.stringify(script.scenes || []))) {
+      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js"]) files.add(f);
+    }
     walk(script.intro);
     walk(script.outro);
     const missing = Object.keys(voices).filter((t) => !hasVoice(t));
