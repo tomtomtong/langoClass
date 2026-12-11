@@ -273,6 +273,7 @@
       id: script.id,
       title: script.title,
       liveMode: true,
+      signUpUrl: script.signUpUrl || "",
       cues,
       analysis: mapBank(script.analysis),
       speakAnalysis: mapBank(script.speakAnalysis),

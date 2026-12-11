@@ -59,7 +59,7 @@ export type PlayerScreen =
     }
   | { name: "ended"; statusKey: string };
 
-export type RoomLook = { theme: "" | "elderly" | "mist"; uiLocale: string };
+export type RoomLook = { theme: "" | "elderly" | "mist"; uiLocale: string; signUp: string };
 
 export type PlayerState = {
   screen: PlayerScreen;
@@ -100,7 +100,7 @@ export function initialPlayerState(): PlayerState {
     fastMode: false,
     fastQuizCompleted: false,
     quizWanted: false,
-    look: { theme: "", uiLocale: "" },
+    look: { theme: "", uiLocale: "", signUp: "" },
     connected: false,
     exerciseEpoch: 0,
     lastQuestion: null,
@@ -121,6 +121,8 @@ function applyLook(look: RoomLook, data: any): RoomLook {
   const next = { ...look };
   if (data.theme != null) next.theme = data.theme === "elderly" ? "elderly" : data.theme === "mist" ? "mist" : "";
   if (typeof data.uiLocale === "string" && data.uiLocale) next.uiLocale = data.uiLocale;
+  // The lesson's own sign-up link for guests (the room only passes on an https lango.ai link).
+  if (typeof data.signUp === "string") next.signUp = data.signUp;
   return next;
 }
 

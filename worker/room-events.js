@@ -32,6 +32,7 @@ import { applyCheerJob, requestCheer } from "./room-cheer.js";
 import { applyHighlightsJob, requestHighlights } from "./room-highlights.js";
 import { applianceForStudent, closeAppliance, endAppliance, sendApplianceStep, startAppliance } from "./room-appliance.js";
 import { closeSpellRace, endSpellRace, resultsOf as spellResultsOf, sendSpell, spellForStudent, startSpellRace } from "./room-spell.js";
+import { signUpLink } from "../lib/signup-link.mjs";
 
 export { openAnswerSubmitCheck } from "./room-open-answer.js";
 export { tutorAskCheck } from "./room-tutor.js";
@@ -196,6 +197,8 @@ function hostSession(state, data, ctx) {
   if (data.variant) state.session.variant = clip(data.variant, 32);
   const theme = themeOf(data);
   if (theme !== null) state.session.theme = theme;
+  // The lesson's own sign-up link for guests (lib/signup-link.mjs); only the host page says it.
+  if (data.signUp !== undefined) state.session.signUp = signUpLink(data.signUp);
   rememberSocket(state, ctx.socketId, { role: "host", playerId: null });
   const ack = {
     ok: true,
@@ -278,6 +281,7 @@ function joinSession(state, data, ctx) {
       sessionStatus: state.session.status,
       uiLocale: state.session.uiLocale || "en",
       theme: state.session.theme || "",
+      signUp: state.session.signUp || "",
       reactions: !!state.session.reactions,
       reactionEmojis: REACTION_EMOJIS,
       reactionEmojiOpen: !!state.session.reactions && !!state.session.emojiOpen,
@@ -1299,6 +1303,7 @@ function lobby(state) {
       count: (state.session.participants || []).length,
       uiLocale: state.session.uiLocale || "en",
       theme: state.session.theme || "",
+      signUp: state.session.signUp || "",
     },
   };
 }
