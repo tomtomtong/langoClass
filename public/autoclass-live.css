@@ -1238,6 +1238,30 @@
   transform: none;
 }
 
+/* Q&A time: a calm, bare screen (the phones show the ask button now, nothing else competes for the eye) */
+.ls-qa {
+  align-items: center;
+  gap: 2.6cqw;
+  padding-right: 12cqw;
+  text-align: center;
+}
+
+.ls-qa .ls-eyebrow {
+  align-self: center;
+  font-size: 3.2cqw;
+  padding: 0.9cqw 3cqw;
+}
+
+.ls-qa-hint {
+  margin: 0;
+  max-width: 60cqw;
+  font-size: 2.8cqw;
+  font-weight: 900;
+  line-height: 1.4;
+  color: var(--purple-deep);
+  text-wrap: balance;
+}
+
 /* "Say it with me" under a teaching pair */
 .ls-saywith {
   align-self: flex-start;

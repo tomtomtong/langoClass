@@ -55,6 +55,7 @@
     answered: 0,
     usedBreaks: new Set(),
     asking: false, // whether the phones currently show the hand button
+    qaOpen: false, // a `qa` scene is on: in a lesson that has one, questions are taken and answered only then
     finishing: false, // the video has ended: no new questions, and the ones still waiting are answered first
     groupError: "", // why the room could not be linked, shown beside the group chip
     group: null, // { code, members, title }: linked to other places running this lesson (see "Group")
@@ -1013,6 +1014,18 @@
               state.liveDone = resolve;
               void runTutor();
             });
+          },
+          // A Q&A scene opens and closes the hand button on the phones; qaStatus tells it when to stop waiting.
+          onQa: (open) => {
+            state.qaOpen = Boolean(open);
+            void syncAsking();
+          },
+          qaStatus: () => {
+            const tutor = tutorConfig();
+            return {
+              idle: !tutorBusy && !answerReady() && !state.hands.size,
+              full: !tutor || state.answered + state.hands.size >= tutor.maxAnswers,
+            };
           },
           onEnded: () => onVideoEnded(),
         },
@@ -2102,12 +2115,18 @@
     return tutor?.enabled ? tutor : null;
   }
 
+  // A lesson with a Q&A scene takes questions only during it, so the hand button is not on the phones
+  // (and no answer cuts in) while the class is learning. A lesson without one keeps the old way.
+  function qaAllows(tutor) {
+    return !tutor?.qa || state.qaOpen;
+  }
+
   // The phones show the hand button only while Tommy can still take questions: the class gets
   // at most `maxAnswers`, counting the ones already waiting.
   async function syncAsking() {
     const tutor = tutorConfig();
     if (!tutor || !state.socket) return;
-    const want = !state.finishing && state.answered + state.hands.size < tutor.maxAnswers;
+    const want = !state.finishing && qaAllows(tutor) && state.answered + state.hands.size < tutor.maxAnswers;
     if (want === state.asking) return;
     state.asking = want;
     await emit("set_tutor", {
@@ -2234,7 +2253,7 @@
   // A place with no answer of its own, and room left in its share, picks one answer from another place.
   async function maybePull() {
     const tutor = tutorConfig();
-    if (!state.group || !tutor || state.ended || tutorBusy || el("setup").hidden === false) return;
+    if (!state.group || !tutor || state.ended || tutorBusy || el("setup").hidden === false || !qaAllows(tutor)) return;
     if (state.watchSlot || state.answers.length || state.watched >= (tutor.watchMax ?? DEFAULT_WATCH_MAX)) return;
     if (Date.now() - state.lastPull < PULL_EVERY_MS) return;
     state.lastPull = Date.now();
@@ -2301,7 +2320,7 @@
 
   // An answer is ready and nothing is holding the class: play it at this scene change.
   function answerWaiting() {
-    return Boolean(tutorConfig() && answerReady() && !tutorBusy && !state.ended);
+    return Boolean(tutorConfig() && qaAllows(tutorConfig()) && answerReady() && !tutorBusy && !state.ended);
   }
 
   function wait(run, ms) {

@@ -18,6 +18,8 @@ export type Cue = {
   appliance?: unknown;
   speak?: unknown;
   ask?: unknown;
+  // Q&A time (a `qa` scene): { seconds }. The phones show the ask-Tommy hand only while it runs.
+  qa?: unknown;
 };
 export type Lesson = {
   title: string;
@@ -33,7 +35,7 @@ export type Lesson = {
   tutor?: { language?: string; [key: string]: unknown };
 };
 
-export type CueKind = "mc" | "poll" | "spell" | "appliance" | "speak" | "ask" | "other";
+export type CueKind = "mc" | "poll" | "spell" | "appliance" | "speak" | "ask" | "qa" | "other";
 
 export function cueKind(cue: Cue): CueKind {
   if (cue.poll) return "poll";
@@ -41,6 +43,7 @@ export function cueKind(cue: Cue): CueKind {
   if (cue.appliance) return "appliance";
   if (cue.speak) return "speak";
   if (cue.ask) return "ask";
+  if (cue.qa) return "qa";
   return String(cue.exercise?.type || "").toLowerCase().replace(/[_\s-]/g, "") === "mcquiz" ? "mc" : "other";
 }
 

@@ -127,6 +127,13 @@ type ApplianceRun = {
   applied: number;
   chain: Promise<void>;
 };
+// Q&A time (a `qa` scene): holds the class while questions are taken and answered.
+type QaRun = {
+  kind: "qa";
+  cue: Autoclass.Cue;
+  endsAt: number;
+  timer: ReturnType<typeof setInterval> | null;
+};
 type Pick = { name?: string; quote: string; say: string; audioContent?: string };
 const ABORT = new Error("aborted");
 
@@ -169,7 +176,7 @@ export function useAutoclass({
   // The class as the page's `state` object: refs, since the video loop reads them every tick.
   const s = useRef({
     cueIndex: 0,
-    quiz: null as null | McRun | AskRun | PollRun | SpellRun | ApplianceRun,
+    quiz: null as null | McRun | AskRun | PollRun | SpellRun | ApplianceRun | QaRun,
     preview: null as null | { cue: Autoclass.Cue; speaking: any; failed: boolean; starting: Promise<void> },
     pendingResult: null as null | { cue: Autoclass.Cue; payload: any; watchLater?: boolean },
     result: null as null | Run,
@@ -185,6 +192,7 @@ export function useAutoclass({
     answers: [] as Autoclass.TutorAnswer[],
     answered: 0,
     asking: false,
+    qaOpen: false, // a Q&A scene is on: in a lesson that has one, questions are taken and answered only then
     usedBreaks: new Set<number>(),
     tutor: null as null | Run,
     // Several places: the group this room is in, another place's answer picked for a quiet moment,
@@ -678,9 +686,13 @@ export function useAutoclass({
     [emit, finishAppliance, closeAppliance]
   );
 
+  // runQa (Q&A time) is defined further down, after the answers it plays.
+  const runQaRef = useRef<(cue: Autoclass.Cue) => void>(() => {});
+
   const runCue = useCallback(
     async (cue: Autoclass.Cue) => {
       const kind = Autoclass.cueKind(cue);
+      if (kind === "qa") return runQaRef.current(cue);
       if (kind === "appliance") return runAppliance(cue);
       if (kind === "ask" || kind === "speak") return runAsk(cue);
       if (kind === "poll") return runPoll(cue);
@@ -969,12 +981,16 @@ export function useAutoclass({
     setHands(s.hands.size ? { count: s.hands.size, first: first?.name || "" } : null);
   };
 
+  // A lesson with a Q&A scene takes questions only during it, so the phones show no hand (and no
+  // answer cuts in) while the class is learning. A lesson without one keeps the old way.
+  const qaAllows = (tutor: Autoclass.Tutor | null) => !tutor?.qa || s.qaOpen;
+
   // The phones show the hand button only while Tommy can still take questions.
   const syncAsking = useCallback(
     async (off = false) => {
       const tutor = Autoclass.tutorOf(lesson);
       if (!tutor || !lesson) return;
-      const want = !off && Autoclass.wantAsking(tutor, s.answered, s.hands.size);
+      const want = !off && qaAllows(tutor) && Autoclass.wantAsking(tutor, s.answered, s.hands.size);
       if (want === s.asking) return;
       s.asking = want;
       await emit("set_tutor", {
@@ -994,7 +1010,10 @@ export function useAutoclass({
   };
 
   // An answer is ready and nothing is holding the class.
-  const answerWaiting = () => Boolean(Autoclass.tutorOf(lesson) && (s.answers.length || watchReady()) && !s.tutor && !s.ended);
+  const answerWaiting = () => {
+    const tutor = Autoclass.tutorOf(lesson);
+    return Boolean(tutor && qaAllows(tutor) && (s.answers.length || watchReady()) && !s.tutor && !s.ended);
+  };
 
   // This room's own answer first, else another place's.
   const nextAnswer = () => {
@@ -1063,11 +1082,63 @@ export function useAutoclass({
     showHands();
     void syncAsking();
     if (!s.ended) {
-      setStatus("playing");
-      player.play();
+      // During Q&A time the class stays held: the Q&A run lets go (finishQa), not the end of an answer.
+      if (s.quiz?.kind === "qa") setStatus("question");
+      else {
+        setStatus("playing");
+        player.play();
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lesson, player, media, syncAsking]);
+
+  // ---- Q&A time (a `qa` scene) ----
+  // The phones show the ask-Tommy hand only from here until the time is up. Each answer plays as it
+  // comes in; it ends once the time has gone and nothing is waiting (or the class has used up its
+  // questions). A question lost on the way cannot hold the class: QA_GRACE_MS after the time it ends anyway.
+  const finishQa = useCallback(
+    (cue: Autoclass.Cue) => {
+      const run = s.quiz;
+      if (!run || run.kind !== "qa" || run.cue !== cue) return;
+      if (run.timer) clearInterval(run.timer);
+      s.quiz = null;
+      s.qaOpen = false;
+      void syncAsking();
+      s.cueIndex += 1;
+      if (s.ended) return;
+      setStatus("playing");
+      player.currentTime = cue.resumeAt ?? cue.at;
+      player.play();
+    },
+    [player, syncAsking]
+  );
+
+  const runQa = useCallback(
+    (cue: Autoclass.Cue) => {
+      const seconds = Number((cue.qa as { seconds?: number } | undefined)?.seconds) || 90;
+      const run: QaRun = { kind: "qa", cue, endsAt: Date.now() + seconds * 1000, timer: null };
+      s.quiz = run;
+      s.qaOpen = true;
+      setStatus("question");
+      void syncAsking();
+      run.timer = setInterval(() => {
+        if (s.quiz !== run || s.ended || s.tutor) return;
+        if (answerWaiting()) {
+          void runTutor();
+          return;
+        }
+        const tutor = Autoclass.tutorOf(lesson);
+        const now = Date.now();
+        const idle = s.hands.size === 0;
+        const full = !tutor || !Autoclass.wantAsking(tutor, s.answered, s.hands.size);
+        if ((idle && (now >= run.endsAt || full)) || now >= run.endsAt + Autoclass.QA_GRACE_MS) finishQa(cue);
+      }, 400);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lesson, syncAsking, finishQa]
+  );
+  runQaRef.current = runQa;
+
 
   useEffect(() => {
     const onAsk = ({ id, name }: any = {}) => {
@@ -1151,7 +1222,7 @@ export function useAutoclass({
     const pull = async () => {
       const now = Date.now();
       const ok = Autoclass.wantPull({
-        linked: !!s.group && s.started && !s.ended,
+        linked: !!s.group && s.started && !s.ended && qaAllows(tutor),
         busy: !!s.tutor,
         own: s.answers.length,
         picked: !!s.watchSlot,
@@ -1389,11 +1460,12 @@ export function useAutoclass({
     else if (run?.kind === "poll") finishPoll(run.cue);
     else if (run?.kind === "spell") finishSpell(run.cue, null);
     else if (run?.kind === "appliance") finishAppliance(run.cue);
+    else if (run?.kind === "qa") finishQa(run.cue);
     else if (run) {
       emit("end_room_exercise", { exerciseId: run.cue.exercise?.id, exerciseType: "mcquiz" }).catch(() => {});
       finishCue(null);
     }
-  }, [emit, finishCue, finishAsk, finishPoll, finishSpell, finishAppliance]);
+  }, [emit, finishCue, finishAsk, finishPoll, finishSpell, finishAppliance, finishQa]);
 
   // Answering countdown sound effects: "go" chime when an answering timer opens, gentle tick-tock
   // each second, rising urgent beeps on 5..1, and a warm double-chime when time runs out.
@@ -1453,6 +1525,8 @@ export function useAutoclass({
       if (run.timer) clearInterval(run.timer);
       if (run.allInTimer) clearTimeout(run.allInTimer);
       if (!run.closing) emit("end_appliance").catch(() => {});
+    } else if (run?.kind === "qa") {
+      if (run.timer) clearInterval(run.timer);
     }
     s.quiz = null;
     player.pause();

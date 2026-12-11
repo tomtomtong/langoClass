@@ -418,6 +418,14 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
     );
   }
 
+  if (view.kind === "qa")
+    return (
+      <View style={[pad, { alignItems: "center", gap: 2.6 * u }]}>
+        <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, C.gold)}</View>
+        <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.deep, textAlign: "center", maxWidth: 60 * u }}>{view.hint}</Text>
+      </View>
+    );
+
   if (view.kind === "city") return <CityScene view={view} u={u} origin={origin} />;
 
   if (view.kind === "appliance") {

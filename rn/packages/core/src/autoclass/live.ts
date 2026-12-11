@@ -49,6 +49,8 @@ export type LiveView =
   // The little street (public/autoclass-city.js): `step` 0 the whole street with a pin, 1 the camera dives onto
   // `spot`, 2 it has landed (the name of the place shows).
   | { kind: "city"; spot: string; title: string; step: number }
+  // Q&A time: a bare screen, so nothing competes with the ask button on the phones.
+  | { kind: "qa"; tag: string; hint: string }
   | { kind: "explain"; eyebrow: string; option: string; media: string; lines: string[]; shown: number }
   | { kind: "outro"; badge: string; rows: { media: string; word: string; rest: string }[]; bye: string };
 
@@ -101,9 +103,9 @@ function shareOf(line: string, phrase: unknown, fallback: number): number {
 
 // The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
 const LABELS = {
-  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", quizTag: "Quick quiz", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", pickedTag: "You picked", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card" },
-  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", quizTag: "小測驗", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", pickedTag: "大家揀咗", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡" },
-  zh: { sayWith: ["跟我说：", "！"], speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", quizTag: "小测验", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", pickedTag: "大家选了", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n: number) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡" },
+  en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", quizTag: "Quick quiz", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", pickedTag: "You picked", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card", qaTag: "Q&A time", qaHint: "✋ Got a question? Tap “Ask Tommy” on your phone" },
+  yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", quizTag: "小測驗", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", pickedTag: "大家揀咗", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡", qaTag: "問答時間", qaHint: "✋ 有問題？用手機㩒「問 Tommy」" },
+  zh: { sayWith: ["跟我说：", "！"], speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", quizTag: "小测验", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", pickedTag: "大家选了", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n: number) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡", qaTag: "问答时间", qaHint: "✋ 有问题？用手机点「问 Tommy」" },
 };
 // What stands in for a hand-drawn scene until its page has loaded (and on a screen that cannot show the page).
 const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸" };
@@ -359,6 +361,16 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       say(base + 52, scene.reveal);
       beats.push({ t: base + 60, wait: 1200 });
       beats.push({ t: base + 90, wait: 1500 }); // a breath before the next scene
+    } else if (scene.kind === "qa") {
+      // Tommy opens it, then the host holds the class at the stop while questions are taken and answered
+      // (useAutoclass runQa); the closing line plays once it lets go.
+      cues.push({ at: base + 50, resumeAt: base + 50, qa: { seconds: scene.seconds || 90 } });
+      beats.push({ t: base + 1, view: { kind: "qa", tag: String(scene.title || L.qaTag), hint: L.qaHint }, sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
+      say(base + 2, scene.say);
+      beats.push({ t: base + 49, wait: 600 });
+      beats.push({ t: base + 50, stop: true });
+      say(base + 52, scene.close);
+      beats.push({ t: base + 90, wait: 1500 }); // a breath before the next scene
     } else if (scene.kind === "city") {
       const view = (step: number): LiveView => ({ kind: "city", spot: String(scene.spot || ""), title: words(scene.title).join(""), step });
       beats.push({ t: base + 1, view: view(0), wait: 900, sfx: "/assets/soundeffect/Page_nextbutton.mp3" }); // the street, a moment to take it in
@@ -470,6 +482,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         leadIns: list(script.tutor.leadIns).map(voiceUrl).filter(Boolean),
         leadOuts: list(script.tutor.leadOuts).map(voiceUrl).filter(Boolean),
         breaks,
+        qa: (script.scenes || []).some((scene: any) => scene.kind === "qa"),
       }
     : undefined;
   return {
