@@ -42,7 +42,7 @@ test("an autoclass open question's answers are queued for D1 with the lesson, qu
   assert.notEqual(first.key, state.pendingAnswers[1].key);
 });
 
-test("marked questions, warm-ups, practice, picked turns and other rooms queue nothing", () => {
+test("marked questions, warm-ups, practice and other rooms queue nothing", () => {
   const marked = answer(autoclassRoom({ topic: "Name a fruit", correctAnswer: "apple", timeLimit: 20 }), "ada", "apple");
   assert.equal(marked.pendingAnswers, undefined);
   const plain = answer(autoclassRoom(undefined, { autoclass: false }), "ada", "hello");
@@ -55,6 +55,18 @@ test("marked questions, warm-ups, practice, picked turns and other rooms queue n
   const state = autoclassRoom();
   state.session.teacherId = null;
   assert.equal(queueAnswerRecord(state, state.open, { playerId: "ada", displayName: "Ada", text: "hi", at: 1 }), false);
+});
+
+test("a free-flow role-play turn queues what the picked student said, with the character's line as the question", () => {
+  const state = autoclassRoom({ topic: "老闆：想買啲咩呀？", timeLimit: 20 }, { pickOne: true });
+  assert.equal(state.open.target.playerId, "ada");
+  const bo = answer(state, "bo", "我想買蘋果");
+  assert.equal(bo.pendingAnswers, undefined); // not bo's turn
+  const done = answer(state, "ada", "老闆，蘋果幾錢呀？");
+  assert.equal(done.pendingAnswers.length, 1);
+  assert.equal(done.pendingAnswers[0].question, "角色扮演 · 老闆：想買啲咩呀？");
+  assert.equal(done.pendingAnswers[0].displayName, "Ada");
+  assert.equal(done.pendingAnswers[0].text, "老闆，蘋果幾錢呀？");
 });
 
 test("saved answers read back newest first for the teacher who owns the room, and a retry adds nothing", async () => {
