@@ -15,6 +15,8 @@
 import { clip, done, isHost, isStudent } from "./room-core.js";
 
 const MIN_STEPS = 2;
+// A writing scene (figure "write") has one step per character, and a lesson may teach just one.
+const MIN_WRITE_STEPS = 1;
 const MAX_STEPS = 6;
 const MIN_SECONDS = 20;
 const MAX_SECONDS = 300;
@@ -25,10 +27,11 @@ export function startAppliance(state, data, ctx) {
   if (!isHost(ctx)) return done(state, { ack: { ok: false, error: "Only the host can start a play-along." } });
   const steps = (Array.isArray(data.steps) ? data.steps : []).slice(0, MAX_STEPS).map((step) => ({ id: clip(step?.id, 20), text: clip(step?.text, 40) }));
   const ids = steps.map((step) => step.id);
-  if (steps.length < MIN_STEPS || !ids.every((id) => STEP_ID.test(id)) || new Set(ids).size !== ids.length) {
-    return done(state, { ack: { ok: false, error: `A play-along needs ${MIN_STEPS} to ${MAX_STEPS} different steps.` } });
-  }
   const figure = clip(data.figure, 30).toLowerCase();
+  const minSteps = figure === "write" ? MIN_WRITE_STEPS : MIN_STEPS;
+  if (steps.length < minSteps || !ids.every((id) => STEP_ID.test(id)) || new Set(ids).size !== ids.length) {
+    return done(state, { ack: { ok: false, error: `A play-along needs ${minSteps} to ${MAX_STEPS} different steps.` } });
+  }
   if (!/^[a-z][a-z0-9-]{0,29}$/.test(figure)) return done(state, { ack: { ok: false, error: "Pick a figure." } });
   const asked = Number(data.seconds);
   const seconds = Number.isInteger(asked) ? Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, asked)) : DEFAULT_SECONDS;
