@@ -590,8 +590,8 @@ test("a speak scene may have 1 to 4 role-play turns, each with its own NPC lines
 
 const writeScene = () => ({
   kind: "write",
-  title: "Write 明 and 休",
-  characters: "明休",
+  title: "Write 日 and 月",
+  characters: "日月",
   ask: "Now you write! Watch me, then trace it.",
   reveal: "Beautiful writing, everyone!",
   seconds: 120,
@@ -604,21 +604,36 @@ test("a write scene: validated, its lines spoken, in the outline", () => {
   assert.deepEqual(result.errors, []);
   const scene = result.script.scenes.at(-1);
   assert.equal(scene.kind, "write");
-  assert.equal(scene.characters, "明休");
+  assert.equal(scene.characters, "日月");
   assert.equal(scene.seconds, 120);
   assert.ok(spokenLines(result.script).includes("Now you write! Watch me, then trace it."));
   assert.ok(spokenLines(result.script).includes("Beautiful writing, everyone!"));
-  assert.match(result.script.tutor.outline, /Writing practice: Write 明 and 休\. Characters: 明休\./);
+  assert.match(result.script.tutor.outline, /Writing practice: Write 日 and 月\. Characters: 日月\./);
 });
 
 test("a write scene: 1 to 4 Chinese characters only", () => {
   const bad = (characters) => { const script = copy(); script.scenes.push({ ...writeScene(), characters }); return paths(validateLessonScript(script)); };
   assert.ok(bad("").includes("scenes[7].characters"));
-  assert.ok(bad("明休家字好").includes("scenes[7].characters"));
+  assert.ok(bad("日月家字好").includes("scenes[7].characters"));
   assert.ok(bad("abc").includes("scenes[7].characters"));
-  assert.ok(bad("明 休").includes("scenes[7].characters"));
-  assert.deepEqual(bad("明"), []);
-  assert.deepEqual(bad(["明", "休"]), []);
+  assert.ok(bad("日 月").includes("scenes[7].characters"));
+  assert.deepEqual(bad("日"), []);
+  assert.deepEqual(bad(["日", "月"]), []);
+});
+
+test("a write scene refuses a character that has no stroke data", () => {
+  const bad = (characters) => { const script = copy(); script.scenes.push({ ...writeScene(), characters }); return validateLessonScript(script).errors; };
+  const errors = bad("家休");
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].path, "scenes[7].characters");
+  assert.match(errors[0].message, /No stroke data for 休/);
+  assert.deepEqual(bad("家"), []);
+});
+
+test("the writable-character list is the characters that have stroke data", async () => {
+  const strokes = JSON.parse(readFileSync(new URL("../public/figures/hanzi-strokes.json", import.meta.url), "utf8")).characters;
+  const { WRITABLE_CHARACTERS } = await import("../lib/hanzi-writable.mjs");
+  assert.equal(WRITABLE_CHARACTERS, Object.keys(strokes).join(""));
 });
 
 test("a write scene gives at least 45 seconds a character, a warning and not a refusal", () => {
