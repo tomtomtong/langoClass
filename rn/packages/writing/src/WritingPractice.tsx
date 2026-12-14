@@ -193,8 +193,18 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
 
   // As wide as the panel lets it be (measured), up to `maxCanvas`; until measured, a guess from the window.
   const [room, setRoom] = useState(0);
-  // Also short enough that the buttons under it stay on screen.
-  const canvasSize = Math.max(200, Math.min(room || width - tokens.space.md * 4, maxCanvas, height - 330));
+  // In a class the pad has to fit the screen so nothing is cut off. A phone held sideways puts the
+  // canvas and the buttons side by side; upright, the canvas takes what is left of the height once
+  // the rest of the panel (measured, `chrome`) and the page around it are counted.
+  const wide = fixed && width >= 560 && width > height * 1.15;
+  const [chrome, setChrome] = useState(0);
+  // The page's own padding, plus the "n of total" count above the panel when there are several characters.
+  const outside = tokens.space.md * 2 + (slots.length > 1 ? 72 : 0);
+  const canvasSize = !fixed
+    ? Math.max(200, Math.min(room || width - tokens.space.md * 4, maxCanvas, height - 330))
+    : wide
+      ? Math.max(140, Math.min(maxCanvas, Math.floor(width * 0.5), height - outside - tokens.space.md * 2))
+      : Math.max(140, Math.min(room || width - tokens.space.md * 4, maxCanvas, height - outside - (chrome || 330)));
 
   const handleStart = useCallback(
     (point: Point) => {
@@ -300,39 +310,51 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
   );
   const result = grade ? <ResultCard grade={grade} t={t} s={s} tokens={tokens} onRetry={reset} /> : null;
 
-  return (
-    <View style={s.panel}>
+  // In a class the header is one short line (the character and which one it is), and nothing at all
+  // when the screen is held sideways: the count above the pad already says where they are, and
+  // every point of height goes to the canvas and the buttons.
+  const header = fixed ? (
+    wide ? null : (
+      <View style={s.headerInline}>
+        <Text style={[s.character, height < 760 && s.characterSmall]} accessibilityRole="header">
+          {current.character}
+        </Text>
+        {slots.length > 1 && <Text style={s.muted}>{t("characterOf", { index: index + 1, total: slots.length })}</Text>}
+      </View>
+    )
+  ) : (
+    <>
       <View style={s.headerRow}>
-        {fixed ? (
-          <View style={s.backHit} />
-        ) : (
-          <Pressable onPress={onDone} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("back")} testID="write-back" style={s.backHit}>
-            <Text style={s.backArrow}>‹</Text>
-          </Pressable>
-        )}
+        <Pressable onPress={onDone} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("back")} testID="write-back" style={s.backHit}>
+          <Text style={s.backArrow}>‹</Text>
+        </Pressable>
         <Text style={s.character} accessibilityRole="header">
           {current.character}
         </Text>
         <View style={s.backHit} />
       </View>
       {slots.length > 1 && <Text style={s.muted}>{t("characterOf", { index: index + 1, total: slots.length })}</Text>}
-
-      <View style={s.canvasBox} onLayout={(event) => setRoom(Math.floor(event.nativeEvent.layout.width))}>
-        <WritingCanvas
-          size={canvasSize}
-          template={current.strokes}
-          strokes={strokes}
-          onStrokeStart={handleStart}
-          onStrokeMove={handleMove}
-          onStrokeEnd={handleEnd}
-          grade={grade}
-          activeStroke={active}
-          interactive={writing && !grade}
-          highlight={!writing || grade ? null : { strokeIndex: strokes.length, ringAtStart: true }}
-          demo={!writing && !grade ? { revealed: demo.state.revealed, active: demo.state.active } : null}
-        />
-      </View>
-
+    </>
+  );
+  const canvas = (
+    <View style={s.canvasBox} onLayout={(event) => setRoom(Math.floor(event.nativeEvent.layout.width))}>
+      <WritingCanvas
+        size={canvasSize}
+        template={current.strokes}
+        strokes={strokes}
+        onStrokeStart={handleStart}
+        onStrokeMove={handleMove}
+        onStrokeEnd={handleEnd}
+        grade={grade}
+        activeStroke={active}
+        interactive={writing && !grade}
+        highlight={!writing || grade ? null : { strokeIndex: strokes.length, ringAtStart: true }}
+        demo={!writing && !grade ? { revealed: demo.state.revealed, active: demo.state.active } : null}
+      />
+    </View>
+  );
+  const controls = (
+    <>
       {writing ? (
         <Text style={s.status} accessibilityLiveRegion="polite">
           {t("strokeProgress", { current: grade ? strokes.length : strokeNo, total: grade ? grade.strokeCount : total })}
@@ -355,6 +377,36 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
           {actions}
         </>
       )}
+    </>
+  );
+
+  if (wide) {
+    return (
+      <View style={s.panelWide}>
+        {canvas}
+        <View style={s.side}>
+          {header}
+          {controls}
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View
+      style={s.panel}
+      onLayout={
+        fixed
+          ? (event) => {
+              // Everything in the panel but the canvas: what the canvas has to leave room for.
+              const measured = Math.round(event.nativeEvent.layout.height - canvasSize);
+              setChrome((previous) => (Math.abs(previous - measured) > 2 ? measured : previous));
+            }
+          : undefined
+      }
+    >
+      {header}
+      {canvas}
+      {controls}
     </View>
   );
 }
@@ -458,8 +510,12 @@ function makeStyles(tokens: Tokens) {
     tileWord: { fontSize: big ? 36 : 26, fontWeight: "900", color: color.primary },
     tileMeaning: { fontSize: 12, color: color.muted },
     input: { minHeight: minTouch, borderRadius: radius.md, borderWidth: 2, borderColor: color.line, paddingHorizontal: space.md, fontSize: big ? 32 : 22, color: color.ink, backgroundColor: "#FFFFFF" },
+    panelWide: { alignSelf: "stretch", backgroundColor: color.surface, borderRadius: radius.lg, padding: space.md, gap: space.md, flexDirection: "row", alignItems: "center" },
+    side: { flex: 1, minWidth: 200, gap: space.sm + 4, alignItems: "stretch" },
     canvasBox: { alignSelf: "stretch", alignItems: "center" },
     headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    headerInline: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: space.md },
+    characterSmall: { fontSize: big ? 44 : 36 },
     backHit: { width: minTouch, height: minTouch, alignItems: "center", justifyContent: "center" },
     backArrow: { fontSize: 40, lineHeight: 44, color: color.ink },
     character: { fontSize: big ? 64 : 44, fontWeight: "900", color: color.primary },
