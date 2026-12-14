@@ -158,8 +158,10 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
   const [grade, setGrade] = useState<WritingGrade | null>(null);
   const demo = useStrokeDemo(current?.strokes ?? []);
   // The demonstration runs first, so a learner sees the stroke order before being asked to write it;
-  // touching the canvas unlocks it, and it stays unlocked so a re-watch never traps them.
-  const [writing, setWriting] = useState(false);
+  // touching the canvas unlocks it, and it stays unlocked so a re-watch never traps them. In a class
+  // (`fixed`) the big screen has already shown the stroke order, so the pad opens ready to write and
+  // "Watch again" is only there if they want it.
+  const [writing, setWriting] = useState(fixed);
   // Drawing writes to a ref and commits on stroke end: a state write per touch-move drops frames.
   const activeRef = useRef<Point[]>([]);
 
@@ -178,12 +180,12 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
     setWriting(true);
   }, [demo]);
 
-  // Play the demonstration on arrival, so "watch first, then write" is the default path.
+  // Play the demonstration on arrival, so "watch first, then write" is the default path (not in a class).
   useEffect(() => {
-    if (current) {
+    if (current && !fixed) {
       setWriting(false);
       demo.play();
-    }
+    } else if (current) setWriting(true); // a class: straight to writing, even after a "Watch again" on the last character
     return () => demo.stop();
     // Keyed to the character only: re-running when `demo` changes would restart the animation.
     // eslint-disable-next-line react-hooks/exhaustive-deps

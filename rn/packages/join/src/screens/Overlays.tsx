@@ -11,13 +11,16 @@ import type { MicCardRoom } from "../activities/useMicCard.ts";
 import { RecordButton } from "./RecordButton.tsx";
 import { BarButton, Body, Button, ListenBar, Title, useStyles } from "./kit.tsx";
 
-function Sheet({ children, label }: { children: ReactNode; label: string }) {
+// A card over a dimmed screen: for short things that interrupt (a vote, a mic request). `plain` is
+// for a task the student works at for minutes (the writing pad): a page of its own, no dimming, no
+// floating card, so it does not read as a pop-up.
+function Sheet({ children, label, plain }: { children: ReactNode; label: string; plain?: boolean }) {
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
   return (
-    <View style={s.backdrop} accessibilityViewIsModal accessibilityLabel={label}>
-      <ScrollView contentContainerStyle={s.sheetScroll}>
-        <View style={s.sheet}>{children}</View>
+    <View style={plain ? s.pageBackdrop : s.backdrop} accessibilityViewIsModal accessibilityLabel={label}>
+      <ScrollView contentContainerStyle={plain ? s.pageScroll : s.sheetScroll}>
+        <View style={plain ? s.pageBody : s.sheet}>{children}</View>
       </ScrollView>
     </View>
   );
@@ -73,11 +76,16 @@ export function AppliancePanel({ room }: { room: ApplianceRoom }) {
   // it falls through to the plain step buttons, which still tell the room the characters are done.
   if (run.figure === "write" && writingAvailable) {
     return (
-      <Sheet label={run.title || t("join.applianceTitle")}>
-        <Text style={s.small}>{t("join.applianceCount", { n: run.done, total })}</Text>
-        <View style={s.track}>
-          <View style={[s.fill, { width: `${Math.min(100, Math.round((run.done / total) * 100))}%` }]} />
-        </View>
+      <Sheet plain label={run.title || t("join.applianceTitle")}>
+        {/* One character: "0 of 1" and a bar say nothing, so the count is only for several. */}
+        {total > 1 && (
+          <>
+            <Text style={s.small}>{t("join.applianceCount", { n: run.done, total })}</Text>
+            <View style={s.track}>
+              <View style={[s.fill, { width: `${Math.min(100, Math.round((run.done / total) * 100))}%` }]} />
+            </View>
+          </>
+        )}
         {over && !finished ? (
           <Body live>{t("join.applianceTimeUp")}</Body>
         ) : (
@@ -288,6 +296,9 @@ function makeStyles(t: Tokens) {
   return StyleSheet.create({
     backdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.55)", zIndex: 10 },
     sheetScroll: { flexGrow: 1, justifyContent: "center", padding: t.space.md },
+    pageBackdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.color.page, zIndex: 10 },
+    pageScroll: { flexGrow: 1, padding: t.space.md },
+    pageBody: { width: "100%", maxWidth: 560, alignSelf: "center", gap: t.space.md },
     sheet: { width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: t.color.surface, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.md },
     option: { minHeight: t.minTouch, borderRadius: t.radius.md, borderWidth: 2, borderColor: t.color.primary, backgroundColor: t.color.surface, justifyContent: "center", padding: t.space.md },
     optionMine: { backgroundColor: t.color.primary },
