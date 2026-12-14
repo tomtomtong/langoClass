@@ -51,6 +51,11 @@ test("only the host starts one, and it needs 2 to 6 different steps", () => {
   assert.equal(applyRoomEvent(room(), { event: "start_appliance", data: { ...RUN, figure: "" } }, host).ack.ok, false);
 });
 
+test("a writing scene with a single character still starts", () => {
+  const one = { id: "w2", figure: "write", title: "Write 家", seconds: 90, steps: [{ id: "c1", text: "家" }] };
+  assert.equal(applyRoomEvent(room(), { event: "start_appliance", data: one }, host).ack.ok, true);
+});
+
 test("steps count in order; a step pressed too early is not counted and says what is next", () => {
   let state = started();
   let out = step(state, ada, "soap");
