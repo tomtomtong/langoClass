@@ -65,7 +65,6 @@ function ordinal(rank: number) {
 // student's place, points and right answers, then the top three or the rows around the student.
 function GlassFinished({ exerciseLeaderboard, semesterLeaderboard, totalQuestions, playerId, correct }: { exerciseLeaderboard: LeaderboardRow[]; semesterLeaderboard: LeaderboardRow[]; totalQuestions: number; playerId: string; correct: number | null }) {
   const { t } = useI18n();
-  const { height } = useWindowDimensions();
   const hasSemester = semesterLeaderboard.length > 0;
   const [view, setView] = useState<"current" | "overall">("current");
   const overall = view === "overall" && hasSemester;
@@ -93,7 +92,7 @@ function GlassFinished({ exerciseLeaderboard, semesterLeaderboard, totalQuestion
       <Text style={[f.title, css({ WebkitTextStroke: "3px rgba(190,81,205,0.72)", paintOrder: "stroke fill", textShadow: "2px 2px 4px rgba(0,0,0,0.3), 0 0 8px rgba(177,25,128,0.55)" })]} accessibilityRole="header">
         {t("leaderboard.title")}
       </Text>
-      <View style={[f.panel, { minHeight: Math.max(560, height - 110) }, css({ boxShadow: "2px 4px 30px #ffb1ed", backdropFilter: "blur(28px)" })]}>
+      <View style={[f.panel, css({ boxShadow: "2px 4px 30px #ffb1ed", backdropFilter: "blur(28px)" })]}>
         <View style={f.tabs} accessibilityRole="tablist">
           {tabs.map((tab) => {
             const active = (overall ? "overall" : "current") === tab.key;

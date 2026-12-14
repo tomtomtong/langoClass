@@ -61,6 +61,13 @@ export function useClassReport(session: RoomSocket, state: PlayerState, openAnsw
     }
   }, [roomId, data]);
 
+  // AutoClass skips the transient result screen. Its answer survives even
+  // when React batches question_results, game_finished and the next scene.
+  const autoClassAnswer = state.autoClassAnswer;
+  useEffect(() => {
+    if (autoClassAnswer) setData((d) => ({ ...d, quiz: upsert(d.quiz, autoClassAnswer) }));
+  }, [autoClassAnswer]);
+
   const screen = state.screen;
   useEffect(() => {
     if (screen.name === "results") {

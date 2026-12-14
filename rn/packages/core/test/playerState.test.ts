@@ -18,11 +18,18 @@ test("joining seats the student in the waiting room with the room's look", () =>
 test("a closed room goes to the ended screen; other failures back to the form", () => {
   assert.deepEqual(run([{ type: "joinFailed", ack: { ok: false, errorCode: "session_ended" } }]).screen, { name: "ended", statusKey: "join.endedStatus" });
   assert.deepEqual(run([{ type: "joinFailed", ack: { ok: false, error: "Room not found." } }]).screen, { name: "ended", statusKey: "join.roomGone" });
-  assert.deepEqual(run([{ type: "joinFailed", ack: { ok: false, error: "Name already taken in this class." } }]).screen, {
-    name: "join",
-    errorKey: undefined,
-    error: "Name already taken in this class.",
-  });
+});
+
+test("a guest can correct the code or nickname without losing the other field", () => {
+  const draft = { pin: "123456", name: "陳太" };
+  const attempt = run([{ type: "joining", draft }]);
+  for (const ack of [{ ok: false, error: "Room not found." }, { ok: false, errorCode: "room_not_found" }]) {
+    assert.deepEqual(run([{ type: "joinFailed", ack }], attempt).screen, { name: "join", draft, errorKey: "join.checkRoom" });
+  }
+  const taken = { ok: false, error: "Name already taken in this class." };
+  assert.deepEqual(run([{ type: "joinFailed", ack: taken }], attempt).screen, { name: "join", draft, errorKey: "join.nameInUse" });
+  assert.deepEqual(run([{ type: "joinFailed", ack: { ok: false, errorCode: "session_ended" } }], attempt).screen, { name: "ended", statusKey: "join.endedStatus" });
+  assert.deepEqual(run([joined, { type: "leave" }], attempt).screen, { name: "join" });
 });
 
 test("an MC quiz: get ready, quiz seat, read, answer, results, finished", () => {
@@ -58,6 +65,47 @@ test("an MC quiz: get ready, quiz seat, read, answer, results, finished", () => 
   assert.equal(state.screen.name, "finished");
   if (state.screen.name === "finished") assert.equal(state.screen.totalQuestions, 2);
   assert.equal(state.quizWanted, false);
+});
+
+const autoQuestion = ev("session_started", { exercise: { id: "autoclass-cafe-q12", type: "mcquiz", title: "Café · Q12", items: [{}] } });
+const autoWatch = ev("session_started", { exercise: { id: "autoclass-watch-cafe", type: "video", title: "Café", items: [] } });
+const autoResult = (answerIndex: number | null) => ev("question_results", {
+  ...question, totalQuestions: 1, correctIndex: 1,
+  results: [{ playerId: "web_a", answerIndex, correct: answerIndex === 1 }],
+});
+
+test("AutoClass goes straight to watch on each frame and keeps the answer for the report", () => {
+  for (const index of [1, 0, null]) {
+    let state = run([joined, autoWatch, autoQuestion, ev("question_start", question)]);
+    const epoch = state.exerciseEpoch;
+    if (index !== null) state = run([{ type: "answer", index }, ev("answer_received")], state);
+    else {
+      state = run([{ type: "timeUp" }], state);
+      assert.equal(state.screen.name, "watch");
+    }
+    for (const action of [autoResult(index), ev("game_finished"), ev("room_quiz_cleared"), autoWatch]) {
+      state = run([action], state);
+      assert.deepEqual(state.screen, { name: "watch", title: "Café" });
+      assert.equal(state.quizWanted, false);
+      assert.deepEqual(state.autoClassAnswer, {
+        key: `${epoch}:0`, text: question.text, options: question.options, answerIndex: index, correctIndex: 1, correct: index === 1,
+      });
+    }
+    const normal = run([ev("session_started", mcExercise), autoResult(index)], state);
+    assert.equal(normal.screen.name, "results");
+    assert.equal(run([ev("game_finished")], normal).screen.name, "finished");
+  }
+});
+
+test("late AutoClass quiz frames cannot replace the next scene or change the report key", () => {
+  const start = run([joined, autoQuestion, ev("question_start", question)]);
+  const next = run([autoWatch, ev("openanswer_round_started", { topic: "Next" })], start);
+  const late = run([autoResult(0), ev("game_finished"), ev("room_quiz_cleared")], next);
+  assert.deepEqual(late.screen, next.screen);
+  assert.equal(late.autoClassAnswer?.key, `${start.exerciseEpoch}:0`);
+  assert.equal(late.autoClassAnswer?.answerIndex, 0);
+  assert.equal(run([ev("game_finished")], start).screen.name, "watch");
+  assert.equal(run([ev("room_quiz_cleared")], start).screen.name, "watch");
 });
 
 test("time's up shows a result before the server's, then the server's replaces it", () => {

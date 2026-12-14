@@ -9,7 +9,7 @@ import { useI18n, type Tokens } from "@lango/ui";
 import type { ApplianceRoom, PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
 import type { MicCardRoom } from "../activities/useMicCard.ts";
 import { RecordButton } from "./RecordButton.tsx";
-import { BarButton, Body, Button, ListenBar, Title, useStyles } from "./kit.tsx";
+import { Body, Button, Title, useStyles } from "./kit.tsx";
 
 // A card over a dimmed screen: for short things that interrupt (a vote, a mic request). `plain` is
 // for a task the student works at for minutes (the writing pad): a page of its own, no dimming, no
@@ -211,44 +211,27 @@ export function SpellPanel({ room }: { room: SpellRoom }) {
   );
 }
 
-// One round button, away from the screen edge; the emoji tray opens above it.
-// `aboveBar`: the bar is at the bottom (standard look), so the button sits just above it.
-export function ReactionsButton({ room, aboveBar = 0 }: { room: ReactionsRoom; aboveBar?: number }) {
+// Keep both the toggle and the open tray in the flow, clear of the Ask Tommy button.
+export function ReactionsButton({ room }: { room: ReactionsRoom }) {
+  const { t } = useI18n();
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
   if (!room.shown) return null;
   return (
-    <View style={[s.reactions, aboveBar > 0 && { bottom: aboveBar + 14 }]} pointerEvents="box-none">
+    <View style={s.reactions} pointerEvents="box-none">
       {room.open && (
         <View style={s.tray} accessibilityRole="toolbar">
           {room.emojis.map((emoji) => (
-            <Pressable key={emoji} onPress={() => room.send(emoji)} accessibilityRole="button" accessibilityLabel={emoji} style={s.emojiButton}>
+            <Pressable key={emoji} onPress={() => room.send(emoji)} accessibilityRole="button" accessibilityLabel={emoji} style={({ pressed }) => [s.emojiButton, pressed && s.pressed]}>
               <Text style={s.emojiText}>{emoji}</Text>
             </Pressable>
           ))}
         </View>
       )}
-      <Pressable onPress={room.toggle} accessibilityRole="button" accessibilityState={{ expanded: room.open }} accessibilityLabel="Reactions" testID="reactions" style={s.round}>
+      <Pressable onPress={room.toggle} accessibilityRole="button" accessibilityState={{ expanded: room.open }} accessibilityLabel={t("join.reactions")} testID="reactions" style={({ pressed }) => [s.round, pressed && s.pressed]}>
         <Text style={s.emojiText}>{room.open ? "✕" : "😊"}</Text>
       </Pressable>
     </View>
-  );
-}
-
-export function TutorAsk({ room }: { room: TutorRoom }) {
-  const { t } = useI18n();
-  if (!room.shown) return null;
-  return <Button label={`✋ ${t("join.askButton")}`} onPress={room.openPanel} disabled={room.locked} testID="ask-tommy" />;
-}
-
-// On the standard look "Ask Uncle Tommy" lives in the bar at the bottom, as on the old page (join-bar.js).
-export function TutorBar({ room }: { room: TutorRoom }) {
-  const { t } = useI18n();
-  if (!room.shown) return null;
-  return (
-    <ListenBar hint={t(room.locked ? "join.barWaitHint" : "join.barAskHint")}>
-      <BarButton label={room.locked ? t("join.barWait") : `✋ ${t("join.askButton")}`} onPress={room.openPanel} disabled={room.locked} testID="ask-tommy" />
-    </ListenBar>
   );
 }
 
@@ -316,8 +299,9 @@ function makeStyles(t: Tokens) {
     tile: { width: tile, height: tile, borderRadius: t.radius.md, backgroundColor: t.color.primary, alignItems: "center", justifyContent: "center" },
     letter: { fontSize: t.font.title, fontWeight: "800", color: t.color.ink },
     answer: { fontSize: t.font.body, color: t.color.ink, textAlign: "center", fontWeight: "700" },
-    reactions: { position: "absolute", left: t.space.lg, right: t.space.lg, bottom: t.space.xl, alignItems: "flex-end", gap: t.space.sm, zIndex: 5 },
-    tray: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", maxWidth: "100%", gap: t.space.xs, backgroundColor: t.color.surface, borderRadius: t.radius.lg, padding: t.space.xs, borderWidth: 1, borderColor: t.color.line },
+    reactions: { alignSelf: "center", width: "100%", maxWidth: 460, flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: t.space.sm, paddingBottom: t.space.lg },
+    tray: { flexShrink: 1, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", width: 3 * t.minTouch + 4 * t.space.xs + 2, gap: t.space.xs, backgroundColor: t.color.surface, borderRadius: t.radius.lg, padding: t.space.xs, borderWidth: 1, borderColor: t.color.line },
+    pressed: { transform: [{ scale: 0.94 }], backgroundColor: t.color.page },
     emojiButton: { width: t.minTouch, height: t.minTouch, alignItems: "center", justifyContent: "center" },
     emojiText: { fontSize: Math.round(t.minTouch * 0.5) },
     round: { width: t.minTouch + 8, height: t.minTouch + 8, borderRadius: (t.minTouch + 8) / 2, backgroundColor: t.color.surface, borderWidth: 2, borderColor: t.color.line, alignItems: "center", justifyContent: "center" },

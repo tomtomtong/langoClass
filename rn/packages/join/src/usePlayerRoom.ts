@@ -202,7 +202,7 @@ export function usePlayerRoom({ origin = defaultOrigin() }: { origin?: string } 
         dispatch({ type: "joinFailed", errorKey: "join.enterNickname" });
         return;
       }
-      dispatch({ type: "joining" });
+      dispatch({ type: "joining", draft: userId ? undefined : { pin: room, name } });
       const attemptJoin = () => {
         session.emit("join_session", { roomId: room, displayName: name, userId }, (res: AckResult) => {
           const ack = res as JoinSessionAck;

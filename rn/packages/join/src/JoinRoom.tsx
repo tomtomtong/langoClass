@@ -26,12 +26,12 @@ import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
 import { useKeepAwake } from "./device/useKeepAwake";
 import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
 import { OpenAnswerBar, OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
-import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, TutorAsk, TutorBar, TutorPanel } from "./screens/Overlays.tsx";
+import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, TutorPanel } from "./screens/Overlays.tsx";
 import { UpNextCard } from "./screens/UpNextCard.tsx";
 import { RewardPop, RewardTotalCard } from "./screens/RewardPop.tsx";
 import { Button, Card, ListenBar, Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
-import { GetAppCard, SignUpCard, StatusScreen } from "./screens/StatusScreen.tsx";
+import { ClassStatus, GetAppCard, SignUpCard, StatusScreen } from "./screens/StatusScreen.tsx";
 import { QuestionScreen } from "./screens/QuestionScreen.tsx";
 import { ResultScreen } from "./screens/ResultScreen.tsx";
 import { FastResultsScreen, FinishedScreen } from "./screens/FinishedScreen.tsx";
@@ -212,8 +212,8 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       }
       body = (
         <JoinForm
-          initialPin={state.seat?.roomId || initialPin}
-          initialName={state.seat?.displayName || initialName}
+          initialPin={screen.draft?.pin ?? state.seat?.roomId ?? initialPin}
+          initialName={screen.draft?.name ?? state.seat?.displayName ?? initialName}
           errorKey={screen.errorKey}
           error={screen.error}
           onJoin={(pin, name) => room.join(pin, name, studentId)}
@@ -226,15 +226,8 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       body = <StatusScreen titleKey="join.joiningTitle" statusKey="join.joiningRoom" />;
       break;
     case "waiting":
-      body = <StatusScreen titleKey="join.waitingTitle" statusKey={screen.statusKey} big />;
-      break;
     case "watch":
-      body = (
-        <>
-          <StatusScreen title={screen.title} titleKey="join.watchTitle" statusKey="join.watchStatus" />
-          {!backdrop && <TutorAsk room={tutor} />}
-        </>
-      );
+      body = <ClassStatus screen={screen} roomId={state.seat?.roomId || ""} origin={origin} tutor={tutor} />;
       break;
     case "activity":
       if (screen.kind === "buzzin") body = <BuzzInScreen room={buzzIn} title={screen.title} clock={room.serverClock} myName={state.seat?.displayName} />;
@@ -300,13 +293,12 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       <I18nProvider i18n={i18n}>
         <Page
           backdrop={backdrop}
-          footer={!backdrop ? undefined : screen.name === "question" ? <ListenBar hintKey={screen.phase === "open" ? "join.barListenHint" : "join.barListen"} /> : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} /> : screen.name === "watch" ? <TutorBar room={tutor} /> : undefined}
-          top={!!backdrop && (screen.name === "question" || screen.name === "waiting" || screen.name === "finished" || screen.name === "fastResults" || (screen.name === "activity" && (screen.kind === "buzzin" || screen.kind === "openAnswer")))}
+          footer={!backdrop ? undefined : screen.name === "question" ? <ListenBar hintKey={screen.phase === "open" ? "join.barListenHint" : "join.barListen"} /> : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} /> : undefined}
+          top={!!backdrop && (screen.name === "question" || screen.name === "finished" || screen.name === "fastResults" || (screen.name === "activity" && (screen.kind === "buzzin" || screen.kind === "openAnswer")))}
           name={screen.name === "ended" ? "" : state.seat?.displayName}
           offline={!!state.seat && !state.connected && screen.name !== "ended"}
           overlay={
             <>
-              <ReactionsButton room={reactions} aboveBar={backdrop && screen.name === "watch" && tutor.shown ? 186 : 0} />
               <TutorPanel room={tutor} />
               <SpellPanel room={spell} />
               <AppliancePanel room={appliance} />
@@ -318,6 +310,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           }
         >
           {body}
+          <ReactionsButton room={reactions} />
         </Page>
       </I18nProvider>
     </ThemeProvider>

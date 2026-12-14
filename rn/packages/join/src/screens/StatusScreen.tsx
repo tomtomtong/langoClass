@@ -1,27 +1,13 @@
 // Screens that only say what is happening: joining, waiting, watching, ended,
 // and the guests' "get the app" card.
-import { Linking, Text, View, useWindowDimensions } from "react-native";
-import { useI18n } from "@lango/ui";
-import { Body, Button, Card, Title, useGlass } from "./kit.tsx";
+import { Image, Linking, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { formatRoomCode, type PlayerScreen } from "@lango/core";
+import { useI18n, useTokens } from "@lango/ui";
+import type { TutorRoom } from "../activities/useOverlays.ts";
+import { Body, Button, Card, ClassCard, Title, css } from "./kit.tsx";
 
-export function StatusScreen({ titleKey, title, statusKey, action, big }: { titleKey?: string; title?: string; statusKey: string; action?: { labelKey: string; onPress: () => void }; big?: boolean }) {
+export function StatusScreen({ titleKey, title, statusKey, action }: { titleKey?: string; title?: string; statusKey: string; action?: { labelKey: string; onPress: () => void } }) {
   const { t } = useI18n();
-  const glass = useGlass();
-  const { height } = useWindowDimensions();
-  // The old waiting room (general-waiting-ui): the title over a tall card with the message in big type.
-  if (big && glass && !action)
-    return (
-      <View style={{ marginTop: -4, minHeight: Math.max(560, height - 104) }}>
-        <Title>{title || (titleKey ? t(titleKey) : "")}</Title>
-        <View style={{ flex: 1, justifyContent: "center", paddingTop: 89, paddingBottom: 8 }}>
-        <Card tall>
-          <Text style={{ color: "#FFFFFF", fontSize: 30, lineHeight: 43, fontWeight: "900", textAlign: "center" }} accessibilityLiveRegion="polite">
-            {t(statusKey)}
-          </Text>
-        </Card>
-        </View>
-      </View>
-    );
   return (
     <Card>
       <Title>{title || (titleKey ? t(titleKey) : "")}</Title>
@@ -30,6 +16,59 @@ export function StatusScreen({ titleKey, title, statusKey, action, big }: { titl
     </Card>
   );
 }
+
+// Between activities the next action comes from the room. The teacher can
+// open or close questions without starting a new video.
+export function ClassStatus({ screen, roomId, origin, tutor }: {
+  screen: Extract<PlayerScreen, { name: "waiting" | "watch" }>;
+  roomId: string;
+  origin: string;
+  tutor: TutorRoom;
+}) {
+  const { t } = useI18n();
+  const tokens = useTokens();
+  const { height } = useWindowDimensions();
+  const watching = screen.name === "watch";
+  const asking = watching && tutor.shown;
+  const heading = watching ? (asking && !tutor.locked ? "join.askNow" : "join.lookUp") : "join.joined";
+  const hint = asking ? (tutor.locked ? "join.barWaitHint" : "join.askSteps")
+    : !watching && screen.statusKey !== "join.inClassWaiting" ? screen.statusKey : "join.waitForActivity";
+  const detail = watching ? screen.title : `${t("join.roomCode")}  ${formatRoomCode(roomId)}`;
+  const base = origin.replace(/\/+$/, "");
+  const size = height < 640 ? 92 : 146;
+  return (
+    <ClassCard>
+      {!!base && (
+        <View style={[styles.scene, { height: size }, css({ backgroundImage: "linear-gradient(135deg, #DDE9FF, #D8F7F2)" })]} accessible={false}>
+          <Text style={styles.starLeft} accessible={false} aria-hidden>✦</Text>
+          <Text style={styles.starRight} accessible={false} aria-hidden>✦</Text>
+          <Image source={{ uri: `${base}/assets/transitions/user_uncletommy_1.png` }} resizeMode="contain"
+            style={{ width: size * 1.55, height: size * 1.55 }} accessible={false} />
+        </View>
+      )}
+      {!!detail && (
+        <Text style={[styles.detail, { color: tokens.color.primary, fontSize: tokens.font.body }]} numberOfLines={2}>
+          {detail}
+        </Text>
+      )}
+      <View style={styles.message} accessibilityLiveRegion="polite">
+        <Title>{t(heading)}</Title>
+        <Body>{t(hint)}</Body>
+      </View>
+      {asking && (
+        <Button label={t(tutor.locked ? "join.barWait" : "join.askButton")} onPress={tutor.openPanel} disabled={tutor.locked} testID="ask-tommy" prominent />
+      )}
+    </ClassCard>
+  );
+}
+
+const styles = StyleSheet.create({
+  scene: { marginHorizontal: -16, marginTop: -16, borderRadius: 21, overflow: "hidden", alignItems: "center", backgroundColor: "#E4F1FF" },
+  starLeft: { position: "absolute", color: "#F9B545", fontSize: 32, top: "25%", left: "14%" },
+  starRight: { position: "absolute", color: "#54ADF4", fontSize: 24, top: "16%", right: "18%" },
+  detail: { fontWeight: "800", textAlign: "center", fontVariant: ["tabular-nums"] },
+  message: { gap: 8, paddingBottom: 4 },
+});
 
 // Guests only, under "class has ended": the app keeps their scores next time.
 export function GetAppCard({ url }: { url: string }) {

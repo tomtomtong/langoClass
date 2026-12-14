@@ -4,6 +4,7 @@
 // No timers or sockets here: usePlayerRoom (packages/join) feeds it.
 
 import { exerciseFromSessionRecord, exerciseKind, type ExerciseKind } from "./exercise.ts";
+import { quizEntry, type ReportQuiz } from "./classReport.ts";
 import type {
   AccuracyRow,
   AnswerHistoryEntry,
@@ -19,9 +20,11 @@ import type {
 
 export type QuestionPhase = "preview" | "speaking" | "open";
 
+type GuestDraft = { pin: string; name: string };
+
 export type PlayerScreen =
-  | { name: "join"; errorKey?: string; error?: string }
-  | { name: "joining" }
+  | { name: "join"; draft?: GuestDraft; errorKey?: string; error?: string }
+  | { name: "joining"; draft?: GuestDraft }
   | { name: "waiting"; statusKey: string }
   | { name: "watch"; title: string }
   // Buzz In and open answer: usePlayerRoom keeps the round's payload.
@@ -76,6 +79,10 @@ export type PlayerState = {
   // Bumped on each new exercise, so late events of the old one are ignored.
   exerciseEpoch: number;
   lastQuestion: QuestionPayload | null;
+  // The quiz socket can deliver results after the session socket has already
+  // moved on. Keep the originating quiz identity until the next quiz starts.
+  autoClassMc: { epoch: number; title: string } | null;
+  autoClassAnswer: ReportQuiz | null;
   // The last join_session ack: it carries the poll, spell race, reactions and
   // Ask Tommy state that were already open when the student joined.
   joinAck: JoinSessionAck | null;
@@ -83,7 +90,7 @@ export type PlayerState = {
 
 export type PlayerAction =
   | { type: "event"; event: string; data?: any }
-  | { type: "joining" }
+  | { type: "joining"; draft?: GuestDraft }
   | { type: "joined"; ack: JoinSessionAck }
   | { type: "joinFailed"; ack?: JoinSessionAck; errorKey?: string }
   | { type: "quizJoined"; playerId: string; fastMode?: boolean }
@@ -104,16 +111,19 @@ export function initialPlayerState(): PlayerState {
     connected: false,
     exerciseEpoch: 0,
     lastQuestion: null,
+    autoClassMc: null,
+    autoClassAnswer: null,
     joinAck: null,
   };
 }
 
+function missingRoom(ack: JoinSessionAck | undefined): boolean {
+  return ack?.errorCode === "room_not_found" || /room not found/i.test(ack?.error || "");
+}
+
 // join.js isClosedRoomJoinError
 export function isClosedRoomJoinError(ack: JoinSessionAck | undefined): boolean {
-  const code = ack?.errorCode;
-  if (code === "room_not_found" || code === "session_ended") return true;
-  const msg = String(ack?.error || "");
-  return /room not found/i.test(msg) || /session has ended/i.test(msg);
+  return missingRoom(ack) || ack?.errorCode === "session_ended" || /session has ended/i.test(ack?.error || "");
 }
 
 function applyLook(look: RoomLook, data: any): RoomLook {
@@ -153,6 +163,13 @@ function questionScreen(state: PlayerState, phase: QuestionPhase, question: Ques
   };
 }
 
+// AutoClass reveals the answer on the big screen. Each question is a whole
+// game, so showing the normal results and leaderboard here would flash both.
+function watchAfterMc(state: PlayerState): PlayerState {
+  if (!state.autoClassMc || !state.quizWanted) return state;
+  return { ...state, quizWanted: false, screen: { name: "watch", title: state.autoClassMc.title } };
+}
+
 function onEvent(state: PlayerState, event: string, data: any): PlayerState {
   switch (event) {
     case "session_locale":
@@ -166,7 +183,11 @@ function onEvent(state: PlayerState, event: string, data: any): PlayerState {
       if (!exercise) return waiting(next, "join.classStarting");
       const kind = exerciseKind(exercise);
       if (kind === "mc" || kind === "fastMc") {
-        return { ...waiting(next, "status.getReady"), quizWanted: true, quizPlayerId: "", fastMode: kind === "fastMc" };
+        // Both live players and rendered lessons use autoclass-<lesson>-qN.
+        const autoClassMc = kind === "mc" && /^autoclass-.+-q\d+$/.test(String(exercise.id))
+          ? { epoch: next.exerciseEpoch, title: exercise.title?.replace(/ · [^·]+$/, "") || "" }
+          : null;
+        return { ...waiting(next, "status.getReady"), autoClassMc, lastQuestion: null, quizWanted: true, quizPlayerId: "", fastMode: kind === "fastMc" };
       }
       if (kind === "watch") return { ...next, screen: { name: "watch", title: exercise.title || "" } };
       if (kind === "buzzin" || kind === "openAnswer") {
@@ -242,24 +263,22 @@ function onEvent(state: PlayerState, event: string, data: any): PlayerState {
       const payload = data as QuestionResultsPayload;
       const seatId = state.quizPlayerId || state.seat?.userId || "";
       const mine = (payload?.results || []).find((row) => row.playerId === seatId);
-      return {
-        ...state,
-        screen: {
-          name: "results",
-          question:
-            state.lastQuestion && state.lastQuestion.questionIndex === payload?.questionIndex
-              ? state.lastQuestion
-              : payload?.text
-                ? { questionIndex: payload.questionIndex, totalQuestions: payload.totalQuestions ?? 0, text: payload.text, options: payload.options || [] }
-                : state.lastQuestion,
-          correctIndex: Number.isInteger(payload?.correctIndex) ? payload.correctIndex : null,
-          mine: mine ? { correct: !!mine.correct, points: mine.points || 0, answerIndex: mine.answerIndex ?? null } : { correct: false, points: 0, answerIndex: null },
-          leaderboard: payload?.leaderboard || [],
-        },
-      };
+      const question = state.lastQuestion && state.lastQuestion.questionIndex === payload?.questionIndex
+        ? state.lastQuestion
+        : payload?.text
+          ? { questionIndex: payload.questionIndex, totalQuestions: payload.totalQuestions ?? 0, text: payload.text, options: payload.options || [] }
+          : state.lastQuestion;
+      const correctIndex = Number.isInteger(payload?.correctIndex) ? payload.correctIndex : null;
+      const answer = { correct: !!mine?.correct, points: mine?.points || 0, answerIndex: mine?.answerIndex ?? null };
+      if (state.autoClassMc) {
+        const entry = quizEntry(state.autoClassMc.epoch, question, correctIndex, answer);
+        return { ...watchAfterMc(state), autoClassAnswer: entry ?? state.autoClassAnswer };
+      }
+      return { ...state, screen: { name: "results", question, correctIndex, mine: answer, leaderboard: payload?.leaderboard || [] } };
     }
 
     case "game_finished": {
+      if (state.autoClassMc) return watchAfterMc(state);
       const payload = (data || {}) as GameFinishedPayload;
       const wasFast = state.fastMode;
       const next = { ...state, fastMode: false, quizWanted: false };
@@ -289,6 +308,7 @@ function onEvent(state: PlayerState, event: string, data: any): PlayerState {
 
     case "room_quiz_cleared":
       if (state.screen.name !== "question") return state;
+      if (state.autoClassMc) return watchAfterMc(state);
       return waiting(state, "status.getReady");
 
     default:
@@ -302,7 +322,7 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
       return onEvent(state, action.event, action.data);
 
     case "joining":
-      return { ...state, screen: { name: "joining" } };
+      return { ...state, screen: { name: "joining", draft: action.draft } };
 
     case "joined": {
       const ack = action.ack;
@@ -318,13 +338,22 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
     }
 
     case "joinFailed": {
+      // A guest may have mistyped the PIN. An expired saved seat or an
+      // explicitly ended session still goes to the end-of-class screen.
+      const draft = state.screen.name === "joining" ? state.screen.draft : undefined;
+      if (draft && missingRoom(action.ack)) {
+        return { ...state, screen: { name: "join", draft, errorKey: "join.checkRoom" } };
+      }
       if (isClosedRoomJoinError(action.ack)) {
         const statusKey = action.ack?.errorCode === "session_ended" ? "join.endedStatus" : "join.roomGone";
         return { ...state, screen: { name: "ended", statusKey } };
       }
+      if (/name already taken/i.test(action.ack?.error || "")) {
+        return { ...state, screen: { name: "join", draft, errorKey: "join.nameInUse" } };
+      }
       return {
         ...state,
-        screen: { name: "join", errorKey: action.errorKey || (action.ack?.error ? undefined : "join.failedRoom"), error: action.ack?.error },
+        screen: { name: "join", draft, errorKey: action.errorKey || (action.ack?.error ? undefined : "join.failedRoom"), error: action.ack?.error },
       };
     }
 
@@ -346,6 +375,7 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
       // join-room-quiz.js: an unanswered question shows "time's up" before the
       // server's results arrive. Fast mode moves on by itself.
       if (screen.name !== "question" || screen.phase !== "open" || screen.answerIndex !== null || state.fastMode) return state;
+      if (state.autoClassMc) return watchAfterMc(state);
       return {
         ...state,
         screen: { name: "results", question: screen.question, correctIndex: null, mine: { correct: false, points: 0, answerIndex: null }, leaderboard: [] },

@@ -4,6 +4,9 @@ let roomQuizPlayerId = null;
 let roomQuizCurrentQuestion = null;
 let roomQuizJoinTimer = null;
 let roomQuizFastMode = false;
+// AutoClass closes a one-question game immediately. Keep the selection on
+// screen until the host sends the watch exercise instead of flashing results.
+let roomQuizAutoClass = false;
 let roomBuzzinSocketReady = false;
 let roomBuzzinRoundId = null;
 let roomBuzzinJoinTimer = null;
@@ -1155,6 +1158,7 @@ function setupRoomPlayerQuiz(socket) {
       },
       () => {
         $("#player-options").querySelectorAll(".player-btn").forEach((b) => (b.disabled = true));
+        if (roomQuizAutoClass) return;
         showPlayerMcqTimesUpIfUnanswered(
           roomQuizPlayerId,
           joinLastMcqResult?.leaderboard || []
@@ -1186,11 +1190,13 @@ function setupRoomPlayerQuiz(socket) {
     if (typeof joinLastMcqResult !== "undefined") {
       joinLastMcqResult = { mine, leaderboard, playerId: seatId };
     }
+    if (roomQuizAutoClass) return;
     revealStudentScreen("player-results");
     renderPlayerMcqResult(mine, leaderboard, seatId);
   });
 
   socket.on("game_finished", ({ leaderboard, semesterLeaderboard, exerciseLeaderboard, answerReview, answerHistory, accuracyLeaderboard }) => {
+    if (roomQuizAutoClass) return;
     const wasFastMode = roomQuizFastMode;
     roomQuizFastMode = false;
     clearTimer();
@@ -1227,6 +1233,7 @@ function setupRoomPlayerQuiz(socket) {
   });
 
   socket.on("room_quiz_cleared", () => {
+    if (roomQuizAutoClass) return;
     leaveStudentLiveQuizUi();
     if ($("#screen-player-question")?.classList.contains("active")) {
       revealStudentScreen("room-waiting");
@@ -1328,6 +1335,7 @@ function startRoomExercise(roomId, displayName, userId, exercisePayload) {
   }
   leaveStudentLiveQuizUi();
   if (isLiveMcQuizExercise(exercise)) {
+    roomQuizAutoClass = isMcQuizExercise(exercise) && /^autoclass-.+-q\d+$/.test(String(exercise.id));
     revealStudentScreen("room-waiting");
     if (typeof setJoinWaitingStatus === "function") setJoinWaitingStatus("status.getReady");
     connectRoomQuiz(roomId, displayName, userId);

@@ -1,9 +1,9 @@
-import { useState } from "react";
-import { Image, Platform, StyleSheet } from "react-native";
+import { useRef, useState } from "react";
+import { Image, Platform, Pressable, StyleSheet, Text, View, type TextInput } from "react-native";
 import { formatRoomCode, normalizePin } from "@lango/core";
-import { useI18n } from "@lango/ui";
+import { useI18n, useTokens } from "@lango/ui";
 import { writingT } from "@lango/writing";
-import { Body, Button, Card, Field, Title, useGlass } from "./kit.tsx";
+import { Body, Button, ClassCard, Field, Title, useGlass } from "./kit.tsx";
 
 const RANDOM_NAME_PARTS = {
   zh: {
@@ -49,61 +49,110 @@ export function JoinForm({
   // Scanned the QR code with no name: suggest one; the student can keep it or type their own.
   const [suggested] = useState(() => (!initialName && normalizePin(initialPin).length === 6 ? randomName(locale) : ""));
   const [name, setName] = useState(initialName || suggested);
-  const [localError, setLocalError] = useState("");
-
+  const tokens = useTokens();
+  const pinRef = useRef<TextInput>(null);
+  const nameRef = useRef<TextInput>(null);
+  const [editRoom, setEditRoom] = useState(pin.length !== 6 || !!error || !!errorKey);
+  const [issue, setIssue] = useState(errorKey || "");
+  const [serverMessage, setServerMessage] = useState(error || "");
+  const clearError = () => {
+    setIssue("");
+    setServerMessage("");
+  };
   const submit = () => {
-    if (pin.length !== 6) return setLocalError(t("join.invalidRoomCode"));
-    if (!name.trim()) return setLocalError(t("join.enterNickname"));
-    setLocalError("");
+    if (pin.length !== 6) {
+      setIssue("join.invalidRoomCode");
+      pinRef.current?.focus();
+      return;
+    }
+    if (!name.trim()) {
+      setIssue("join.enterNickname");
+      nameRef.current?.focus();
+      return;
+    }
     onJoin(pin, name.trim().slice(0, 40));
   };
-  const message = localError || error || (errorKey ? t(errorKey) : "") || (suggested && name === suggested ? t("join.nameSuggested") : "");
-
-  // The Lango Class parrot over the card's top edge, as on the old join page (#screen-join::before).
-  const logo = glass && !!origin ? (
-    <Image
-      source={{ uri: `${origin.replace(/\/+$/, "")}/assets/login/${Platform.OS === "web" ? "langoclass_logo.svg" : "logo.png"}` }}
-      style={styles.logo}
-      resizeMode="contain"
-      accessibilityLabel="Lango Class"
-    />
-  ) : undefined;
+  const message = issue ? t(issue) : serverMessage;
+  const taken = issue === "join.nameInUse";
   return (
-    <Card top={logo}>
-      <Title>{t("join.classTitle")}</Title>
-      <Body tone="muted">{t("join.enterNameToJoin")}</Body>
-      <Field
-        label={t("join.roomCode")}
-        value={formatRoomCode(pin)}
-        onChangeText={(text) => setPin(normalizePin(text))}
-        placeholder={t("join.roomCodePlaceholder")}
-        keyboardType="number-pad"
-        inputMode="numeric"
-        maxLength={7}
-        autoComplete="one-time-code"
-        returnKeyType="next"
-        testID="join-room-code"
-        style={glass ? styles.code : undefined}
-      />
-      <Field
-        label={t("join.nickname")}
-        value={name}
-        onChangeText={setName}
-        placeholder={t("join.nicknamePlaceholder")}
-        maxLength={40}
-        autoComplete="name"
-        returnKeyType="go"
-        onSubmitEditing={submit}
-        testID="join-name"
-      />
-      <Button label={t("join.button")} onPress={submit} testID="join-submit" />
-      {!!message && <Body tone={localError || error || errorKey ? "wrong" : "muted"} live>{message}</Body>}
-      {!!onPractice && <Button label={writingT(locale)("entry")} onPress={onPractice} quiet testID="join-practice" />}
-    </Card>
+    <ClassCard>
+      <View style={styles.header}>
+        {glass && !!origin && (
+          <Image
+            source={{ uri: `${origin.replace(/\/+$/, "")}/assets/login/${Platform.OS === "web" ? "langoclass_logo.svg" : "logo.png"}` }}
+            style={styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="Lango Class"
+          />
+        )}
+        <Title>{t("join.classTitle")}</Title>
+      </View>
+      {editRoom ? (
+        <Field
+          label={t("join.roomCode")}
+          inputRef={pinRef}
+          value={formatRoomCode(pin)}
+          onChangeText={(text) => { clearError(); setPin(normalizePin(text)); }}
+          placeholder={t("join.roomCodePlaceholder")}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={7}
+          autoComplete="one-time-code"
+          selectTextOnFocus
+          autoFocus={!error && !errorKey && normalizePin(initialPin).length === 6}
+          invalid={issue === "join.invalidRoomCode" || issue === "join.checkRoom"}
+          returnKeyType="next"
+          onSubmitEditing={() => nameRef.current?.focus()}
+          testID="join-room-code"
+          style={styles.code}
+        />
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setEditRoom(true)}
+          testID="join-edit-room"
+          style={({ pressed }) => [styles.room, { minHeight: tokens.minTouch }, pressed && { opacity: 0.8 }]}
+        >
+          <Text style={{ color: tokens.color.ink, fontSize: tokens.font.body }}>{t("join.roomCode")}</Text>
+          <Text style={[styles.code, { color: tokens.color.ink, fontSize: tokens.font.body + 3 }]}>{formatRoomCode(pin)}</Text>
+          <Text style={[styles.edit, { color: tokens.color.primary, fontSize: tokens.font.body }]}>{t("join.editRoom")}</Text>
+        </Pressable>
+      )}
+      <View style={styles.name}>
+        <Field
+          label={t("join.nickname")}
+          inputRef={nameRef}
+          value={name}
+          onChangeText={(text) => { clearError(); setName(text); }}
+          placeholder={t("join.nicknamePlaceholder")}
+          maxLength={40}
+          autoComplete="name"
+          selectTextOnFocus={taken || (!!suggested && name === suggested)}
+          invalid={taken || issue === "join.enterNickname"}
+          returnKeyType="go"
+          onSubmitEditing={submit}
+          testID="join-name"
+        />
+        {!!suggested && name === suggested && !message && <Body tone="muted">{t("join.nameSuggested")}</Body>}
+      </View>
+      {!!message && <Body tone="wrong" live>{message}</Body>}
+      <Button label={t("join.button")} onPress={submit} prominent testID="join-submit" />
+      {!!onPractice && (
+        <Pressable accessibilityRole="button" onPress={onPractice} testID="join-practice"
+          style={({ pressed }) => [styles.practice, { minHeight: tokens.minTouch }, pressed && { opacity: 0.7 }]}>
+          <Text style={{ color: tokens.color.primary, fontWeight: "800", fontSize: tokens.font.body }}>{writingT(locale)("entry")}</Text>
+        </Pressable>
+      )}
+    </ClassCard>
   );
 }
 
 const styles = StyleSheet.create({
-  logo: { position: "absolute", top: -92, left: "50%", marginLeft: -115, width: 230, height: 230 },
-  code: { textAlign: "center", letterSpacing: 3 },
+  header: { alignItems: "center", gap: 4 },
+  logo: { width: 128, height: 114, marginTop: -12 },
+  code: { textAlign: "center", letterSpacing: 2, fontWeight: "900", fontVariant: ["tabular-nums"] },
+  room: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8, padding: 10, borderRadius: 14, backgroundColor: "#EAF1FF" },
+  edit: { fontWeight: "800", textDecorationLine: "underline" },
+  name: { gap: 8 },
+  practice: { alignSelf: "center", justifyContent: "center", paddingHorizontal: 12, marginBottom: -10 },
 });
