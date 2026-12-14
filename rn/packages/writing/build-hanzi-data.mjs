@@ -40,6 +40,19 @@ const WRITABLE_FILE = join(ROOT, '..', '..', '..', 'lib', 'hanzi-writable.mjs');
 
 /** The square animCJK authors every character inside: 0..1024 on both axes. */
 const UNIT = 1024;
+/**
+ * animCJK draws with `transform="scale(1,-1) translate(0,-900)"`: its y-up space has the baseline at
+ * 900, so a character spans about y -124..900, not 0..1024. Flipping with UNIT - y instead of
+ * ASCENT - y put every character 124 units (12%) too low and cut off its bottom strokes.
+ */
+const ASCENT = 900;
+/**
+ * Every character is then drawn at this fraction of the square, about its centre. The trace and the
+ * start-of-stroke ring are thick and the canvas clips at its edge, so a stroke on the rim of the square
+ * (animCJK's reach to within 2% of it) was cut off. 0.88 leaves an 8% margin all round.
+ */
+const INSET = 0.88;
+const inset = (value) => Math.round(UNIT / 2 + (value - UNIT / 2) * INSET);
 
 /**
  * Default character set: what a Cantonese beginner course can reasonably ask a
@@ -128,12 +141,12 @@ function compact(entry, withOutlines) {
   // template renders vertically mirrored — the character looks upside down,
   // and stroke directions read backwards (撇 drawn bottom-to-top).
   const medians = entry.medians.map((stroke) =>
-    stroke.map(([x, y]) => [Math.round(x), Math.round(UNIT - y)]),
+    stroke.map(([x, y]) => [inset(x), inset(ASCENT - y)]),
   );
   if (!withOutlines) return { m: medians };
   return {
     // Outlines stay in source orientation; render them under
-    // `transform="scale(1,-1) translate(0,-{UNIT})"`.
+    // `transform="scale(1,-1) translate(0,-{ASCENT})"`.
     s: entry.strokes,
     m: medians,
   };
