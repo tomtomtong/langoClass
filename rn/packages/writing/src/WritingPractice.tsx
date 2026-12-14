@@ -200,11 +200,19 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
   const [chrome, setChrome] = useState(0);
   // The page's own padding, plus the "n of total" count above the panel when there are several characters.
   const outside = tokens.space.md * 2 + (slots.length > 1 ? 72 : 0);
-  const canvasSize = !fixed
+  const fitSize = !fixed
     ? Math.max(200, Math.min(room || width - tokens.space.md * 4, maxCanvas, height - 330))
     : wide
       ? Math.max(140, Math.min(maxCanvas, Math.floor(width * 0.5), height - outside - tokens.space.md * 2))
       : Math.max(140, Math.min(room || width - tokens.space.md * 4, maxCanvas, height - outside - (chrome || 330)));
+  // The ink is kept in canvas pixels and graded at the canvas size, so the canvas must not change size
+  // while there is ink on it. Checking adds the score card, which changes the room the canvas is
+  // fitted to: without this lock the canvas shrank on "Check" and the strokes landed off the template.
+  const inking = strokes.length > 0 || active !== null || grade !== null;
+  const lockedSize = useRef<number | null>(null);
+  if (!inking) lockedSize.current = null;
+  else if (lockedSize.current === null) lockedSize.current = fitSize;
+  const canvasSize = lockedSize.current ?? fitSize;
 
   const handleStart = useCallback(
     (point: Point) => {
