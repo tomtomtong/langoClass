@@ -1,0 +1,499 @@
+{
+  "version": 1,
+  "id": "christmas-english",
+  "title": "Christmas English: Santa's Big Mix-up",
+  "theme": "mist",
+  "eyebrow": "Lango English · Christmas Special",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "Santa's",
+      "Big",
+      "Mix-up"
+    ],
+    "hl": 1,
+    "sub": "Help Santa, Rudolph and Frosty save Christmas!",
+    "emojis": [
+      "🎅",
+      "🧳",
+      "🦌",
+      "⛄",
+      "🔔",
+      "🧣"
+    ],
+    "say": [
+      "Hello everyone, I'm Uncle Tommy! Merry Christmas! Today, Santa needs our help.",
+      "There are three jobs: unpack Santa's lost bag, train as reindeer, and build a crazy snowman. Answer on your phone when a question pops up. But first, let's warm up!"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "emoji": "🎄",
+      "q": "Say Merry Christmas to Uncle Tommy, then say your name!",
+      "ask": "Let's warm up! Tap the microphone, say Merry Christmas to me, and tell me your name!",
+      "reveal": "Merry Christmas to you too! So many happy voices. Let me hear a few of your names!",
+      "seconds": 15
+    },
+    {
+      "kind": "fact",
+      "hook": "Oh no! What fell out of Santa's sleigh?",
+      "hookSay": "Part one! Look up in the sky. Santa is flying his sleigh, and, bump! He hits a big cloud. Something falls down. What is it?",
+      "art": {
+        "scene": "xmas-sleigh"
+      },
+      "bubble": "My bag! Oh no!",
+      "say": "It's Santa's bag! It fell in the snow. Santa has to fly on, so let's unpack it for him.",
+      "why": "Santa packs warm clothes for his long, cold trip.",
+      "whySay": "What's inside? Santa packs warm clothes for his long, cold trip. Let's open it and see!",
+      "doIt": "Hold out your arms and catch the bag!",
+      "doSay": "Quick, hold out your arms and catch the bag! One, two, three, got it! Well done.",
+      "card": "Santa's lost bag"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Part 1:",
+        "What",
+        "is",
+        "it?"
+      ],
+      "hl": 2,
+      "say": "Let's open the bag. What is it?",
+      "pairs": [
+        {
+          "emoji": "🎅",
+          "home": "hat",
+          "sentence": "It's a red hat.",
+          "say": "What is it? It's a red hat. Santa's hat!",
+          "big": "red hat",
+          "chant": "Say it with me: It's a red hat!",
+          "stage": {
+            "scene": "xmas-bag-hat"
+          }
+        },
+        {
+          "emoji": "🧣",
+          "home": "scarf",
+          "sentence": "It's a green scarf.",
+          "say": "What is it? It's a green scarf. Long and warm!",
+          "big": "green scarf",
+          "chant": "Say it with me: It's a green scarf!",
+          "stage": {
+            "scene": "xmas-bag-scarf"
+          }
+        },
+        {
+          "emoji": "🥾",
+          "home": "boots",
+          "sentence": "They're brown boots.",
+          "say": "What are they? They're brown boots. Two boots for the snow!",
+          "big": "brown boots",
+          "chant": "Say it with me: brown boots!",
+          "stage": {
+            "scene": "xmas-bag-boots"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "More",
+        "in",
+        "the",
+        "bag!"
+      ],
+      "hl": 3,
+      "say": "There's more in the bag!",
+      "pairs": [
+        {
+          "emoji": "🧤",
+          "home": "mittens",
+          "sentence": "They're blue mittens.",
+          "say": "What are they? They're blue mittens. They keep Santa's hands warm.",
+          "big": "blue mittens",
+          "chant": "Say it with me: blue mittens!",
+          "stage": {
+            "scene": "xmas-bag-mittens"
+          }
+        },
+        {
+          "emoji": "🔔",
+          "home": "bells",
+          "sentence": "They're gold bells.",
+          "say": "Listen! Jingle, jingle! They're gold bells.",
+          "big": "gold bells",
+          "chant": "Say it with me: gold bells!",
+          "stage": {
+            "scene": "xmas-bag-bells"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "q": "Santa's hands are cold. What does he need?",
+      "options": [
+        "a hat",
+        "mittens",
+        "boots"
+      ],
+      "correct": 1,
+      "line": "Mittens keep your hands warm.",
+      "ask": "Quiz time! Santa's hands are very cold. What does he need? A, a hat. B, mittens. C, boots. Answer on your phone now!",
+      "reveal": "The answer is B, mittens! Blue mittens keep Santa's hands warm.",
+      "timeLimit": 20,
+      "wrongLines": {
+        "a hat": [
+          "A hat is for your head. For cold hands, Santa needs mittens!"
+        ],
+        "boots": [
+          "Boots are for your feet. For cold hands, Santa needs mittens!"
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "emoji": "🎅",
+      "sentence": "It's a red hat.",
+      "ask": "Your turn to speak! Tap the microphone and say: It's a red hat.",
+      "again": "Let's say it together one more time. It's a red hat. Well done for speaking!",
+      "seconds": 15,
+      "language": "en"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Q&A time",
+      "say": "That's the end of this part. Does anyone have a question for me? Tap the Ask Tommy button on your phone and take your time.",
+      "close": "Great, let's carry on!"
+    },
+    {
+      "kind": "fact",
+      "hook": "Why is Rudolph's nose so dim?",
+      "hookSay": "Part two! Here is Rudolph, Santa's reindeer. But listen. Ah, ah, achoo! What's wrong with Rudolph?",
+      "art": {
+        "scene": "xmas-rudolph-cold"
+      },
+      "bubble": "Ah... ah... ACHOO!",
+      "say": "Rudolph has a cold! His red nose is not bright tonight. Santa needs backup reindeer. That's us!",
+      "why": "A reindeer needs to jump, fly and stay very quiet.",
+      "whySay": "What does a good reindeer do? Jump, fly, and be very quiet on the rooftops. Let's train!",
+      "doIt": "Put your hands on your head like antlers",
+      "doSay": "Put your hands on your head, like antlers. Now you are a reindeer too! Ready for training?",
+      "card": "Reindeer training"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Part 2:",
+        "Reindeer",
+        "training"
+      ],
+      "hl": 1,
+      "say": "Reindeer training starts now! Watch and do it with me.",
+      "pairs": [
+        {
+          "emoji": "🦘",
+          "home": "jump",
+          "sentence": "Jump fast!",
+          "say": "Jump fast! Hop, hop, hop!",
+          "big": "fast",
+          "chant": "Say it with me: jump fast!",
+          "stage": {
+            "scene": "xmas-deer-jump"
+          }
+        },
+        {
+          "emoji": "🕊️",
+          "home": "fly",
+          "sentence": "Fly slowly.",
+          "say": "Fly slowly. Up, up into the sky. Nice and slow.",
+          "big": "slowly",
+          "chant": "Say it with me: fly slowly!",
+          "stage": {
+            "scene": "xmas-deer-fly"
+          }
+        },
+        {
+          "emoji": "🤫",
+          "home": "tiptoe",
+          "sentence": "Tiptoe quietly.",
+          "say": "Shh! There's a sleeping dog. Tiptoe quietly.",
+          "big": "quietly",
+          "chant": "Whisper it with me: tiptoe quietly!",
+          "stage": {
+            "scene": "xmas-deer-tiptoe"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Stomp!",
+        "Freeze!"
+      ],
+      "hl": 0,
+      "say": "Two more moves!",
+      "pairs": [
+        {
+          "emoji": "👣",
+          "home": "stomp",
+          "sentence": "Stomp loudly!",
+          "say": "Stomp loudly! Boom, boom, boom! Stamp your feet.",
+          "big": "loudly",
+          "chant": "Say it with me: stomp loudly!",
+          "stage": {
+            "scene": "xmas-deer-stomp"
+          }
+        },
+        {
+          "emoji": "🧊",
+          "home": "freeze",
+          "sentence": "Freeze!",
+          "say": "Dance, dance, dance, and, freeze! Don't move!",
+          "big": "freeze",
+          "chant": "Say it with me: freeze!",
+          "stage": {
+            "scene": "xmas-deer-freeze"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "q": "Santa says: tiptoe ___ past the sleeping dog!",
+      "options": [
+        "loudly",
+        "quietly",
+        "fast"
+      ],
+      "correct": 1,
+      "line": "Santa says: tiptoe quietly past the sleeping dog!",
+      "ask": "Santa says! Fill in the word. Santa says: tiptoe, something, past the sleeping dog. A, loudly. B, quietly. C, fast. Answer on your phone!",
+      "reveal": "The answer is B, quietly! Shh, don't wake the dog.",
+      "timeLimit": 20,
+      "wrongLines": {
+        "loudly": [
+          "Loudly? The dog will wake up! We tiptoe quietly."
+        ],
+        "fast": [
+          "Fast might be noisy! Near a sleeping dog, we tiptoe quietly."
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "emoji": "🤫",
+      "sentence": "Tiptoe quietly!",
+      "ask": "Your turn! Tap the microphone and say, in a soft voice: Tiptoe quietly!",
+      "again": "One more time, nice and soft. Tiptoe quietly! Great reindeer voices!",
+      "seconds": 15,
+      "language": "en"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Q&A time",
+      "say": "That's the end of this part. Does anyone have a question for me? Tap the Ask Tommy button on your phone and take your time.",
+      "close": "Great, let's carry on!"
+    },
+    {
+      "kind": "fact",
+      "hook": "Where did Frosty the snowman go?",
+      "hookSay": "Part three! Look at Frosty the snowman. But a warm wind is blowing. Oh no! What is happening?",
+      "art": {
+        "scene": "xmas-snowman-melt"
+      },
+      "bubble": "I'm melting!",
+      "say": "Frosty melted! Only a puddle and his hat are left. Let's build him again, with some silly new parts!",
+      "why": "Snow turns to water when the air gets warm.",
+      "whySay": "Why did he melt? Snow turns into water when the air gets warm. Brr, we need more snow!",
+      "doIt": "Roll a big snowball with your hands",
+      "doSay": "Roll a big snowball with your hands. Roll, roll, roll! Now let's build.",
+      "card": "Build a crazy snowman"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Part 3:",
+        "Build",
+        "a",
+        "crazy",
+        "snowman"
+      ],
+      "hl": 3,
+      "say": "Let's build a crazy snowman. Count with me!",
+      "pairs": [
+        {
+          "emoji": "👀",
+          "home": "eyes",
+          "sentence": "He has three blue eyes.",
+          "say": "One, two, three! He has three blue eyes. That's crazy!",
+          "big": "3",
+          "chant": "Say it with me: three blue eyes!",
+          "stage": {
+            "scene": "xmas-snow-eyes"
+          }
+        },
+        {
+          "emoji": "🥕",
+          "home": "nose",
+          "sentence": "He has one orange nose.",
+          "say": "One! He has one orange nose. It's a carrot!",
+          "big": "1",
+          "chant": "Say it with me: one orange nose!",
+          "stage": {
+            "scene": "xmas-snow-nose"
+          }
+        },
+        {
+          "emoji": "🧤",
+          "home": "arms",
+          "sentence": "He has two yellow arms.",
+          "say": "One, two! He has two yellow arms, with rubber gloves!",
+          "big": "2",
+          "chant": "Say it with me: two yellow arms!",
+          "stage": {
+            "scene": "xmas-snow-arms"
+          }
+        },
+        {
+          "emoji": "🔴",
+          "home": "buttons",
+          "sentence": "He has five red buttons.",
+          "say": "One, two, three, four, five! He has five red buttons.",
+          "big": "5",
+          "chant": "Say it with me: five red buttons!",
+          "stage": {
+            "scene": "xmas-snow-buttons"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "q": "How many red buttons does our snowman have?",
+      "options": [
+        "three",
+        "five",
+        "ten"
+      ],
+      "correct": 1,
+      "line": "He has five red buttons.",
+      "ask": "Count again! How many red buttons does our snowman have? A, three. B, five. C, ten. Answer on your phone!",
+      "reveal": "The answer is B, five! One, two, three, four, five red buttons.",
+      "timeLimit": 20,
+      "wrongLines": {
+        "three": [
+          "Three is the eyes! He has five red buttons."
+        ],
+        "ten": [
+          "Ten is a lot of buttons! Let's count: he has five."
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "ask": "Now, a spelling race! Look at your phone. Tap the letters to spell each word. Spell as many as you can. Ready, go!",
+      "reveal": "Time's up! Let's check. Hat, boots, bells, eyes, nose. Great spelling, everyone!",
+      "seconds": 60,
+      "words": [
+        {
+          "emoji": "🎅",
+          "word": "hat",
+          "hint": "Santa wears a red…"
+        },
+        {
+          "emoji": "🥾",
+          "word": "boots",
+          "hint": "Two brown… for the snow"
+        },
+        {
+          "emoji": "🔔",
+          "word": "bells",
+          "hint": "Jingle, jingle! Gold…"
+        },
+        {
+          "emoji": "👀",
+          "word": "eyes",
+          "hint": "He has three blue…"
+        },
+        {
+          "emoji": "🥕",
+          "word": "nose",
+          "hint": "A carrot for a…"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "emoji": "⛄",
+      "sentence": "He has three blue eyes.",
+      "ask": "Last one to say! Tap the microphone and say: He has three blue eyes.",
+      "again": "Together now. He has three blue eyes. Brilliant speaking!",
+      "seconds": 15,
+      "language": "en"
+    },
+    {
+      "kind": "ask",
+      "open": true,
+      "emoji": "⛄",
+      "q": "Build your own crazy snowman! Say: He has…",
+      "ask": "Now it's your snowman! Make it as crazy as you like. Tap the microphone and say, for example: He has four green eyes. Take your time!",
+      "reveal": "Ha ha! What crazy snowmen! I love them all.",
+      "seconds": 30
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "Q&A time",
+      "say": "That's the end of our Christmas class! Any last questions for me? Tap the Ask Tommy button on your phone.",
+      "close": "Thank you for your questions!"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🎅",
+        "What is it?",
+        "It's a",
+        "red hat"
+      ],
+      [
+        "🧤",
+        "What are they?",
+        "They're",
+        "blue mittens"
+      ],
+      [
+        "🤫",
+        "Santa says:",
+        "tiptoe",
+        "quietly"
+      ],
+      [
+        "⛄",
+        "He has",
+        "three",
+        "blue eyes"
+      ]
+    ],
+    "say": "Great job today, everyone! We unpacked Santa's bag, we trained as reindeer, and we built a crazy snowman. Santa says thank you! Merry Christmas, and see you next time. Bye-bye!",
+    "bye": "Merry Christmas! See you next time!",
+    "badge": "Christmas Helper Card"
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "en",
+    "sttLanguage": "yue",
+    "outline": "A Christmas English class in three parts. 1) Santa's lost luggage: hat, scarf, boots, mittens, bells; 'What is it? It's a red hat.' 2) Reindeer training because Rudolph has a cold: action verbs jump, fly, tiptoe, stomp, freeze with adverbs fast, slowly, quietly, loudly; 'Santa says: tiptoe quietly!' 3) Build a crazy snowman: numbers 1 to 10, colours, body parts eyes, nose, arms, buttons; 'He has three blue eyes.'",
+    "audience": "a family class of adults and children in Hong Kong learning simple English; speak simply, warmly and clearly"
+  }
+}

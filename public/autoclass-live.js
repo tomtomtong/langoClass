@@ -2039,7 +2039,7 @@
     walk(script.scenes);
     // the drawn scenes' page, their drawing code and the animation library
     if (/"scene":\s*"/.test(JSON.stringify(script.scenes || []))) {
-      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js"]) files.add(f);
+      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js"]) files.add(f);
     }
     walk(script.intro);
     walk(script.outro);

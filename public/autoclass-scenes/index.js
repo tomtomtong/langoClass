@@ -6,7 +6,9 @@ import { elephantJump } from "./elephant-jump.js";
 import { octopusHearts } from "./octopus-hearts.js";
 import { seahorseDad } from "./seahorse-dad.js";
 import { HOME_SCENES } from "./animal-homes.js";
+// christmas.js is drawn for the live player only (lessons no longer render), so it has no video copy.
+import { XMAS_SCENES } from "./christmas.js";
 
-export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES };
+export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...XMAS_SCENES };
 // A wide scene whose actors stand near the edges is shown whole (fitted to the bottom, the sky colour above it).
 export const SCENE_FIT = { "elephant-jump": { par: "xMidYMax meet", bg: "#d6ebe5" } };
