@@ -442,7 +442,11 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
   }
 
   if (view.kind === "fact") {
-    const box: ViewStyle = { position: "absolute", top: 4 * u, left: 5 * u, right: 22 * u, bottom: 16 * u, borderRadius: 2.4 * u, overflow: "hidden" };
+    // A drawn scene fills the whole screen, as in the old rendered video (Tommy and the words sit on top of it); a
+    // photo or emoji stays in its framed card.
+    const box: ViewStyle = view.scene
+      ? { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }
+      : { position: "absolute", top: 4 * u, left: 5 * u, right: 22 * u, bottom: 16 * u, borderRadius: 2.4 * u, overflow: "hidden" };
     const bar = (b: { tag: string; text: string }, tone: string) => (
       <View style={[card, { paddingHorizontal: 1.8 * u, paddingVertical: 1 * u }]}>
         <Text style={{ fontSize: 2.3 * u, fontWeight: "800", color: C.ink }}>
@@ -453,7 +457,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
     );
     return (
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
-        <View style={[box, card, { alignItems: "center", justifyContent: "center" }]}>
+        <View style={[box, view.scene ? null : card, { alignItems: "center", justifyContent: "center" }]}>
           {view.scene ? (
             <SceneArt scene={view.scene} hold go={view.step >= 1} origin={origin} fallback={<Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>} />
           ) : (
