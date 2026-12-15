@@ -90,7 +90,7 @@ export function sayBackMs(text: unknown): number {
   return Math.min(8000, 2500 + cjk * 400 + latin * 700);
 }
 
-const untag = (text: unknown) => String(text ?? "").replace(/<\/?(zh|yue)>|⏸/g, "");
+const untag = (text: unknown) => String(text ?? "").replace(/<\/?(zh|yue|en)>|⏸/g, "");
 const plain = (text: unknown) => untag(text).replace(/\*\*/g, "");
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : v == null || v === "" ? [] : [String(v)]);
 
@@ -105,10 +105,11 @@ function shareOf(line: string, phrase: unknown, fallback: number): number {
 const LABELS = {
   en: { sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", quizTag: "Quick quiz", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", pickedTag: "You picked", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card", qaTag: "Q&A time", qaHint: "✋ Got a question? Tap “Ask Tommy” on your phone" },
   yue: { sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", quizTag: "小測驗", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", pickedTag: "大家揀咗", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡", qaTag: "問答時間", qaHint: "✋ 有問題？用手機㩒「問 Tommy」" },
+  ja: { sayWith: ["いっしょに言おう：", "！"], speakTag: "言ってみよう", speakHint: "🎤 スマホで言ってみよう", wellDone: "よくできました！", takeawayTag: "ポイント", quizTag: "クイズ", warmTag: "ウォーミングアップ", shareTag: "あなたの考え", openTag: "自由に答えよう", doneBadge: "レッスン完了", pickedTag: "みんなが選んだのは", spellTag: "スペル競争！", spellHint: "📱 スマホでつづろう", machineTag: "いっしょにやろう！", machineHint: "📱 スマホで一つずつ", writeTag: "いっしょに書こう！", writeHint: "📱 スマホでなぞろう", factTag: (n: number) => `豆知識 #${n}`, whyTag: "どうして？", doTag: "やってみよう", cardTag: "豆知識カード", qaTag: "質問タイム", qaHint: "✋ 質問は？スマホの ✋ ボタンをタップしてね" },
   zh: { sayWith: ["跟我说：", "！"], speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", quizTag: "小测验", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", pickedTag: "大家选了", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n: number) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡", qaTag: "问答时间", qaHint: "✋ 有问题？用手机点「问 Tommy」" },
 };
 // What stands in for a hand-drawn scene until its page has loaded (and on a screen that cannot show the page).
-const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸", "xmas-sleigh": "🛷", "xmas-rudolph-cold": "🤧", "xmas-snowman-melt": "⛄" };
+const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸", "xmas-sleigh": "🛷", "xmas-rudolph-cold": "🤧", "xmas-snowman-melt": "⛄", "sci-otter-hands": "🦦", "sci-banana-berry": "🍌", "sci-lightning-hot": "⚡", "sci-venus-day": "🪐", "sci-morning-tall": "📏" };
 
 export function liveLesson(payload: LivePayload): LiveLesson {
   const script = payload.script || {};
@@ -118,7 +119,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
     return v?.url || v?.parts?.[0]?.url || null;
   };
   const voiceLang = String(script.voice?.language || "");
-  const L = /^(yue|zh-hk)/i.test(voiceLang) ? LABELS.yue : /^(zh|cmn)/i.test(voiceLang) ? LABELS.zh : LABELS.en;
+  const L = /^(yue|zh-hk)/i.test(voiceLang) ? LABELS.yue : /^(zh|cmn)/i.test(voiceLang) ? LABELS.zh : /^ja/i.test(voiceLang) ? LABELS.ja : LABELS.en;
   const sayWithOf = (pair: any): LiveSayWith | undefined =>
     pair.chant ? { lead: untag(pair.chant), word: "", end: "" } : pair.repeat ? { lead: L.sayWith[0], word: String(pair.home || ""), end: L.sayWith[1] } : undefined;
   const bank = (b: Record<string, unknown> = {}): Record<string, Line[]> => {

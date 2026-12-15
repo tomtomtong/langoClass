@@ -1,0 +1,470 @@
+{
+  "version": 1,
+  "id": "science-trivia-english",
+  "title": "Wow Science: 5 Fun Facts",
+  "theme": "mist",
+  "eyebrow": "Lango Class · Science English",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "Wow",
+      "Science",
+      "Facts"
+    ],
+    "hl": 1,
+    "sub": "Five surprising science secrets, in easy English!",
+    "emojis": [
+      "🦦",
+      "🍌",
+      "⚡",
+      "🪐",
+      "📏"
+    ],
+    "say": [
+      "Hello everyone, I'm Uncle Tommy! Today I have five surprising science facts for you. And we learn some English, too!",
+      "When you join on your phone, a card asks you to turn on your microphone.",
+      "Tap the big button, then tap Allow. If you don't, I can't hear you when it's your turn to speak.",
+      "Are you ready? Let's go!"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "q": "Say good morning to Tommy, and tell him your name!",
+      "ask": "Let's warm up! Tap the microphone. Say good morning, and tell me your name!",
+      "reveal": "Great! I can hear lots of happy voices!",
+      "seconds": 15,
+      "warmup": true
+    },
+    {
+      "kind": "fact",
+      "hook": "What do sea otters do when they sleep?",
+      "hookSay": "Fact number one! Sea otters float on the sea. What do they do when they sleep? Have a guess!",
+      "art": {
+        "scene": "sci-otter-hands"
+      },
+      "bubble": "We hold hands!",
+      "say": "They hold hands! Sea otters hold hands when they sleep.",
+      "why": "So the waves don't pull them apart.",
+      "whySay": "Why? When they sleep on the water, the waves can pull them away. If they hold hands, they wake up together.",
+      "doIt": "Hold hands with the person next to you!",
+      "doSay": "Hold hands with the person next to you! On your own? Hold your own two hands. Now you're a sea otter!",
+      "card": "Sea otters hold hands"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Sea",
+        "otter",
+        "words"
+      ],
+      "hl": 1,
+      "say": "Let's learn some words from our sea otters.",
+      "pairs": [
+        {
+          "emoji": "🦦",
+          "home": "sea otter",
+          "sentence": "Sea otters hold hands.",
+          "say": "A sea otter. Sea otters hold hands. Hold, hold hands!",
+          "repeat": "Say it with me: Sea otters hold hands.",
+          "big": "hold hands"
+        },
+        {
+          "emoji": "😴",
+          "home": "sleep",
+          "sentence": "They sleep on the water.",
+          "say": "Shh! They sleep. They sleep on the water.",
+          "repeat": "Say it with me: They sleep on the water.",
+          "big": "sleep"
+        }
+      ]
+    },
+    {
+      "kind": "fact",
+      "hook": "Which one is a berry?",
+      "hookSay": "Fact number two! A banana and a strawberry. In science, which one is a berry?",
+      "art": {
+        "scene": "sci-banana-berry"
+      },
+      "bubble": "I'm a berry!",
+      "say": "Surprise! The banana is a berry. And the strawberry is not a berry!",
+      "why": "A berry grows from one part of a flower, with seeds inside.",
+      "whySay": "Why? In science, a berry grows from one part of one flower, and its seeds are inside. Look inside a banana: tiny black seeds! A strawberry grows from many parts, and its little seeds are on the outside.",
+      "doIt": "Bend your finger like a banana!",
+      "doSay": "Bend your finger like a banana. Look, a berry!",
+      "card": "A banana is a berry"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Berry",
+        "or",
+        "not?"
+      ],
+      "hl": 0,
+      "say": "Now, berry or not a berry?",
+      "pairs": [
+        {
+          "emoji": "🍌",
+          "home": "banana",
+          "sentence": "A banana is a berry.",
+          "say": "A banana. Is it a berry? Yes! A banana is a berry.",
+          "repeat": "Say it with me: A banana is a berry.",
+          "big": "berry"
+        },
+        {
+          "emoji": "🍓",
+          "home": "strawberry",
+          "sentence": "A strawberry is not a berry.",
+          "say": "A strawberry. Is it a berry? No! A strawberry is not a berry.",
+          "repeat": "Say it with me: A strawberry is not a berry.",
+          "big": "not a berry"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "q": "In science, which one is a berry?",
+      "options": [
+        "a strawberry",
+        "a banana",
+        "an apple",
+        "a pineapple"
+      ],
+      "correct": 1,
+      "line": "A banana is a berry.",
+      "ask": "Quiz time! In science, which one is a berry? A, a strawberry. B, a banana. C, an apple. D, a pineapple. Answer on your phone!",
+      "reveal": "The answer is B, a banana! Funny, right? The strawberry has berry in its name, but it is not a berry.",
+      "timeLimit": 20,
+      "wrongLines": {
+        "a strawberry": [
+          "Its name says berry, but a strawberry is not a berry!"
+        ],
+        "an apple": [
+          "An apple is not a berry. The berry is the banana!"
+        ],
+        "a pineapple": [
+          "A pineapple grows from lots of flowers. The berry is the banana!"
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "emoji": "🍌",
+      "sentence": "A banana is a berry.",
+      "ask": "Your turn to speak! Tap the microphone and say: A banana is a berry.",
+      "again": "One more time, all together. A banana is a berry. Well done for speaking!",
+      "seconds": 15,
+      "language": "en"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Question time",
+      "say": "Do you have a question so far? Tap the hand button on your phone and ask me.",
+      "close": "Thank you! Now, on to the next facts!"
+    },
+    {
+      "kind": "fact",
+      "hook": "Which is hotter: lightning or the Sun?",
+      "hookSay": "Fact number three! Flash! Lightning! Which is hotter, lightning or the surface of the Sun?",
+      "art": {
+        "scene": "sci-lightning-hot"
+      },
+      "bubble": "Five times hotter than the Sun!",
+      "say": "Lightning! The air around lightning is about five times hotter than the surface of the Sun!",
+      "why": "In a flash, the air gets to about 30,000 degrees.",
+      "whySay": "Why? Lightning is a giant spark of electricity. In a flash, it heats the air to about 30,000 degrees Celsius. The surface of the Sun is about 5,500 degrees.",
+      "doIt": "Clap like thunder!",
+      "doSay": "Let's make thunder! Clap three times. Boom, boom, boom!",
+      "card": "Lightning is very hot"
+    },
+    {
+      "kind": "fact",
+      "hook": "How long is one day on Venus?",
+      "hookSay": "Fact number four! Venus is our next-door planet. How long does Venus take to spin around once? Guess!",
+      "art": {
+        "scene": "sci-venus-day"
+      },
+      "bubble": "243 days for one spin!",
+      "say": "243 days! That's longer than its year. Venus goes around the Sun in only 225 days.",
+      "why": "Venus spins very slowly, and the other way.",
+      "whySay": "Venus spins very, very slowly. And it spins the other way from Earth. So on Venus, the Sun comes up in the west!",
+      "doIt": "Stand up and spin slowly, the other way!",
+      "doSay": "Stand up and spin around, very slowly. Now spin the other way, like Venus!",
+      "card": "Venus spins slowly"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Hot",
+        "and",
+        "slow"
+      ],
+      "hl": -1,
+      "say": "Two new sentences. Listen!",
+      "pairs": [
+        {
+          "emoji": "⚡",
+          "home": "lightning",
+          "sentence": "Lightning is very hot.",
+          "say": "Lightning. Flash! Lightning is very hot.",
+          "repeat": "Say it with me: Lightning is very hot.",
+          "big": "very hot"
+        },
+        {
+          "emoji": "🪐",
+          "home": "Venus",
+          "sentence": "Venus spins slowly.",
+          "say": "Venus. Spin, spin, spin. Venus spins slowly.",
+          "repeat": "Say it with me: Venus spins slowly.",
+          "big": "slowly"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "q": "On Venus, where does the Sun come up?",
+      "options": [
+        "in the east",
+        "in the west",
+        "in the north",
+        "in the south"
+      ],
+      "correct": 1,
+      "line": "On Venus, the Sun comes up in the west.",
+      "ask": "Quiz time! On Venus, where does the Sun come up? A, in the east. B, in the west. C, in the north. D, in the south. Answer on your phone!",
+      "reveal": "The answer is B, in the west! Venus spins the other way, so the Sun comes up in the west.",
+      "timeLimit": 20,
+      "wrongLines": {
+        "in the east": [
+          "On Earth, yes! But Venus spins the other way, so it's the west."
+        ],
+        "in the north": [
+          "Not the north. On Venus, the Sun comes up in the west!"
+        ],
+        "in the south": [
+          "Not the south. The answer is the west!"
+        ]
+      }
+    },
+    {
+      "kind": "poll",
+      "q": "Which fact surprised you most?",
+      "options": [
+        "🦦 sea otters",
+        "🍌 bananas",
+        "⚡ lightning",
+        "🪐 Venus"
+      ],
+      "ask": "A question for everyone! Which fact surprised you most? Sea otters, bananas, lightning, or Venus? There's no wrong answer. Pick one on your phone!",
+      "thanks": "Thank you! Let's keep going.",
+      "seconds": 20,
+      "explain": [
+        {
+          "say": [
+            "Sea otters spend most of their time in the water.",
+            "Their fur is very thick, so they stay warm in the cold sea."
+          ],
+          "emoji": "🦦"
+        },
+        {
+          "say": [
+            "The little black dots inside a banana are what's left of its seeds.",
+            "The bananas in shops have very, very small seeds."
+          ],
+          "emoji": "🍌"
+        },
+        {
+          "say": [
+            "When you see lightning, count the seconds until the thunder.",
+            "Light is much faster than sound, so the thunder comes later."
+          ],
+          "emoji": "⚡"
+        },
+        {
+          "say": [
+            "After the Moon, Venus is the brightest thing in the night sky.",
+            "Look for it in the early morning or the evening."
+          ],
+          "emoji": "🪐"
+        }
+      ]
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Question time",
+      "say": "Any questions so far? Tap the hand button on your phone and ask me.",
+      "close": "Thank you! Now, our last fact!"
+    },
+    {
+      "kind": "fact",
+      "hook": "When are you taller: morning or night?",
+      "hookSay": "Last fact! Your height changes in a day. When are you taller, in the morning or at night?",
+      "art": {
+        "scene": "sci-morning-tall"
+      },
+      "bubble": "About 1 cm taller in the morning!",
+      "say": "In the morning! You are a little taller in the morning. About one centimetre!",
+      "why": "Soft discs in your back get squeezed, then fill up again at night.",
+      "whySay": "Why? Between the bones in your back, there are soft, watery discs. In the day, your weight squeezes them. When you lie down at night, they soak up water again.",
+      "doIt": "Stand tall and stretch up!",
+      "doSay": "Stand up tall and stretch your arms up high. Stretch, stretch!",
+      "card": "Taller in the morning"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Tall",
+        "in",
+        "the",
+        "morning"
+      ],
+      "hl": 0,
+      "say": "Let's say it in English.",
+      "pairs": [
+        {
+          "emoji": "📏",
+          "home": "tall",
+          "sentence": "I am taller in the morning.",
+          "say": "Tall, taller. I am taller in the morning!",
+          "repeat": "Say it with me: I am taller in the morning.",
+          "big": "taller"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "q": "Why are you taller in the morning?",
+      "options": [
+        "The discs fill up again.",
+        "Your bones grow.",
+        "Your hair grows.",
+        "You wear shoes."
+      ],
+      "correct": 0,
+      "line": "At night, the discs in your back fill up again.",
+      "ask": "Quiz time! Why are you taller in the morning? A, the discs fill up again. B, your bones grow. C, your hair grows. D, you wear shoes. Answer on your phone!",
+      "reveal": "The answer is A! At night, the soft discs in your back soak up water and fill up again.",
+      "timeLimit": 20,
+      "wrongLines": {
+        "Your bones grow.": [
+          "Bones don't grow in one night. It's the soft discs between them!"
+        ],
+        "Your hair grows.": [
+          "Ha, nice try! It's the soft discs in your back."
+        ],
+        "You wear shoes.": [
+          "No shoes in bed! It's the soft discs in your back."
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "ask": "Now, a spelling race! Look at your phone. Tap the letters to spell each word. Ready, go!",
+      "reveal": "Time's up! Let's check. Otter, berry, hot, sun, tall. Great spelling!",
+      "seconds": 60,
+      "words": [
+        {
+          "emoji": "🦦",
+          "word": "otter",
+          "hint": "Sea … hold hands"
+        },
+        {
+          "emoji": "🍌",
+          "word": "berry",
+          "hint": "A banana is a …"
+        },
+        {
+          "emoji": "⚡",
+          "word": "hot",
+          "hint": "Lightning is very …"
+        },
+        {
+          "emoji": "🌞",
+          "word": "sun",
+          "hint": "On Venus, the … comes up in the west"
+        },
+        {
+          "emoji": "📏",
+          "word": "tall",
+          "hint": "I am … in the morning"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "emoji": "🦦",
+      "sentence": "Sea otters hold hands.",
+      "ask": "Your turn again! Tap the microphone and say: Sea otters hold hands.",
+      "again": "All together, one more time. Sea otters hold hands. Lovely!",
+      "seconds": 15,
+      "language": "en"
+    },
+    {
+      "kind": "ask",
+      "emoji": "💬",
+      "q": "Which fact will you tell your family or friends?",
+      "ask": "Last question, and there's no wrong answer! Which fact will you tell your family or friends? Tap the microphone and tell me!",
+      "reveal": "How fun! Let me read some of your answers.",
+      "seconds": 25,
+      "open": true
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "Question time",
+      "say": "That's the end of today's class! Any questions? Tap the hand button on your phone and ask me. I'll answer them one by one.",
+      "close": "Thank you so much for today! See you next time!"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🦦",
+        "Sea otters",
+        "hold",
+        "hands"
+      ],
+      [
+        "🍌",
+        "A banana",
+        "is a",
+        "berry"
+      ],
+      [
+        "⚡",
+        "Lightning",
+        "is",
+        "very hot"
+      ],
+      [
+        "🪐",
+        "Venus",
+        "spins",
+        "slowly"
+      ],
+      [
+        "📏",
+        "I am",
+        "taller in",
+        "the morning"
+      ]
+    ],
+    "say": "Great job today! Sea otters hold hands. A banana is a berry. Lightning is very hot. Venus spins slowly. And you are taller in the morning! You got your science fact card. Try a quiz on your family tonight!",
+    "bye": "See you next time for more wow science. Bye-bye!",
+    "badge": "Science Fact Card"
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "en",
+    "sttLanguage": "ja",
+    "outline": "A fun science trivia class in five facts. 1) Sea otters hold hands when they sleep so the waves don't pull them apart. 2) In science, a banana is a berry and a strawberry is not: a berry grows from one part (ovary) of one flower and has its seeds inside; a strawberry grows from many parts and its little seeds are on the outside. 3) Lightning heats the air to about 30,000 degrees Celsius (50,000 Fahrenheit), about five times hotter than the surface of the Sun. 4) Venus takes about 243 Earth days to spin once but only about 225 days to go around the Sun, and it spins the other way, so the Sun rises in the west. 5) You are about 1 cm taller in the morning: the soft discs between the bones of your back get squeezed in the day and soak up water again while you lie down. Key English: sea otter, hold hands, banana, berry, lightning, hot, Venus, spin, tall, morning.",
+    "audience": "Japanese students learning simple English through fun science facts; speak simply, warmly and clearly"
+  }
+}

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { SCENES } from "../public/autoclass-scenes/index.js";
-import { STAGE_SCENES, XMAS_STAGE_SCENES } from "../lib/autoclass-script.mjs";
+import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES } from "../lib/autoclass-script.mjs";
 
 const files = ["elephant-jump", "octopus-hearts", "seahorse-dad", "animal-homes"];
 
@@ -17,7 +17,7 @@ test("the live copies of the scenes match the video's", () => {
 });
 
 test("every scene draws an svg and a timeline script that runs on a gsap-like timeline", () => {
-  const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES];
+  const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES];
   assert.deepEqual([...STAGE_SCENES].sort(), [...names].sort(), "a lesson may name exactly the scenes the frame can draw");
   assert.deepEqual(Object.keys(SCENES).sort(), [...names].sort());
   for (const name of names) {
@@ -30,8 +30,8 @@ test("every scene draws an svg and a timeline script that runs on a gsap-like ti
   }
 });
 
-test("the christmas scenes give every element they move an id, and ids are unique", () => {
-  for (const name of XMAS_STAGE_SCENES) {
+test("the christmas and science scenes give every element they move an id, and ids are unique", () => {
+  for (const name of [...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES]) {
     const art = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
     const ids = [...art.svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length, `${name}: duplicate ids`);
