@@ -26,7 +26,7 @@ import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
 import { useKeepAwake } from "./device/useKeepAwake";
 import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
 import { OpenAnswerBar, OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
-import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, TutorPanel } from "./screens/Overlays.tsx";
+import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, TutorButton, TutorPanel } from "./screens/Overlays.tsx";
 import { UpNextCard } from "./screens/UpNextCard.tsx";
 import { RewardPop, RewardTotalCard } from "./screens/RewardPop.tsx";
 import { Button, Card, ListenBar, Page } from "./screens/kit.tsx";
@@ -299,6 +299,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           offline={!!state.seat && !state.connected && screen.name !== "ended"}
           overlay={
             <>
+              <TutorButton room={tutor} />
               <TutorPanel room={tutor} />
               <SpellPanel room={spell} />
               <AppliancePanel room={appliance} />

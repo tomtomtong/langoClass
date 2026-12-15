@@ -374,7 +374,7 @@ const messages: Record<string, string> = {
  "join.nameMissing": "加入連結冇你個名。",
  "join.nameMissingAsk": "加入連結冇你個名。問老師攞條新連結啦。",
  "join.askNow": "有問題想問？",
- "join.askSteps": "撳下面個掣，再撳咪講嘢。",
+ "join.askSteps": "撳左下角個圓掣，再撳咪講嘢。",
  "join.checkRoom": "搵唔到課堂，請對一對大屏幕上嘅房號。",
  "join.editRoom": "更改",
  "join.joined": "入咗課堂喇",

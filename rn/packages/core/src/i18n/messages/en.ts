@@ -374,7 +374,7 @@ const messages: Record<string, string> = {
  "join.nameMissing": "Your name is missing from the join link.",
  "join.nameMissingAsk": "Your name is missing from the join link. Ask your teacher for a new link.",
  "join.askNow": "Have a question?",
- "join.askSteps": "Tap the button below, then tap the mic to speak.",
+ "join.askSteps": "Tap the round button at the bottom left, then tap the mic to speak.",
  "join.checkRoom": "Room not found. Check the code on the big screen.",
  "join.editRoom": "Change",
  "join.joined": "You’re in",
