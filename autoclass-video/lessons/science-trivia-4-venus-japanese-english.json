@@ -1,0 +1,462 @@
+{
+  "version": 1,
+  "id": "science-trivia-4-venus-japanese-english",
+  "title": "科学で英語4 金星の1日",
+  "theme": "mist",
+  "eyebrow": "Lango Class · 科学×英語",
+  "voice": {
+    "language": "ja-JP",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "金星",
+      "で",
+      "英語"
+    ],
+    "hl": 0,
+    "sub": "金星のびっくり豆知識と、かんたんな英語の文を覚えよう！",
+    "emojis": [
+      "🪐",
+      "🌅",
+      "🔥",
+      "🌍",
+      "✨"
+    ],
+    "say": [
+      "みなさん、こんにちは！トミーおじさんです！今日は、金星の豆知識で英語を練習します。",
+      "スマホで部屋に入ると、マイクをオンにするカードが出ます。",
+      "大きいボタンを押して、「許可」を押してね。オンにしないと、英語を話す時間にあなたの声が聞こえません。",
+      "さあ、準備はいいかな？<en>Let's go!</en>"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "seconds": 15,
+      "warmup": true,
+      "q": "トミーに Good morning! と名前を言おう",
+      "ask": "まずはウォーミングアップ！マイクを押して、「<en>Good morning</en>」と、あなたの名前を言ってね！",
+      "reveal": "いいね！星みたいにキラキラの「<en>Good morning</en>」が聞こえたよ！"
+    },
+    {
+      "kind": "fact",
+      "art": {
+        "scene": "sci-venus-day"
+      },
+      "hook": "金星の1日は、どのくらい？",
+      "say": "答えは、なんと243日！太陽のまわりを1周する225日より、長いんです。",
+      "why": "とてもゆっくり、しかも逆向きにまわる。",
+      "whySay": "金星は、とてもゆっくりまわります。しかも地球とは逆向き。だから金星では、太陽が西からのぼるんです。",
+      "card": "Venus spins slowly",
+      "hookSay": "今日の豆知識！となりの惑星、金星。英語で<en>Venus</en>です。金星がくるっと1回まわるのに、どのくらいかかると思う？",
+      "bubble": "243 days for one spin!",
+      "doIt": "立って、ゆっくり逆回り Spin slowly!",
+      "doSay": "立って、その場でゆーっくり回ってみよう。逆向きにね！英語で、<en>Spin slowly!</en>"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "金星",
+        "の",
+        "英語"
+      ],
+      "hl": 0,
+      "say": "金星の英語を覚えよう！",
+      "pairs": [
+        {
+          "emoji": "🪐",
+          "home": "Venus",
+          "sentence": "Venus spins slowly.",
+          "say": "まわるは<en>spin</en>。ゆっくりは<en>slowly</en>。<en>Venus spins slowly.</en>",
+          "repeat": "いっしょに言おう！<en>Venus spins slowly.</en>",
+          "big": "slowly"
+        },
+        {
+          "emoji": "📅",
+          "home": "day",
+          "sentence": "A day on Venus is very long.",
+          "say": "1日は<en>day</en>。とても長いは<en>very long</en>。<en>A day on Venus is very long.</en>",
+          "repeat": "いっしょに言おう！<en>A day on Venus is very long.</en>",
+          "big": "very long"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Which is longer?（長いのはどっち？）",
+      "options": [
+        "a day",
+        "a year",
+        "the same"
+      ],
+      "correct": 0,
+      "line": "On Venus, a day is longer than a year.",
+      "ask": "クイズです！金星で、長いのはどっち？A、<en>a day</en>。1日。B、<en>a year</en>。1年。C、<en>the same</en>。同じ。スマホで答えてね！",
+      "reveal": "正解はA、<en>a day</en>！1日は約243日、1年は約225日。1日のほうが長いんです。",
+      "wrongLines": {
+        "a year": [
+          "地球ならそうだね！でも金星では、1日のほうが長いんです。"
+        ],
+        "the same": [
+          "近いけど、ちがうんだ。1日のほうが長いんです！"
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🪐",
+      "sentence": "Venus spins slowly.",
+      "ask": "英語で話す時間です！マイクを押して言ってね。<en>Venus spins slowly.</en>",
+      "again": "もう一回、みんなで。<en>Venus spins slowly</en>. 声に出せて、えらい！"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "質問タイム",
+      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、話しかけてね。",
+      "close": "ありがとう！では、もっと深く見てみよう！"
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "The hottest planet?（一番熱い惑星は？）",
+      "options": [
+        "Mercury",
+        "Venus",
+        "Mars",
+        "Earth"
+      ],
+      "correct": 1,
+      "line": "Venus is the hottest planet.",
+      "ask": "クイズです！太陽系で一番熱い惑星はどれ？A、<en>Mercury</en>。水星。B、<en>Venus</en>。金星。C、<en>Mars</en>。火星。D、<en>Earth</en>。地球。スマホで答えてね！",
+      "reveal": "正解はB、<en>Venus</en>！約460度です。厚い雲が熱を閉じこめるから、水星より熱いんです。",
+      "wrongLines": {
+        "Mercury": [
+          "太陽に一番近いのは水星。でも一番熱いのは金星です！"
+        ],
+        "Mars": [
+          "火星は寒い惑星。正解は金星です！"
+        ],
+        "Earth": [
+          "地球はちょうどいい温度だね。正解は金星です！"
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "熱い",
+        "と",
+        "西"
+      ],
+      "hl": 2,
+      "say": "ふしぎな金星の英語を、あと2つ！",
+      "pairs": [
+        {
+          "emoji": "🔥",
+          "home": "hot",
+          "sentence": "Venus is very hot.",
+          "say": "熱いは<en>hot</en>。<en>Venus is very hot.</en>",
+          "repeat": "いっしょに言おう！<en>Venus is very hot.</en>",
+          "big": "hot"
+        },
+        {
+          "emoji": "🌅",
+          "home": "west",
+          "sentence": "The Sun comes up in the west.",
+          "say": "西は<en>west</en>。東は<en>east</en>。<en>The Sun comes up in the west.</en>",
+          "repeat": "いっしょに言おう！<en>The Sun comes up in the west.</en>",
+          "big": "west"
+        }
+      ]
+    },
+    {
+      "kind": "poll",
+      "seconds": 20,
+      "thanks": "ありがとう！では、続けましょう。",
+      "q": "金星で一番びっくりしたのは？",
+      "options": [
+        "🐢 1日がとても長い",
+        "🌅 西から日の出",
+        "🔥 一番熱い",
+        "🌍 地球のふたご"
+      ],
+      "ask": "みんなに聞きます！金星で一番びっくりしたのはどれ？正解はないので、スマホで1つ選んでね！",
+      "explain": [
+        {
+          "say": [
+            "金星の1日は、約243日。",
+            "1年の約225日より長いなんて、ふしぎだね。"
+          ],
+          "emoji": "🐢"
+        },
+        {
+          "say": [
+            "金星は、地球と逆向きにまわります。",
+            "だから太陽は、西からのぼって東にしずむんです。"
+          ],
+          "emoji": "🌅"
+        },
+        {
+          "say": [
+            "金星は、太陽系で一番熱い惑星。約460度です。",
+            "厚い雲が、熱を毛布みたいに閉じこめるんです。"
+          ],
+          "emoji": "🔥"
+        },
+        {
+          "say": [
+            "金星は、地球とほぼ同じ大きさ。",
+            "だから、「地球のふたご」と呼ばれています。"
+          ],
+          "emoji": "🌍"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Where does the Sun come up?（どこからのぼる？）",
+      "options": [
+        "in the east",
+        "in the west",
+        "in the north",
+        "in the south"
+      ],
+      "correct": 1,
+      "line": "On Venus, the Sun comes up in the west.",
+      "ask": "クイズです！金星では、太陽はどこからのぼる？A、<en>in the east</en>。東。B、<en>in the west</en>。西。C、<en>in the north</en>。北。D、<en>in the south</en>。南。スマホで答えてね！",
+      "reveal": "正解はB、<en>in the west</en>！<en>The Sun comes up in the west</en>. 逆回りだからです。",
+      "wrongLines": {
+        "in the east": [
+          "地球なら東だね。でも金星では西からです！"
+        ],
+        "in the north": [
+          "北からはのぼらないよ。正解は西です！"
+        ],
+        "in the south": [
+          "南からものぼらないよ。正解は西です！"
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "seconds": 60,
+      "ask": "つづりレースです！スマホの文字をタップして、英語の単語をつくってね。よーい、スタート！",
+      "reveal": "そこまで！答えを見よう。<en>Spin, west, hot, day, year</en>. よくできました！",
+      "words": [
+        {
+          "emoji": "🌀",
+          "word": "spin",
+          "hint": "まわる"
+        },
+        {
+          "emoji": "🌅",
+          "word": "west",
+          "hint": "西"
+        },
+        {
+          "emoji": "🔥",
+          "word": "hot",
+          "hint": "熱い"
+        },
+        {
+          "emoji": "📅",
+          "word": "day",
+          "hint": "1日"
+        },
+        {
+          "emoji": "🗓️",
+          "word": "year",
+          "hint": "1年"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🌅",
+      "sentence": "The Sun comes up in the west.",
+      "ask": "もう一回、英語で話そう！マイクを押して言ってね。<en>The Sun comes up in the west.</en>",
+      "again": "みんなで、もう一回。<en>The Sun comes up in the west</en>. すばらしい！"
+    },
+    {
+      "kind": "ask",
+      "emoji": "💬",
+      "seconds": 25,
+      "open": true,
+      "reveal": "おもしろい！いくつか読んでみるね！",
+      "q": "1日が243日もあったら、何をしたい？",
+      "ask": "最後は、正解のない質問！もし1日が243日もあったら、あなたは何をしたい？マイクを押して教えてね！"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "質問タイム",
+      "say": "今日の授業はここまで！質問はあるかな？スマホの ✋ ボタンを押して話してね。1つずつ答えます。",
+      "close": "今日は本当にありがとう！また会いましょう！"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🪐",
+        "Venus",
+        "spins",
+        "slowly"
+      ],
+      [
+        "📅",
+        "A day",
+        "is very",
+        "long"
+      ],
+      [
+        "🔥",
+        "Venus",
+        "is very",
+        "hot"
+      ],
+      [
+        "🌅",
+        "The Sun",
+        "comes up in",
+        "the west"
+      ]
+    ],
+    "say": "今日の英語をふりかえろう！<en>Venus spins slowly. Venus is very hot. The Sun comes up in the west</en>. 豆知識カードをゲットです！夜空で金星をさがしてみてね！",
+    "bye": "次回も、科学で英語を楽しもう。<en>Bye-bye!</en>",
+    "badge": "Venus Fact Card"
+  },
+  "analysis": {
+    "leadIn": [
+      "みんなの答えを見てみよう！",
+      "では、答え合わせです！",
+      "結果が出ました。いっしょに見よう！",
+      "さあ、どうだったかな？"
+    ],
+    "allRight": [
+      "すごい！全員正解です！",
+      "パーフェクト！みんな正解。自分に拍手！",
+      "やったね！ひとりもまちがえなかった！",
+      "豆知識マスターは、みなさんです！"
+    ],
+    "mostRight": [
+      "いいね！ほとんどの人が正解です！",
+      "よくできました！多くの人が知っていたね。",
+      "すばらしい！大部分の人が正解です。",
+      "さすが！たくさんの人が覚えていました。"
+    ],
+    "mixed": [
+      "正解の人も、迷った人もいたね。大丈夫！",
+      "答えが分かれました。いっしょに覚えよう。",
+      "ちょっとむずかしかったね。だから面白い！",
+      "みんな、よく考えていました。おしい人もたくさん！"
+    ],
+    "mostWrong": [
+      "これはむずかしかった！だから豆知識なんです。",
+      "大丈夫！あまり知られていないから、豆知識。今日で覚えたね！",
+      "ひっかけ問題でした。いっしょに覚えましょう。"
+    ],
+    "noneRight": [
+      "これは本当にむずかしい！トミーもびっくりしました。",
+      "大丈夫！答えは意外だったね。もう覚えました！",
+      "今回はみんな予想外。でも今、学べました！"
+    ],
+    "noAnswers": [
+      "今回は答えが聞こえなかったよ。次はスマホで押してね！",
+      "はずかしがらずに、次の問題で押してみよう！",
+      "答えを待っています。次はいっしょにやってみよう！"
+    ],
+    "singleRight": [
+      "やった！正解です！",
+      "すごい！よく知っていたね！",
+      "よくできました！それが正解です！"
+    ],
+    "singleWrong": [
+      "いいチャレンジ！これで答えがわかったね。",
+      "今回はちがったけど、もう覚えました！",
+      "大丈夫、いっしょに覚えよう。"
+    ],
+    "someSilent": [
+      "まだ答えていない人もいたね。次は早めに押してみよう！",
+      "考え中の人もいたね。次はスマホで押してね！",
+      "時間内に押せるように、次もがんばろう！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "声に出してくれてありがとう！見てみよう。",
+      "では、どうだったかな？",
+      "みんなの声、聞こえたよ！"
+    ],
+    "allRight": [
+      "すごい！みんな、はっきり言えました！",
+      "パーフェクト！とても上手です！",
+      "きれいな英語でした！拍手！"
+    ],
+    "mostRight": [
+      "上手！ほとんどの人がはっきり言えたね。",
+      "いいね！多くの人がばっちりです。",
+      "すばらしい！大部分の人が言えました。"
+    ],
+    "mixed": [
+      "いい感じ！くり返すと、もっと上手になるよ。",
+      "言えた人も、もう少しの人もいたね。大丈夫！",
+      "練習すれば、どんどん言えるようになります！"
+    ],
+    "mostWrong": [
+      "声を出しただけで、もう十分えらい！",
+      "むずかしいね。いっしょにまた練習しよう！",
+      "大丈夫！ゆっくりでいいんです。"
+    ],
+    "noneRight": [
+      "話すのは練習が必要。チャレンジしたみんな、えらい！",
+      "大丈夫！次は、もっとゆっくり言ってみよう。",
+      "勇気を出して話してくれて、ありがとう！"
+    ],
+    "noAnswers": [
+      "今回は声が聞こえなかったよ。次はマイクを押してね！",
+      "はずかしがらずに、次は声に出してみよう！",
+      "みんなの声を待っています。次はいっしょに！"
+    ],
+    "singleRight": [
+      "やった！はっきり言えました！",
+      "上手！とてもきれいな英語です！",
+      "ばっちりです！"
+    ],
+    "singleWrong": [
+      "いいチャレンジ！声に出せてえらい！",
+      "大丈夫、もう一回いっしょに言おう。",
+      "勇気を出してくれてありがとう！"
+    ],
+    "someSilent": [
+      "まだ話していない人もいたね。次はマイクを押してみよう！",
+      "考え中の人もいたね。次はいっしょに言おう！",
+      "次は、みんなの声を聞かせてね！"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "ja",
+    "sttLanguage": "ja",
+    "outline": "「びっくり科学 豆知識4：金星」の授業です。1）金星は1回まわる（自転）のに約243日、太陽のまわりを1周するのに約225日かかる。1日が1年より長い。2）金星は地球と逆向きにまわるので、太陽は西からのぼる。3）金星は太陽系で一番熱い惑星で、約460度。太陽により近い水星より熱い。厚い雲（二酸化炭素の空気）が熱を閉じこめるから。4）金星は地球とほぼ同じ大きさで、「地球のふたご」と呼ばれる。5）夜空で月の次に明るく見え、明け方は「明けの明星」、夕方は「宵の明星」と呼ばれる。 英語：Venus, planet, spin, slowly, day, year, long, hot, the Sun, west, east",
+    "audience": "Japanese students learning simple English through fun science facts: explain in short, friendly Japanese and give the English words and sentences clearly",
+    "leadIns": [
+      "あ、手が挙がりました！質問を聞いてみましょう。",
+      "ちょっと待って！質問が届きました。",
+      "おっ、質問です！考えてみるね。"
+    ],
+    "leadOuts": [
+      "いい質問でした！では、授業にもどりましょう。",
+      "質問ありがとう！続けましょう。",
+      "わかったかな？では、続きです。"
+    ]
+  }
+}

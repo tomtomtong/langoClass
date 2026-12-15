@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "id": "science-trivia-1-otters-english",
+  "title": "Wow Science 1: Sea Otters",
+  "theme": "mist",
+  "eyebrow": "Lango Class · Science English",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "Sea",
+      "otter",
+      "secrets"
+    ],
+    "hl": 1,
+    "sub": "Sea otters have a sweet secret. Learn it in easy English!",
+    "emojis": [
+      "🦦",
+      "🤝",
+      "🪨",
+      "🌿",
+      "🌊"
+    ],
+    "say": [
+      "Hello everyone, I'm Uncle Tommy! Today's fun fact is about sea otters. And we learn some English, too!",
+      "When you join on your phone, a card asks you to turn on your microphone.",
+      "Tap the big button, then tap Allow. If you don't, I can't hear you when it's your turn to speak.",
+      "Are you ready? Let's go!"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "seconds": 15,
+      "warmup": true,
+      "q": "Say good morning to Tommy, and tell him your name!",
+      "ask": "Let's warm up! Tap the microphone. Say good morning, and tell me your name!",
+      "reveal": "Great! I can hear lots of happy voices!"
+    },
+    {
+      "kind": "fact",
+      "art": {
+        "scene": "sci-otter-hands"
+      },
+      "hook": "What do sea otters do when they sleep?",
+      "hookSay": "Today's fact! Sea otters float on the sea. What do they do when they sleep? Have a guess!",
+      "bubble": "We hold hands!",
+      "say": "They hold hands! Sea otters hold hands when they sleep.",
+      "why": "So the waves don't pull them apart.",
+      "whySay": "Why? When they sleep on the water, the waves can pull them away. If they hold hands, they wake up together.",
+      "doIt": "Hold hands with the person next to you!",
+      "doSay": "Hold hands with the person next to you! On your own? Hold your own two hands. Now you're a sea otter!",
+      "card": "Sea otters hold hands"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Sea",
+        "otter",
+        "words"
+      ],
+      "hl": 1,
+      "say": "Let's learn some words from our sea otters.",
+      "pairs": [
+        {
+          "emoji": "🦦",
+          "home": "sea otter",
+          "sentence": "Sea otters hold hands.",
+          "say": "A sea otter. Sea otters hold hands. Hold, hold hands!",
+          "repeat": "Say it with me: Sea otters hold hands.",
+          "big": "hold hands"
+        },
+        {
+          "emoji": "😴",
+          "home": "sleep",
+          "sentence": "They sleep on the water.",
+          "say": "Shh! They sleep. They sleep on the water.",
+          "repeat": "Say it with me: They sleep on the water.",
+          "big": "sleep"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Why do sea otters hold hands?",
+      "options": [
+        "so they don't float away",
+        "to dance",
+        "to play a game",
+        "to brush their teeth"
+      ],
+      "correct": 0,
+      "line": "They hold hands so they don't float away.",
+      "ask": "Quiz time! Why do sea otters hold hands? A, so they don't float away. B, to dance. C, to play a game. D, to brush their teeth. Answer on your phone!",
+      "reveal": "The answer is A! They hold hands so they don't float away from each other.",
+      "wrongLines": {
+        "to dance": [
+          "Fun idea, but they are sleeping! They hold hands so they don't float away."
+        ],
+        "to play a game": [
+          "Not a game. They hold hands so they don't float away!"
+        ],
+        "to brush their teeth": [
+          "Ha, nice try! They hold hands so they don't float away."
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🦦",
+      "sentence": "Sea otters hold hands.",
+      "ask": "Your turn to speak! Tap the microphone and say: Sea otters hold hands.",
+      "again": "One more time, all together. Sea otters hold hands. Well done for speaking!"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Question time",
+      "say": "Do you have a question so far? Tap the hand button on your phone and ask me.",
+      "close": "Thank you! Now, let's find out more!"
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "What do sea otters use to open shells?",
+      "options": [
+        "a rock",
+        "a stick",
+        "a leaf",
+        "a spoon"
+      ],
+      "correct": 0,
+      "line": "Sea otters use a rock.",
+      "ask": "Quiz time! Sea otters love to eat shellfish. What do they use to open the hard shells? A, a rock. B, a stick. C, a leaf. D, a spoon. Answer on your phone!",
+      "reveal": "The answer is A, a rock! A sea otter puts a rock on its belly, and bangs the shell on it. Clever!",
+      "wrongLines": {
+        "a stick": [
+          "Not a stick. Sea otters use a rock!"
+        ],
+        "a leaf": [
+          "A leaf can't open a shell. They use a rock!"
+        ],
+        "a spoon": [
+          "Ha! No spoons in the sea. They use a rock!"
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Clever",
+        "otters"
+      ],
+      "hl": 0,
+      "say": "Two more sentences about clever sea otters.",
+      "pairs": [
+        {
+          "emoji": "🪨",
+          "home": "rock",
+          "sentence": "They use a rock.",
+          "say": "A rock. Bang, bang! They use a rock.",
+          "repeat": "Say it with me: They use a rock.",
+          "big": "rock"
+        },
+        {
+          "emoji": "🌿",
+          "home": "seaweed",
+          "sentence": "They wrap up in seaweed.",
+          "say": "Seaweed. Wrap, wrap, wrap! They wrap up in seaweed.",
+          "repeat": "Say it with me: They wrap up in seaweed.",
+          "big": "seaweed"
+        }
+      ]
+    },
+    {
+      "kind": "poll",
+      "seconds": 20,
+      "thanks": "Thank you! Let's keep going.",
+      "q": "Which sea otter trick do you like best?",
+      "options": [
+        "🤝 floating together",
+        "🪨 using a rock",
+        "👜 the arm pocket",
+        "🌿 seaweed blanket"
+      ],
+      "ask": "A question for everyone! Which sea otter trick do you like best? There's no wrong answer. Pick one on your phone!",
+      "explain": [
+        {
+          "say": [
+            "A group of sea otters floating together is called a raft.",
+            "A raft is like a little boat. They float like one!"
+          ],
+          "emoji": "🤝"
+        },
+        {
+          "say": [
+            "A sea otter puts a rock on its belly.",
+            "Then it bangs the shell on the rock until it opens."
+          ],
+          "emoji": "🪨"
+        },
+        {
+          "say": [
+            "Under each arm, a sea otter has a pocket of loose skin.",
+            "It keeps food and its favourite rock in there!"
+          ],
+          "emoji": "👜"
+        },
+        {
+          "say": [
+            "A sea otter alone wraps itself in long seaweed.",
+            "The seaweed holds it in place, so it doesn't float away."
+          ],
+          "emoji": "🌿"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "What does a sea otter wrap itself in?",
+      "options": [
+        "seaweed",
+        "a blanket",
+        "sand",
+        "ice"
+      ],
+      "correct": 0,
+      "line": "A sea otter wraps itself in seaweed.",
+      "ask": "Quiz time! When a sea otter sleeps alone, what does it wrap itself in? A, seaweed. B, a blanket. C, sand. D, ice. Answer on your phone!",
+      "reveal": "The answer is A, seaweed! Long seaweed holds the sea otter in place.",
+      "wrongLines": {
+        "a blanket": [
+          "No blankets in the sea! It's seaweed."
+        ],
+        "sand": [
+          "Not sand. It's seaweed!"
+        ],
+        "ice": [
+          "Brr, too cold! It's seaweed."
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "seconds": 60,
+      "ask": "Now, a spelling race! Look at your phone. Tap the letters to spell each word. Ready, go!",
+      "reveal": "Time's up! Let's check. Otter, hand, rock, sleep, sea. Great spelling!",
+      "words": [
+        {
+          "emoji": "🦦",
+          "word": "otter",
+          "hint": "A sea …"
+        },
+        {
+          "emoji": "🤝",
+          "word": "hand",
+          "hint": "Hold my …"
+        },
+        {
+          "emoji": "🪨",
+          "word": "rock",
+          "hint": "They use a …"
+        },
+        {
+          "emoji": "😴",
+          "word": "sleep",
+          "hint": "They … on the water"
+        },
+        {
+          "emoji": "🌊",
+          "word": "sea",
+          "hint": "Sea otters live in the …"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🪨",
+      "sentence": "They use a rock.",
+      "ask": "Your turn again! Tap the microphone and say: They use a rock.",
+      "again": "All together, one more time. They use a rock. Lovely!"
+    },
+    {
+      "kind": "ask",
+      "emoji": "💬",
+      "seconds": 25,
+      "open": true,
+      "reveal": "How fun! Let me read some of your answers.",
+      "q": "If you were a sea otter, who would you hold hands with?",
+      "ask": "Last question, and there's no wrong answer! If you were a sea otter, who would you hold hands with? Tap the microphone and tell me!"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "Question time",
+      "say": "That's the end of today's class! Any questions? Tap the hand button on your phone and ask me. I'll answer them one by one.",
+      "close": "Thank you so much for today! See you next time!"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🦦",
+        "Sea otters",
+        "hold",
+        "hands"
+      ],
+      [
+        "🪨",
+        "They",
+        "use a",
+        "rock"
+      ],
+      [
+        "🌿",
+        "They wrap",
+        "up in",
+        "seaweed"
+      ]
+    ],
+    "say": "Great job today! Sea otters hold hands. They use a rock. And they wrap up in seaweed. You got your sea otter fact card. Try a quiz on your family tonight!",
+    "bye": "See you next time for more wow science. Bye-bye!",
+    "badge": "Sea Otter Fact Card"
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "en",
+    "sttLanguage": "ja",
+    "outline": "A fun science trivia class about sea otters. 1) Sea otters hold hands when they sleep so the waves don't pull them apart; a group of resting otters is called a raft. 2) They use a rock as a tool, cracking shells on their belly, and keep food and a favourite rock in a pocket of loose skin under each arm. 3) Alone, they wrap themselves in seaweed (kelp) so they don't float away. 4) They have the thickest fur of any animal, which keeps them warm in the cold sea. Key English: sea otter, hold hands, sleep, rock, seaweed, float, warm.",
+    "audience": "Japanese students learning simple English through fun science facts; speak simply, warmly and clearly"
+  }
+}

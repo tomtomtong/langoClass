@@ -1,0 +1,348 @@
+{
+  "version": 1,
+  "id": "science-trivia-2-banana-berry-english",
+  "title": "Wow Science 2: Is a Banana a Berry?",
+  "theme": "mist",
+  "eyebrow": "Lango Class · Science English",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "Banana",
+      "or",
+      "berry?"
+    ],
+    "hl": 2,
+    "sub": "A banana or a strawberry: which one is a berry? Let's find out in easy English!",
+    "emojis": [
+      "🍌",
+      "🫐",
+      "🍓",
+      "🍅",
+      "🌱"
+    ],
+    "say": [
+      "Hello everyone, I'm Uncle Tommy! Today's fun fact is about fruit. And we learn some English, too!",
+      "When you join on your phone, a card asks you to turn on your microphone.",
+      "Tap the big button, then tap Allow. If you don't, I can't hear you when it's your turn to speak.",
+      "Are you ready? Let's go!"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "seconds": 15,
+      "warmup": true,
+      "q": "Say hello to Tommy, and tell him your favourite fruit!",
+      "ask": "Let's warm up! Tap the microphone. Tell me your name and your favourite fruit!",
+      "reveal": "Yum! I can hear lots of yummy fruit!"
+    },
+    {
+      "kind": "fact",
+      "art": {
+        "scene": "sci-banana-berry"
+      },
+      "hook": "Which one is a berry?",
+      "hookSay": "Today's fact! A banana and a strawberry. In science, which one is a berry?",
+      "bubble": "I'm a berry!",
+      "say": "Surprise! The banana is a berry. And the strawberry is not a berry!",
+      "why": "A berry grows from one part of a flower, with seeds inside.",
+      "whySay": "Why? In science, a berry grows from one part of one flower, and its seeds are inside. Look inside a banana: tiny black seeds! A strawberry's little seeds are on the outside.",
+      "doIt": "Bend your finger like a banana!",
+      "doSay": "Bend your finger like a banana. Look, a berry!",
+      "card": "A banana is a berry"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Berry",
+        "or",
+        "not?"
+      ],
+      "hl": 0,
+      "say": "Now, berry or not a berry?",
+      "pairs": [
+        {
+          "emoji": "🍌",
+          "home": "banana",
+          "sentence": "A banana is a berry.",
+          "say": "A banana. Is it a berry? Yes! A banana is a berry.",
+          "repeat": "Say it with me: A banana is a berry.",
+          "big": "berry"
+        },
+        {
+          "emoji": "🍓",
+          "home": "strawberry",
+          "sentence": "A strawberry is not a berry.",
+          "say": "A strawberry. Is it a berry? No! A strawberry is not a berry.",
+          "repeat": "Say it with me: A strawberry is not a berry.",
+          "big": "not a berry"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "In science, which one is a berry?",
+      "options": [
+        "a strawberry",
+        "a banana",
+        "an apple",
+        "a pineapple"
+      ],
+      "correct": 1,
+      "line": "A banana is a berry.",
+      "ask": "Quiz time! In science, which one is a berry? A, a strawberry. B, a banana. C, an apple. D, a pineapple. Answer on your phone!",
+      "reveal": "The answer is B, a banana! Funny, right? The strawberry has berry in its name, but it is not a berry.",
+      "wrongLines": {
+        "a strawberry": [
+          "Its name says berry, but a strawberry is not a berry!"
+        ],
+        "an apple": [
+          "An apple is not a berry. The berry is the banana!"
+        ],
+        "a pineapple": [
+          "A pineapple grows from lots of flowers. The berry is the banana!"
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🍌",
+      "sentence": "A banana is a berry.",
+      "ask": "Your turn to speak! Tap the microphone and say: A banana is a berry.",
+      "again": "One more time, all together. A banana is a berry. Well done for speaking!"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Question time",
+      "say": "Do you have a question so far? Tap the hand button on your phone and ask me.",
+      "close": "Thank you! Now, let's find out more!"
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Which one is a berry, too?",
+      "options": [
+        "a tomato",
+        "a raspberry",
+        "a cherry",
+        "a peach"
+      ],
+      "correct": 0,
+      "line": "A tomato is a berry, too.",
+      "ask": "Quiz time! In science, which one is a berry, too? A, a tomato. B, a raspberry. C, a cherry. D, a peach. Answer on your phone!",
+      "reveal": "The answer is A, a tomato! Cut a tomato open: lots of seeds inside. Grapes and kiwis are berries, too!",
+      "wrongLines": {
+        "a raspberry": [
+          "Tricky! A raspberry is lots of tiny fruits stuck together. Not a true berry!"
+        ],
+        "a cherry": [
+          "A cherry has one hard stone inside. Not a berry! It's the tomato."
+        ],
+        "a peach": [
+          "A peach has one big stone. Not a berry! It's the tomato."
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "More",
+        "berry",
+        "facts"
+      ],
+      "hl": 1,
+      "say": "Two more surprising sentences!",
+      "pairs": [
+        {
+          "emoji": "🍅",
+          "home": "tomato",
+          "sentence": "A tomato is a berry.",
+          "say": "A tomato. Seeds inside! A tomato is a berry.",
+          "repeat": "Say it with me: A tomato is a berry.",
+          "big": "tomato"
+        },
+        {
+          "emoji": "🌱",
+          "home": "plant",
+          "sentence": "A banana plant is not a tree.",
+          "say": "It looks like a tree, but no! A banana plant is not a tree.",
+          "repeat": "Say it with me: A banana plant is not a tree.",
+          "big": "not a tree"
+        }
+      ]
+    },
+    {
+      "kind": "poll",
+      "seconds": 20,
+      "thanks": "Thank you! Let's keep going.",
+      "q": "Which fact surprised you most?",
+      "options": [
+        "🍅 tomato is a berry",
+        "🫐 raspberry is not",
+        "🌱 not a tree",
+        "🍌 bananas grow up"
+      ],
+      "ask": "A question for everyone! Which fact surprised you most? There's no wrong answer. Pick one on your phone!",
+      "explain": [
+        {
+          "say": [
+            "A tomato has its seeds inside.",
+            "So in science, a tomato is a berry!"
+          ],
+          "emoji": "🍅"
+        },
+        {
+          "say": [
+            "A raspberry is lots of tiny fruits stuck together.",
+            "Its name says berry, but in science it is not a true berry."
+          ],
+          "emoji": "🫐"
+        },
+        {
+          "say": [
+            "A banana plant has no hard wood.",
+            "It is a giant plant made of big leaves, rolled up tight."
+          ],
+          "emoji": "🌱"
+        },
+        {
+          "say": [
+            "Baby bananas point down at first.",
+            "Then they curve up toward the sun as they grow!"
+          ],
+          "emoji": "🍌"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "A banana plant is not a tree. What is it?",
+      "options": [
+        "a giant herb",
+        "a mushroom",
+        "a cactus",
+        "a flower pot"
+      ],
+      "correct": 0,
+      "line": "A banana plant is a giant herb.",
+      "ask": "Quiz time! A banana plant looks like a tree, but it is not a tree. What is it? A, a giant herb. B, a mushroom. C, a cactus. D, a flower pot. Answer on your phone!",
+      "reveal": "The answer is A, a giant herb! It has no hard wood. It is made of big leaves, rolled up tight.",
+      "wrongLines": {
+        "a mushroom": [
+          "Not a mushroom! It's a giant herb."
+        ],
+        "a cactus": [
+          "Not a cactus! It's a giant herb."
+        ],
+        "a flower pot": [
+          "Ha! Nice try. It's a giant herb."
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "seconds": 60,
+      "ask": "Now, a spelling race! Look at your phone. Tap the letters to spell each word. Ready, go!",
+      "reveal": "Time's up! Let's check. Berry, banana, tomato, seed, tree. Great spelling!",
+      "words": [
+        {
+          "emoji": "🫐",
+          "word": "berry",
+          "hint": "A banana is a …"
+        },
+        {
+          "emoji": "🍌",
+          "word": "banana",
+          "hint": "A yellow berry"
+        },
+        {
+          "emoji": "🍅",
+          "word": "tomato",
+          "hint": "A red berry"
+        },
+        {
+          "emoji": "🌰",
+          "word": "seed",
+          "hint": "A berry has a … inside"
+        },
+        {
+          "emoji": "🌳",
+          "word": "tree",
+          "hint": "A banana plant is not a …"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🍅",
+      "sentence": "A tomato is a berry.",
+      "ask": "Your turn again! Tap the microphone and say: A tomato is a berry.",
+      "again": "All together, one more time. A tomato is a berry. Lovely!"
+    },
+    {
+      "kind": "ask",
+      "emoji": "💬",
+      "seconds": 25,
+      "open": true,
+      "reveal": "How fun! Let me read some of your answers.",
+      "q": "Who will you tell this fact to?",
+      "ask": "Last question, and there's no wrong answer! A banana is a berry. Who will you tell this fact to? Tap the microphone and tell me!"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "Question time",
+      "say": "That's the end of today's class! Any questions? Tap the hand button on your phone and ask me. I'll answer them one by one.",
+      "close": "Thank you so much for today! See you next time!"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🍌",
+        "A banana",
+        "is a",
+        "berry"
+      ],
+      [
+        "🍓",
+        "A strawberry",
+        "is",
+        "not a berry"
+      ],
+      [
+        "🍅",
+        "A tomato",
+        "is a",
+        "berry"
+      ],
+      [
+        "🌱",
+        "A banana plant",
+        "is",
+        "not a tree"
+      ]
+    ],
+    "say": "Great job today! A banana is a berry. A strawberry is not a berry. A tomato is a berry. And a banana plant is not a tree. You got your berry fact card. Try a quiz on your family tonight!",
+    "bye": "See you next time for more wow science. Bye-bye!",
+    "badge": "Berry Fact Card"
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "en",
+    "sttLanguage": "ja",
+    "outline": "A fun science trivia class about berries. 1) In science, a banana is a berry and a strawberry is not: a berry grows from one part (the ovary) of one flower and has its seeds inside; a strawberry's little seeds are on the outside. 2) Tomatoes, grapes, blueberries and kiwis are berries too; a raspberry is many tiny fruits joined together, so it is not a true berry. 3) A banana plant is not a tree: it is a giant herb. 4) Bananas curve upward toward the sun as they grow. Key English: banana, berry, strawberry, tomato, seed, inside, outside, tree, plant.",
+    "audience": "Japanese students learning simple English through fun science facts; speak simply, warmly and clearly"
+  }
+}

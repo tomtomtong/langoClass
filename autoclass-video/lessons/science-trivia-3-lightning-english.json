@@ -1,0 +1,348 @@
+{
+  "version": 1,
+  "id": "science-trivia-3-lightning-english",
+  "title": "Wow Science 3: Hotter Than the Sun",
+  "theme": "mist",
+  "eyebrow": "Lango Class · Science English",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "Lightning",
+      "is",
+      "hot!"
+    ],
+    "hl": 2,
+    "sub": "Flash! Boom! Learn the secrets of lightning in easy English!",
+    "emojis": [
+      "⚡",
+      "🌞",
+      "🔊",
+      "🏢",
+      "🏠"
+    ],
+    "say": [
+      "Hello everyone, I'm Uncle Tommy! Today's fun fact is about lightning. And we learn some English, too!",
+      "When you join on your phone, a card asks you to turn on your microphone.",
+      "Tap the big button, then tap Allow. If you don't, I can't hear you when it's your turn to speak.",
+      "Are you ready? Let's go!"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "seconds": 15,
+      "warmup": true,
+      "q": "Say good morning to Tommy, and tell him your name!",
+      "ask": "Let's warm up! Tap the microphone. Say good morning, and tell me your name!",
+      "reveal": "Great! Your voices are as loud as thunder!"
+    },
+    {
+      "kind": "fact",
+      "art": {
+        "scene": "sci-lightning-hot"
+      },
+      "hook": "Which is hotter: lightning or the Sun?",
+      "hookSay": "Today's fact! Flash! Lightning! Which is hotter, lightning or the surface of the Sun?",
+      "bubble": "Five times hotter than the Sun!",
+      "say": "Lightning! The air around lightning is about five times hotter than the surface of the Sun!",
+      "why": "In a flash, the air gets to about 30,000 degrees.",
+      "whySay": "Why? Lightning is a giant spark of electricity. In a flash, it heats the air to about 30,000 degrees Celsius. The surface of the Sun is about 5,500 degrees.",
+      "doIt": "Clap like thunder!",
+      "doSay": "Let's make thunder! Clap three times. Boom, boom, boom!",
+      "card": "Lightning is very hot"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Hot",
+        "hot",
+        "hot!"
+      ],
+      "hl": 2,
+      "say": "Let's learn some hot words!",
+      "pairs": [
+        {
+          "emoji": "⚡",
+          "home": "lightning",
+          "sentence": "Lightning is very hot.",
+          "say": "Lightning. Flash! Lightning is very hot.",
+          "repeat": "Say it with me: Lightning is very hot.",
+          "big": "very hot"
+        },
+        {
+          "emoji": "🌞",
+          "home": "the Sun",
+          "sentence": "It is hotter than the Sun.",
+          "say": "Hot, hotter! It is hotter than the Sun.",
+          "repeat": "Say it with me: It is hotter than the Sun.",
+          "big": "hotter"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Lightning is about how many times hotter than the Sun's surface?",
+      "options": [
+        "about 5 times",
+        "the same",
+        "half as hot",
+        "about 100 times"
+      ],
+      "correct": 0,
+      "line": "Lightning is about 5 times hotter than the Sun's surface.",
+      "ask": "Quiz time! Lightning is about how many times hotter than the surface of the Sun? A, about 5 times. B, the same. C, half as hot. D, about 100 times. Answer on your phone!",
+      "reveal": "The answer is A, about 5 times! About 30,000 degrees. The Sun's surface is about 5,500 degrees.",
+      "wrongLines": {
+        "the same": [
+          "It's hotter! About 5 times hotter."
+        ],
+        "half as hot": [
+          "No, lightning is hotter! About 5 times."
+        ],
+        "about 100 times": [
+          "Not that hot! About 5 times."
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "⚡",
+      "sentence": "Lightning is very hot.",
+      "ask": "Your turn to speak! Tap the microphone and say: Lightning is very hot.",
+      "again": "One more time, all together. Lightning is very hot. Well done for speaking!"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Question time",
+      "say": "Do you have a question so far? Tap the hand button on your phone and ask me.",
+      "close": "Thank you! Now, let's find out more!"
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "What makes the sound of thunder?",
+      "options": [
+        "hot air pushing out",
+        "clouds bumping",
+        "rain falling",
+        "the wind"
+      ],
+      "correct": 0,
+      "line": "Thunder is hot air pushing out very fast.",
+      "ask": "Quiz time! What makes the sound of thunder? A, hot air pushing out. B, clouds bumping. C, rain falling. D, the wind. Answer on your phone!",
+      "reveal": "The answer is A! The super-hot air pushes out very, very fast. Boom! That's thunder.",
+      "wrongLines": {
+        "clouds bumping": [
+          "Clouds don't bump! It's hot air pushing out."
+        ],
+        "rain falling": [
+          "Not the rain. It's hot air pushing out!"
+        ],
+        "the wind": [
+          "Not the wind. It's hot air pushing out!"
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Boom!",
+        "Go",
+        "inside!"
+      ],
+      "hl": 0,
+      "say": "Two more sentences. These keep you safe!",
+      "pairs": [
+        {
+          "emoji": "🔊",
+          "home": "thunder",
+          "sentence": "Thunder is very loud.",
+          "say": "Thunder. Boom! Thunder is very loud.",
+          "repeat": "Say it with me: Thunder is very loud.",
+          "big": "loud"
+        },
+        {
+          "emoji": "🏠",
+          "home": "go inside",
+          "sentence": "Hear thunder? Go inside!",
+          "say": "Hear thunder? Go inside! Go inside!",
+          "repeat": "Say it with me: Hear thunder? Go inside!",
+          "big": "go inside"
+        }
+      ]
+    },
+    {
+      "kind": "poll",
+      "seconds": 20,
+      "thanks": "Thank you! Let's keep going.",
+      "q": "Which lightning fact is the coolest?",
+      "options": [
+        "🌞 hotter than the Sun",
+        "🔊 thunder is air",
+        "⏱️ count the seconds",
+        "🏢 strikes twice"
+      ],
+      "ask": "A question for everyone! Which lightning fact is the coolest? There's no wrong answer. Pick one on your phone!",
+      "explain": [
+        {
+          "say": [
+            "Lightning heats the air to about 30,000 degrees.",
+            "The surface of the Sun is about 5,500 degrees."
+          ],
+          "emoji": "🌞"
+        },
+        {
+          "say": [
+            "Thunder is the sound of super-hot air pushing out.",
+            "It pushes out so fast that it goes boom!"
+          ],
+          "emoji": "🔊"
+        },
+        {
+          "say": [
+            "See the flash, then count to the thunder.",
+            "About 3 seconds means the lightning is about 1 kilometre away."
+          ],
+          "emoji": "⏱️"
+        },
+        {
+          "say": [
+            "Lightning can hit the same place again and again.",
+            "A tall building in New York is hit more than 20 times a year!"
+          ],
+          "emoji": "🏢"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Flash, then 3 seconds, then boom. How far away is the lightning?",
+      "options": [
+        "about 1 km",
+        "about 10 km",
+        "about 100 m",
+        "right above you"
+      ],
+      "correct": 0,
+      "line": "About 3 seconds means about 1 kilometre away.",
+      "ask": "Quiz time! You see a flash. You count 3 seconds. Then, boom! How far away is the lightning? A, about 1 kilometre. B, about 10 kilometres. C, about 100 metres. D, right above you. Answer on your phone!",
+      "reveal": "The answer is A, about 1 kilometre! Light comes fast, but sound takes about 3 seconds to go 1 kilometre. Hear thunder? Go inside!",
+      "wrongLines": {
+        "about 10 km": [
+          "Closer than that! About 1 kilometre."
+        ],
+        "about 100 m": [
+          "A little farther. About 1 kilometre!"
+        ],
+        "right above you": [
+          "Right above you, the flash and boom come together! It's about 1 kilometre."
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "seconds": 60,
+      "ask": "Now, a spelling race! Look at your phone. Tap the letters to spell each word. Ready, go!",
+      "reveal": "Time's up! Let's check. Hot, sun, loud, light, safe. Great spelling!",
+      "words": [
+        {
+          "emoji": "🔥",
+          "word": "hot",
+          "hint": "Lightning is very …"
+        },
+        {
+          "emoji": "🌞",
+          "word": "sun",
+          "hint": "Hotter than the …"
+        },
+        {
+          "emoji": "🔊",
+          "word": "loud",
+          "hint": "Thunder is very …"
+        },
+        {
+          "emoji": "💡",
+          "word": "light",
+          "hint": "… is faster than sound"
+        },
+        {
+          "emoji": "🏠",
+          "word": "safe",
+          "hint": "Go inside and stay …"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🏠",
+      "sentence": "Hear thunder? Go inside!",
+      "ask": "Your turn again! Tap the microphone and say: Hear thunder? Go inside!",
+      "again": "All together, one more time. Hear thunder? Go inside! Lovely!"
+    },
+    {
+      "kind": "ask",
+      "emoji": "💬",
+      "seconds": 25,
+      "open": true,
+      "reveal": "How fun! Let me read some of your answers.",
+      "q": "What do you do when you hear thunder?",
+      "ask": "Last question, and there's no wrong answer! What do you do when you hear thunder? Tap the microphone and tell me!"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "Question time",
+      "say": "That's the end of today's class! Any questions? Tap the hand button on your phone and ask me. I'll answer them one by one.",
+      "close": "Thank you so much for today! See you next time!"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "⚡",
+        "Lightning",
+        "is",
+        "very hot"
+      ],
+      [
+        "🌞",
+        "It is",
+        "hotter than",
+        "the Sun"
+      ],
+      [
+        "🔊",
+        "Thunder",
+        "is very",
+        "loud"
+      ],
+      [
+        "🏠",
+        "Hear thunder?",
+        "Go",
+        "inside!"
+      ]
+    ],
+    "say": "Great job today! Lightning is very hot. It is hotter than the Sun. Thunder is very loud. And when you hear thunder, go inside! You got your lightning fact card. Try a quiz on your family tonight!",
+    "bye": "See you next time for more wow science. Bye-bye!",
+    "badge": "Lightning Fact Card"
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "en",
+    "sttLanguage": "ja",
+    "outline": "A fun science trivia class about lightning. 1) Lightning heats the air to about 30,000 degrees Celsius, about five times hotter than the surface of the Sun (about 5,500 degrees). 2) Thunder is the sound of that super-hot air pushing out very fast. 3) Light is much faster than sound: about 3 seconds between the flash and the thunder means the lightning is about 1 kilometre away. 4) Lightning can strike the same place again and again: the Empire State Building in New York is hit more than 20 times a year. 5) When thunder roars, go inside a building or a car. Key English: lightning, thunder, hot, hotter, the Sun, loud, light, sound, go inside, safe.",
+    "audience": "Japanese students learning simple English through fun science facts; speak simply, warmly and clearly"
+  }
+}

@@ -1,0 +1,466 @@
+{
+  "version": 1,
+  "id": "science-trivia-5-morning-tall-japanese-english",
+  "title": "科学で英語5 朝は背が高い？",
+  "theme": "mist",
+  "eyebrow": "Lango Class · 科学×英語",
+  "voice": {
+    "language": "ja-JP",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "体",
+      "で",
+      "英語"
+    ],
+    "hl": 0,
+    "sub": "体のびっくり豆知識と、かんたんな英語の文を覚えよう！",
+    "emojis": [
+      "📏",
+      "🌅",
+      "🦴",
+      "🧑‍🚀",
+      "😴"
+    ],
+    "say": [
+      "みなさん、こんにちは！トミーおじさんです！今日は、体の豆知識で英語を練習します。",
+      "スマホで部屋に入ると、マイクをオンにするカードが出ます。",
+      "大きいボタンを押して、「許可」を押してね。オンにしないと、英語を話す時間にあなたの声が聞こえません。",
+      "さあ、準備はいいかな？<en>Let's go!</en>"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "seconds": 15,
+      "warmup": true,
+      "q": "トミーに Good morning! と名前を言おう",
+      "ask": "まずはウォーミングアップ！マイクを押して、「<en>Good morning</en>」と、あなたの名前を言ってね！",
+      "reveal": "いいね！背筋がのびた「<en>Good morning</en>」が聞こえたよ！"
+    },
+    {
+      "kind": "fact",
+      "art": {
+        "scene": "sci-morning-tall"
+      },
+      "hook": "朝と夜、背が高いのはいつ？",
+      "say": "答えは、朝！朝のほうが、夜より少し背が高いんです。だいたい1センチくらいです。",
+      "why": "背骨のクッションが、昼にちぢみ、夜にもどる。",
+      "whySay": "背骨の骨と骨の間には、水をふくんだクッションがあります。昼間は体の重さで、ぎゅっとちぢみます。寝ている間に水を吸って、元にもどるんです。",
+      "card": "Taller in the morning",
+      "hookSay": "今日の豆知識！あなたの背の高さ、朝と夜でちがうって知ってた？英語で、朝は<en>morning</en>、夜は<en>night</en>。高いのは、どっち？",
+      "bubble": "About 1 cm taller in the morning!",
+      "doIt": "ぐーっと伸び！ Stretch up!",
+      "doSay": "背筋をぴんとのばして、両手を上に、ぐーっと伸び！英語で、<en>Stretch up!</en>"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "背",
+        "の",
+        "英語"
+      ],
+      "hl": 0,
+      "say": "背の高さの英語を覚えよう！",
+      "pairs": [
+        {
+          "emoji": "🌅",
+          "home": "morning",
+          "sentence": "I am taller in the morning.",
+          "say": "背が高いは<en>tall</en>。もっと高いは<en>taller</en>。<en>I am taller in the morning.</en>",
+          "repeat": "いっしょに言おう！<en>I am taller in the morning.</en>",
+          "big": "taller"
+        },
+        {
+          "emoji": "🌙",
+          "home": "night",
+          "sentence": "I am shorter at night.",
+          "say": "背が低いは<en>short</en>。もっと低いは<en>shorter</en>。<en>I am shorter at night.</en>",
+          "repeat": "いっしょに言おう！<en>I am shorter at night.</en>",
+          "big": "shorter"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Why taller?（朝に背が高いのはなぜ？）",
+      "options": [
+        "The discs fill up again.",
+        "Your bones grow.",
+        "Your hair grows.",
+        "You wear shoes."
+      ],
+      "correct": 0,
+      "line": "At night, the discs in your back fill up again.",
+      "ask": "クイズです！朝のほうが背が高いのは、なぜ？A、<en>The discs fill up again</en>. 背骨のクッションがもどる。B、<en>Your bones grow</en>. 骨がのびる。C、<en>Your hair grows</en>. 髪がのびる。D、<en>You wear shoes</en>. くつをはく。スマホで答えてね！",
+      "reveal": "正解はA！寝ている間に、背骨のクッションが水を吸って、元にもどるんです。",
+      "wrongLines": {
+        "Your bones grow.": [
+          "ひと晩で骨はのびないんだ。正解はクッションです！"
+        ],
+        "Your hair grows.": [
+          "おもしろい答え！でも正解は、背骨のクッションです。"
+        ],
+        "You wear shoes.": [
+          "くつは関係ないんだ。正解は、背骨のクッションです！"
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🌅",
+      "sentence": "I am taller in the morning.",
+      "ask": "英語で話す時間です！マイクを押して言ってね。<en>I am taller in the morning.</en>",
+      "again": "もう一回、みんなで。<en>I am taller in the morning</en>. 声に出せて、えらい！"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "質問タイム",
+      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、話しかけてね。",
+      "close": "ありがとう！では、もっと深く見てみよう！"
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "In space?（宇宙では背はどうなる？）",
+      "options": [
+        "They get taller.",
+        "They get shorter.",
+        "Nothing changes.",
+        "They get very small."
+      ],
+      "correct": 0,
+      "line": "In space, astronauts get taller.",
+      "ask": "クイズです！宇宙飛行士、英語で<en>astronaut</en>。宇宙では、背はどうなる？A、<en>They get taller</en>. 高くなる。B、<en>They get shorter</en>. 低くなる。C、<en>Nothing changes</en>. かわらない。D、<en>They get very small</en>. とても小さくなる。スマホで答えてね！",
+      "reveal": "正解はA！宇宙では重さが背骨を押さないので、最大約5センチものびるんです。<en>Astronauts get taller in space.</en>",
+      "wrongLines": {
+        "They get shorter.": [
+          "反対なんです！高くなります。"
+        ],
+        "Nothing changes.": [
+          "じつは、かわるんです！高くなります。"
+        ],
+        "They get very small.": [
+          "小さくはならないよ！高くなります。"
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "宇宙",
+        "と",
+        "骨"
+      ],
+      "hl": 0,
+      "say": "体の英語を、あと2つ！",
+      "pairs": [
+        {
+          "emoji": "🧑‍🚀",
+          "home": "astronaut",
+          "sentence": "Astronauts get taller in space.",
+          "say": "宇宙は<en>space</en>。<en>Astronauts get taller in space.</en>",
+          "repeat": "いっしょに言おう！<en>Astronauts get taller in space.</en>",
+          "big": "space"
+        },
+        {
+          "emoji": "🦴",
+          "home": "bones",
+          "sentence": "I have 206 bones.",
+          "say": "骨は<en>bone</en>。たくさんなら<en>bones</en>。<en>I have 206 bones.</en>",
+          "repeat": "いっしょに言おう！<en>I have 206 bones.</en>",
+          "big": "206"
+        }
+      ]
+    },
+    {
+      "kind": "poll",
+      "seconds": 20,
+      "thanks": "ありがとう！では、続けましょう。",
+      "q": "一番びっくりした体の豆知識は？",
+      "options": [
+        "🌅 朝は背が高い",
+        "🧑‍🚀 宇宙で背がのびる",
+        "🦴 骨は206個",
+        "👶 赤ちゃんは骨が多い"
+      ],
+      "ask": "みんなに聞きます！一番びっくりした体の豆知識は？正解はないので、スマホで1つ選んでね！",
+      "explain": [
+        {
+          "say": [
+            "朝は、夜より約1センチ背が高い。",
+            "背骨のクッションが、寝ている間にふくらむからです。"
+          ],
+          "emoji": "🌅"
+        },
+        {
+          "say": [
+            "宇宙では、重さが背骨を押しません。",
+            "だから宇宙飛行士は、最大約5センチも背がのびるんです。"
+          ],
+          "emoji": "🧑‍🚀"
+        },
+        {
+          "say": [
+            "大人の体には、206個の骨があります。",
+            "手と足だけで、その半分くらいの骨があるんです。"
+          ],
+          "emoji": "🦴"
+        },
+        {
+          "say": [
+            "赤ちゃんには、約300個の骨があります。",
+            "大きくなると、いくつかがくっついて、数がへるんです。"
+          ],
+          "emoji": "👶"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "How many bones?（大人の骨はいくつ？）",
+      "options": [
+        "206",
+        "20",
+        "2006",
+        "60"
+      ],
+      "correct": 0,
+      "line": "An adult has 206 bones.",
+      "ask": "クイズです！大人の体には、骨がいくつある？A、206。B、20。C、2006。D、60。スマホで答えてね！",
+      "reveal": "正解はA、206個！英語で、<en>I have 206 bones</en>. 赤ちゃんは約300個あるんですよ。",
+      "wrongLines": {
+        "20": [
+          "もっとたくさんあるよ！206個です。"
+        ],
+        "2006": [
+          "それは多すぎ！206個です。"
+        ],
+        "60": [
+          "もっとあるんです！206個です。"
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "seconds": 60,
+      "ask": "つづりレースです！スマホの文字をタップして、英語の単語をつくってね。よーい、スタート！",
+      "reveal": "そこまで！答えを見よう。<en>Tall, bone, back, night, space</en>. よくできました！",
+      "words": [
+        {
+          "emoji": "📏",
+          "word": "tall",
+          "hint": "背が高い"
+        },
+        {
+          "emoji": "🦴",
+          "word": "bone",
+          "hint": "骨"
+        },
+        {
+          "emoji": "🧍",
+          "word": "back",
+          "hint": "背中"
+        },
+        {
+          "emoji": "🌙",
+          "word": "night",
+          "hint": "夜"
+        },
+        {
+          "emoji": "🧑‍🚀",
+          "word": "space",
+          "hint": "宇宙"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🧑‍🚀",
+      "sentence": "Astronauts get taller in space.",
+      "ask": "もう一回、英語で話そう！マイクを押して言ってね。<en>Astronauts get taller in space.</en>",
+      "again": "みんなで、もう一回。<en>Astronauts get taller in space</en>. すばらしい！"
+    },
+    {
+      "kind": "ask",
+      "emoji": "💬",
+      "seconds": 25,
+      "open": true,
+      "reveal": "おもしろい！いくつか読んでみるね！",
+      "q": "明日の朝、だれといっしょに背をはかりたい？",
+      "ask": "最後は、正解のない質問！明日の朝と夜、背をはかってみよう。だれといっしょにはかりたい？マイクを押して教えてね！"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "質問タイム",
+      "say": "今日の授業はここまで！質問はあるかな？スマホの ✋ ボタンを押して話してね。1つずつ答えます。",
+      "close": "今日は本当にありがとう！また会いましょう！"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🌅",
+        "I am",
+        "taller in",
+        "the morning"
+      ],
+      [
+        "🌙",
+        "I am",
+        "shorter",
+        "at night"
+      ],
+      [
+        "🧑‍🚀",
+        "Astronauts",
+        "get taller in",
+        "space"
+      ],
+      [
+        "🦴",
+        "I have",
+        "206",
+        "bones"
+      ]
+    ],
+    "say": "今日の英語をふりかえろう！<en>I am taller in the morning. I am shorter at night. Astronauts get taller in space</en>. 豆知識カードをゲットです！明日の朝、背をはかってみてね！",
+    "bye": "次回も、科学で英語を楽しもう。<en>Bye-bye!</en>",
+    "badge": "Body Fact Card"
+  },
+  "analysis": {
+    "leadIn": [
+      "みんなの答えを見てみよう！",
+      "では、答え合わせです！",
+      "結果が出ました。いっしょに見よう！",
+      "さあ、どうだったかな？"
+    ],
+    "allRight": [
+      "すごい！全員正解です！",
+      "パーフェクト！みんな正解。自分に拍手！",
+      "やったね！ひとりもまちがえなかった！",
+      "豆知識マスターは、みなさんです！"
+    ],
+    "mostRight": [
+      "いいね！ほとんどの人が正解です！",
+      "よくできました！多くの人が知っていたね。",
+      "すばらしい！大部分の人が正解です。",
+      "さすが！たくさんの人が覚えていました。"
+    ],
+    "mixed": [
+      "正解の人も、迷った人もいたね。大丈夫！",
+      "答えが分かれました。いっしょに覚えよう。",
+      "ちょっとむずかしかったね。だから面白い！",
+      "みんな、よく考えていました。おしい人もたくさん！"
+    ],
+    "mostWrong": [
+      "これはむずかしかった！だから豆知識なんです。",
+      "大丈夫！あまり知られていないから、豆知識。今日で覚えたね！",
+      "ひっかけ問題でした。いっしょに覚えましょう。"
+    ],
+    "noneRight": [
+      "これは本当にむずかしい！トミーもびっくりしました。",
+      "大丈夫！答えは意外だったね。もう覚えました！",
+      "今回はみんな予想外。でも今、学べました！"
+    ],
+    "noAnswers": [
+      "今回は答えが聞こえなかったよ。次はスマホで押してね！",
+      "はずかしがらずに、次の問題で押してみよう！",
+      "答えを待っています。次はいっしょにやってみよう！"
+    ],
+    "singleRight": [
+      "やった！正解です！",
+      "すごい！よく知っていたね！",
+      "よくできました！それが正解です！"
+    ],
+    "singleWrong": [
+      "いいチャレンジ！これで答えがわかったね。",
+      "今回はちがったけど、もう覚えました！",
+      "大丈夫、いっしょに覚えよう。"
+    ],
+    "someSilent": [
+      "まだ答えていない人もいたね。次は早めに押してみよう！",
+      "考え中の人もいたね。次はスマホで押してね！",
+      "時間内に押せるように、次もがんばろう！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "声に出してくれてありがとう！見てみよう。",
+      "では、どうだったかな？",
+      "みんなの声、聞こえたよ！"
+    ],
+    "allRight": [
+      "すごい！みんな、はっきり言えました！",
+      "パーフェクト！とても上手です！",
+      "きれいな英語でした！拍手！"
+    ],
+    "mostRight": [
+      "上手！ほとんどの人がはっきり言えたね。",
+      "いいね！多くの人がばっちりです。",
+      "すばらしい！大部分の人が言えました。"
+    ],
+    "mixed": [
+      "いい感じ！くり返すと、もっと上手になるよ。",
+      "言えた人も、もう少しの人もいたね。大丈夫！",
+      "練習すれば、どんどん言えるようになります！"
+    ],
+    "mostWrong": [
+      "声を出しただけで、もう十分えらい！",
+      "むずかしいね。いっしょにまた練習しよう！",
+      "大丈夫！ゆっくりでいいんです。"
+    ],
+    "noneRight": [
+      "話すのは練習が必要。チャレンジしたみんな、えらい！",
+      "大丈夫！次は、もっとゆっくり言ってみよう。",
+      "勇気を出して話してくれて、ありがとう！"
+    ],
+    "noAnswers": [
+      "今回は声が聞こえなかったよ。次はマイクを押してね！",
+      "はずかしがらずに、次は声に出してみよう！",
+      "みんなの声を待っています。次はいっしょに！"
+    ],
+    "singleRight": [
+      "やった！はっきり言えました！",
+      "上手！とてもきれいな英語です！",
+      "ばっちりです！"
+    ],
+    "singleWrong": [
+      "いいチャレンジ！声に出せてえらい！",
+      "大丈夫、もう一回いっしょに言おう。",
+      "勇気を出してくれてありがとう！"
+    ],
+    "someSilent": [
+      "まだ話していない人もいたね。次はマイクを押してみよう！",
+      "考え中の人もいたね。次はいっしょに言おう！",
+      "次は、みんなの声を聞かせてね！"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "ja",
+    "sttLanguage": "ja",
+    "outline": "「びっくり科学 豆知識5：朝は背が高い」の授業です。1）朝は夜より背が約1センチ高い。背骨の骨と骨の間のクッション（椎間板）が、昼間は体の重さでちぢみ、寝ている間に水分を吸って元にもどる。2）宇宙飛行士は、宇宙で最大約5センチ背がのびる。重力が背骨を押さないから。地球にもどると元にもどる。3）大人の骨は206個。赤ちゃんは約300個あり、成長するといくつかがくっついて数がへる。 英語：tall, taller, short, shorter, morning, night, back, bone, astronaut, space",
+    "audience": "Japanese students learning simple English through fun science facts: explain in short, friendly Japanese and give the English words and sentences clearly",
+    "leadIns": [
+      "あ、手が挙がりました！質問を聞いてみましょう。",
+      "ちょっと待って！質問が届きました。",
+      "おっ、質問です！考えてみるね。"
+    ],
+    "leadOuts": [
+      "いい質問でした！では、授業にもどりましょう。",
+      "質問ありがとう！続けましょう。",
+      "わかったかな？では、続きです。"
+    ]
+  }
+}

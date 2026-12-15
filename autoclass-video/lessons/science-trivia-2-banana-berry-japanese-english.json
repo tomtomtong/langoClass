@@ -1,0 +1,465 @@
+{
+  "version": 1,
+  "id": "science-trivia-2-banana-berry-japanese-english",
+  "title": "科学で英語2 バナナはベリー？",
+  "theme": "mist",
+  "eyebrow": "Lango Class · 科学×英語",
+  "voice": {
+    "language": "ja-JP",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "くだもの",
+      "で",
+      "英語"
+    ],
+    "hl": 0,
+    "sub": "バナナはベリー？びっくり豆知識と、かんたんな英語の文を覚えよう！",
+    "emojis": [
+      "🍌",
+      "🫐",
+      "🍓",
+      "🍅",
+      "🌱"
+    ],
+    "say": [
+      "みなさん、こんにちは！トミーおじさんです！今日は、くだものの豆知識で英語を練習します。",
+      "スマホで部屋に入ると、マイクをオンにするカードが出ます。",
+      "大きいボタンを押して、「許可」を押してね。オンにしないと、英語を話す時間にあなたの声が聞こえません。",
+      "さあ、準備はいいかな？<en>Let's go!</en>"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "seconds": 15,
+      "warmup": true,
+      "q": "トミーに Hello! と好きなくだものを言おう",
+      "ask": "まずはウォーミングアップ！マイクを押して、「<en>Hello</en>」と名前、そして好きなくだものを言ってね！",
+      "reveal": "いいね！おいしそうなくだものが、たくさん聞こえたよ！"
+    },
+    {
+      "kind": "fact",
+      "art": {
+        "scene": "sci-banana-berry"
+      },
+      "hook": "ベリーの仲間は、どっち？",
+      "say": "なんと、バナナはベリーの仲間！そして、イチゴはベリーじゃないんです。",
+      "why": "花の中の1つの部屋からでき、種が中にある実がベリー。",
+      "whySay": "どうして？科学では、花の中の1つの部屋からできて、種が実の中にあるものをベリーと呼びます。バナナの中の黒いつぶつぶは、種のなごりです。イチゴのつぶつぶは、外側にありますね。",
+      "card": "A banana is a berry",
+      "hookSay": "今日の豆知識！バナナとイチゴ。英語で<en>banana</en>と<en>strawberry</en>。科学でベリーの仲間なのは、どっちでしょう？",
+      "bubble": "I'm a berry!",
+      "doIt": "指をまげて、バナナの形！",
+      "doSay": "人さし指をくいっとまげて、バナナの形！英語で言うと、<en>A banana is a berry!</en>"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "ベリー",
+        "？",
+        "No？"
+      ],
+      "hl": 0,
+      "say": "ベリーかな？ちがうかな？英語で言ってみよう。",
+      "pairs": [
+        {
+          "emoji": "🍌",
+          "home": "banana",
+          "sentence": "A banana is a berry.",
+          "say": "バナナはベリー。<en>A banana is a berry.</en>",
+          "repeat": "いっしょに言おう！<en>A banana is a berry.</en>",
+          "big": "berry"
+        },
+        {
+          "emoji": "🍓",
+          "home": "strawberry",
+          "sentence": "A strawberry is not a berry.",
+          "say": "イチゴはベリーじゃない。<en>not</en>をつけて、<en>A strawberry is not a berry.</en>",
+          "repeat": "いっしょに言おう！<en>A strawberry is not a berry.</en>",
+          "big": "not a berry"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Which one is a berry?（ベリーはどれ？）",
+      "options": [
+        "a strawberry",
+        "a banana",
+        "an apple",
+        "a pineapple"
+      ],
+      "correct": 1,
+      "line": "A banana is a berry.",
+      "ask": "クイズです！<en>Which one is a berry</en>? ベリーの仲間はどれ？A、<en>a strawberry</en>。B、<en>a banana</en>。C、<en>an apple</en>。D、<en>a pineapple</en>。スマホで答えてね！",
+      "reveal": "正解はB、<en>a banana</en>！名前にベリーがつくイチゴのほうが、じつはベリーじゃないんです。",
+      "wrongLines": {
+        "a strawberry": [
+          "名前はストロベリーでも、ベリーじゃないんです！"
+        ],
+        "an apple": [
+          "リンゴもベリーじゃないよ。正解はバナナです！"
+        ],
+        "a pineapple": [
+          "パイナップルは、たくさんの花が集まった実。正解はバナナです！"
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🍌",
+      "sentence": "A banana is a berry.",
+      "ask": "英語で話す時間です！マイクを押して言ってね。<en>A banana is a berry.</en>",
+      "again": "もう一回、みんなで。<en>A banana is a berry</en>. 声に出せて、えらい！"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "質問タイム",
+      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、話しかけてね。",
+      "close": "ありがとう！では、もっと深く見てみよう！"
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Which one is a berry, too?（ほかのベリーは？）",
+      "options": [
+        "a tomato",
+        "a raspberry",
+        "a cherry",
+        "a peach"
+      ],
+      "correct": 0,
+      "line": "A tomato is a berry, too.",
+      "ask": "クイズです！科学で、ほかにもベリーの仲間なのはどれ？A、<en>a tomato</en>。トマト。B、<en>a raspberry</en>。ラズベリー。C、<en>a cherry</en>。サクランボ。D、<en>a peach</en>。モモ。スマホで答えてね！",
+      "reveal": "正解はA、<en>a tomato</en>！トマトは種が中にたくさん。だからベリーです。ブドウやキウイも、ベリーの仲間ですよ。",
+      "wrongLines": {
+        "a raspberry": [
+          "名前はベリーでも、ちがうんです！小さな実が集まったものなんです。"
+        ],
+        "a cherry": [
+          "サクランボは、かたい種が1つだけ。正解はトマトです！"
+        ],
+        "a peach": [
+          "モモも、かたい種が1つ。正解はトマトです！"
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "もっと",
+        "ベリー"
+      ],
+      "hl": 1,
+      "say": "びっくりの英語を、あと2つ！",
+      "pairs": [
+        {
+          "emoji": "🍅",
+          "home": "tomato",
+          "sentence": "A tomato is a berry.",
+          "say": "トマトは<en>tomato</en>。<en>A tomato is a berry.</en>",
+          "repeat": "いっしょに言おう！<en>A tomato is a berry.</en>",
+          "big": "tomato"
+        },
+        {
+          "emoji": "🌱",
+          "home": "plant",
+          "sentence": "A banana plant is not a tree.",
+          "say": "木は<en>tree</en>。植物は<en>plant</en>。<en>A banana plant is not a tree.</en>",
+          "repeat": "いっしょに言おう！<en>A banana plant is not a tree.</en>",
+          "big": "not a tree"
+        }
+      ]
+    },
+    {
+      "kind": "poll",
+      "seconds": 20,
+      "thanks": "ありがとう！では、続けましょう。",
+      "q": "一番びっくりしたのは？",
+      "options": [
+        "🍅 トマトもベリー",
+        "🫐 ラズベリーはちがう",
+        "🌱 バナナは草",
+        "🍌 上向きに育つ"
+      ],
+      "ask": "みんなに聞きます！一番びっくりしたのはどれ？正解はないので、スマホで1つ選んでね！",
+      "explain": [
+        {
+          "say": [
+            "トマトは、種が実の中にあります。",
+            "だから科学では、トマトもベリーの仲間です。"
+          ],
+          "emoji": "🍅"
+        },
+        {
+          "say": [
+            "ラズベリーは、小さな実がたくさん集まったものです。",
+            "名前はベリーでも、科学ではベリーではありません。"
+          ],
+          "emoji": "🫐"
+        },
+        {
+          "say": [
+            "バナナの木には、かたい幹がありません。",
+            "葉っぱが何枚も重なってできた、とても大きな草なんです。"
+          ],
+          "emoji": "🌱"
+        },
+        {
+          "say": [
+            "バナナの実は、はじめは下向きです。",
+            "でも、太陽のほうへ上向きにカーブして育つんです。"
+          ],
+          "emoji": "🍌"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Is a banana plant a tree?（バナナの木は木？）",
+      "options": [
+        "No, it's a giant herb.",
+        "Yes, it's a tree.",
+        "No, it's a mushroom.",
+        "No, it's a cactus."
+      ],
+      "correct": 0,
+      "line": "A banana plant is a giant herb.",
+      "ask": "クイズです！<en>Is a banana plant a tree</en>? バナナの木は、本当に木かな？A、<en>No, it's a giant herb</en>. 大きな草。B、<en>Yes, it's a tree</en>. 木。C、<en>No, it's a mushroom</en>. キノコ。D、<en>No, it's a cactus</en>. サボテン。スマホで答えてね！",
+      "reveal": "正解はA！バナナの木は、とても大きな草なんです。<en>A banana plant is not a tree.</en>",
+      "wrongLines": {
+        "Yes, it's a tree.": [
+          "木に見えるけど、ちがうんです！大きな草です。"
+        ],
+        "No, it's a mushroom.": [
+          "キノコではないよ。正解は大きな草です！"
+        ],
+        "No, it's a cactus.": [
+          "サボテンではないよ。正解は大きな草です！"
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "seconds": 60,
+      "ask": "つづりレースです！スマホの文字をタップして、英語の単語をつくってね。よーい、スタート！",
+      "reveal": "そこまで！答えを見よう。<en>Berry, banana, tomato, seed, tree</en>. よくできました！",
+      "words": [
+        {
+          "emoji": "🫐",
+          "word": "berry",
+          "hint": "ベリー"
+        },
+        {
+          "emoji": "🍌",
+          "word": "banana",
+          "hint": "バナナ"
+        },
+        {
+          "emoji": "🍅",
+          "word": "tomato",
+          "hint": "トマト"
+        },
+        {
+          "emoji": "🌰",
+          "word": "seed",
+          "hint": "種"
+        },
+        {
+          "emoji": "🌳",
+          "word": "tree",
+          "hint": "木"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🍅",
+      "sentence": "A tomato is a berry.",
+      "ask": "もう一回、英語で話そう！マイクを押して言ってね。<en>A tomato is a berry.</en>",
+      "again": "みんなで、もう一回。<en>A tomato is a berry</en>. すばらしい！"
+    },
+    {
+      "kind": "ask",
+      "emoji": "💬",
+      "seconds": 25,
+      "open": true,
+      "reveal": "おもしろい！いくつか読んでみるね！",
+      "q": "この豆知識を、だれに教えたい？",
+      "ask": "最後は、正解のない質問！バナナはベリー。この豆知識を、だれに教えたい？マイクを押して教えてね！"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "質問タイム",
+      "say": "今日の授業はここまで！質問はあるかな？スマホの ✋ ボタンを押して話してね。1つずつ答えます。",
+      "close": "今日は本当にありがとう！また会いましょう！"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🍌",
+        "A banana",
+        "is a",
+        "berry"
+      ],
+      [
+        "🍓",
+        "A strawberry",
+        "is",
+        "not a berry"
+      ],
+      [
+        "🍅",
+        "A tomato",
+        "is a",
+        "berry"
+      ],
+      [
+        "🌱",
+        "A banana plant",
+        "is",
+        "not a tree"
+      ]
+    ],
+    "say": "今日の英語をふりかえろう！<en>A banana is a berry. A strawberry is not a berry. A tomato is a berry</en>. 豆知識カードをゲットです！家族にも教えてあげてね！",
+    "bye": "次回も、科学で英語を楽しもう。<en>Bye-bye!</en>",
+    "badge": "Berry Fact Card"
+  },
+  "analysis": {
+    "leadIn": [
+      "みんなの答えを見てみよう！",
+      "では、答え合わせです！",
+      "結果が出ました。いっしょに見よう！",
+      "さあ、どうだったかな？"
+    ],
+    "allRight": [
+      "すごい！全員正解です！",
+      "パーフェクト！みんな正解。自分に拍手！",
+      "やったね！ひとりもまちがえなかった！",
+      "豆知識マスターは、みなさんです！"
+    ],
+    "mostRight": [
+      "いいね！ほとんどの人が正解です！",
+      "よくできました！多くの人が知っていたね。",
+      "すばらしい！大部分の人が正解です。",
+      "さすが！たくさんの人が覚えていました。"
+    ],
+    "mixed": [
+      "正解の人も、迷った人もいたね。大丈夫！",
+      "答えが分かれました。いっしょに覚えよう。",
+      "ちょっとむずかしかったね。だから面白い！",
+      "みんな、よく考えていました。おしい人もたくさん！"
+    ],
+    "mostWrong": [
+      "これはむずかしかった！だから豆知識なんです。",
+      "大丈夫！あまり知られていないから、豆知識。今日で覚えたね！",
+      "ひっかけ問題でした。いっしょに覚えましょう。"
+    ],
+    "noneRight": [
+      "これは本当にむずかしい！トミーもびっくりしました。",
+      "大丈夫！答えは意外だったね。もう覚えました！",
+      "今回はみんな予想外。でも今、学べました！"
+    ],
+    "noAnswers": [
+      "今回は答えが聞こえなかったよ。次はスマホで押してね！",
+      "はずかしがらずに、次の問題で押してみよう！",
+      "答えを待っています。次はいっしょにやってみよう！"
+    ],
+    "singleRight": [
+      "やった！正解です！",
+      "すごい！よく知っていたね！",
+      "よくできました！それが正解です！"
+    ],
+    "singleWrong": [
+      "いいチャレンジ！これで答えがわかったね。",
+      "今回はちがったけど、もう覚えました！",
+      "大丈夫、いっしょに覚えよう。"
+    ],
+    "someSilent": [
+      "まだ答えていない人もいたね。次は早めに押してみよう！",
+      "考え中の人もいたね。次はスマホで押してね！",
+      "時間内に押せるように、次もがんばろう！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "声に出してくれてありがとう！見てみよう。",
+      "では、どうだったかな？",
+      "みんなの声、聞こえたよ！"
+    ],
+    "allRight": [
+      "すごい！みんな、はっきり言えました！",
+      "パーフェクト！とても上手です！",
+      "きれいな英語でした！拍手！"
+    ],
+    "mostRight": [
+      "上手！ほとんどの人がはっきり言えたね。",
+      "いいね！多くの人がばっちりです。",
+      "すばらしい！大部分の人が言えました。"
+    ],
+    "mixed": [
+      "いい感じ！くり返すと、もっと上手になるよ。",
+      "言えた人も、もう少しの人もいたね。大丈夫！",
+      "練習すれば、どんどん言えるようになります！"
+    ],
+    "mostWrong": [
+      "声を出しただけで、もう十分えらい！",
+      "むずかしいね。いっしょにまた練習しよう！",
+      "大丈夫！ゆっくりでいいんです。"
+    ],
+    "noneRight": [
+      "話すのは練習が必要。チャレンジしたみんな、えらい！",
+      "大丈夫！次は、もっとゆっくり言ってみよう。",
+      "勇気を出して話してくれて、ありがとう！"
+    ],
+    "noAnswers": [
+      "今回は声が聞こえなかったよ。次はマイクを押してね！",
+      "はずかしがらずに、次は声に出してみよう！",
+      "みんなの声を待っています。次はいっしょに！"
+    ],
+    "singleRight": [
+      "やった！はっきり言えました！",
+      "上手！とてもきれいな英語です！",
+      "ばっちりです！"
+    ],
+    "singleWrong": [
+      "いいチャレンジ！声に出せてえらい！",
+      "大丈夫、もう一回いっしょに言おう。",
+      "勇気を出してくれてありがとう！"
+    ],
+    "someSilent": [
+      "まだ話していない人もいたね。次はマイクを押してみよう！",
+      "考え中の人もいたね。次はいっしょに言おう！",
+      "次は、みんなの声を聞かせてね！"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "ja",
+    "sttLanguage": "ja",
+    "outline": "「びっくり科学 豆知識2：バナナはベリー」の授業です。1）科学では、バナナはベリーの仲間で、イチゴはベリーではない。ベリーは1つの花の中の1つの部屋（子房）からでき、種が実の中にある。イチゴのつぶつぶは外側にある。2）トマト、ブドウ、ブルーベリー、キウイも科学ではベリー。ラズベリーは、たくさんの小さな実が集まったもので、ベリーではない。3）バナナの木は、じつは木ではなく、とても大きな草。4）バナナの実は、太陽のほうへ上向きにカーブして育つ。 英語：banana, berry, strawberry, tomato, seed, inside, outside, tree, plant",
+    "audience": "Japanese students learning simple English through fun science facts: explain in short, friendly Japanese and give the English words and sentences clearly",
+    "leadIns": [
+      "あ、手が挙がりました！質問を聞いてみましょう。",
+      "ちょっと待って！質問が届きました。",
+      "おっ、質問です！考えてみるね。"
+    ],
+    "leadOuts": [
+      "いい質問でした！では、授業にもどりましょう。",
+      "質問ありがとう！続けましょう。",
+      "わかったかな？では、続きです。"
+    ]
+  }
+}
