@@ -22,6 +22,7 @@
 // not read the question aloud again (the video did) and no points or semester scores are saved.
 import { audioRef, clip, done, isHost, isStudent, languageOf } from "./room-core.js";
 import { queueAnswerRecord } from "./room-answers.js";
+import { queuePracticeRecord } from "./room-practice.js";
 import { awardOpenAnswer, openAnswerPoints } from "./room-scores.js";
 import { PRACTICE_ALMOST, PRACTICE_GREAT, practiceDetail, recordPronunciation } from "./room-report.js";
 
@@ -347,7 +348,7 @@ function submitPractice(state, data, ctx, text) {
   const playerId = ctx.playerId;
   // No score (the marking failed, or it does not cover this language): still a go, as long as they recorded.
   if (!text && !data.hadAudio) return done(state, { ack: { ok: false, error: "Record your answer before submitting." } });
-  round.responses.push({
+  const entry = {
     playerId,
     displayName: participantOf(state, playerId).displayName || "Student",
     text: text.slice(0, RESPONSE_MAX),
@@ -364,8 +365,10 @@ function submitPractice(state, data, ctx, text) {
     isCorrect: null,
     points: 0,
     analysisStatus: "done",
-  });
-  // The number is kept only for the student's own report at the end of the class (room-report.js).
+  };
+  round.responses.push(entry);
+  queuePracticeRecord(state, round, entry);
+  // The number also goes to the student's own report at the end of the class (room-report.js).
   recordPronunciation(state, playerId, data.score, data.detail);
   const result = done(state, { broadcasts: [frame("openanswer_update", state, round, ctx.now)] });
   if (round.phase === "answering" && everyoneAnswered(state, round)) {

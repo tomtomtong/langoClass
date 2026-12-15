@@ -15,6 +15,7 @@ import { createRoomState, emptyRoomState, syncRoomRoster } from "./room-state.js
 import { resolveAudioRefs } from "./room-core.js";
 import { queueOpenScores } from "./room-scores.js";
 import { saveAnswers } from "./answer-store.js";
+import { savePractice } from "./practice-store.js";
 import { saveScoreBatch } from "./score-store.js";
 import { recordBatchRewards, rewardsShown, sendPendingGrants } from "./reward-grants.js";
 import { reportFrames } from "./room-report.js";
@@ -59,6 +60,8 @@ export class RoomDurableObject extends DurableObject {
     if (unsaved?.length) state.pendingScores = unsaved;
     const unsavedAnswers = this.#read()?.pendingAnswers;
     if (unsavedAnswers?.length) state.pendingAnswers = unsavedAnswers;
+    const unsavedPractice = this.#read()?.pendingPractice;
+    if (unsavedPractice?.length) state.pendingPractice = unsavedPractice;
     this.ctx.storage.sql.exec("DELETE FROM audio");
     this.#write(state);
     return summarize(state);
@@ -650,8 +653,31 @@ export class RoomDurableObject extends DurableObject {
     this.#write(latest);
   }
 
+  // Pronunciation goes (room-practice.js) are saved the same way. A table that does not exist yet is not
+  // worth keeping the room alive for, so those goes are dropped and logged.
+  async #flushPractice() {
+    const pending = this.#read()?.pendingPractice;
+    if (!pending?.length) return;
+    if (!this.env.DB) {
+      console.error(JSON.stringify({ message: "practice_save_failed", error: "DB binding missing", goes: pending.length }));
+      return;
+    }
+    try {
+      await savePractice(this.env.DB, pending);
+    } catch (error) {
+      logRuntime(this.env, this.ctx, "practice_save_failed", error);
+      if (!/no such table/i.test(error instanceof Error ? error.message : String(error))) return;
+    }
+    const keys = new Set(pending.map((item) => item.key));
+    const latest = this.#read();
+    if (!latest) return;
+    latest.pendingPractice = (latest.pendingPractice || []).filter((item) => !keys.has(item.key));
+    this.#write(latest);
+  }
+
   async #flushScores() {
     await this.#flushAnswers();
+    await this.#flushPractice();
     const pending = this.#read()?.pendingScores;
     if (!pending?.length) return;
     if (!this.env.DB) {
@@ -771,7 +797,7 @@ export class RoomDurableObject extends DurableObject {
   async #finishClose() {
     const state = this.#read();
     if (!state?.closed) return 0;
-    const left = (state.pendingScores?.length || 0) + (state.pendingAnswers?.length || 0);
+    const left = (state.pendingScores?.length || 0) + (state.pendingAnswers?.length || 0) + (state.pendingPractice?.length || 0);
     if (left) {
       await this.ctx.storage.setAlarm(Date.now() + SCORE_RETRY_MS);
       return left;
