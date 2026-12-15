@@ -2812,3 +2812,60 @@
     animation: none;
   }
 }
+
+/* A fact with a photo is full screen too (as in the old video): the photo blurred behind, the photo itself popping in at the
+   reveal and then drifting slowly closer while the words are said. */
+.ls-fact.is-photo .ls-fact-art {
+  background: #3b2a55;
+  overflow: hidden;
+  padding-bottom: 7cqw;
+}
+
+.ls-fact-blur {
+  position: absolute;
+  inset: -2cqw;
+  width: calc(100% + 4cqw);
+  height: calc(100% + 4cqw);
+  object-fit: cover;
+  filter: blur(1.8cqw) brightness(0.9);
+}
+
+.ls-fact-photo {
+  position: relative;
+  width: 42cqw;
+  height: 42cqw;
+  border-radius: 3cqw;
+  overflow: hidden;
+  box-shadow: 0 1.6cqw 4.4cqw rgba(30, 20, 60, 0.35);
+  opacity: 0;
+  transform: scale(0.78);
+}
+
+.ls-fact.is-photo .ls-fact-pic {
+  transform: none;
+  transition: none;
+}
+
+.ls-fact.is-photo.is-revealed .ls-fact-photo {
+  animation: ls-fact-photo-pop 0.62s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+.ls-fact.is-photo.is-revealed .ls-fact-pic {
+  animation: ls-fact-photo-drift 16s linear both;
+}
+
+@keyframes ls-fact-photo-pop {
+  from { opacity: 0; transform: scale(0.78) rotate(-2deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ls-fact-photo-drift {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-fact.is-photo .ls-fact-photo { opacity: 1; transform: none; }
+  .ls-fact.is-photo.is-revealed .ls-fact-photo,
+  .ls-fact.is-photo.is-revealed .ls-fact-pic { animation: none; }
+}

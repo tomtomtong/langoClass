@@ -1736,13 +1736,13 @@
     async function playFact(scene, n) {
       const art = scene.art || {};
       const pic = art.image
-        ? `<img class="ls-fact-pic" src="${esc(art.image)}" alt="" />`
+        ? `<img class="ls-fact-blur" src="${esc(art.image)}" alt="" /><div class="ls-fact-photo"><img class="ls-fact-pic" src="${esc(art.image)}" alt="" /></div>`
         : art.scene
           ? sceneFrame(art.scene, true)
           : `<span class="ls-fact-emoji">🔍</span>`;
       const kids = scene.detectives === false ? "" : DETECTIVES.map((src, i) => `<img class="ls-fact-kid is-k${i + 1}" src="${src}" alt="" />`).join("");
       setSceneHtml(`
-        <div class="ls-scene ls-fact${!art.image && art.scene ? " is-scene" : ""}">
+        <div class="ls-scene ls-fact${art.image ? " is-scene is-photo" : art.scene ? " is-scene" : ""}">
           <div class="ls-fact-head">
             <span class="ls-eyebrow is-gold ls-fact-badge">${esc(L.factTag(n))}</span>
             <h2 class="ls-fact-hook">${esc(scene.hook)}</h2>
