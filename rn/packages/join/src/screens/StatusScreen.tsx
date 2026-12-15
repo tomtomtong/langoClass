@@ -55,9 +55,6 @@ export function ClassStatus({ screen, roomId, origin, tutor }: {
         <Title>{t(heading)}</Title>
         <Body>{t(hint)}</Body>
       </View>
-      {asking && (
-        <Button label={t(tutor.locked ? "join.barWait" : "join.askButton")} onPress={tutor.openPanel} disabled={tutor.locked} testID="ask-tommy" prominent />
-      )}
     </ClassCard>
   );
 }

@@ -235,6 +235,30 @@ export function ReactionsButton({ room }: { room: ReactionsRoom }) {
   );
 }
 
+// One round "Ask Tommy" button, bottom left on every screen where the teacher has questions open.
+export function TutorButton({ room }: { room: TutorRoom }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = makeStyles(tokens);
+  if (!room.shown || room.panelOpen) return null;
+  return (
+    <View style={s.ask} pointerEvents="box-none">
+      <Pressable
+        onPress={room.openPanel}
+        disabled={room.locked}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: room.locked }}
+        accessibilityLabel={t("join.askTitle")}
+        testID="ask-tommy"
+        style={({ pressed }) => [s.askRound, room.locked && s.askLocked, pressed && s.pressed]}
+      >
+        <Text style={s.askEmoji}>✋</Text>
+      </Pressable>
+      <Text style={s.askLabel} numberOfLines={1}>{t(room.locked ? "join.barWait" : "join.askButton")}</Text>
+    </View>
+  );
+}
+
 export function TutorPanel({ room }: { room: TutorRoom }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
@@ -304,6 +328,11 @@ function makeStyles(t: Tokens) {
     pressed: { transform: [{ scale: 0.94 }], backgroundColor: t.color.page },
     emojiButton: { width: t.minTouch, height: t.minTouch, alignItems: "center", justifyContent: "center" },
     emojiText: { fontSize: Math.round(t.minTouch * 0.5) },
+    ask: { position: "absolute", left: t.space.lg, bottom: t.space.xl, alignItems: "center", gap: 4, zIndex: 5 },
+    askRound: { width: t.minTouch + 24, height: t.minTouch + 24, borderRadius: (t.minTouch + 24) / 2, backgroundColor: t.color.primary, borderWidth: 3, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+    askLocked: { opacity: 0.5 },
+    askEmoji: { fontSize: Math.round((t.minTouch + 24) * 0.46) },
+    askLabel: { fontSize: Math.round(t.font.body * 0.8), fontWeight: "800", color: t.color.ink, backgroundColor: "rgba(255,255,255,0.85)", borderRadius: t.radius.md, paddingHorizontal: 8, paddingVertical: 2, overflow: "hidden" },
     round: { width: t.minTouch + 8, height: t.minTouch + 8, borderRadius: (t.minTouch + 8) / 2, backgroundColor: t.color.surface, borderWidth: 2, borderColor: t.color.line, alignItems: "center", justifyContent: "center" },
   });
 }
