@@ -229,9 +229,12 @@ export function applyTutorJob(state, job, outcome, now = Date.now()) {
   });
 }
 
-// The language Tommy answers in, for the words and the voice alike: the lesson's Chinese language
-// (Mandarin for a "zh" lesson, Cantonese otherwise) when the question is in Chinese, else the lesson's language.
+// The language Tommy answers in, for the words and the voice alike: Japanese in a Japanese lesson
+// (its kanji look like Chinese, so they must not turn the answer Cantonese, and a question in kana or English
+// letters is still answered in Japanese), else the lesson's Chinese language (Mandarin for a "zh" lesson,
+// Cantonese otherwise) when the question is in Chinese, else the lesson's language.
 export function tutorLanguage(question, lesson) {
+  if (lesson?.language === "ja") return "ja";
   if (/[\u3400-\u9fff]/.test(String(question || ""))) {
     return lesson?.language === "zh" ? "zh" : "yue";
   }
@@ -247,6 +250,7 @@ export function tutorQuestionLine(name, question, language = "en") {
   const sep = /[A-Za-z0-9]$/.test(who) ? " " : "";
   if (language === "yue") return `${who}${sep}問：${q}`;
   if (language === "zh") return `${who}${sep}问：${q}`;
+  if (language === "ja") return `${who}${sep}さんの質問：${q}`;
   return `${who} asks: ${q}`;
 }
 
@@ -257,8 +261,10 @@ export function tutorPrompt(job) {
     ? `Cantonese, in Traditional Chinese characters, the way people speak in Hong Kong. ${NO_ROMANISATION}`
     : language === "zh"
       ? `natural spoken Mandarin in Simplified Chinese characters ONLY (普通话口语、简体中文). Even if the student spoke Cantonese or Traditional Chinese, ALWAYS reply in pure spoken Mandarin — NEVER switch into Cantonese sentences or particles (such as 係、嘅、話、唔、咗、啲、咁、咩). ${NO_ROMANISATION}`
-      : "simple English";
-  const questionLanguage = language === "yue" ? "Cantonese (Traditional Chinese)" : language === "zh" ? "Mandarin (Simplified Chinese)" : "English";
+      : language === "ja"
+        ? "natural spoken Japanese (やさしい話し言葉, polite です・ます style), written in normal Japanese script. Never answer in English or Chinese; at most a short English word or phrase the lesson teaches may appear inside the Japanese sentences."
+        : "simple English";
+  const questionLanguage = language === "yue" ? "Cantonese (Traditional Chinese)" : language === "zh" ? "Mandarin (Simplified Chinese)" : language === "ja" ? "Japanese" : "English";
   const audience = lesson.audience || "young children (about 6 to 10 years old)";
   const name = clip(String(job.name || "").replace(/\s+/g, " ").trim(), 40);
   const who = name ? `A student named ${JSON.stringify(name)}` : "A student";
