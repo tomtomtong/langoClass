@@ -2699,3 +2699,75 @@
   border: 0;
   background: transparent;
 }
+
+/* ---- Fun fact with a drawn scene: the picture fills the whole screen, as in the old rendered video; the words sit on
+   top of it (the veil with the hook and countdown first, then the bubble, the why and try-it panels, the card).
+   A fact with a photo keeps the framed card above. ---- */
+.ls-fact.is-scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+}
+
+.ls-fact.is-scene .ls-fact-body {
+  display: contents;
+}
+
+.ls-fact.is-scene .ls-fact-stage {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.ls-fact.is-scene .ls-fact-head {
+  position: absolute;
+  top: 3.4cqw;
+  left: 6.8cqw;
+  z-index: 4;
+}
+
+.ls-fact.is-scene .ls-fact-hook {
+  font-size: 4cqw;
+  color: #fff;
+  text-shadow: 0 0.2cqw 1.2cqw rgba(0, 0, 0, 0.4);
+  transition: opacity 0.4s ease;
+}
+
+.ls-fact.is-scene.is-revealed .ls-fact-hook {
+  opacity: 0;
+}
+
+.ls-fact.is-scene .ls-fact-side {
+  position: absolute;
+  left: 6.8cqw;
+  right: 13.5cqw;
+  bottom: 11.5cqw;
+  z-index: 4;
+  align-items: flex-start;
+}
+
+.ls-fact.is-scene .ls-fact-bubble,
+.ls-fact.is-scene .ls-fact-bar.is-why {
+  padding: 1.2cqw 1.9cqw;
+  border: 0;
+  border-radius: 1.8cqw;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0.9cqw 2.6cqw -0.5cqw rgba(43, 29, 58, 0.3);
+}
+
+.ls-fact.is-scene .ls-fact-bar.is-why {
+  max-width: 62cqw;
+}
+
+/* one panel at a time, as in the video: the bubble, then why, then try it, then the card */
+.ls-fact.is-scene.is-why .ls-fact-bubble,
+.ls-fact.is-scene.is-do .ls-fact-bar.is-why,
+.ls-fact.is-scene.is-card .ls-fact-bar.is-why,
+.ls-fact.is-scene.is-card .ls-fact-bar.is-do {
+  display: none;
+}
