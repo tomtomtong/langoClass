@@ -1,0 +1,545 @@
+{
+  "version": 1,
+  "id": "christmas-japanese-english",
+  "title": "クリスマス英語：サンタさんの大さわぎ",
+  "theme": "mist",
+  "eyebrow": "Lango 英語 · クリスマススペシャル",
+  "voice": {
+    "language": "ja-JP",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "サンタの",
+      "大さわぎ"
+    ],
+    "hl": 1,
+    "sub": "サンタさん、ルドルフ、フロスティを助けて、クリスマスを救おう！",
+    "emojis": [
+      "🎅",
+      "🧳",
+      "🦌",
+      "⛄",
+      "🔔",
+      "🧣"
+    ],
+    "say": [
+      "みなさん、こんにちは！トミーおじさんです！<en>Merry Christmas</en>！今日は、サンタさんがわたしたちの助けを待っています。",
+      "お仕事は三つ。サンタさんのかばんを開けます。トナカイになって練習します。そして、へんてこ雪だるまを作ります。どれも英語で楽しみましょう。質問が出たら、スマホで答えてね。まずは、ウォーミングアップから！"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "emoji": "🎄",
+      "q": "トミーに Merry Christmas! と名前を言おう",
+      "ask": "まずはウォーミングアップ！マイクを押して、「<en>Merry Christmas</en>」と、あなたの名前を言ってね！",
+      "reveal": "<en>Merry Christmas</en>！元気な声がたくさん聞こえたよ。何人かの名前を読んでみるね！",
+      "seconds": 15,
+      "tommy": "side",
+      "bgm": "warm"
+    },
+    {
+      "kind": "fact",
+      "hook": "サンタさんのそりから、何が落ちた？",
+      "hookSay": "パート1！空を見て。サンタさんがそりで飛んでいます。ドスン！大きな雲にぶつかりました。何かが落ちてきます。なんだろう？",
+      "art": {
+        "scene": "xmas-sleigh"
+      },
+      "bubble": "My bag! Oh no!",
+      "say": "サンタさんのかばんです！雪の上に落ちちゃった。サンタさんは先に飛んでいくので、わたしたちが荷物を出してあげましょう。英語で、かばんは<en>bag</en>です。",
+      "why": "サンタさんは、寒い長旅のために、あたたかい服をつめています。",
+      "whySay": "中には何が入っているのかな？サンタさんは、寒い長旅のために、あたたかい服をつめています。あけてみましょう！",
+      "doIt": "両手を広げて、かばんをキャッチ！",
+      "doSay": "さあ、両手を広げて、かばんをキャッチ！いち、にの、さん、キャッチ！よくできました。",
+      "card": "Santa's lost bag",
+      "tommy": "full",
+      "bgm": "playful"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "パート1:",
+        "これは",
+        "なに？"
+      ],
+      "hl": 2,
+      "say": "かばんを開けましょう。英語で「これは何？」は、<en>What is it?</en>です。",
+      "pairs": [
+        {
+          "emoji": "🎅",
+          "home": "hat",
+          "sentence": "It's a red hat.",
+          "say": "<en>What is it?</en>⏸ <en>It's a red hat.</en>⏸ 赤い帽子。サンタさんの帽子です！",
+          "big": "red hat",
+          "chant": "いっしょに言おう！<en>It's a red hat!</en>",
+          "stage": {
+            "scene": "xmas-bag-hat"
+          }
+        },
+        {
+          "emoji": "🧣",
+          "home": "scarf",
+          "sentence": "It's a green scarf.",
+          "say": "<en>What is it?</en>⏸ <en>It's a green scarf.</en>⏸ 緑のマフラー。長くてあったかい！",
+          "big": "green scarf",
+          "chant": "いっしょに言おう！<en>It's a green scarf!</en>",
+          "stage": {
+            "scene": "xmas-bag-scarf"
+          }
+        },
+        {
+          "emoji": "🥾",
+          "home": "boots",
+          "sentence": "They're brown boots.",
+          "say": "<en>What are they?</en>⏸ 二つあるときは<en>they</en>です。<en>They're brown boots.</en>⏸ 茶色のブーツ。雪の道もへっちゃら！",
+          "big": "brown boots",
+          "chant": "いっしょに言おう！<en>They're brown boots!</en>",
+          "stage": {
+            "scene": "xmas-bag-boots"
+          }
+        }
+      ],
+      "tommy": "bust",
+      "bgm": "warm"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "かばんの",
+        "中には",
+        "まだまだ！"
+      ],
+      "hl": 2,
+      "say": "かばんの中には、まだあります！",
+      "pairs": [
+        {
+          "emoji": "🧤",
+          "home": "mittens",
+          "sentence": "They're blue mittens.",
+          "say": "<en>What are they?</en>⏸ <en>They're blue mittens.</en>⏸ 青いミトン。サンタさんの手をあたためます。",
+          "big": "blue mittens",
+          "chant": "いっしょに言おう！<en>They're blue mittens!</en>",
+          "stage": {
+            "scene": "xmas-bag-mittens"
+          }
+        },
+        {
+          "emoji": "🔔",
+          "home": "bells",
+          "sentence": "They're gold bells.",
+          "say": "聞いて！シャンシャン！<en>They're gold bells.</en>⏸ 金色のベルです。",
+          "big": "gold bells",
+          "chant": "いっしょに言おう！<en>They're gold bells!</en>",
+          "stage": {
+            "scene": "xmas-bag-bells"
+          }
+        }
+      ],
+      "tommy": "bust",
+      "bgm": "warm"
+    },
+    {
+      "kind": "quiz",
+      "q": "Santa's hands are cold. What does he need?（サンタさんの手が冷たい。何がいる？）",
+      "options": [
+        "a hat",
+        "mittens",
+        "boots"
+      ],
+      "correct": 1,
+      "line": "Mittens keep your hands warm.",
+      "ask": "クイズです！サンタさんの手が、とても冷たい。何が必要かな？A、<en>a hat</en>。帽子。B、<en>mittens</en>。ミトン。C、<en>boots</en>。ブーツ。スマホで答えてね！",
+      "reveal": "正解はB、<en>mittens</en>！<en>Mittens keep your hands warm.</en>⏸ ミトンは手をあたためます。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "a hat": [
+          "帽子は頭用だよ。冷たい手には、<en>mittens</en>、ミトンです！"
+        ],
+        "boots": [
+          "ブーツは足用だよ。冷たい手には、<en>mittens</en>、ミトンです！"
+        ]
+      },
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "speak",
+      "emoji": "🎅",
+      "sentence": "It's a red hat.",
+      "ask": "英語で話す時間です！マイクを押して言ってね。<en>It's a red hat.</en>",
+      "again": "もう一回、みんなで。<en>It's a red hat.</en>⏸ 声に出せて、えらい！",
+      "seconds": 15,
+      "language": "en",
+      "tommy": "off",
+      "bgm": "silent"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "質問タイム",
+      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、ゆっくり話しかけてね。",
+      "close": "ありがとう！では、続けましょう！",
+      "tommy": "side",
+      "bgm": "warm"
+    },
+    {
+      "kind": "fact",
+      "hook": "ルドルフの鼻が暗いのは、なぜ？",
+      "hookSay": "パート2！こちらは、サンタさんのトナカイ、ルドルフ。でも、聞いて。は、は、はっくしょん！ルドルフ、どうしたのかな？",
+      "art": {
+        "scene": "xmas-rudolph-cold"
+      },
+      "bubble": "Ah... ah... ACHOO!",
+      "say": "ルドルフは風邪をひきました！赤い鼻が、今夜は光りません。サンタさんは、代わりのトナカイが必要です。それは、わたしたち！",
+      "why": "トナカイは、ジャンプして、飛んで、屋根の上ではとても静かにします。",
+      "whySay": "いいトナカイは、何をするのかな？ジャンプして、空を飛んで、屋根の上ではとても静かにします。トレーニングしましょう！",
+      "doIt": "両手を頭にのせて、角にしよう",
+      "doSay": "両手を頭にのせて、角にしてみて。これで、あなたもトナカイです！準備はいいかな？",
+      "card": "Reindeer training",
+      "tommy": "full",
+      "bgm": "playful"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "パート2:",
+        "トナカイ",
+        "トレーニング"
+      ],
+      "hl": 1,
+      "say": "トナカイのトレーニング、スタート！見て、いっしょにやってみよう。",
+      "pairs": [
+        {
+          "emoji": "🦘",
+          "home": "jump",
+          "sentence": "Jump fast!",
+          "say": "<en>Jump fast!</en>⏸ 速くジャンプ！ぴょん、ぴょん、ぴょん！",
+          "big": "fast",
+          "chant": "いっしょに言おう！<en>Jump fast!</en>",
+          "stage": {
+            "scene": "xmas-deer-jump"
+          }
+        },
+        {
+          "emoji": "🕊️",
+          "home": "fly",
+          "sentence": "Fly slowly.",
+          "say": "<en>Fly slowly.</en>⏸ ゆっくり飛ぶ。上へ、上へ、空まで。ゆーっくり。",
+          "big": "slowly",
+          "chant": "いっしょに言おう！<en>Fly slowly!</en>",
+          "stage": {
+            "scene": "xmas-deer-fly"
+          }
+        },
+        {
+          "emoji": "🤫",
+          "home": "tiptoe",
+          "sentence": "Tiptoe quietly.",
+          "say": "しーっ！犬が寝ています。<en>Tiptoe quietly.</en>⏸ そーっと、つま先で歩く。",
+          "big": "quietly",
+          "chant": "小さな声で、いっしょに！<en>Tiptoe quietly!</en>",
+          "stage": {
+            "scene": "xmas-deer-tiptoe"
+          }
+        }
+      ],
+      "tommy": "bust",
+      "bgm": "warm"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "ドンドン！",
+        "ストップ！"
+      ],
+      "hl": 0,
+      "say": "あと二つ、動きがあります！",
+      "pairs": [
+        {
+          "emoji": "👣",
+          "home": "stomp",
+          "sentence": "Stomp loudly!",
+          "say": "<en>Stomp loudly!</en>⏸ 大きな音で、ドンドン！足を踏みならして。",
+          "big": "loudly",
+          "chant": "いっしょに言おう！<en>Stomp loudly!</en>",
+          "stage": {
+            "scene": "xmas-deer-stomp"
+          }
+        },
+        {
+          "emoji": "🧊",
+          "home": "freeze",
+          "sentence": "Freeze!",
+          "say": "踊って、踊って、踊って、<en>freeze</en>！止まれ！動かないで！",
+          "big": "freeze",
+          "chant": "いっしょに言おう！<en>Freeze!</en>",
+          "stage": {
+            "scene": "xmas-deer-freeze"
+          }
+        }
+      ],
+      "tommy": "bust",
+      "bgm": "warm"
+    },
+    {
+      "kind": "quiz",
+      "q": "Santa says: tiptoe ___ past the sleeping dog!（寝ている犬の前を、___ 歩こう）",
+      "options": [
+        "loudly",
+        "quietly",
+        "fast"
+      ],
+      "correct": 1,
+      "line": "Santa says: tiptoe quietly past the sleeping dog!",
+      "ask": "サンタさんが言います！空いているところに入る言葉は？<en>Santa says: tiptoe, something, past the sleeping dog.</en> A、<en>loudly</en>。大きな音で。B、<en>quietly</en>。静かに。C、<en>fast</en>。速く。スマホで答えてね！",
+      "reveal": "正解はB、<en>quietly</en>！しーっ、犬を起こさないでね。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "loudly": [
+          "<en>loudly</en>、大きな音？犬が起きちゃう！静かに、<en>quietly</en>ですよ。"
+        ],
+        "fast": [
+          "速く歩くと、音が出るかも！寝ている犬のそばでは、<en>quietly</en>、静かに、ですよ。"
+        ]
+      },
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "speak",
+      "emoji": "🤫",
+      "sentence": "Tiptoe quietly!",
+      "ask": "あなたの番です！マイクを押して、小さな声で言ってね。<en>Tiptoe quietly!</en>",
+      "again": "もう一回、そーっと。<en>Tiptoe quietly!</en>⏸ すてきなトナカイの声でした！",
+      "seconds": 15,
+      "language": "en",
+      "tommy": "off",
+      "bgm": "silent"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "質問タイム",
+      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、ゆっくり話しかけてね。",
+      "close": "ありがとう！では、続けましょう！",
+      "tommy": "side",
+      "bgm": "warm"
+    },
+    {
+      "kind": "fact",
+      "hook": "雪だるまのフロスティは、どこへ？",
+      "hookSay": "パート3！雪だるまのフロスティを見て。でも、あたたかい風がふいています。あれれ！何が起きているのかな？",
+      "art": {
+        "scene": "xmas-snowman-melt"
+      },
+      "bubble": "I'm melting!",
+      "say": "フロスティがとけちゃった！水たまりと帽子だけが残りました。へんてこな新しいパーツで、作り直しましょう！",
+      "why": "空気があたたかくなると、雪は水になります。",
+      "whySay": "どうしてとけたのかな？空気があたたかくなると、雪は水になるんです。ぶるる、雪がもっといるね！",
+      "doIt": "両手で、大きな雪玉をころがそう",
+      "doSay": "両手で、大きな雪玉をころがしてみて。ごろごろ、ごろごろ！さあ、作りましょう。",
+      "card": "Build a crazy snowman",
+      "tommy": "full",
+      "bgm": "playful"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "パート3:",
+        "へんてこ",
+        "雪だるま",
+        "作り"
+      ],
+      "hl": 1,
+      "say": "へんてこ雪だるまを作ります。数えながら、いっしょにやろう！",
+      "pairs": [
+        {
+          "emoji": "👀",
+          "home": "eyes",
+          "sentence": "He has three blue eyes.",
+          "say": "<en>One, two, three!</en>⏸ <en>He has three blue eyes.</en>⏸ 青い目が三つ。へんてこだね！",
+          "big": "3",
+          "chant": "いっしょに言おう！<en>Three blue eyes!</en>",
+          "stage": {
+            "scene": "xmas-snow-eyes"
+          }
+        },
+        {
+          "emoji": "🥕",
+          "home": "nose",
+          "sentence": "He has one orange nose.",
+          "say": "<en>One!</en>⏸ <en>He has one orange nose.</en>⏸ オレンジ色の鼻が一つ。にんじんです！",
+          "big": "1",
+          "chant": "いっしょに言おう！<en>One orange nose!</en>",
+          "stage": {
+            "scene": "xmas-snow-nose"
+          }
+        },
+        {
+          "emoji": "🧤",
+          "home": "arms",
+          "sentence": "He has two yellow arms.",
+          "say": "<en>One, two!</en>⏸ <en>He has two yellow arms.</en>⏸ 黄色い腕が二本。ゴム手袋つき！",
+          "big": "2",
+          "chant": "いっしょに言おう！<en>Two yellow arms!</en>",
+          "stage": {
+            "scene": "xmas-snow-arms"
+          }
+        },
+        {
+          "emoji": "🔴",
+          "home": "buttons",
+          "sentence": "He has five red buttons.",
+          "say": "<en>One, two, three, four, five!</en>⏸ <en>He has five red buttons.</en>⏸ 赤いボタンが五つ。",
+          "big": "5",
+          "chant": "いっしょに言おう！<en>Five red buttons!</en>",
+          "stage": {
+            "scene": "xmas-snow-buttons"
+          }
+        }
+      ],
+      "tommy": "bust",
+      "bgm": "warm"
+    },
+    {
+      "kind": "quiz",
+      "q": "How many red buttons does our snowman have?（赤いボタンはいくつ？）",
+      "options": [
+        "three",
+        "five",
+        "ten"
+      ],
+      "correct": 1,
+      "line": "He has five red buttons.",
+      "ask": "もう一度数えよう！雪だるまの赤いボタンは、いくつ？A、<en>three</en>。三つ。B、<en>five</en>。五つ。C、<en>ten</en>。十。スマホで答えてね！",
+      "reveal": "正解はB、<en>five</en>！<en>One, two, three, four, five</en>。赤いボタンが五つです。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "three": [
+          "<en>three</en>、三つは、目の数だよ！ボタンは<en>five</en>、五つです。"
+        ],
+        "ten": [
+          "<en>ten</en>、十はちょっと多いね！数えてみよう。ボタンは五つです。"
+        ]
+      },
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "spell",
+      "ask": "つづりレースです！スマホの文字をタップして、英語の単語をつくってね。できるだけたくさん、よーい、スタート！",
+      "reveal": "そこまで！答えを見よう。<en>Hat, boots, bells, eyes, nose.</en>⏸ みんな、よくできました！",
+      "seconds": 60,
+      "words": [
+        {
+          "emoji": "🎅",
+          "word": "hat",
+          "hint": "サンタがかぶる、赤い…"
+        },
+        {
+          "emoji": "🥾",
+          "word": "boots",
+          "hint": "雪の日にはく、茶色の…"
+        },
+        {
+          "emoji": "🔔",
+          "word": "bells",
+          "hint": "シャンシャン！金色の…"
+        },
+        {
+          "emoji": "👀",
+          "word": "eyes",
+          "hint": "青いのが三つ！"
+        },
+        {
+          "emoji": "🥕",
+          "word": "nose",
+          "hint": "にんじんは、雪だるまの…"
+        }
+      ],
+      "tommy": "off",
+      "bgm": "energy"
+    },
+    {
+      "kind": "speak",
+      "emoji": "⛄",
+      "sentence": "He has three blue eyes.",
+      "ask": "最後に話そう！マイクを押して言ってね。<en>He has three blue eyes.</en>",
+      "again": "いっしょに。<en>He has three blue eyes.</en>⏸ すばらしい英語でした！",
+      "seconds": 15,
+      "language": "en",
+      "tommy": "off",
+      "bgm": "silent"
+    },
+    {
+      "kind": "ask",
+      "open": true,
+      "emoji": "⛄",
+      "q": "自分だけの雪だるまを作ろう！ He has… で言ってね",
+      "ask": "今度は、あなたの雪だるまです！どんなにへんてこでもOK。マイクを押して、言ってみてね。たとえば、<en>He has four green eyes.</en>⏸ です。ゆっくりどうぞ！",
+      "reveal": "あはは！なんてへんてこな雪だるま！全部、大好きです。",
+      "seconds": 30,
+      "tommy": "side",
+      "bgm": "playful"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "質問タイム",
+      "say": "クリスマス教室は、これでおしまい！最後に、質問はあるかな？スマホの ✋ ボタンを押してね。",
+      "close": "質問ありがとう！",
+      "tommy": "side",
+      "bgm": "warm"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🎅",
+        "What is it?",
+        "It's a",
+        "red hat"
+      ],
+      [
+        "🧤",
+        "What are they?",
+        "They're",
+        "blue mittens"
+      ],
+      [
+        "🤫",
+        "Santa says:",
+        "tiptoe",
+        "quietly"
+      ],
+      [
+        "⛄",
+        "He has",
+        "three",
+        "blue eyes"
+      ]
+    ],
+    "say": "今日もおつかれさまでした！サンタさんのかばんを開けて、トナカイになって、へんてこ雪だるまを作りました。サンタさんも、ありがとうと言っています。<en>Merry Christmas</en>！また次回、会いましょう。<en>Bye-bye!</en>",
+    "bye": "<en>Merry Christmas</en>！また次回！",
+    "badge": "Christmas Helper Card"
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "ja",
+    "sttLanguage": "ja",
+    "outline": "「クリスマス英語」の授業です。1）サンタさんの落とし物のかばん：hat, scarf, boots, mittens, bells。What is it? It's a red hat. / What are they? They're brown boots. 2）風邪のルドルフの代わりに、トナカイトレーニング：jump, fly, tiptoe, stomp, freeze と、fast, slowly, quietly, loudly。Santa says: tiptoe quietly! 3）へんてこ雪だるま作り：数字1から10、色、eyes, nose, arms, buttons。He has three blue eyes.",
+    "audience": "Japanese learners of simple English, adults and families: explain in short, warm, plain Japanese and give the English words and sentences clearly",
+    "leadIns": [
+      "あ、手が挙がりました！質問を聞いてみましょう。",
+      "ちょっと待って！質問が届きました。",
+      "おっ、質問です！考えてみるね。"
+    ],
+    "leadOuts": [
+      "いい質問でした！では、授業にもどりましょう。",
+      "質問ありがとう！続けましょう。",
+      "わかったかな？では、続きです。"
+    ]
+  }
+}

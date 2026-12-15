@@ -153,6 +153,8 @@ test("the spoken question names who asked in the answer's language", () => {
   assert.equal(tutorQuestionLine("Ada", "Why do bees make honey?", "en"), "Ada asks: Why do bees make honey?");
   assert.equal(tutorQuestionLine("", "Why do bees make honey?", "en"), "Why do bees make honey?");
   assert.equal(tutorQuestionLine("Ada", "   ", "en"), "");
+  assert.equal(tutorQuestionLine("田中", "ラッコはなぜ手をつなぐの？", "ja"), "田中さんの質問：ラッコはなぜ手をつなぐの？");
+  assert.equal(tutorQuestionLine("Ada", "なぜ？", "ja"), "Ada さんの質問：なぜ？");
 });
 
 test("only the JSON asked for becomes an answer, cleaned for speech", () => {
@@ -186,6 +188,14 @@ test("a question asked in the room carries the language the answer is written an
     assert.equal(job.language, "zh");
     assert.match(prompt, /natural spoken Mandarin/);
     assert.doesNotMatch(prompt, /simple English/);
+  }
+  // A Japanese lesson (Japanese teaching English): Japanese, whether the question has kanji, only kana or English letters.
+  for (const text of ["ラッコはなぜ手をつなぐの？", "なんでですか", "What does tiptoe mean?"]) {
+    const { job, prompt } = ask("ja", text);
+    assert.equal(job.language, "ja", text);
+    assert.match(prompt, /natural spoken Japanese/);
+    assert.match(prompt, /Write it in Japanese/);
+    assert.doesNotMatch(prompt, /simple English|Cantonese/);
   }
   // An English lesson: English, unless the question was asked in Chinese.
   assert.match(ask("en", "Why do birds build nests?").prompt, /simple English/);
