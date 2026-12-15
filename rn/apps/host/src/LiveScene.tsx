@@ -444,7 +444,9 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
   if (view.kind === "fact") {
     // A drawn scene fills the whole screen, as in the old rendered video (Tommy and the words sit on top of it); a
     // photo or emoji stays in its framed card.
-    const box: ViewStyle = view.scene
+    // A photo fills it too, as in the video: the photo blurred behind, the photo itself popping in at the reveal.
+    const photo = !view.scene && isUrl(view.media);
+    const box: ViewStyle = view.scene || photo
       ? { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }
       : { position: "absolute", top: 4 * u, left: 5 * u, right: 22 * u, bottom: 16 * u, borderRadius: 2.4 * u, overflow: "hidden" };
     const bar = (b: { tag: string; text: string }, tone: string) => (
@@ -457,8 +459,19 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
     );
     return (
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
-        <View style={[box, view.scene ? null : card, { alignItems: "center", justifyContent: "center" }]}>
-          {view.scene ? (
+        <View style={[box, view.scene ? null : photo ? { backgroundColor: "#3B2A55", paddingBottom: 8 * u } : card, { alignItems: "center", justifyContent: "center" }]}>
+          {photo && <Image source={{ uri: Autoclass.lessonMediaUrl(origin, view.media) }} style={{ position: "absolute", top: -2 * u, left: -2 * u, right: -2 * u, bottom: -2 * u, filter: `blur(${1.8 * u}px) brightness(0.9)` } as any} resizeMode="cover" />}
+          {photo ? (
+            view.step >= 1 && (
+              <Pop from={0.78} style={{ width: 44 * u, height: 44 * u }}>
+                <View style={{ flex: 1, borderRadius: 3 * u, overflow: "hidden", shadowColor: "#1E143C", shadowOpacity: 0.35, shadowRadius: 4 * u, shadowOffset: { width: 0, height: 1.6 * u } }}>
+                  <Drift style={{ flex: 1 }}>
+                    <Image source={{ uri: Autoclass.lessonMediaUrl(origin, view.media) }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+                  </Drift>
+                </View>
+              </Pop>
+            )
+          ) : view.scene ? (
             <SceneArt scene={view.scene} hold go={view.step >= 1} origin={origin} fallback={<Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>} />
           ) : (
           <Drift style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
