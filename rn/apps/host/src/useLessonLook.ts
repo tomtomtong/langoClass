@@ -19,7 +19,7 @@ export function playsSeeThrough(): boolean {
   return !(/safari/i.test(ua) && !/chrome|chromium|crios|edg|android/i.test(ua));
 }
 
-export function useLessonLook({ origin, active, ended, videoPlaying, talking }: { origin: string; active: boolean; ended: boolean; videoPlaying: boolean; talking: boolean }) {
+export function useLessonLook({ origin, active, ended, videoPlaying, talking, bgm = null }: { origin: string; active: boolean; ended: boolean; videoPlaying: boolean; talking: boolean; bgm?: Autoclass.BgmChoice }) {
   const [look, setLook] = useState<Look>(() => ({ background: "", blur: 8, ...loadJson<Partial<Look>>(LOOK_KEY, {}) }));
   const update = useCallback((patch: Partial<Look>) => {
     setLook((prev) => {
@@ -35,6 +35,7 @@ export function useLessonLook({ origin, active, ended, videoPlaying, talking }: 
   const music = useBgm({
     origin,
     active,
+    choice: bgm, // the scene on screen's own music, when the lesson asks for one
     level: () => {
       const speaking = talking || videoPlaying;
       return Autoclass.bgmTarget({

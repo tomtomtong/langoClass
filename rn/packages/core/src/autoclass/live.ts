@@ -58,6 +58,7 @@ export type LiveView =
 // Tommy's lines, `marks` change the stage while he says it (at a share of the line). `stop` holds
 // the time at `t` until the host moves it (a cue, the end of a poll's teaching scene); `wait` pauses
 // a moment; `sfx` plays a sound; `end` is the end of the lesson.
+export type LiveCue = "enter" | "reveal" | "done";
 export type LiveBeat = {
   t: number;
   view?: LiveView | null;
@@ -66,6 +67,11 @@ export type LiveBeat = {
   stop?: boolean;
   wait?: number;
   sfx?: string;
+  // A moment the lesson may give its own sound for (`script.audio.sfx`); `sfx` is what plays when it gives none.
+  cue?: LiveCue;
+  // At the start of a scene: its music (`scene.bgm`; "" is the usual track) and how Tommy shows ("" is the corner bust).
+  bgm?: string;
+  tommy?: string;
   end?: boolean;
   // Make the poll's results-page lines ready (cue.poll.tieAudio, explain[i].winAudio) before it opens.
   readyPoll?: Cue;
@@ -161,6 +167,8 @@ export function liveLesson(payload: LivePayload): LiveLesson {
   let facts = 0;
   (script.scenes || []).forEach((scene: any, index: number) => {
     const base = (index + 1) * SCENE;
+    // A lesson with its own sound or shots tells the stage at the start of each scene (older lessons add no beat).
+    if (script.audio || scene.bgm || scene.tommy) beats.push({ t: base, bgm: String(scene.bgm || ""), tommy: String(scene.tommy || ""), cue: "enter" });
     if (scene.kind === "teach" && scene.layout === "build") {
       const title = words(scene.title);
       const hl = Number(scene.hl) || 0;
@@ -471,6 +479,14 @@ export function liveLesson(payload: LivePayload): LiveLesson {
   say(end + 2, outro.say);
   beats.push({ t: end + 90, wait: 1000 });
   beats.push({ t: end + 99, view: null, end: true });
+
+  // The shared sounds stand in for the lesson's own: the opening, a reveal and the ending.
+  for (const beat of beats) {
+    if (!beat.sfx) continue;
+    if (/Start\.mp3$/.test(beat.sfx)) beat.cue = "enter";
+    else if (/correct\.mp3$/.test(beat.sfx)) beat.cue = "reveal";
+    else if (/applause-mid\.mp3$/.test(beat.sfx)) beat.cue = "done";
+  }
 
   // A slower lesson (`pace` over 1) holds every quiet moment longer.
   const pace = lessonPace(script);

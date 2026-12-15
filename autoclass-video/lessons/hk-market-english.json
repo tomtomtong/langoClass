@@ -1,0 +1,354 @@
+{
+  "version": 1,
+  "id": "hk-market-english",
+  "title": "At the Wet Market: Fresh English",
+  "theme": "elderly",
+  "eyebrow": "Lango English · Hong Kong Wet Market",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 0.9
+  },
+  "pace": 1.2,
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/market-lobby.mp3",
+        "trim": 0.8
+      },
+      "market-main": {
+        "src": "/uploads/autoclass/_media/market-main.mp3",
+        "trim": 0.8
+      },
+      "market-busy": {
+        "src": "/uploads/autoclass/_media/market-busy.mp3",
+        "trim": 0.8
+      }
+    },
+    "sfx": {
+      "enter": {
+        "src": "/uploads/autoclass/_media/market-bag.mp3",
+        "volume": 0.6
+      },
+      "reveal": {
+        "src": "/uploads/autoclass/_media/market-till.mp3",
+        "volume": 0.55
+      },
+      "done": {
+        "src": "/uploads/autoclass/_media/market-done.mp3",
+        "volume": 0.7
+      }
+    },
+    "credit": [
+      {
+        "file": "market-bag.mp3",
+        "source": "earshot (MIT) text-to-sound: a paper bag rustle",
+        "creator": "earshot, run by Lango",
+        "license": "Lango-owned generated audio"
+      },
+      {
+        "file": "market-till.mp3",
+        "source": "earshot (MIT) text-to-sound: a soft cash register ka-ching",
+        "creator": "earshot, run by Lango",
+        "license": "Lango-owned generated audio"
+      },
+      {
+        "file": "market-done.mp3",
+        "source": "earshot (MIT) text-to-sound: a stall bell and a small happy crowd",
+        "creator": "earshot, run by Lango",
+        "license": "Lango-owned generated audio"
+      }
+    ]
+  },
+  "intro": {
+    "title": [
+      "At",
+      "the",
+      "Wet",
+      "Market"
+    ],
+    "hl": 3,
+    "sub": "Fresh English for asking prices and buying food",
+    "emojis": [
+      "🐟",
+      "🥬",
+      "🍎",
+      "🛍️"
+    ],
+    "say": [
+      "Good morning, everyone. I'm Uncle Tommy. Today we go to the wet market together.",
+      "We will learn to ask how much, say how many, and be polite at the stall. Answer on your phone when a question comes. First, a warm-up."
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "emoji": "🛍️",
+      "q": "Say good morning, then say your name!",
+      "ask": "Warm-up time. Tap the microphone, say good morning, and tell me your name. Take your time.",
+      "reveal": "Good morning to you too! What lovely voices. Let me read a few names.",
+      "seconds": 20,
+      "bgm": "lobby",
+      "tommy": "side"
+    },
+    {
+      "kind": "city",
+      "spot": "wet-market",
+      "bgm": "market-main",
+      "tommy": "off",
+      "title": [
+        "Part 1:",
+        "The",
+        "wet",
+        "market"
+      ],
+      "say": "Here is our little street. Can you see the pin? That is the wet market. Let's walk in.",
+      "arrive": "We're here. Fish, vegetables, fruit and meat. Let's learn how to buy."
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Part 2:",
+        "How",
+        "much?"
+      ],
+      "hl": 2,
+      "bgm": "market-main",
+      "say": "At a stall, the first question is the price. Listen and say it with me.",
+      "pairs": [
+        {
+          "emoji": "🐟",
+          "home": "How much is this?",
+          "sentence": "How much is this?",
+          "say": "Point at the fish and ask: how much is this?",
+          "repeat": "Say it with me: How much is this?"
+        },
+        {
+          "emoji": "💵",
+          "home": "It's twenty dollars",
+          "sentence": "It's twenty dollars.",
+          "say": "The seller says: it's twenty dollars. Twenty. Two, zero.",
+          "repeat": "Say it with me: It's twenty dollars."
+        },
+        {
+          "emoji": "🙏",
+          "home": "A little cheaper",
+          "sentence": "A little cheaper, please.",
+          "say": "Be friendly. Smile and say: a little cheaper, please.",
+          "repeat": "Say it with me: A little cheaper, please."
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "bgm": "market-busy",
+      "q": "You want to know the price. What do you say?",
+      "options": [
+        "How much is this?",
+        "How old is this?",
+        "How are you, fish?"
+      ],
+      "correct": 0,
+      "line": "How much is this?",
+      "ask": "Quiz time. You want to know the price. What do you say? A, how much is this? B, how old is this? C, how are you, fish? Answer on your phone now.",
+      "reveal": "The answer is A. How much is this? That is the question for any price.",
+      "timeLimit": 25,
+      "tommy": "full",
+      "wrongLines": {
+        "How old is this?": [
+          "How old is a question about age. For the price, say: how much is this?"
+        ],
+        "How are you, fish?": [
+          "The fish is quiet today! For the price, say: how much is this?"
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Part 3:",
+        "How",
+        "many?"
+      ],
+      "hl": 2,
+      "bgm": "market-main",
+      "tommy": "side",
+      "say": "Now tell the seller how much you want. It is easy.",
+      "pairs": [
+        {
+          "emoji": "⚖️",
+          "home": "One kilo, please",
+          "sentence": "One kilo of apples, please.",
+          "say": "One kilo of apples, please. A kilo is a bag of apples.",
+          "repeat": "Say it with me: One kilo of apples, please."
+        },
+        {
+          "emoji": "🥚",
+          "home": "Six eggs",
+          "sentence": "Six eggs, please.",
+          "say": "Six eggs, please. Count with me: one, two, three, four, five, six.",
+          "repeat": "Say it with me: Six eggs, please."
+        },
+        {
+          "emoji": "😊",
+          "home": "That's all",
+          "sentence": "That's all, thank you.",
+          "say": "When you have enough, say: that's all, thank you. Polite and clear.",
+          "repeat": "Say it with me: That's all, thank you."
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "emoji": "🐟",
+      "bgm": "silent",
+      "tommy": "off",
+      "sentence": "How much is this?",
+      "language": "en",
+      "ask": "Your turn to speak. Tap the microphone and say: How much is this?",
+      "again": "Once more together. How much is this? Wonderful, you sound like a regular!",
+      "seconds": 25
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Q&A time",
+      "say": "That's the end of the first half. Does anyone have a question for me? Tap the Ask Tommy button on your phone and take your time.",
+      "close": "Thank you. Let's carry on."
+    },
+    {
+      "kind": "poll",
+      "bgm": "market-busy",
+      "q": "What do you buy first at the market?",
+      "options": [
+        "🐟 Fish",
+        "🥬 Vegetables",
+        "🍎 Fruit",
+        "🥩 Meat"
+      ],
+      "ask": "Just for fun. What do you buy first at the market? Fish, vegetables, fruit, or meat? There is no wrong answer. Tap your pick on your phone.",
+      "thanks": "Lovely picks! A good market trip starts with a good plan.",
+      "seconds": 25,
+      "explain": [
+        {
+          "emoji": "🐟",
+          "say": [
+            "Fish should be fresh, with clear eyes.",
+            "Say: Is this fish fresh?"
+          ]
+        },
+        {
+          "emoji": "🥬",
+          "say": [
+            "Vegetables are best in the morning.",
+            "Say: Half a kilo of greens, please."
+          ]
+        },
+        {
+          "emoji": "🍎",
+          "say": [
+            "Fruit is sweet and ready to eat.",
+            "Say: Can I try one?"
+          ]
+        },
+        {
+          "emoji": "🥩",
+          "say": [
+            "Meat is cut for you at the stall.",
+            "Say: Two hundred grams, please."
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "spell",
+      "bgm": "market-busy",
+      "seconds": 75,
+      "ask": "Spelling time. Look at your phone. Tap the letters to spell each word. Spell as many as you can. Ready, go.",
+      "reveal": "Time's up. Fish, fruit, beef, egg, pear. Good spelling, everyone!",
+      "words": [
+        {
+          "emoji": "🐟",
+          "word": "fish",
+          "hint": "Fresh… from the sea"
+        },
+        {
+          "emoji": "🍎",
+          "word": "fruit",
+          "hint": "Apples and pears are…"
+        },
+        {
+          "emoji": "🥩",
+          "word": "beef",
+          "hint": "Meat from a cow"
+        },
+        {
+          "emoji": "🥚",
+          "word": "egg",
+          "hint": "Six… please"
+        },
+        {
+          "emoji": "🍐",
+          "word": "pear",
+          "hint": "A sweet green…"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "emoji": "🛍️",
+      "bgm": "market-busy",
+      "tommy": "full",
+      "sentence": "That's all, thank you.",
+      "language": "en",
+      "ask": "Last one to say. Tap the microphone and say: That's all, thank you.",
+      "again": "Together now. That's all, thank you. Lovely, you are ready for the market!",
+      "seconds": 25
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "Q&A time",
+      "say": "That's the end of our market trip. Any last questions for me? Tap the Ask Tommy button on your phone.",
+      "close": "Thank you for your questions. See you next time!"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🐟",
+        "How much",
+        "is",
+        "this?"
+      ],
+      [
+        "💵",
+        "It's",
+        "twenty",
+        "dollars."
+      ],
+      [
+        "⚖️",
+        "One kilo,",
+        "of apples,",
+        "please."
+      ],
+      [
+        "😊",
+        "That's all,",
+        "thank",
+        "you."
+      ]
+    ],
+    "say": "Wonderful, everyone. Today we asked the price, said how many, and finished politely. Next time you shop, try one sentence in English. Thank you, goodbye!",
+    "bye": "Thank you! See you next time!",
+    "badge": "Market Shopper Card"
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "en",
+    "sttLanguage": "yue",
+    "outline": "A beginner English class for older adults in Hong Kong, on shopping at the wet market. Part 1: the market street. Part 2: asking the price: How much is this? It's twenty dollars. A little cheaper, please. Part 3: how many: One kilo of apples, please. Six eggs, please. That's all, thank you. Food words: fish, fruit, beef, egg, pear.",
+    "audience": "a class of Hong Kong adults aged 60 to 80 learning simple English; speak simply, warmly and slowly, in short sentences, and never call them children."
+  }
+}

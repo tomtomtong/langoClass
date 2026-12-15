@@ -15,7 +15,7 @@ import { Body, Button, Card, Chip, Field, Heading, Screen, useStyles } from "../
 import { Board, ExerciseFrame, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
 import { useAutoclass, type GroupView, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
 import { useLessonLook } from "../src/useLessonLook.ts";
-import { useLiveLessonPlayer } from "../src/liveLessonPlayer.ts";
+import { useLiveBgm, useLiveLessonPlayer } from "../src/liveLessonPlayer.ts";
 import { LiveScene } from "../src/LiveScene.tsx";
 import { Enter, Pop } from "../src/motion.tsx";
 import { loadJson, saveJson } from "../src/storage";
@@ -111,6 +111,7 @@ function Stage({
   }, [player]);
   const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, groupCode });
   const left = useSecondsLeft(ac.live?.endsAt ?? null);
+  const lessonBgm = useLiveBgm(player);
   const look = useLessonLook({
     origin: lessonOrigin,
     active: ac.status !== "loading" && ac.status !== "error",
@@ -119,6 +120,7 @@ function Stage({
     // A rendered video would pass videoPlaying and go quiet, because that file already has music.
     videoPlaying: false,
     talking: isPlaying || ac.status === "result" || ac.status === "tutor",
+    bgm: lessonBgm,
   });
 
   // ---- The students' phones: the teacher's choice, else the lesson's own look; they follow at once ----

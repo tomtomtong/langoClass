@@ -9,7 +9,7 @@ import { createElement, useEffect, useRef, useState, type ReactNode } from "reac
 import { Image, Platform, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Autoclass } from "@lango/core";
-import { useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
+import { useLiveTommy, useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
 import { Bob, Drift, Enter, Pop, Reveal, Swap } from "./motion.tsx";
 import { prefersReducedMotion } from "./stage/Impact.tsx";
@@ -27,11 +27,15 @@ function sceneAnswering(view: Autoclass.LiveView) {
 }
 
 // Uncle Tommy in the corner, as .ls-tommy on the web page. He steps aside while the class answers.
-function Tommy({ view, u, origin }: { view: Autoclass.LiveView; u: number; origin: string }) {
+// A scene may pick another shot (`scene.tommy`): "full" the whole figure (web only; elsewhere the corner bust),
+// "side" a larger bust with room kept for him, "off" not on screen. The intro and the outro always show him full.
+function Tommy({ view, u, origin, shot }: { view: Autoclass.LiveView; u: number; origin: string; shot: string }) {
   const hero = view.kind === "intro" || view.kind === "outro";
   const hidden = sceneAnswering(view);
-  if (hero && Platform.OS === "web") {
-    const height = 40 * u;
+  if (!hero && shot === "off") return null;
+  const fullBody = hero || shot === "full";
+  if (fullBody && Platform.OS === "web") {
+    const height = (hero ? 40 : 33.5) * u;
     const width = height * (640 / 1130);
     return createElement("video", {
       src: Autoclass.lessonMediaUrl(origin, FULL_TOMMY),
@@ -48,8 +52,8 @@ function Tommy({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
       "data-testid": "live-tommy",
       style: {
         position: "absolute",
-        right: 13 * u,
-        bottom: u,
+        right: hero ? 13 * u : 0.5 * u,
+        bottom: hero ? u : 0,
         width,
         height,
         zIndex: 4,
@@ -62,7 +66,7 @@ function Tommy({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
   }
   // The corner picture has clear margin on its right (the head ends at about 87% of it), so it hangs out past
   // the edge by that much and Tommy himself touches the right edge and the bottom.
-  const width = hero ? 22 * u : 20 * u;
+  const width = hero ? 22 * u : shot === "side" ? 30 * u : 20 * u;
   return (
     <ExpoImage
       source={TOMMY_CORNER}
@@ -89,6 +93,7 @@ type SceneLayer = { id: number; kind: string; view: Autoclass.LiveView; leaving:
 
 export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin: string }) {
   const view = useLiveView(player);
+  const shot = useLiveTommy(player);
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   const u = w / 100;
@@ -112,10 +117,10 @@ export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin
         <>
           {layers.map((l) => (
             <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
-              <Scene view={l.view} u={u} origin={origin} />
+              <Scene view={l.view} u={u} origin={origin} side={shot === "side" && l.view.kind !== "intro" && l.view.kind !== "outro"} />
             </Swap>
           ))}
-          <Tommy view={view} u={u} origin={origin} />
+          <Tommy view={view} u={u} origin={origin} shot={shot} />
         </>
       )}
     </View>
@@ -171,9 +176,9 @@ function SceneArt({ scene, hold, go, origin, fallback }: { scene: string; hold: 
   return createElement("iframe", { ref: (el: HTMLIFrameElement | null) => (frame.current = el), src, title: scene, onLoad: send, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any);
 }
 
-function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origin: string }) {
+function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u: number; origin: string; side?: boolean }) {
   const card: ViewStyle = { backgroundColor: C.cream, borderRadius: 1.6 * u, shadowColor: "#502878", shadowOpacity: 0.12, shadowRadius: 2 * u, shadowOffset: { width: 0, height: 0.8 * u } };
-  const pad: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, paddingHorizontal: 6 * u, paddingVertical: 5 * u, paddingRight: 20 * u, justifyContent: "center", gap: 1.6 * u };
+  const pad: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, paddingHorizontal: 6 * u, paddingVertical: 5 * u, paddingRight: (side ? 27 : 20) * u, justifyContent: "center", gap: 1.6 * u };
   const media = (src: string, size: number) =>
     isUrl(src) ? (
       <Image source={{ uri: Autoclass.lessonMediaUrl(origin, src) }} style={{ width: size, height: size, borderRadius: 1.6 * u }} resizeMode="cover" />
@@ -392,7 +397,7 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
 
   if (view.kind === "speak")
     return (
-      <View style={[pad, { alignItems: "center", paddingRight: 16 * u }]}>
+      <View style={[pad, { alignItems: "center", paddingRight: (side ? 27 : 16) * u }]}>
         <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, C.correct)}</View>
         <Bob height={u}>
           <Text style={{ fontSize: 9 * u, lineHeight: 10.5 * u }}>{view.emoji}</Text>

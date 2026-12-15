@@ -528,6 +528,93 @@ test("any scene may set an optional BGM mood and unknown moods are rejected", ()
   assert.deepEqual(paths(validateLessonScript(bad)), ["scenes[0].bgm"]);
 });
 
+test("a lesson can bring its own BGM tracks and cues from the media folder, and scenes name them", () => {
+  const input = copy();
+  input.audio = {
+    bgm: { "tram-main": { src: "/uploads/autoclass/_media/tram-main.mp3", trim: 0.7 }, "tram-soft": { src: "/uploads/autoclass/_media/tram-soft.m4a" } },
+    sfx: { enter: { src: "/uploads/autoclass/_media/tram-bell.mp3", volume: 0.5 }, done: { src: "/uploads/autoclass/_media/tram-done.mp3" } },
+    credit: [{ file: "tram-main.mp3", source: "https://pixabay.com/music/x", creator: "Someone", license: "Pixabay Content License", downloaded: "2026-12-15" }],
+  };
+  input.scenes[0].bgm = "tram-main";
+  input.scenes[1].bgm = "silent";
+  input.scenes[2].bgm = "warm";
+  input.scenes[0].tommy = "side";
+  const ok = validateLessonScript(input);
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.script.audio.bgm["tram-main"].trim, 0.7);
+  assert.equal(ok.script.audio.bgm["tram-soft"].trim, 0.85);
+  assert.equal(ok.script.audio.sfx.done.volume, 0.7);
+  assert.equal(ok.script.audio.credit[0].creator, "Someone");
+  assert.equal(ok.script.scenes[0].bgm, "tram-main");
+  assert.equal(ok.script.scenes[1].bgm, "silent");
+  assert.equal(ok.script.scenes[0].tommy, "side");
+  // A lesson with no audio is unchanged.
+  assert.equal(validateLessonScript(copy()).script.audio, undefined);
+});
+
+test("lesson audio rejects outside files, odd names, unknown cues and tracks no scene can find", () => {
+  const bad = copy();
+  bad.audio = {
+    bgm: { warm: { src: "/uploads/autoclass/_media/a.mp3" }, "Bad Name": { src: "/uploads/autoclass/_media/b.mp3" }, remote: { src: "https://evil.example/a.mp3" }, pic: { src: "/uploads/autoclass/_media/p.png" } },
+    sfx: { boom: { src: "/uploads/autoclass/_media/c.mp3" }, reveal: { src: "/uploads/autoclass/_media/d.mp3", volume: 3 } },
+    credit: [{ file: "x.mp3", source: "https://pixabay.com/music/x" }],
+  };
+  bad.scenes[0].bgm = "missing-track";
+  bad.scenes[1].tommy = "giant";
+  assert.deepEqual(paths(validateLessonScript(bad)).sort(), [
+    "audio.bgm.Bad Name",
+    "audio.bgm.pic.src",
+    "audio.bgm.remote.src",
+    "audio.bgm.warm",
+    "audio.credit[0].license",
+    "audio.sfx.boom",
+    "audio.sfx.reveal.volume",
+    "scenes[0].bgm",
+    "scenes[1].tommy",
+  ]);
+});
+
+test("lessonWarnings checks a course's own sound and Tommy shots, and leaves older lessons alone", () => {
+  const base = () => {
+    const input = copy();
+    input.scenes = Array.from({ length: 5 }, (_, i) => ({ ...copy().scenes[0], bgm: i % 2 ? "tram-soft" : "tram-main" }));
+    input.audio = {
+      bgm: { "tram-main": { src: "/uploads/autoclass/_media/tram-main.mp3" }, "tram-soft": { src: "/uploads/autoclass/_media/tram-soft.mp3" } },
+      sfx: { enter: { src: "/uploads/autoclass/_media/tram-bell.mp3" } },
+      credit: ["tram-main.mp3", "tram-soft.mp3", "tram-bell.mp3"].map((file) => ({ file, source: "https://pixabay.com/x", license: "Pixabay Content License" })),
+    };
+    input.scenes[0].tommy = "full";
+    input.scenes[1].tommy = "side";
+    return input;
+  };
+  const check = (input, context) => lessonWarnings(validateLessonScript(input).script, context).filter((w) => /audio|Tommy is shown/.test(w));
+  assert.deepEqual(check(base()), []);
+
+  // A lesson with no audio, bgm or shots draws none of these.
+  assert.deepEqual(check(copy()), []);
+
+  // A file with no credit.
+  const noCredit = base();
+  noCredit.audio.credit = noCredit.audio.credit.filter((c) => c.file !== "tram-bell.mp3");
+  assert.match(check(noCredit)[0], /audio\.sfx\.enter: add an `audio\.credit` entry for tram-bell\.mp3/);
+
+  // The same shot more than three scenes in a row (no `tommy` is the corner bust).
+  const samey = base();
+  samey.scenes.forEach((scene) => delete scene.tommy);
+  samey.scenes[0].tommy = "bust";
+  assert.match(check(samey)[0], /Tommy is shown "bust" for more than 3 scenes in a row/);
+
+  // One piece of music all the way through.
+  const flat = base();
+  flat.scenes.forEach((scene) => (scene.bgm = "tram-main"));
+  assert.match(check(flat)[0], /every scene plays the same music/);
+
+  // The same files as a recent lesson.
+  const other = { id: "market", audio: structuredClone(base().audio) };
+  assert.match(check(base(), { recent: [other] })[0], /same music files and cues as "market"/);
+  assert.deepEqual(check(base(), { recent: [{ id: "x", audio: { bgm: { a: { src: "/uploads/autoclass/_media/other.mp3" } } } }] }), []);
+});
+
 test("a role-play turn may have no opening line: the previous reply is its prompt", () => {
   const first = { cue: "飲咩呀？", sentence: "唔該，一杯凍奶茶。", reply: "好！" };
   const second = { sentence: "平啲啦！", reply: "好啦！", cueAudio: undefined };

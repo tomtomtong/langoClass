@@ -189,7 +189,12 @@ async function saveLesson(request, env, auth, id) {
   const lesson = { ...(existing || { id, teacherId: auth.teacherId, createdAt: now }), script: input, updatedAt: now };
   await writeLesson(env, lesson);
   // Not errors: the lesson is saved. They tell the author where it strays from docs/autoclass-lesson-rules.md.
-  return json({ ok: true, lesson: await lessonView(env, lesson), warnings: lessonWarnings(checked.script) }, existing ? 200 : 201);
+  // The five most recently saved other lessons, to catch a course that reuses their music and cues.
+  const recent = (await listLessons(env).catch(() => []))
+    .filter((other) => other.id !== id)
+    .slice(0, 5)
+    .map((other) => other.script);
+  return json({ ok: true, lesson: await lessonView(env, lesson), warnings: lessonWarnings(checked.script, { recent }) }, existing ? 200 : 201);
 }
 
 const MAX_MEDIA_BYTES = 20 * 1024 * 1024;

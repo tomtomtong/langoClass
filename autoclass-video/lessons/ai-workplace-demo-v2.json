@@ -1,0 +1,630 @@
+{
+  "version": 1,
+  "id": "ai-workplace-demo-v2",
+  "title": "AI in the Workplace: Live Demo Class",
+  "eyebrow": "Lango Corporate Training · AI in the Workplace",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 1
+  },
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/aiwork-lobby.mp3",
+        "trim": 0.8
+      },
+      "ai-main": {
+        "src": "/uploads/autoclass/_media/aiwork-main.mp3",
+        "trim": 0.75
+      },
+      "ai-focus": {
+        "src": "/uploads/autoclass/_media/aiwork-focus.mp3",
+        "trim": 0.7
+      },
+      "ai-lively": {
+        "src": "/uploads/autoclass/_media/aiwork-lively.mp3",
+        "trim": 0.8
+      }
+    },
+    "sfx": {
+      "enter": {
+        "src": "/uploads/autoclass/_media/aiwork-chime.mp3",
+        "volume": 0.5
+      },
+      "reveal": {
+        "src": "/uploads/autoclass/_media/aiwork-type.mp3",
+        "volume": 0.55
+      },
+      "done": {
+        "src": "/uploads/autoclass/_media/aiwork-done.mp3",
+        "volume": 0.7
+      }
+    },
+    "credit": [
+      {
+        "file": "aiwork-chime.mp3",
+        "source": "earshot (MIT) text-to-sound: a soft two-note notification chime",
+        "creator": "earshot, run by Lango",
+        "license": "Lango-owned generated audio"
+      },
+      {
+        "file": "aiwork-type.mp3",
+        "source": "earshot (MIT) text-to-sound: a quick keyboard typing burst ending in a soft ding",
+        "creator": "earshot, run by Lango",
+        "license": "Lango-owned generated audio"
+      },
+      {
+        "file": "aiwork-done.mp3",
+        "source": "earshot (MIT) text-to-sound: a warm completion chime with light office applause",
+        "creator": "earshot, run by Lango",
+        "license": "Lango-owned generated audio"
+      }
+    ]
+  },
+  "intro": {
+    "title": [
+      "AI",
+      "in the",
+      "Workplace"
+    ],
+    "hl": 0,
+    "sub": "Draft faster. Keep judgement human.",
+    "emojis": [
+      "📧",
+      "📊",
+      "🔒",
+      "✅"
+    ],
+    "say": [
+      "Good morning, everyone. I'm Uncle Tommy, and today I'm your AI tutor. Yes, I'm the AI in the room!",
+      "In the next forty-five minutes we'll see where AI saves time, where people must stay in charge, and how to stay safe. Everything is live: polls, quizzes and your own questions, all on your phone. First, a warm-up."
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "emoji": "👋",
+      "q": "Say good morning, then say your first name!",
+      "bgm": "lobby",
+      "tommy": "side",
+      "ask": "Let's warm up. Tap the microphone on your phone, say good morning, and tell us your first name. No slides, just your voice.",
+      "reveal": "Good morning to you too! What a friendly room. Let me read out a few names.",
+      "seconds": 20
+    },
+    {
+      "kind": "poll",
+      "bgm": "ai-main",
+      "q": "How often do you use AI at work?",
+      "options": [
+        "⚡ Every day",
+        "📅 A few times a week",
+        "🌱 Once in a while",
+        "🚫 Never yet"
+      ],
+      "ask": "Our opening poll. How often do you use AI at work? Every day, a few times a week, once in a while, or never yet? There is no wrong answer. Tap your pick on your phone.",
+      "thanks": "Thank you! Now we all know who is who. Nobody here has to be an expert today.",
+      "seconds": 30,
+      "explain": [
+        {
+          "emoji": "⚡",
+          "say": [
+            "Every day? You are our power users.",
+            "Today, look for one check you can make a habit. Speed is good, and so is a second look."
+          ]
+        },
+        {
+          "emoji": "📅",
+          "say": [
+            "A few times a week is a great place to be.",
+            "Today you will turn those tries into a method: a clear prompt, then a careful review."
+          ]
+        },
+        {
+          "emoji": "🌱",
+          "say": [
+            "Once in a while is perfectly fine.",
+            "AI is like a new colleague. You learn what it is good at by working with it a little."
+          ]
+        },
+        {
+          "emoji": "🚫",
+          "say": [
+            "Never yet? You are in the right room.",
+            "No experience needed. We start with the very basics, using made-up examples only."
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "teach",
+      "layout": "build",
+      "bgm": "ai-main",
+      "tommy": "full",
+      "title": [
+        "Where",
+        "AI",
+        "helps",
+        "today"
+      ],
+      "hl": 1,
+      "say": "Think of AI as a very keen intern. Fast, tireless, and sometimes confidently wrong. Here are four jobs where it really helps.",
+      "pairs": [
+        {
+          "emoji": "📧",
+          "chip": "1",
+          "tone": "purple",
+          "home": "Emails",
+          "sentence": "A first draft in seconds.",
+          "def": "A first draft in seconds.",
+          "quote": "\"Draft a friendly email asking the team to test the new calendar.\"",
+          "say": "First, emails. AI writes a first draft in seconds. You give the goal and the tone. Then you edit.",
+          "defCue": "writes a first draft",
+          "quoteCue": "You give the goal"
+        },
+        {
+          "emoji": "📊",
+          "chip": "2",
+          "tone": "teal",
+          "home": "Reports",
+          "sentence": "An outline from approved notes.",
+          "def": "An outline from approved notes.",
+          "quote": "\"Outline a weekly update from these approved bullet points.\"",
+          "say": "Second, reports. Give it approved notes and ask for an outline. Check every number afterwards.",
+          "defCue": "Give it approved notes",
+          "quoteCue": "Check every number"
+        },
+        {
+          "emoji": "📝",
+          "chip": "3",
+          "tone": "gold",
+          "home": "Summaries",
+          "sentence": "Long text, short version.",
+          "def": "Long text, short version.",
+          "quote": "\"Summarise this document in five bullet points.\"",
+          "say": "Third, summaries. A long document becomes five clear bullet points. Then you compare with the original.",
+          "defCue": "A long document",
+          "quoteCue": "Then you compare"
+        },
+        {
+          "emoji": "🗒️",
+          "chip": "4",
+          "tone": "pink",
+          "home": "Meeting notes",
+          "sentence": "Actions, owners and dates.",
+          "def": "Actions, owners and dates.",
+          "quote": "\"List the actions. Mark missing owners as unknown.\"",
+          "say": "Fourth, meeting notes. Ask for actions, owners and dates. And tell it to mark anything missing as unknown.",
+          "defCue": "Ask for actions",
+          "quoteCue": "mark anything missing"
+        }
+      ]
+    },
+    {
+      "kind": "teach",
+      "layout": "build",
+      "bgm": "ai-main",
+      "title": [
+        "Before",
+        "and",
+        "after"
+      ],
+      "hl": 0,
+      "say": "Same tool, very different results. The difference is the prompt. A prompt is just your instruction.",
+      "pairs": [
+        {
+          "emoji": "😕",
+          "chip": "1",
+          "tone": "purple",
+          "home": "Before",
+          "sentence": "A vague prompt leaves gaps.",
+          "def": "A vague prompt leaves gaps.",
+          "quote": "\"Write an update.\"",
+          "say": "Before. Write an update. Update about what? For whom? The tool has to guess.",
+          "defCue": "Update about what",
+          "quoteCue": "has to guess"
+        },
+        {
+          "emoji": "😀",
+          "chip": "2",
+          "tone": "teal",
+          "home": "After",
+          "sentence": "Goal, audience, facts and format.",
+          "def": "Goal, audience, facts and format.",
+          "quote": "\"Draft a 60-word email to our team. The calendar test starts Tuesday. Ask everyone to confirm access.\"",
+          "say": "After. Say the goal, the audience, the facts and the length. Now the tool knows what to do.",
+          "defCue": "Say the goal",
+          "quoteCue": "Now the tool"
+        },
+        {
+          "emoji": "🔍",
+          "chip": "3",
+          "tone": "gold",
+          "home": "Review",
+          "sentence": "You check before you send.",
+          "def": "You check before you send.",
+          "quote": "\"Tuesday. Confirm access. No invented deadline.\"",
+          "say": "Last, review. Open your notes. Is the date right? Did the tool invent a deadline? You are the editor.",
+          "defCue": "Is the date right",
+          "quoteCue": "You are the editor"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "q": "Which prompt will give you the better email?",
+      "options": [
+        "Write an update.",
+        "Email the team: test starts Tuesday.",
+        "Make it nice."
+      ],
+      "correct": 1,
+      "line": "Email the team: test starts Tuesday.",
+      "ask": "Quick quiz. Which prompt will give you the better email? A, Write an update. B, Email the team: test starts Tuesday. C, Make it nice. Answer on your phone now.",
+      "reveal": "The answer is B. It names the audience and the facts. Clear in, clear out.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Write an update.": [
+          "Too vague. The tool has to guess. Give it the goal, the audience and the facts."
+        ],
+        "Make it nice.": [
+          "Nice how? For whom? Tell the tool what you actually need."
+        ]
+      },
+      "bgm": "ai-lively"
+    },
+    {
+      "kind": "speak",
+      "emoji": "🗣️",
+      "bgm": "silent",
+      "tommy": "off",
+      "language": "en",
+      "sentence": "Can you summarise this?",
+      "ask": "Now let's say it. Tap the microphone and say: Can you summarise this?",
+      "again": "One more time together. Can you summarise this? Clear and polite. That is how you speak to an assistant.",
+      "seconds": 25
+    },
+    {
+      "kind": "speak",
+      "emoji": "✉️",
+      "bgm": "silent",
+      "tommy": "off",
+      "language": "en",
+      "sentence": "Please draft an email about Tuesday's team meeting.",
+      "ask": "One more. Tap the microphone and say: Please draft an email about Tuesday's team meeting.",
+      "again": "Together now. Please draft an email about Tuesday's team meeting. Lovely. Say please, because good habits stick.",
+      "seconds": 25
+    },
+    {
+      "kind": "ask",
+      "open": true,
+      "emoji": "⌨️",
+      "q": "Try it: say a prompt for this made-up task.",
+      "bgm": "ai-focus",
+      "tommy": "side",
+      "ask": "Try it yourself. Here is a made-up task. Your team is testing a new calendar tool on Tuesday, and everyone must confirm access. Tap the microphone and say your prompt. Give the audience and the format. Take your time.",
+      "reveal": "Lovely prompts! Check yours: does it have a goal, an audience, the facts and a format? Four out of four is a pro.",
+      "seconds": 60
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Quick questions",
+      "say": "That was the first half. If you have a question, tap the Ask Tommy button on your phone. Please keep examples made-up: no real client or staff details.",
+      "close": "Thank you. Let's go on to the part where humans must stay in charge."
+    },
+    {
+      "kind": "teach",
+      "layout": "build",
+      "bgm": "ai-main",
+      "title": [
+        "Confidential",
+        "or",
+        "not?"
+      ],
+      "hl": 0,
+      "say": "Before you paste anything into an AI tool, ask one question: what kind of information is this?",
+      "pairs": [
+        {
+          "emoji": "🔒",
+          "chip": "1",
+          "tone": "pink",
+          "home": "Confidential",
+          "sentence": "Never goes into external tools.",
+          "def": "Never goes into external tools.",
+          "quote": "\"Client lists, contracts, financials, staff records.\"",
+          "say": "Confidential. Client lists, contracts, financials, staff records. These never go into an external tool.",
+          "defCue": "These never go",
+          "quoteCue": "Client lists"
+        },
+        {
+          "emoji": "🏢",
+          "chip": "2",
+          "tone": "purple",
+          "home": "Internal",
+          "sentence": "For colleagues. Check the policy.",
+          "def": "For colleagues. Check the policy.",
+          "quote": "\"Draft newsletters, team plans, org charts.\"",
+          "say": "Internal. Draft newsletters, team plans. These are for colleagues. Check your company policy first.",
+          "defCue": "These are for colleagues",
+          "quoteCue": "Draft newsletters"
+        },
+        {
+          "emoji": "🌍",
+          "chip": "3",
+          "tone": "teal",
+          "home": "Public",
+          "sentence": "Already out in the open.",
+          "def": "Already out in the open.",
+          "quote": "\"Published job ads, press releases, your website.\"",
+          "say": "Public. Published job ads, press releases. Already out in the open, so the risk is low.",
+          "defCue": "Already out in the open",
+          "quoteCue": "Published job ads"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "q": "Your client contact list. Which label fits?",
+      "options": [
+        "Confidential",
+        "Internal",
+        "Public"
+      ],
+      "correct": 0,
+      "line": "Confidential",
+      "ask": "Case one. Your client contact list. Which label fits? A, Confidential. B, Internal. C, Public. Answer on your phone now.",
+      "reveal": "The answer is A, confidential. Names and contact details of clients never go into an external AI tool.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Internal": [
+          "It sounds internal, but client data is confidential. Keep it out of external tools."
+        ],
+        "Public": [
+          "Not public at all! A client list is confidential."
+        ]
+      },
+      "bgm": "ai-lively"
+    },
+    {
+      "kind": "quiz",
+      "q": "A job ad that is already on your website. Which label fits?",
+      "options": [
+        "Confidential",
+        "Internal",
+        "Public"
+      ],
+      "correct": 2,
+      "line": "Public",
+      "ask": "Case two. A job ad that is already on your website. Which label fits? A, Confidential. B, Internal. C, Public. Answer on your phone now.",
+      "reveal": "The answer is C, public. It is already published, so using it to practise a prompt is fine.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Confidential": [
+          "Careful, but a published ad is already public."
+        ],
+        "Internal": [
+          "It was internal once. Now it is on your website, so it is public."
+        ]
+      },
+      "tommy": "full"
+    },
+    {
+      "kind": "quiz",
+      "q": "A draft staff newsletter, not sent yet. Which label fits?",
+      "options": [
+        "Confidential",
+        "Internal",
+        "Public"
+      ],
+      "correct": 1,
+      "line": "Internal",
+      "ask": "Case three. A draft staff newsletter, not sent yet. Which label fits? A, Confidential. B, Internal. C, Public. Answer on your phone now.",
+      "reveal": "The answer is B, internal. It is for colleagues. Check your company policy before using any tool.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Confidential": [
+          "Close! But a newsletter is not as sensitive as a contract. It is internal."
+        ],
+        "Public": [
+          "Not yet! It is still a draft for staff, so it is internal."
+        ]
+      }
+    },
+    {
+      "kind": "quiz",
+      "q": "An AI tool suggests rejecting a job applicant. Who makes the final decision?",
+      "options": [
+        "The AI tool",
+        "The person who wrote the prompt",
+        "An authorised person"
+      ],
+      "correct": 2,
+      "line": "An authorised person",
+      "ask": "Human or AI? An AI tool suggests rejecting a job applicant. Who makes the final decision? A, The AI tool. B, The person who wrote the prompt. C, An authorised person. Answer on your phone now.",
+      "reveal": "The answer is C. An authorised person decides, under company policy. AI can suggest, but people are responsible.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "The AI tool": [
+          "A tool suggests, but it cannot be responsible. A person decides."
+        ],
+        "The person who wrote the prompt": [
+          "Writing the prompt is not the same as being authorised to decide."
+        ]
+      },
+      "bgm": "ai-main"
+    },
+    {
+      "kind": "qa",
+      "seconds": 300,
+      "title": "Live Q&A",
+      "say": "Now it is your turn to ask. Tap the Ask Tommy button on your phone and ask me anything about AI at work. Please keep examples made-up. I will answer each question, one by one.",
+      "close": "Thank you for such good questions. Now, let's see what you remember."
+    },
+    {
+      "kind": "quiz",
+      "q": "What is a prompt?",
+      "options": [
+        "Your instruction to the AI",
+        "A type of password",
+        "A meeting reminder"
+      ],
+      "correct": 0,
+      "line": "Your instruction to the AI",
+      "ask": "Question 1 of 5. What is a prompt? A, Your instruction to the AI. B, A type of password. C, A meeting reminder. Answer on your phone now.",
+      "reveal": "The answer is A. It is your instruction. A clear prompt gives the goal, audience, facts and format.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "A type of password": [
+          "Not a password. A prompt is your instruction."
+        ],
+        "A meeting reminder": [
+          "Not a reminder. A prompt tells the tool what to do."
+        ]
+      },
+      "bgm": "ai-lively",
+      "tommy": "full"
+    },
+    {
+      "kind": "quiz",
+      "q": "What is the best use of an AI first draft?",
+      "options": [
+        "Send it straight away",
+        "Edit it before sending",
+        "Ignore it"
+      ],
+      "correct": 1,
+      "line": "Edit it before sending",
+      "ask": "Question 2 of 5. What is the best use of an AI first draft? A, Send it straight away. B, Edit it before sending. C, Ignore it. Answer on your phone now.",
+      "reveal": "The answer is B. Edit it first. A draft is a starting point, and you are the editor.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Send it straight away": [
+          "Never send a draft unchecked. Read it first."
+        ],
+        "Ignore it": [
+          "The draft saves time. Use it, then edit it."
+        ]
+      },
+      "tommy": "bust"
+    },
+    {
+      "kind": "quiz",
+      "q": "A summary has a number you cannot find in the source. What now?",
+      "options": [
+        "Trust it",
+        "Verify it",
+        "Make it bigger"
+      ],
+      "correct": 1,
+      "line": "Verify it",
+      "ask": "Question 3 of 5. A summary has a number you cannot find in the source. What now? A, Trust it. B, Verify it. C, Make it bigger. Answer on your phone now.",
+      "reveal": "The answer is B. Verify it. Check the source. AI can be confidently wrong.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Trust it": [
+          "AI can be confidently wrong. Check the source."
+        ],
+        "Make it bigger": [
+          "Ha! No. Find the real number in the source."
+        ]
+      },
+      "tommy": "bust"
+    },
+    {
+      "kind": "quiz",
+      "q": "Which can you paste into an external AI tool?",
+      "options": [
+        "A client contract",
+        "Staff salary records",
+        "A public press release"
+      ],
+      "correct": 2,
+      "line": "A public press release",
+      "ask": "Question 4 of 5. Which can you paste into an external AI tool? A, A client contract. B, Staff salary records. C, A public press release. Answer on your phone now.",
+      "reveal": "The answer is C. The public press release. Contracts and staff records are confidential.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "A client contract": [
+          "Contracts are confidential. Keep them out."
+        ],
+        "Staff salary records": [
+          "Staff records are confidential. Keep them out."
+        ]
+      },
+      "tommy": "full"
+    },
+    {
+      "kind": "quiz",
+      "q": "What stays with people, not AI?",
+      "options": [
+        "Final decisions and HR matters",
+        "Spell checking",
+        "Making coffee"
+      ],
+      "correct": 0,
+      "line": "Final decisions and HR matters",
+      "ask": "Question 5 of 5. What stays with people, not AI? A, Final decisions and HR matters. B, Spell checking. C, Making coffee. Answer on your phone now.",
+      "reveal": "The answer is A. Final decisions and HR matters. Human review keeps people responsible.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Spell checking": [
+          "AI can help with spelling. Decisions stay with people."
+        ],
+        "Making coffee": [
+          "I wish! But no. Decisions stay with people."
+        ]
+      },
+      "tommy": "bust"
+    },
+    {
+      "kind": "ask",
+      "open": true,
+      "emoji": "🎟️",
+      "q": "Your exit ticket: finish the sentence. \"At work, I will…\"",
+      "bgm": "ai-focus",
+      "tommy": "side",
+      "ask": "Last step, your exit ticket. Tap the microphone and finish this sentence: At work, I will use AI for, or, I will never paste. Just one rule.",
+      "reveal": "Brilliant rules! Keep yours somewhere you can see it. Next time you open an AI tool, read it first.",
+      "seconds": 45
+    }
+  ],
+  "outro": {
+    "badge": "AI Safe-Use Card",
+    "rows": [
+      [
+        "📧",
+        "Draft",
+        "with",
+        "a clear prompt."
+      ],
+      [
+        "🔒",
+        "Protect",
+        "confidential",
+        "data."
+      ],
+      [
+        "🔍",
+        "Verify",
+        "facts before",
+        "you share."
+      ],
+      [
+        "🧑‍💼",
+        "People",
+        "make the",
+        "final decision."
+      ]
+    ],
+    "say": "Well done, everyone. Use AI for drafts. Protect confidential data. Verify before you trust. And keep people in charge of decisions. Your personal report is ready after class. Thank you for joining, and goodbye!",
+    "bye": "Thank you for joining!"
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "en",
+    "sttLanguage": "yue",
+    "outline": "A 45-minute live demo class for corporate teams in Hong Kong: AI in the Workplace. Opening poll on how often people use AI at work. Where AI helps: emails, reports, summaries, meeting notes, each with a prompt example. Before and after: a clear prompt gives the goal, audience, facts and format, and the person reviews before sending. Say it: Can you summarise this? Please draft an email about Tuesday's team meeting. Confidential, internal or public: client lists, staff records and contracts never go into external tools; published job ads are public; draft newsletters are internal. Humans decide: final decisions, HR matters and anything with legal weight stay with people. Five-question quiz and an exit ticket: At work, I will...",
+    "audience": "corporate staff in Hong Kong, no AI experience; answer simply and practically; remind them to use made-up examples, never real client or staff data."
+  }
+}

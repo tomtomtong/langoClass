@@ -1,0 +1,393 @@
+{
+  "version": 1,
+  "id": "hk-tram-english",
+  "title": "Riding the Tram: Ding Ding English",
+  "theme": "elderly",
+  "eyebrow": "Lango English · Hong Kong Tram",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 0.9
+  },
+  "pace": 1.2,
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/tram-lobby.mp3",
+        "trim": 0.8
+      },
+      "tram-main": {
+        "src": "/uploads/autoclass/_media/tram-main.mp3",
+        "trim": 0.8
+      },
+      "tram-lively": {
+        "src": "/uploads/autoclass/_media/tram-lively.mp3",
+        "trim": 0.8
+      }
+    },
+    "sfx": {
+      "enter": {
+        "src": "/uploads/autoclass/_media/tram-bell.mp3",
+        "volume": 0.55
+      },
+      "reveal": {
+        "src": "/uploads/autoclass/_media/tram-tap.mp3",
+        "volume": 0.6
+      },
+      "done": {
+        "src": "/uploads/autoclass/_media/tram-done.mp3",
+        "volume": 0.7
+      }
+    },
+    "credit": [
+      {
+        "file": "tram-bell.mp3",
+        "source": "earshot (MIT) text-to-sound: a tram bell, two soft dings",
+        "creator": "earshot, run by Lango",
+        "license": "Lango-owned generated audio"
+      },
+      {
+        "file": "tram-tap.mp3",
+        "source": "earshot (MIT) text-to-sound: an Octopus card tap beep",
+        "creator": "earshot, run by Lango",
+        "license": "Lango-owned generated audio"
+      },
+      {
+        "file": "tram-done.mp3",
+        "source": "earshot (MIT) text-to-sound: tram bell and soft applause",
+        "creator": "earshot, run by Lango",
+        "license": "Lango-owned generated audio"
+      }
+    ]
+  },
+  "intro": {
+    "title": [
+      "Riding",
+      "the",
+      "Tram"
+    ],
+    "hl": 2,
+    "sub": "Ding ding! English for a ride on Hong Kong's old tram",
+    "emojis": [
+      "🚋",
+      "🔔",
+      "💳",
+      "🪑"
+    ],
+    "say": [
+      "Good morning, everyone. I'm Uncle Tommy. Today we ride the Hong Kong tram, ding ding, together.",
+      "We will learn how to ask where it goes, name the stops, and get off at the right place. Answer on your phone when a question comes. First, a little warm-up."
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "emoji": "🚋",
+      "q": "Say good morning, then say your name!",
+      "ask": "Warm-up time. Tap the microphone, say good morning, and tell me your name. Take your time.",
+      "reveal": "Good morning to you too! What lovely voices. Let me read a few names.",
+      "seconds": 20,
+      "bgm": "lobby",
+      "tommy": "side"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Part 1:",
+        "Where",
+        "does",
+        "it",
+        "go?"
+      ],
+      "hl": 2,
+      "bgm": "tram-main",
+      "say": "Before you get on, ask the driver. Listen to the questions and the answers.",
+      "pairs": [
+        {
+          "emoji": "🙋",
+          "home": "Excuse me",
+          "sentence": "Excuse me, does this tram go to Central?",
+          "say": "Excuse me, does this tram go to Central? Start with excuse me. It is polite.",
+          "repeat": "Say it with me: Excuse me, does this tram go to Central?"
+        },
+        {
+          "emoji": "👍",
+          "home": "Yes, it does",
+          "sentence": "Yes, it does. Please get on.",
+          "say": "The driver says: yes, it does. Please get on. Good news!",
+          "repeat": "Say it with me: Yes, it does."
+        },
+        {
+          "emoji": "🙅",
+          "home": "No, it doesn't",
+          "sentence": "No, it doesn't. It goes to Causeway Bay.",
+          "say": "Or the driver says: no, it doesn't. It goes to Causeway Bay. Then wait for another tram.",
+          "repeat": "Say it with me: No, it doesn't."
+        }
+      ]
+    },
+    {
+      "kind": "teach",
+      "layout": "build",
+      "title": [
+        "Part 2:",
+        "The",
+        "route"
+      ],
+      "hl": 2,
+      "bgm": "tram-main",
+      "tommy": "full",
+      "say": "Now watch the tram go along the road. We name each stop as it comes.",
+      "pairs": [
+        {
+          "emoji": "🚏",
+          "home": "Kennedy Town",
+          "sentence": "The first stop.",
+          "chip": "1",
+          "tone": "pink",
+          "def": "The tram starts here.",
+          "quote": "\"This is Kennedy Town.\"",
+          "say": "The first stop is Kennedy Town. This is Kennedy Town. The tram starts here.",
+          "defCue": "The tram starts",
+          "quoteCue": "This is Kennedy Town"
+        },
+        {
+          "emoji": "🏙️",
+          "home": "Central",
+          "sentence": "The next stop.",
+          "chip": "2",
+          "tone": "purple",
+          "def": "The busy city centre.",
+          "quote": "\"Next stop, Central.\"",
+          "say": "Then we go on. Next stop, Central. Lots of offices and shops here.",
+          "defCue": "Lots of offices",
+          "quoteCue": "Next stop"
+        },
+        {
+          "emoji": "🛍️",
+          "home": "Wan Chai",
+          "sentence": "The stop after that.",
+          "chip": "3",
+          "tone": "teal",
+          "def": "Markets and old streets.",
+          "quote": "\"This is Wan Chai.\"",
+          "say": "Next stop, Wan Chai. This is Wan Chai. Markets and old streets.",
+          "defCue": "Markets and old",
+          "quoteCue": "This is Wan Chai"
+        },
+        {
+          "emoji": "🏁",
+          "home": "Causeway Bay",
+          "sentence": "The last stop today.",
+          "chip": "4",
+          "tone": "gold",
+          "def": "Time to get off.",
+          "quote": "\"I'd like to get off here.\"",
+          "say": "Last stop today, Causeway Bay. Time to get off. Say: I'd like to get off here.",
+          "defCue": "Time to get off",
+          "quoteCue": "Say: I'd like"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "bgm": "tram-lively",
+      "q": "The tram is at Causeway Bay. You want to get off. What do you say?",
+      "options": [
+        "I'd like to get off here.",
+        "I'd like some tea.",
+        "I'd like a new hat."
+      ],
+      "correct": 0,
+      "line": "I'd like to get off here.",
+      "ask": "Quiz time. The tram is at Causeway Bay. You want to get off. What do you say? A, I'd like to get off here. B, I'd like some tea. C, I'd like a new hat. Answer on your phone now.",
+      "reveal": "The answer is A. I'd like to get off here. Then ring the bell. Ding ding!",
+      "timeLimit": 25,
+      "wrongLines": {
+        "I'd like some tea.": [
+          "Tea is nice, but not on the tram. To get off, say: I'd like to get off here."
+        ],
+        "I'd like a new hat.": [
+          "A new hat is for the shop. To get off, say: I'd like to get off here."
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "emoji": "🚋",
+      "bgm": "silent",
+      "tommy": "off",
+      "sentence": "Does this tram go to Central?",
+      "language": "en",
+      "ask": "Your turn to speak. Tap the microphone and say: Does this tram go to Central?",
+      "again": "Let's say it together once more. Does this tram go to Central? Lovely speaking!",
+      "seconds": 25
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Q&A time",
+      "say": "That's the end of the first half. Does anyone have a question for me? Tap the Ask Tommy button on your phone and take your time.",
+      "close": "Thank you. Let's carry on."
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Part 3:",
+        "Pay",
+        "and",
+        "sit"
+      ],
+      "hl": 1,
+      "bgm": "tram-main",
+      "tommy": "side",
+      "say": "On a Hong Kong tram, you pay when you get off. And the best seats are upstairs.",
+      "pairs": [
+        {
+          "emoji": "💳",
+          "home": "Tap your card",
+          "sentence": "Tap your Octopus card when you get off.",
+          "say": "Tap your Octopus card when you get off. Beep! Easy.",
+          "repeat": "Say it with me: Tap your card."
+        },
+        {
+          "emoji": "🪜",
+          "home": "Go upstairs",
+          "sentence": "Let's go upstairs.",
+          "say": "Let's go upstairs. Hold the rail and go slowly. Safety first.",
+          "repeat": "Say it with me: Let's go upstairs."
+        },
+        {
+          "emoji": "🪑",
+          "home": "Take a seat",
+          "sentence": "Please take a seat.",
+          "say": "Please take a seat by the window. Now enjoy the city.",
+          "repeat": "Say it with me: Please take a seat."
+        }
+      ]
+    },
+    {
+      "kind": "poll",
+      "bgm": "tram-lively",
+      "q": "Where do you like to sit on the tram?",
+      "options": [
+        "⬆️ Upstairs, at the front",
+        "🪟 Upstairs, by the window",
+        "⬇️ Downstairs, near the door",
+        "🔔 Standing near the bell"
+      ],
+      "ask": "Just for fun. Where do you like to sit on the tram? Upstairs at the front, upstairs by the window, downstairs near the door, or standing near the bell? There is no wrong answer. Tap your pick on your phone.",
+      "thanks": "Lovely choices! Everyone has a favourite seat on the tram.",
+      "seconds": 25,
+      "explain": [
+        {
+          "emoji": "⬆️",
+          "say": [
+            "Upstairs at the front has the biggest view.",
+            "You can see the whole street. Say: I'd like the front seat."
+          ]
+        },
+        {
+          "emoji": "🪟",
+          "say": [
+            "Upstairs by the window is cool and breezy.",
+            "Say: Can I sit by the window?"
+          ]
+        },
+        {
+          "emoji": "⬇️",
+          "say": [
+            "Downstairs near the door is quick and easy.",
+            "Easy to get on and off. Say: Is this seat free?"
+          ]
+        },
+        {
+          "emoji": "🔔",
+          "say": [
+            "Standing near the bell? A brave choice!",
+            "You can ring it when you want to get off. Ding ding!"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "spell",
+      "bgm": "tram-lively",
+      "seconds": 75,
+      "ask": "Spelling time. Look at your phone. Tap the letters to spell each word. Spell as many as you can. Ready, go.",
+      "reveal": "Time's up. Tram, stop, seat, bell, card. Good spelling, everyone!",
+      "words": [
+        {
+          "emoji": "🚋",
+          "word": "tram",
+          "hint": "Ding ding! The Hong Kong…"
+        },
+        {
+          "emoji": "🛑",
+          "word": "stop",
+          "hint": "Next… is Central"
+        },
+        {
+          "emoji": "🪑",
+          "word": "seat",
+          "hint": "Please take a…"
+        },
+        {
+          "emoji": "🔔",
+          "word": "bell",
+          "hint": "Ring the… to get off"
+        },
+        {
+          "emoji": "💳",
+          "word": "card",
+          "hint": "Tap your Octopus…"
+        }
+      ]
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "Q&A time",
+      "say": "That's the end of our tram ride. Any last questions for me? Tap the Ask Tommy button on your phone.",
+      "close": "Thank you for your questions. Ding ding, see you next time!"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🙋",
+        "Excuse me,",
+        "Does this tram go to",
+        "Central?"
+      ],
+      [
+        "🏙️",
+        "Next stop,",
+        "",
+        "Central."
+      ],
+      [
+        "🚏",
+        "I'd like to",
+        "get off",
+        "here."
+      ],
+      [
+        "💳",
+        "Tap your",
+        "Octopus",
+        "card."
+      ]
+    ],
+    "say": "Wonderful, everyone. Today we asked where the tram goes, named the stops, and learned how to get off. Next time you ride, try one sentence. Ding ding, goodbye!",
+    "bye": "Ding ding! See you next time!",
+    "badge": "Tram Rider Card"
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "en",
+    "sttLanguage": "yue",
+    "outline": "A beginner English class for older adults in Hong Kong, on riding the tram. Part 1: asking where it goes: Excuse me, does this tram go to Central? Yes, it does. No, it doesn't. Part 2: the route stop by stop (Kennedy Town, Central, Wan Chai, Causeway Bay), Next stop, Central; I'd like to get off here. Part 3: pay with the Octopus card when you get off, go upstairs, take a seat.",
+    "audience": "a class of Hong Kong adults aged 60 to 80 learning simple English; speak simply, warmly and slowly, in short sentences, and never call them children."
+  }
+}

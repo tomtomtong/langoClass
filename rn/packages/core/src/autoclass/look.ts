@@ -30,6 +30,33 @@ export const BGM_TRACKS = [
   { src: "/assets/bgm/BGM_1.mp3", trim: 1 },
   { src: "/assets/bgm/BGM_2.mp3", trim: 0.68 }, // mastered hotter than BGM_1
 ];
+// The moods a scene's `bgm` can name (kept in step with BGM_MOODS in public/autoclass.js).
+export const BGM_MOODS: Record<string, { src: string; trim: number }> = {
+  warm: { src: "/assets/bgm/warmth-in-the-morning.mp3", trim: 0.92 },
+  playful: { src: "/assets/bgm/sneaky-mouse-chase.mp3", trim: 0.9 },
+  energy: { src: "/assets/bgm/full-throttle.mp3", trim: 0.85 },
+  boss: { src: "/assets/bgm/turbo-overdrive.mp3", trim: 0.85 },
+  stand: { src: "/assets/bgm/final-stand.mp3", trim: 0.85 },
+};
+
+// What music a scene wants: a track to play, "silent", or null for the screen's usual track (a lesson that brings
+// its own `lobby` track makes that the usual one). `audio` is the script's `audio`; unknown names are the usual track.
+export type BgmChoice = { src: string; trim: number } | "silent" | null;
+export function bgmChoice(audio: any, name?: string | null): BgmChoice {
+  const custom = audio?.bgm && typeof audio.bgm === "object" ? audio.bgm : {};
+  const track = (key: string): BgmChoice => {
+    const t = custom[key];
+    return t && typeof t.src === "string" && t.src ? { src: t.src, trim: Number(t.trim) > 0 ? Number(t.trim) : 0.85 } : null;
+  };
+  if (name === "silent") return "silent";
+  if (name && name !== "lobby") {
+    const own = track(name);
+    if (own) return own;
+    if (BGM_MOODS[name]) return BGM_MOODS[name];
+  }
+  return track("lobby");
+}
+
 export const BGM_VOLUME = 0.5;
 const BGM_STEP = 0.04; // per 100 ms tick: about a second from silence to full
 
