@@ -49,9 +49,9 @@
       "say": "答えは、朝！朝のほうが、夜より少し背が高いんです。だいたい1センチくらいです。",
       "why": "背骨のクッションが、昼にちぢみ、夜にもどる。",
       "whySay": "背骨の骨と骨の間には、水をふくんだクッションがあります。昼間は体の重さで、ぎゅっとちぢみます。寝ている間に水を吸って、元にもどるんです。",
-      "card": "Taller in the morning",
+      "card": "Taller in the morning（朝は背が高い）",
       "hookSay": "今日の豆知識！あなたの背の高さ、朝と夜でちがうって知ってた？英語で、朝は<en>morning</en>、夜は<en>night</en>。高いのは、どっち？",
-      "bubble": "About 1 cm taller in the morning!",
+      "bubble": "About 1 cm taller in the morning!（朝は高い）",
       "doIt": "ぐーっと伸び！ Stretch up!",
       "doSay": "背筋をぴんとのばして、両手を上に、ぐーっと伸び！英語で、<en>Stretch up!</en>"
     },
@@ -67,16 +67,16 @@
       "pairs": [
         {
           "emoji": "🌅",
-          "home": "morning",
-          "sentence": "I am taller in the morning.",
+          "home": "morning（朝）",
+          "sentence": "I am taller in the morning.（朝は背が高い）",
           "say": "背が高いは<en>tall</en>。もっと高いは<en>taller</en>。<en>I am taller in the morning.</en>",
           "repeat": "いっしょに言おう！<en>I am taller in the morning.</en>",
           "big": "taller"
         },
         {
           "emoji": "🌙",
-          "home": "night",
-          "sentence": "I am shorter at night.",
+          "home": "night（夜）",
+          "sentence": "I am shorter at night.（夜は背が低い）",
           "say": "背が低いは<en>short</en>。もっと低いは<en>shorter</en>。<en>I am shorter at night.</en>",
           "repeat": "いっしょに言おう！<en>I am shorter at night.</en>",
           "big": "shorter"
@@ -88,23 +88,23 @@
       "timeLimit": 20,
       "q": "Why taller?（朝に背が高いのはなぜ？）",
       "options": [
-        "The discs fill up again.",
-        "Your bones grow.",
-        "Your hair grows.",
-        "You wear shoes."
+        "The discs fill up again.（背骨のクッションがもどる）",
+        "Your bones grow.（骨がのびる）",
+        "Your hair grows.（髪がのびる）",
+        "You wear shoes.（くつをはく）"
       ],
       "correct": 0,
-      "line": "At night, the discs in your back fill up again.",
+      "line": "At night, the discs in your back fill up again.（夜に、背骨のクッションがもどる）",
       "ask": "クイズです！朝のほうが背が高いのは、なぜ？A、<en>The discs fill up again</en>. 背骨のクッションがもどる。B、<en>Your bones grow</en>. 骨がのびる。C、<en>Your hair grows</en>. 髪がのびる。D、<en>You wear shoes</en>. くつをはく。スマホで答えてね！",
       "reveal": "正解はA！寝ている間に、背骨のクッションが水を吸って、元にもどるんです。",
       "wrongLines": {
-        "Your bones grow.": [
+        "Your bones grow.（骨がのびる）": [
           "ひと晩で骨はのびないんだ。正解はクッションです！"
         ],
-        "Your hair grows.": [
+        "Your hair grows.（髪がのびる）": [
           "おもしろい答え！でも正解は、背骨のクッションです。"
         ],
-        "You wear shoes.": [
+        "You wear shoes.（くつをはく）": [
           "くつは関係ないんだ。正解は、背骨のクッションです！"
         ]
       }
@@ -130,23 +130,23 @@
       "timeLimit": 20,
       "q": "In space?（宇宙では背はどうなる？）",
       "options": [
-        "They get taller.",
-        "They get shorter.",
-        "Nothing changes.",
-        "They get very small."
+        "They get taller.（背がのびる）",
+        "They get shorter.（背がちぢむ）",
+        "Nothing changes.（変わらない）",
+        "They get very small.（とても小さくなる）"
       ],
       "correct": 0,
-      "line": "In space, astronauts get taller.",
+      "line": "In space, astronauts get taller.（宇宙では背がのびる）",
       "ask": "クイズです！宇宙飛行士、英語で<en>astronaut</en>。宇宙では、背はどうなる？A、<en>They get taller</en>. 高くなる。B、<en>They get shorter</en>. 低くなる。C、<en>Nothing changes</en>. かわらない。D、<en>They get very small</en>. とても小さくなる。スマホで答えてね！",
       "reveal": "正解はA！宇宙では重さが背骨を押さないので、最大約5センチものびるんです。<en>Astronauts get taller in space.</en>",
       "wrongLines": {
-        "They get shorter.": [
+        "They get shorter.（背がちぢむ）": [
           "反対なんです！高くなります。"
         ],
-        "Nothing changes.": [
+        "Nothing changes.（変わらない）": [
           "じつは、かわるんです！高くなります。"
         ],
-        "They get very small.": [
+        "They get very small.（とても小さくなる）": [
           "小さくはならないよ！高くなります。"
         ]
       }
@@ -163,16 +163,16 @@
       "pairs": [
         {
           "emoji": "🧑‍🚀",
-          "home": "astronaut",
-          "sentence": "Astronauts get taller in space.",
+          "home": "astronaut（宇宙飛行士）",
+          "sentence": "Astronauts get taller in space.（宇宙では背がのびる）",
           "say": "宇宙は<en>space</en>。<en>Astronauts get taller in space.</en>",
           "repeat": "いっしょに言おう！<en>Astronauts get taller in space.</en>",
           "big": "space"
         },
         {
           "emoji": "🦴",
-          "home": "bones",
-          "sentence": "I have 206 bones.",
+          "home": "bones（骨）",
+          "sentence": "I have 206 bones.（骨は206本）",
           "say": "骨は<en>bone</en>。たくさんなら<en>bones</en>。<en>I have 206 bones.</en>",
           "repeat": "いっしょに言おう！<en>I have 206 bones.</en>",
           "big": "206"
@@ -233,7 +233,7 @@
         "60"
       ],
       "correct": 0,
-      "line": "An adult has 206 bones.",
+      "line": "An adult has 206 bones.（大人の骨は206本）",
       "ask": "クイズです！大人の体には、骨がいくつある？A、206。B、20。C、2006。D、60。スマホで答えてね！",
       "reveal": "正解はA、206個！英語で、<en>I have 206 bones</en>. 赤ちゃんは約300個あるんですよ。",
       "wrongLines": {

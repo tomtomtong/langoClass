@@ -49,9 +49,9 @@
       "say": "答えは、なんと243日！太陽のまわりを1周する225日より、長いんです。",
       "why": "とてもゆっくり、しかも逆向きにまわる。",
       "whySay": "金星は、とてもゆっくりまわります。しかも地球とは逆向き。だから金星では、太陽が西からのぼるんです。",
-      "card": "Venus spins slowly",
+      "card": "Venus spins slowly（ゆっくり回る）",
       "hookSay": "今日の豆知識！となりの惑星、金星。英語で<en>Venus</en>です。金星がくるっと1回まわるのに、どのくらいかかると思う？",
-      "bubble": "243 days for one spin!",
+      "bubble": "243 days for one spin!（1回転に243日！）",
       "doIt": "立って、ゆっくり逆回り Spin slowly!",
       "doSay": "立って、その場でゆーっくり回ってみよう。逆向きにね！英語で、<en>Spin slowly!</en>"
     },
@@ -67,16 +67,16 @@
       "pairs": [
         {
           "emoji": "🪐",
-          "home": "Venus",
-          "sentence": "Venus spins slowly.",
+          "home": "Venus（金星）",
+          "sentence": "Venus spins slowly.（金星はゆっくり回る）",
           "say": "まわるは<en>spin</en>。ゆっくりは<en>slowly</en>。<en>Venus spins slowly.</en>",
           "repeat": "いっしょに言おう！<en>Venus spins slowly.</en>",
           "big": "slowly"
         },
         {
           "emoji": "📅",
-          "home": "day",
-          "sentence": "A day on Venus is very long.",
+          "home": "day（1日）",
+          "sentence": "A day on Venus is very long.（金星の1日はとても長い）",
           "say": "1日は<en>day</en>。とても長いは<en>very long</en>。<en>A day on Venus is very long.</en>",
           "repeat": "いっしょに言おう！<en>A day on Venus is very long.</en>",
           "big": "very long"
@@ -88,19 +88,19 @@
       "timeLimit": 20,
       "q": "Which is longer?（長いのはどっち？）",
       "options": [
-        "a day",
-        "a year",
-        "the same"
+        "a day（1日）",
+        "a year（1年）",
+        "the same（同じ）"
       ],
       "correct": 0,
-      "line": "On Venus, a day is longer than a year.",
+      "line": "On Venus, a day is longer than a year.（金星では1日が1年より長い）",
       "ask": "クイズです！金星で、長いのはどっち？A、<en>a day</en>。1日。B、<en>a year</en>。1年。C、<en>the same</en>。同じ。スマホで答えてね！",
       "reveal": "正解はA、<en>a day</en>！1日は約243日、1年は約225日。1日のほうが長いんです。",
       "wrongLines": {
-        "a year": [
+        "a year（1年）": [
           "地球ならそうだね！でも金星では、1日のほうが長いんです。"
         ],
-        "the same": [
+        "the same（同じ）": [
           "近いけど、ちがうんだ。1日のほうが長いんです！"
         ]
       }
@@ -126,23 +126,23 @@
       "timeLimit": 20,
       "q": "The hottest planet?（一番熱い惑星は？）",
       "options": [
-        "Mercury",
-        "Venus",
-        "Mars",
-        "Earth"
+        "Mercury（水星）",
+        "Venus（金星）",
+        "Mars（火星）",
+        "Earth（地球）"
       ],
       "correct": 1,
-      "line": "Venus is the hottest planet.",
+      "line": "Venus is the hottest planet.（金星が一番熱い惑星）",
       "ask": "クイズです！太陽系で一番熱い惑星はどれ？A、<en>Mercury</en>。水星。B、<en>Venus</en>。金星。C、<en>Mars</en>。火星。D、<en>Earth</en>。地球。スマホで答えてね！",
       "reveal": "正解はB、<en>Venus</en>！約460度です。厚い雲が熱を閉じこめるから、水星より熱いんです。",
       "wrongLines": {
-        "Mercury": [
+        "Mercury（水星）": [
           "太陽に一番近いのは水星。でも一番熱いのは金星です！"
         ],
-        "Mars": [
+        "Mars（火星）": [
           "火星は寒い惑星。正解は金星です！"
         ],
-        "Earth": [
+        "Earth（地球）": [
           "地球はちょうどいい温度だね。正解は金星です！"
         ]
       }
@@ -159,16 +159,16 @@
       "pairs": [
         {
           "emoji": "🔥",
-          "home": "hot",
-          "sentence": "Venus is very hot.",
+          "home": "hot（熱い）",
+          "sentence": "Venus is very hot.（金星はとても熱い）",
           "say": "熱いは<en>hot</en>。<en>Venus is very hot.</en>",
           "repeat": "いっしょに言おう！<en>Venus is very hot.</en>",
           "big": "hot"
         },
         {
           "emoji": "🌅",
-          "home": "west",
-          "sentence": "The Sun comes up in the west.",
+          "home": "west（西）",
+          "sentence": "The Sun comes up in the west.（太陽は西からのぼる）",
           "say": "西は<en>west</en>。東は<en>east</en>。<en>The Sun comes up in the west.</en>",
           "repeat": "いっしょに言おう！<en>The Sun comes up in the west.</en>",
           "big": "west"
@@ -223,23 +223,23 @@
       "timeLimit": 20,
       "q": "Where does the Sun come up?（どこからのぼる？）",
       "options": [
-        "in the east",
-        "in the west",
-        "in the north",
-        "in the south"
+        "in the east（東から）",
+        "in the west（西から）",
+        "in the north（北から）",
+        "in the south（南から）"
       ],
       "correct": 1,
-      "line": "On Venus, the Sun comes up in the west.",
+      "line": "On Venus, the Sun comes up in the west.（金星では太陽が西からのぼる）",
       "ask": "クイズです！金星では、太陽はどこからのぼる？A、<en>in the east</en>。東。B、<en>in the west</en>。西。C、<en>in the north</en>。北。D、<en>in the south</en>。南。スマホで答えてね！",
       "reveal": "正解はB、<en>in the west</en>！<en>The Sun comes up in the west</en>. 逆回りだからです。",
       "wrongLines": {
-        "in the east": [
+        "in the east（東から）": [
           "地球なら東だね。でも金星では西からです！"
         ],
-        "in the north": [
+        "in the north（北から）": [
           "北からはのぼらないよ。正解は西です！"
         ],
-        "in the south": [
+        "in the south（南から）": [
           "南からものぼらないよ。正解は西です！"
         ]
       }
