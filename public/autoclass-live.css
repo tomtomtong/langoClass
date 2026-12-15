@@ -552,7 +552,9 @@
   }
 }
 
-.ls-outro-card:has(img) {
+.ls-outro-card:has(img),
+.ls-outro-item:has(img),
+.ls-outro-item:has(.has-scene) {
   grid-template-columns: 14cqw minmax(0, 1fr);
 }
 
@@ -2770,4 +2772,43 @@
 .ls-fact.is-scene.is-card .ls-fact-bar.is-why,
 .ls-fact.is-scene.is-card .ls-fact-bar.is-do {
   display: none;
+}
+
+/* ---- Closing recap: the pictures move too. Each pops in as its row lands; an emoji then bobs gently, and a drawn animal
+   (a row with "scene:<habitat>", public/autoclass-scenes/animal-homes.js) is a little animation of its own. ---- */
+@keyframes ls-outro-thumb-pop {
+  0% { opacity: 0; transform: scale(0.45) rotate(-8deg); }
+  70% { transform: scale(1.08) rotate(2deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes ls-outro-emoji-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-0.35cqw) rotate(3deg); }
+}
+
+.ls-outro-thumb {
+  animation: ls-outro-thumb-pop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation-delay: calc(0.55s + var(--i, 0) * 0.16s);
+}
+
+.ls-outro-thumb > span {
+  display: block;
+  animation: ls-outro-emoji-bob 2.6s ease-in-out infinite;
+  animation-delay: calc(1.2s + var(--i, 0) * 0.3s);
+}
+
+.ls-outro-thumb.has-scene {
+  width: 14cqw;
+  height: 10.5cqw;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-outro-thumb,
+  .ls-outro-thumb > span {
+    animation: none;
+  }
 }

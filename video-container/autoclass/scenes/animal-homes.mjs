@@ -280,6 +280,20 @@ function homeScene(kind) {
 
 export const HOME_SCENES = Object.fromEntries(HABITATS.map((kind) => [`home-${kind}`, homeScene(kind)]));
 
+// The drawn animal as a small moving icon (the closing screen's rows), as a scene of the stage contract: it pops in,
+// then does what it does at home (wings, ears, tail, arm, belly, blinking) until the card leaves.
+function iconScene(kind) {
+  return (p, t) => {
+    const T = t.at + 0.3;
+    const idle = (from, step) => Math.max(1, Math.ceil((t.leave - from) / step));
+    const svg = `<svg id="${p}-scene" class="scene-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><g id="${p}-icon" style="opacity:0">${CHAR[kind](p)}</g></svg>`;
+    const lines = `      tl.fromTo("#${p}-icon", { opacity: 0, scale: 0.4, svgOrigin: "100 190" }, { opacity: 1, scale: 1, svgOrigin: "100 190", duration: 0.5, ease: "back.out(1.7)" }, ${r3(t.at)});${ANIMATE[kind](p, T, idle)}`;
+    return { svg, lines };
+  };
+}
+
+export const ICON_SCENES = Object.fromEntries(HABITATS.map((kind) => [`icon-${kind}`, iconScene(kind)]));
+
 // Just the drawn animal, for a small icon (the closing screen's rows).
 export function characterSvg(kind, pid) {
   if (!CHAR[kind]) throw new Error(`Unknown habitat "${kind}"`);
