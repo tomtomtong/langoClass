@@ -441,7 +441,7 @@
         (state.liveMode ? " · Live JSON" : "");
       if (state.liveMode) {
         initBackground(true);
-        void preloadLiveLesson(); // every voice line and file is fetched first; Start waits for it
+        void preloadLiveLesson(); // Start waits only for the lead; the rest loads in the background
       } else {
         const seeThrough = Boolean(state.lesson.videoAlpha) && playsSeeThrough();
         initBackground(seeThrough);
@@ -629,9 +629,11 @@
     }
   }
 
-  // A live lesson is fetched before the class starts, so no line or picture waits on the network halfway
-  // through: Tommy's missing voice lines are made and every recording, picture and sound is downloaded.
-  // Start waits for it; a failure never blocks it (the player fetches what is missing, as it always did).
+  // A live lesson is fetched ahead, so no line or picture waits on the network halfway through. Start waits
+  // only for the lead (the first lines Tommy says, the first scenes' pictures and the shared sounds); the rest
+  // of Tommy's voice lines are made and every recording, picture and sound downloaded in the background, in the
+  // order the class needs them (autoclass-live.js preloadLesson). A failure never blocks Start: the player
+  // fetches whatever is missing when it is due.
   async function preloadLiveLesson() {
     const label = el("setup-lesson");
     const base = label.textContent;
@@ -643,14 +645,16 @@
       start.disabled = false;
     };
     try {
-      const result = await window.LangoAutoclassLive.preloadLesson({
+      await window.LangoAutoclassLive.preloadLesson({
         lessonId: LESSON,
         payload: state.livePayload,
         onProgress: (done, total) => {
           label.textContent = `${base}${acT(" · getting the lesson ready {pct}%", { pct: Math.min(99, Math.floor((done / Math.max(1, total)) * 100)) })}`;
         },
+      }).then((result) => {
+        label.textContent = `${base}${acT(result.failed ? " · lesson ready (some files will load as needed)" : " · lesson ready")}`;
+        result.finished?.then((all) => all.failed && console.warn(`autoclass: ${all.failed} lesson file(s) will load as needed`));
       });
-      label.textContent = `${base}${acT(result.failed ? " · lesson ready (some files will load as needed)" : " · lesson ready")}`;
     } catch (err) {
       console.warn("autoclass: preload", err);
       label.textContent = base;

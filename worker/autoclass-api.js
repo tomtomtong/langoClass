@@ -106,7 +106,7 @@ export function autoclassRoute(method, pathname) {
   return null;
 }
 
-export async function handleAutoclassApi(request, env, url) {
+export async function handleAutoclassApi(request, env, url, ctx) {
   const route = autoclassRoute(request.method, url.pathname);
   if (!route) return null;
   if (!autoclassEnabled(env)) return json({ message: "Not found." }, 404);
@@ -165,7 +165,7 @@ export async function handleAutoclassApi(request, env, url) {
   if (route.kind === "media") return saveMedia(request, env, route.name);
   if (route.kind === "local-file") return saveLocalRenderFile(request, env, auth, route);
   if (route.kind === "local-publish") return publishLocalRender(env, auth, route);
-  if (route.kind === "save") return saveLesson(request, env, auth, route.id);
+  if (route.kind === "save") return saveLesson(request, env, auth, route.id, ctx);
   if (route.kind === "read") return readLessonApi(env, auth, route.id);
   if (route.kind === "cleanup") {
     const lesson = await ownLesson(env, auth, route.id);
@@ -176,7 +176,7 @@ export async function handleAutoclassApi(request, env, url) {
   return jobStatus(env, auth, route.jobId);
 }
 
-async function saveLesson(request, env, auth, id) {
+async function saveLesson(request, env, auth, id, ctx) {
   const body = await readJson(request);
   const input = body && typeof body.script === "object" ? body.script : body;
   if (input && typeof input === "object" && input.id == null) input.id = id;
@@ -194,6 +194,15 @@ async function saveLesson(request, env, auth, id) {
     .filter((other) => other.id !== id)
     .slice(0, 5)
     .map((other) => other.script);
+  // Tommy's lines are voiced now, in the background, so the first class does not wait for them (see warmLessonVoices).
+  // What the 30 s after a response does not reach is finished by the hourly run and, at the latest, by the class itself.
+  if (ctx?.waitUntil) {
+    ctx.waitUntil(
+      warmLessonVoices(env, id, { budgetMs: SAVE_WARM_MS }).catch((error) =>
+        console.error(JSON.stringify({ message: "autoclass_voice_warm_failed", lessonId: id, error: error instanceof Error ? error.message : String(error) }))
+      )
+    );
+  }
   return json({ ok: true, lesson: await lessonView(env, lesson), warnings: lessonWarnings(checked.script, { recent }) }, existing ? 200 : 201);
 }
 
@@ -449,6 +458,97 @@ async function liveLessonPayload(env, id) {
   );
 }
 
+// One recording of the voice cache: found in R2, or voiced now and stored there. `cached` says which; a piece
+// that could not be stored (no bucket) comes back as a data: URL.
+async function voiceOnePiece(env, piece, rate) {
+  if (env.UPLOADS && (await env.UPLOADS.head(piece.r2Key))) return { key: piece.key, url: piece.url, cached: true };
+  const voice = isMandarin(piece.language) ? MANDARIN_VOICE : undefined;
+  const speech = await speakAsTommy(env, piece.text, { language: piece.language, speakingRate: rate, voice });
+  if (env.UPLOADS && speech?.audioContent) {
+    const raw = Uint8Array.from(atob(speech.audioContent), (c) => c.charCodeAt(0));
+    await env.UPLOADS.put(piece.r2Key, raw, { httpMetadata: { contentType: "audio/mpeg", cacheControl: "public, max-age=31536000, immutable" } });
+    return { key: piece.key, url: piece.url, cached: false };
+  }
+  return { key: piece.key, url: speech?.audioContent ? `data:audio/mpeg;base64,${speech.audioContent}` : "", cached: false };
+}
+
+// How long a save keeps voicing in the background: a response's waitUntil work is cut off 30 s after it.
+const SAVE_WARM_MS = 24_000;
+const WARM_LANES = 6;
+
+// Voices a saved lesson's lines before anyone opens the class, so Start does not wait for Tommy's text-to-speech
+// (autoclass-live.js preloadLesson would otherwise make every missing line first). Lines go in the order the class
+// says them (a line's chunks, as the players say them), then the whole lines only a results page uses. It stops
+// starting new lines after `budgetMs`, so a long lesson is finished by the next run; one line failing never stops
+// the others. Resolves with { total, missing, made, failed }.
+export async function warmLessonVoices(env, id, { budgetMs = SAVE_WARM_MS, lanes = WARM_LANES, now = Date.now } = {}) {
+  if (!env.UPLOADS) return { total: 0, missing: 0, made: 0, failed: 0 };
+  const lesson = await readLesson(env, id);
+  if (!lesson?.script || lesson.takenDown) return { total: 0, missing: 0, made: 0, failed: 0 };
+  const checked = validateLessonScript(lesson.script);
+  if (!checked.ok) return { total: 0, missing: 0, made: 0, failed: 0 };
+  const script = checked.script;
+  const language = script.voice?.language || "en-US";
+  const rate = script.voice?.speakingRate || 1;
+  const { lines, chunks, texts } = lessonSpeech(script);
+  const order = [];
+  const seen = new Set();
+  const add = (t) => {
+    if (!seen.has(t)) {
+      seen.add(t);
+      order.push(t);
+    }
+  };
+  for (const line of lines) (chunks[line] ? chunks[line].map((c) => c.text) : [line]).forEach(add);
+  texts.forEach(add);
+  // Every piece of every text, once (a piece shared by two texts is voiced once).
+  const pieces = new Map();
+  for (const text of order) for (const piece of voicePieces(text, language, rate)) if (!pieces.has(piece.key)) pieces.set(piece.key, piece);
+  const todo = [];
+  const all = [...pieces.values()];
+  for (let i = 0; i < all.length; i += 32) {
+    const batch = all.slice(i, i + 32);
+    const found = await Promise.all(batch.map((piece) => env.UPLOADS.head(piece.r2Key)));
+    batch.forEach((piece, n) => found[n] || todo.push(piece));
+  }
+  const deadline = now() + budgetMs;
+  let made = 0;
+  let failed = 0;
+  const queue = [...todo];
+  await Promise.all(
+    Array.from({ length: Math.min(lanes, queue.length) }, async () => {
+      while (queue.length && now() < deadline) {
+        try {
+          await voiceOnePiece(env, queue.shift(), rate);
+          made += 1;
+        } catch (error) {
+          failed += 1;
+          console.warn(JSON.stringify({ message: "autoclass_voice_warm_line_failed", lessonId: id, error: error instanceof Error ? error.message : String(error) }));
+        }
+      }
+    }),
+  );
+  return { total: all.length, missing: todo.length, made, failed };
+}
+
+// The hourly run: finishes the lessons saved lately whose voices a save could not complete in its 30 s.
+const WARM_RECENT_MS = 48 * 60 * 60 * 1000;
+export async function warmRecentLessonVoices(env, { budgetMs = 120_000, recentMs = WARM_RECENT_MS, now = Date.now } = {}) {
+  const deadline = now() + budgetMs;
+  const out = { lessons: 0, made: 0, failed: 0, missing: 0 };
+  const recent = (await listLessons(env)).filter((lesson) => lesson.script && !lesson.takenDown && now() - Date.parse(lesson.updatedAt || 0) < recentMs);
+  for (const lesson of recent) {
+    const left = deadline - now();
+    if (left <= 0) break;
+    const result = await warmLessonVoices(env, lesson.id, { budgetMs: left, now });
+    out.lessons += 1;
+    out.made += result.made;
+    out.failed += result.failed;
+    out.missing += result.missing - result.made;
+  }
+  return out;
+}
+
 // Synthesizes a spoken line belonging to a lesson script on demand and stores it in the shared R2
 // voice cache (/uploads/autoclass/_voice/<key>.mp3) so later plays are instant. A line in more than
 // one voice is voiced piece by piece and answered with `parts` ([{ key, url, cached }]).
@@ -466,19 +566,7 @@ async function synthesizeLessonVoice(request, env, id) {
   if (!allowed.has(text)) return json({ message: "Line does not belong to this lesson." }, 403);
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
-  const parts = await Promise.all(
-    voicePieces(text, language, rate).map(async (piece) => {
-      if (env.UPLOADS && (await env.UPLOADS.head(piece.r2Key))) return { key: piece.key, url: piece.url, cached: true };
-      const voice = isMandarin(piece.language) ? MANDARIN_VOICE : undefined;
-      const speech = await speakAsTommy(env, piece.text, { language: piece.language, speakingRate: rate, voice });
-      if (env.UPLOADS && speech?.audioContent) {
-        const raw = Uint8Array.from(atob(speech.audioContent), (c) => c.charCodeAt(0));
-        await env.UPLOADS.put(piece.r2Key, raw, { httpMetadata: { contentType: "audio/mpeg", cacheControl: "public, max-age=31536000, immutable" } });
-        return { key: piece.key, url: piece.url, cached: false };
-      }
-      return { key: piece.key, url: speech?.audioContent ? `data:audio/mpeg;base64,${speech.audioContent}` : "", cached: false };
-    })
-  );
+  const parts = await Promise.all(voicePieces(text, language, rate).map((piece) => voiceOnePiece(env, piece, rate)));
   if (parts.length === 1) return json({ ok: true, ...parts[0] });
   return json({ ok: true, parts, url: "", cached: parts.every((p) => p.cached) });
 }
