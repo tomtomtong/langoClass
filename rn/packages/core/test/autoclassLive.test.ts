@@ -169,3 +169,10 @@ test("liveLesson hands a drawn scene to the stage: on a story card and on an Ani
   assert.deepEqual([...new Set(pairs.filter((v) => v.pair.scene).map((v) => v.pair.scene))].sort(), ["home-burrow", "home-cave", "home-hive", "home-nest", "home-pond", "home-river"]);
   assert.ok(pairs.every((v) => v.pair.media), "the emoji is still there to stand in");
 });
+
+test("liveLesson hands the closing recap's drawn animals to the stage as icon scenes", () => {
+  const homes = Autoclass.liveLesson({ id: "h", script: lessons.find((l) => l.id === "animal-homes"), voices: {} });
+  const outro = homes.beats.map((b) => b.view).find((v: any) => v && v.kind === "outro") as any;
+  assert.deepEqual(outro.rows.map((r: any) => r.scene), ["icon-nest", "icon-hive", "icon-burrow", "icon-cave"]);
+  assert.ok(outro.rows.every((r: any) => r.media), "the emoji is still there to stand in");
+});

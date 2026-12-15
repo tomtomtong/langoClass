@@ -519,7 +519,9 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
       <View style={{ gap: 1 * u }}>
         {view.rows.map((row, i) => (
           <Enter key={i} delay={200 + i * 110} rise={1.4 * u} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: 1.2 * u }]}>
-            <View style={{ width: 6 * u, height: 6 * u, alignItems: "center", justifyContent: "center" }}>{media(row.media, 5.4 * u)}</View>
+            <View style={{ width: 6 * u, height: 6 * u, alignItems: "center", justifyContent: "center" }}>
+              {row.scene ? <SceneArt scene={row.scene} hold={false} go origin={origin} fallback={media(row.media, 5.4 * u)} /> : media(row.media, 5.4 * u)}
+            </View>
             <Text style={{ fontSize: 2.4 * u, color: C.ink }}>
               <Text style={{ fontWeight: "900" }}>{row.word}</Text> {row.rest}
             </Text>

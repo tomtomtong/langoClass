@@ -1910,7 +1910,11 @@
                   const phrase = r[3] || r[2] || "";
                   const lead = r[3] ? r[2] || "" : "";
                   return `<li class="ls-outro-item" style="--i:${i}">
-                    <div class="ls-outro-thumb">${mediaMarkup(r[4] || r[0], r[0] || "✨")}</div>
+                    ${
+                      String(r[4] || "").startsWith("scene:")
+                        ? `<div class="ls-outro-thumb has-scene">${sceneFrame(`icon-${String(r[4]).slice(6)}`, false)}</div>` // the drawn animal, moving
+                        : `<div class="ls-outro-thumb">${mediaMarkup(r[4] || r[0], r[0] || "✨")}</div>`
+                    }
                     <div class="ls-outro-text">
                       <small><b>${esc(r[1] || "")}</b>${lead ? `<span>${esc(lead)}</span>` : ""}</small>
                       <strong${[...phrase].length > 4 ? ' class="is-long"' : ""}><span class="ls-outro-key">${esc(phrase)}</span></strong>
@@ -2042,7 +2046,7 @@
     };
     walk(script.scenes);
     // the drawn scenes' page, their drawing code and the animation library
-    if (/"scene":\s*"/.test(JSON.stringify(script.scenes || []))) {
+    if (/"scene":\s*"|"scene:/.test(JSON.stringify([script.scenes || [], script.outro?.rows || []]))) {
       for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/money.js"]) files.add(f);
     }
     walk(script.intro);

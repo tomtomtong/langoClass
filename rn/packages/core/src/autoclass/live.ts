@@ -52,7 +52,7 @@ export type LiveView =
   // Q&A time: a bare screen, so nothing competes with the ask button on the phones.
   | { kind: "qa"; tag: string; hint: string }
   | { kind: "explain"; eyebrow: string; option: string; media: string; lines: string[]; shown: number }
-  | { kind: "outro"; badge: string; rows: { media: string; word: string; rest: string }[]; bye: string };
+  | { kind: "outro"; badge: string; rows: { media: string; word: string; rest: string; scene?: string }[]; bye: string };
 
 // One beat of the timeline, at time `t`. `view` changes the stage (null hides it), `say` is one of
 // Tommy's lines, `marks` change the stage while he says it (at a share of the line). `stop` holds
@@ -463,7 +463,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
     view: {
       kind: "outro",
       badge: String(outro.badge || L.doneBadge),
-      rows: (outro.rows || []).map((r: any[]) => ({ media: String((r[4] && !String(r[4]).startsWith("scene:") ? r[4] : r[0]) || "✨"), word: String(r[1] || ""), rest: [r[2], r[3]].filter(Boolean).join(" ") })),
+      rows: (outro.rows || []).map((r: any[]) => ({ media: String((r[4] && !String(r[4]).startsWith("scene:") ? r[4] : r[0]) || "✨"), word: String(r[1] || ""), rest: [r[2], r[3]].filter(Boolean).join(" "), ...(String(r[4] || "").startsWith("scene:") ? { scene: `icon-${String(r[4]).slice(6)}` } : {}) })),
       bye: String(outro.bye || ""),
     },
     sfx: "/assets/soundeffect/applause-mid.mp3",
