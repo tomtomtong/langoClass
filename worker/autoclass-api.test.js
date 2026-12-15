@@ -462,9 +462,40 @@ test("a failing line or an out-of-time warm-up leaves the rest for the next run"
   try {
     const fresh = await setup(); // the voice cache is shared by text, so a lesson already voiced would have nothing to fail
     await fresh.call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: { script } });
-    const result = await warmLessonVoices(fresh.env, "animal-homes");
+    const result = await warmLessonVoices(fresh.env, "animal-homes", { retryPauseMs: [0, 0] });
     assert.equal(result.made, 0);
     assert.ok(result.failed > 0, "the failures are counted, not thrown");
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test("a line the voice service refused is tried again, and Cantonese lines use few lanes", async () => {
+  const { call, env } = await setup();
+  const cantonese = { ...script, voice: { ...(script.voice || {}), language: "yue-HK" } };
+  await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: { script: cantonese } });
+  const origFetch = globalThis.fetch;
+  let active = 0;
+  let peak = 0;
+  const asked = new Set();
+  globalThis.fetch = async (u, init) => {
+    if (!/tts|elevenlabs/i.test(String(u))) return origFetch(u, init);
+    const text = JSON.parse(init.body).text;
+    const refuse = !asked.has(text) && asked.size % 2 === 0; // every other line is refused the first time
+    asked.add(text);
+    active += 1;
+    peak = Math.max(peak, active);
+    await new Promise((r) => setTimeout(r, 2));
+    active -= 1;
+    if (refuse) return new Response("busy", { status: 429 });
+    return new Response(JSON.stringify({ audio: "data:audio/mpeg;base64,SUQz" }));
+  };
+  try {
+    const result = await warmLessonVoices(env, "animal-homes", { retryPauseMs: [0, 0] });
+    assert.ok(result.missing > 8);
+    assert.equal(result.failed, 0, "a refused line is asked again");
+    assert.equal(result.made, result.missing);
+    assert.ok(peak <= 3, `at most 3 Cantonese lines at once (saw ${peak})`);
   } finally {
     globalThis.fetch = origFetch;
   }
