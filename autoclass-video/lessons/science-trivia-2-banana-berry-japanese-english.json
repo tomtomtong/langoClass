@@ -49,9 +49,9 @@
       "say": "なんと、バナナはベリーの仲間！そして、イチゴはベリーじゃないんです。",
       "why": "花の中の1つの部屋からでき、種が中にある実がベリー。",
       "whySay": "どうして？科学では、花の中の1つの部屋からできて、種が実の中にあるものをベリーと呼びます。バナナの中の黒いつぶつぶは、種のなごりです。イチゴのつぶつぶは、外側にありますね。",
-      "card": "A banana is a berry",
+      "card": "A banana is a berry（バナナはベリー）",
       "hookSay": "今日の豆知識！バナナとイチゴ。英語で<en>banana</en>と<en>strawberry</en>。科学でベリーの仲間なのは、どっちでしょう？",
-      "bubble": "I'm a berry!",
+      "bubble": "I'm a berry!（ぼくはベリー！）",
       "doIt": "指をまげて、バナナの形！",
       "doSay": "人さし指をくいっとまげて、バナナの形！英語で言うと、<en>A banana is a berry!</en>"
     },
@@ -67,16 +67,16 @@
       "pairs": [
         {
           "emoji": "🍌",
-          "home": "banana",
-          "sentence": "A banana is a berry.",
+          "home": "banana（バナナ）",
+          "sentence": "A banana is a berry.（バナナはベリー）",
           "say": "バナナはベリー。<en>A banana is a berry.</en>",
           "repeat": "いっしょに言おう！<en>A banana is a berry.</en>",
           "big": "berry"
         },
         {
           "emoji": "🍓",
-          "home": "strawberry",
-          "sentence": "A strawberry is not a berry.",
+          "home": "strawberry（イチゴ）",
+          "sentence": "A strawberry is not a berry.（イチゴはベリーじゃない）",
           "say": "イチゴはベリーじゃない。<en>not</en>をつけて、<en>A strawberry is not a berry.</en>",
           "repeat": "いっしょに言おう！<en>A strawberry is not a berry.</en>",
           "big": "not a berry"
@@ -88,23 +88,23 @@
       "timeLimit": 20,
       "q": "Which one is a berry?（ベリーはどれ？）",
       "options": [
-        "a strawberry",
-        "a banana",
-        "an apple",
-        "a pineapple"
+        "a strawberry（イチゴ）",
+        "a banana（バナナ）",
+        "an apple（りんご）",
+        "a pineapple（パイナップル）"
       ],
       "correct": 1,
-      "line": "A banana is a berry.",
+      "line": "A banana is a berry.（バナナはベリー）",
       "ask": "クイズです！<en>Which one is a berry</en>? ベリーの仲間はどれ？A、<en>a strawberry</en>。B、<en>a banana</en>。C、<en>an apple</en>。D、<en>a pineapple</en>。スマホで答えてね！",
       "reveal": "正解はB、<en>a banana</en>！名前にベリーがつくイチゴのほうが、じつはベリーじゃないんです。",
       "wrongLines": {
-        "a strawberry": [
+        "a strawberry（イチゴ）": [
           "名前はストロベリーでも、ベリーじゃないんです！"
         ],
-        "an apple": [
+        "an apple（りんご）": [
           "リンゴもベリーじゃないよ。正解はバナナです！"
         ],
-        "a pineapple": [
+        "a pineapple（パイナップル）": [
           "パイナップルは、たくさんの花が集まった実。正解はバナナです！"
         ]
       }
@@ -130,23 +130,23 @@
       "timeLimit": 20,
       "q": "Which one is a berry, too?（ほかのベリーは？）",
       "options": [
-        "a tomato",
-        "a raspberry",
-        "a cherry",
-        "a peach"
+        "a tomato（トマト）",
+        "a raspberry（ラズベリー）",
+        "a cherry（さくらんぼ）",
+        "a peach（もも）"
       ],
       "correct": 0,
-      "line": "A tomato is a berry, too.",
+      "line": "A tomato is a berry, too.（トマトもベリー）",
       "ask": "クイズです！科学で、ほかにもベリーの仲間なのはどれ？A、<en>a tomato</en>。トマト。B、<en>a raspberry</en>。ラズベリー。C、<en>a cherry</en>。サクランボ。D、<en>a peach</en>。モモ。スマホで答えてね！",
       "reveal": "正解はA、<en>a tomato</en>！トマトは種が中にたくさん。だからベリーです。ブドウやキウイも、ベリーの仲間ですよ。",
       "wrongLines": {
-        "a raspberry": [
+        "a raspberry（ラズベリー）": [
           "名前はベリーでも、ちがうんです！小さな実が集まったものなんです。"
         ],
-        "a cherry": [
+        "a cherry（さくらんぼ）": [
           "サクランボは、かたい種が1つだけ。正解はトマトです！"
         ],
-        "a peach": [
+        "a peach（もも）": [
           "モモも、かたい種が1つ。正解はトマトです！"
         ]
       }
@@ -162,16 +162,16 @@
       "pairs": [
         {
           "emoji": "🍅",
-          "home": "tomato",
-          "sentence": "A tomato is a berry.",
+          "home": "tomato（トマト）",
+          "sentence": "A tomato is a berry.（トマトはベリー）",
           "say": "トマトは<en>tomato</en>。<en>A tomato is a berry.</en>",
           "repeat": "いっしょに言おう！<en>A tomato is a berry.</en>",
           "big": "tomato"
         },
         {
           "emoji": "🌱",
-          "home": "plant",
-          "sentence": "A banana plant is not a tree.",
+          "home": "plant（植物）",
+          "sentence": "A banana plant is not a tree.（バナナは木じゃない）",
           "say": "木は<en>tree</en>。植物は<en>plant</en>。<en>A banana plant is not a tree.</en>",
           "repeat": "いっしょに言おう！<en>A banana plant is not a tree.</en>",
           "big": "not a tree"
@@ -226,23 +226,23 @@
       "timeLimit": 20,
       "q": "Is a banana plant a tree?（バナナの木は木？）",
       "options": [
-        "No, it's a giant herb.",
-        "Yes, it's a tree.",
-        "No, it's a mushroom.",
-        "No, it's a cactus."
+        "No, it's a giant herb.（いいえ、大きな草）",
+        "Yes, it's a tree.（はい、木です）",
+        "No, it's a mushroom.（いいえ、キノコ）",
+        "No, it's a cactus.（いいえ、サボテン）"
       ],
       "correct": 0,
-      "line": "A banana plant is a giant herb.",
+      "line": "A banana plant is a giant herb.（バナナは大きな草）",
       "ask": "クイズです！<en>Is a banana plant a tree</en>? バナナの木は、本当に木かな？A、<en>No, it's a giant herb</en>. 大きな草。B、<en>Yes, it's a tree</en>. 木。C、<en>No, it's a mushroom</en>. キノコ。D、<en>No, it's a cactus</en>. サボテン。スマホで答えてね！",
       "reveal": "正解はA！バナナの木は、とても大きな草なんです。<en>A banana plant is not a tree.</en>",
       "wrongLines": {
-        "Yes, it's a tree.": [
+        "Yes, it's a tree.（はい、木です）": [
           "木に見えるけど、ちがうんです！大きな草です。"
         ],
-        "No, it's a mushroom.": [
+        "No, it's a mushroom.（いいえ、キノコ）": [
           "キノコではないよ。正解は大きな草です！"
         ],
-        "No, it's a cactus.": [
+        "No, it's a cactus.（いいえ、サボテン）": [
           "サボテンではないよ。正解は大きな草です！"
         ]
       }

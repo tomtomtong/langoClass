@@ -49,9 +49,9 @@
       "say": "答えは、雷！雷が通る空気は、太陽の表面の約5倍も熱くなるんです。",
       "why": "一瞬で、約3万度まで熱くなる。",
       "whySay": "どうして？雷は、ものすごい電気が一瞬で空気を通ります。そのとき空気は、約3万度まで熱くなります。太陽の表面は、約5500度です。",
-      "card": "Lightning is very hot",
+      "card": "Lightning is very hot（雷は熱い）",
       "hookSay": "今日の豆知識！ピカッと光る雷。英語で<en>lightning</en>です。太陽の表面とくらべて、熱いのはどっちでしょう？",
-      "bubble": "5 times hotter than the Sun!",
+      "bubble": "5 times hotter than the Sun!（太陽の5倍熱い！）",
       "doIt": "手をたたいて、雷の音！ Boom!",
       "doSay": "雷の音をまねしよう！手を3回たたいて、<en>Boom, boom, boom!</en>"
     },
@@ -67,16 +67,16 @@
       "pairs": [
         {
           "emoji": "⚡",
-          "home": "lightning",
-          "sentence": "Lightning is very hot.",
+          "home": "lightning（雷）",
+          "sentence": "Lightning is very hot.（雷はとても熱い）",
           "say": "雷は<en>lightning</en>。とても熱いは<en>very hot</en>。<en>Lightning is very hot.</en>",
           "repeat": "いっしょに言おう！<en>Lightning is very hot.</en>",
           "big": "very hot"
         },
         {
           "emoji": "🌞",
-          "home": "the Sun",
-          "sentence": "It is hotter than the Sun.",
+          "home": "the Sun（太陽）",
+          "sentence": "It is hotter than the Sun.（太陽より熱い）",
           "say": "もっと熱いは<en>hotter</en>。太陽より熱い。<en>It is hotter than the Sun.</en>",
           "repeat": "いっしょに言おう！<en>It is hotter than the Sun.</en>",
           "big": "hotter"
@@ -88,23 +88,23 @@
       "timeLimit": 20,
       "q": "How hot is lightning?（雷は太陽の何倍熱い？）",
       "options": [
-        "about 5 times",
-        "the same",
-        "half as hot",
-        "about 100 times"
+        "about 5 times（約5倍）",
+        "the same（同じ）",
+        "half as hot（半分の熱さ）",
+        "about 100 times（約100倍）"
       ],
       "correct": 0,
-      "line": "Lightning is about 5 times hotter than the Sun's surface.",
+      "line": "Lightning is about 5 times hotter than the Sun's surface.（雷は太陽の表面の約5倍熱い）",
       "ask": "クイズです！雷は、太陽の表面の約何倍熱い？A、<en>about 5 times</en>。約5倍。B、<en>the same</en>。同じ。C、<en>half as hot</en>。半分。D、<en>about 100 times</en>。約100倍。スマホで答えてね！",
       "reveal": "正解はA、<en>about 5 times</en>！約3万度です。太陽の表面は、約5500度でしたね。",
       "wrongLines": {
-        "the same": [
+        "the same（同じ）": [
           "もっと熱いんです！正解は約5倍です。"
         ],
-        "half as hot": [
+        "half as hot（半分の熱さ）": [
           "いいえ、雷のほうが熱いんです！約5倍です。"
         ],
-        "about 100 times": [
+        "about 100 times（約100倍）": [
           "そこまではいかないよ。約5倍です！"
         ]
       }
@@ -130,23 +130,23 @@
       "timeLimit": 20,
       "q": "What is thunder?（雷の音は何？）",
       "options": [
-        "hot air pushing out",
-        "clouds bumping",
-        "rain falling",
-        "the wind"
+        "hot air pushing out（熱い空気が広がる）",
+        "clouds bumping（雲がぶつかる）",
+        "rain falling（雨がふる）",
+        "the wind（風）"
       ],
       "correct": 0,
-      "line": "Thunder is hot air pushing out very fast.",
+      "line": "Thunder is hot air pushing out very fast.（雷の音は、熱い空気が急に広がる音）",
       "ask": "クイズです！ゴロゴロという雷の音、英語で<en>thunder</en>。何の音かな？A、<en>hot air pushing out</en>。熱い空気が広がる音。B、<en>clouds bumping</en>。雲がぶつかる音。C、<en>rain falling</en>。雨の音。D、<en>the wind</en>。風の音。スマホで答えてね！",
       "reveal": "正解はA！一瞬で熱くなった空気が、いきおいよく広がる。その音が<en>thunder</en>なんです。",
       "wrongLines": {
-        "clouds bumping": [
+        "clouds bumping（雲がぶつかる）": [
           "雲はぶつからないんだ。熱い空気が広がる音です！"
         ],
-        "rain falling": [
+        "rain falling（雨がふる）": [
           "雨の音ではないよ。熱い空気の音です！"
         ],
-        "the wind": [
+        "the wind（風）": [
           "風ではないんだ。熱い空気の音です！"
         ]
       }
@@ -163,16 +163,16 @@
       "pairs": [
         {
           "emoji": "🔊",
-          "home": "thunder",
-          "sentence": "Thunder is very loud.",
+          "home": "thunder（雷の音）",
+          "sentence": "Thunder is very loud.（雷の音はとても大きい）",
           "say": "雷の音は<en>thunder</en>。大きい音は<en>loud</en>。<en>Thunder is very loud.</en>",
           "repeat": "いっしょに言おう！<en>Thunder is very loud.</en>",
           "big": "loud"
         },
         {
           "emoji": "🏠",
-          "home": "go inside",
-          "sentence": "Hear thunder? Go inside!",
+          "home": "go inside（中に入る）",
+          "sentence": "Hear thunder? Go inside!（雷が聞こえたら中へ！）",
           "say": "雷が聞こえたら、中へ入ろう。<en>Hear thunder? Go inside!</en>",
           "repeat": "いっしょに言おう！<en>Hear thunder? Go inside!</en>",
           "big": "go inside"
@@ -227,23 +227,23 @@
       "timeLimit": 20,
       "q": "3 seconds: how far?（3秒なら何キロ先？）",
       "options": [
-        "about 1 km",
-        "about 10 km",
-        "about 100 m",
-        "right above you"
+        "about 1 km（約1キロ）",
+        "about 10 km（約10キロ）",
+        "about 100 m（約100メートル）",
+        "right above you（真上）"
       ],
       "correct": 0,
-      "line": "About 3 seconds means about 1 kilometre away.",
+      "line": "About 3 seconds means about 1 kilometre away.（約3秒なら、約1キロ先）",
       "ask": "クイズです！ピカッと光ってから、ゴロゴロまで約3秒。雷はどのくらい先？A、<en>about 1 kilometre</en>。約1キロ。B、<en>about 10 kilometres</en>。約10キロ。C、<en>about 100 metres</en>。約100メートル。D、<en>right above you</en>。すぐ上。スマホで答えてね！",
       "reveal": "正解はA、約1キロ！音は3秒で約1キロ進むんです。雷が聞こえたら、<en>Go inside!</en>",
       "wrongLines": {
-        "about 10 km": [
+        "about 10 km（約10キロ）": [
           "もっと近いんです！約1キロです。"
         ],
-        "about 100 m": [
+        "about 100 m（約100メートル）": [
           "もう少し遠いよ。約1キロです！"
         ],
-        "right above you": [
+        "right above you（真上）": [
           "すぐ上なら、光と音がほぼ同時！約1キロです。"
         ]
       }

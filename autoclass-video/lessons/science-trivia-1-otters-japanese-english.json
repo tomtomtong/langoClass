@@ -46,11 +46,11 @@
         "scene": "sci-otter-hands"
       },
       "hook": "ラッコは寝るとき、何をする？",
-      "bubble": "We hold hands!",
+      "bubble": "We hold hands!（手をつなぐよ！）",
       "say": "正解は、手をつなぐ！ラッコは仲間と手をつないで寝るんです。",
       "why": "波に流されて、離ればなれにならないため。",
       "whySay": "どうして？海の上で寝ると、波に流されてしまいます。手をつないでいれば、目が覚めても仲間がとなりにいるんです。",
-      "card": "Sea otters hold hands",
+      "card": "Sea otters hold hands（手をつなぐ）",
       "hookSay": "今日の豆知識！海にぷかぷか浮かぶラッコ。英語で<en>sea otter</en>です。寝るとき、何をすると思う？",
       "doIt": "となりの人と手をつないで Hold hands!",
       "doSay": "となりの人と、そっと手をつないでみて！ひとりなら、自分の両手をぎゅっ。そして英語で、<en>Hold hands!</en>"
@@ -67,16 +67,16 @@
       "pairs": [
         {
           "emoji": "🦦",
-          "home": "sea otter",
-          "sentence": "Sea otters hold hands.",
+          "home": "sea otter（ラッコ）",
+          "sentence": "Sea otters hold hands.（ラッコは手をつなぐ）",
           "say": "ラッコは<en>sea otter</en>。手をつなぐは<en>hold hands</en>。<en>Sea otters hold hands.</en>",
           "repeat": "いっしょに言おう！<en>Sea otters hold hands.</en>",
           "big": "hold hands"
         },
         {
           "emoji": "😴",
-          "home": "sleep",
-          "sentence": "They sleep on the water.",
+          "home": "sleep（寝る）",
+          "sentence": "They sleep on the water.（水の上で寝る）",
           "say": "寝るは<en>sleep</en>。水の上で寝る。<en>They sleep on the water.</en>",
           "repeat": "いっしょに言おう！<en>They sleep on the water.</en>",
           "big": "sleep"
@@ -88,23 +88,23 @@
       "timeLimit": 20,
       "q": "Why do sea otters hold hands?（なぜ手をつなぐ？）",
       "options": [
-        "so they don't float away",
-        "to dance",
-        "to play a game",
-        "to brush their teeth"
+        "so they don't float away（流されないため）",
+        "to dance（おどるため）",
+        "to play a game（ゲームのため）",
+        "to brush their teeth（歯みがきのため）"
       ],
       "correct": 0,
-      "line": "They hold hands so they don't float away.",
+      "line": "They hold hands so they don't float away.（流されないように手をつなぐ）",
       "ask": "クイズです！ラッコが手をつなぐのは、なぜ？A、<en>so they don't float away</en>。流されないため。B、<en>to dance</en>。おどるため。C、<en>to play a game</en>。ゲームのため。D、<en>to brush their teeth</en>。歯みがきのため。スマホで答えてね！",
       "reveal": "正解はA！<en>They hold hands so they don't float away</en>. 流されないように、手をつなぐんです。",
       "wrongLines": {
-        "to dance": [
+        "to dance（おどるため）": [
           "楽しそうだけど、寝ているんです。正解はAです！"
         ],
-        "to play a game": [
+        "to play a game（ゲームのため）": [
           "ゲームじゃないよ。流されないためです！"
         ],
-        "to brush their teeth": [
+        "to brush their teeth（歯みがきのため）": [
           "おもしろい答え！でも正解はAです。"
         ]
       }
@@ -130,23 +130,23 @@
       "timeLimit": 20,
       "q": "What do sea otters use?（ラッコが使う道具は？）",
       "options": [
-        "a rock",
-        "a stick",
-        "a leaf",
-        "a spoon"
+        "a rock（石）",
+        "a stick（木の枝）",
+        "a leaf（葉っぱ）",
+        "a spoon（スプーン）"
       ],
       "correct": 0,
-      "line": "Sea otters use a rock.",
+      "line": "Sea otters use a rock.（ラッコは石を使う）",
       "ask": "クイズです！ラッコはかたい貝を、何で割る？A、<en>a rock</en>。石。B、<en>a stick</en>。木の枝。C、<en>a leaf</en>。葉っぱ。D、<en>a spoon</en>。スプーン。スマホで答えてね！",
       "reveal": "正解はA、<en>a rock</en>！ラッコはおなかに石をのせて、貝をカンカンぶつけて割るんです。",
       "wrongLines": {
-        "a stick": [
+        "a stick（木の枝）": [
           "枝じゃないんだ。正解は<en>a rock</en>、石です！"
         ],
-        "a leaf": [
+        "a leaf（葉っぱ）": [
           "葉っぱでは割れないね。正解は石です！"
         ],
-        "a spoon": [
+        "a spoon（スプーン）": [
           "海にスプーンはないね！正解は石です。"
         ]
       }
@@ -162,16 +162,16 @@
       "pairs": [
         {
           "emoji": "🪨",
-          "home": "rock",
-          "sentence": "They use a rock.",
+          "home": "rock（石）",
+          "sentence": "They use a rock.（石を使う）",
           "say": "石は<en>rock</en>。使うは<en>use</en>。<en>They use a rock.</en>",
           "repeat": "いっしょに言おう！<en>They use a rock.</en>",
           "big": "rock"
         },
         {
           "emoji": "🌿",
-          "home": "seaweed",
-          "sentence": "They wrap up in seaweed.",
+          "home": "seaweed（海藻）",
+          "sentence": "They wrap up in seaweed.（海藻をまく）",
           "say": "海藻は<en>seaweed</en>。くるくるまくは<en>wrap up</en>。<en>They wrap up in seaweed.</en>",
           "repeat": "いっしょに言おう！<en>They wrap up in seaweed.</en>",
           "big": "seaweed"
@@ -226,23 +226,23 @@
       "timeLimit": 20,
       "q": "What do they wrap up in?（何をまく？）",
       "options": [
-        "seaweed",
-        "a blanket",
-        "sand",
-        "ice"
+        "seaweed（海藻）",
+        "a blanket（毛布）",
+        "sand（砂）",
+        "ice（氷）"
       ],
       "correct": 0,
-      "line": "They wrap up in seaweed.",
+      "line": "They wrap up in seaweed.（海藻をまく）",
       "ask": "クイズです！ひとりで寝るとき、ラッコは体に何をまく？A、<en>seaweed</en>。海藻。B、<en>a blanket</en>。毛布。C、<en>sand</en>。砂。D、<en>ice</en>。氷。スマホで答えてね！",
       "reveal": "正解はA、<en>seaweed</en>！<en>They wrap up in seaweed</en>. 海藻をまくと、流されないんです。",
       "wrongLines": {
-        "a blanket": [
+        "a blanket（毛布）": [
           "海に毛布はないね！正解は<en>seaweed</en>です。"
         ],
-        "sand": [
+        "sand（砂）": [
           "砂ではないよ。正解は海藻です！"
         ],
-        "ice": [
+        "ice（氷）": [
           "氷は冷たすぎるね。正解は海藻です！"
         ]
       }

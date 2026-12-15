@@ -11,7 +11,7 @@ as `warnings` when a lesson is saved (`PUT /api/autoclass/lessons/:id`). A warni
 **Lessons play from their script, not from a video.** The saved lesson (in D1, not the
 `autoclass-video/lessons/` folder: change a lesson there, then save it to the site) is played by the
 live JSON player (`public/autoclass-live.js`, and the React host's autoclass), which draws each scene
-and voices Tommy's lines from the voice cache, making any missing line on demand. Nothing is rendered
+and voices Tommy's lines from the voice cache, making any missing line on demand. Saving a lesson voices its lines in the background (`warmLessonVoices`, worker/autoclass-api.js; the hourly run finishes what a save could not), so the first class need not wait for them; Start waits only for the first few lines. Nothing is rendered
 any more; `?live=0` on the autoclass page still plays an old rendered video. A new lesson feature goes
 into the live player.
 

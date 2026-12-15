@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { handleStoreApi } from "./d1-api.js";
 import { developerToken, memoryD1, memoryR2 } from "./test-env.js";
-import { handleAutoclassApi } from "./autoclass-api.js";
+import { handleAutoclassApi, warmLessonVoices, warmRecentLessonVoices } from "./autoclass-api.js";
 import { saveTokenSettings } from "./autoclass-tokens.js";
 import { lessonDocName, publishRender, readLesson, scriptHash, writeLesson } from "./autoclass-lessons.js";
 import { devRenderer } from "./autoclass-job.js";
@@ -54,12 +54,12 @@ async function setup({ enabled = true } = {}) {
   const token = await developerToken(handleStoreApi, env);
   if (enabled) env.AUTOCLASS = "1";
   await saveTokenSettings(env, { defaultMonthly: 10000 }); // renders cost tokens (autoclass-tokens.test.js)
-  const call = async (path, { method = "GET", json, auth = true } = {}) => {
+  const call = async (path, { method = "GET", json, auth = true, ctx } = {}) => {
     const url = new URL(path, "https://class.lango.ai");
     const headers = new Headers();
     if (auth) headers.set("authorization", `Bearer ${token}`);
     if (json !== undefined) headers.set("content-type", "application/json");
-    const res = await handleAutoclassApi(new Request(url, { method, headers, body: json !== undefined ? JSON.stringify(json) : undefined }), env, url);
+    const res = await handleAutoclassApi(new Request(url, { method, headers, body: json !== undefined ? JSON.stringify(json) : undefined }), env, url, ctx);
     return { status: res?.status, body: res ? await res.json().catch(() => null) : null, res };
   };
   return { env, call, AUTOCLASS_VIDEO };
@@ -402,4 +402,70 @@ test("a lesson's poster is its first picture in scene order, else its first emoj
   assert.equal(lessonCover({ scenes: [{ image: "https://elsewhere.example/x.jpg" }] }), null);
   assert.equal(lessonCover(null), null);
   assert.equal(lessonEmoji({ scenes: [] }), "");
+});
+
+// Fakes the text-to-speech service; `calls` lists the texts it was asked for, in order.
+function fakeTts() {
+  const origFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (u, init) => {
+    if (String(u).includes("/api/router/tts")) {
+      calls.push(JSON.parse(init.body).text);
+      return new Response(JSON.stringify({ audio: "data:audio/mpeg;base64,SUQz" }));
+    }
+    return origFetch(u, init);
+  };
+  return { calls, restore: () => (globalThis.fetch = origFetch) };
+}
+
+test("saving a lesson voices its lines in the background, first lines first", async () => {
+  const { call } = await setup();
+  const tts = fakeTts();
+  try {
+    const pending = [];
+    const saved = await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: { script }, ctx: { waitUntil: (p) => pending.push(p) } });
+    assert.equal(saved.status, 201);
+    assert.equal(pending.length, 1, "the save hands the voicing to waitUntil");
+    await Promise.all(pending);
+    assert.ok(tts.calls.length > 20, "every line of the lesson was voiced");
+    assert.ok(script.intro.say[0].startsWith(tts.calls[0]), "the opening line goes first");
+    const live = await call("/api/autoclass/lessons/animal-homes/live", { auth: false });
+    assert.ok(Object.values(live.body.voices).every((v) => v.cached), "the class finds every line ready");
+    const before = tts.calls.length;
+    const pending2 = [];
+    await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: { script }, ctx: { waitUntil: (p) => pending2.push(p) } });
+    await Promise.all(pending2);
+    assert.equal(tts.calls.length, before, "a second save voices nothing again");
+  } finally {
+    tts.restore();
+  }
+});
+
+test("a failing line or an out-of-time warm-up leaves the rest for the next run", async () => {
+  const { call, env } = await setup();
+  await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: { script } });
+  const tts = fakeTts();
+  try {
+    let clock = 0;
+    const first = await warmLessonVoices(env, "animal-homes", { budgetMs: 5, lanes: 1, now: () => (clock += 1) });
+    assert.ok(first.made > 0 && first.made < first.missing, "it stopped when the time was up");
+    const rest = await warmRecentLessonVoices(env);
+    assert.equal(rest.lessons, 1, "the hourly run picks up the lesson saved lately");
+    assert.equal(rest.missing, 0);
+    assert.equal((await warmLessonVoices(env, "animal-homes")).missing, 0, "nothing is left to voice");
+  } finally {
+    tts.restore();
+  }
+  // A service that is down fails each line, not the run.
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (u, init) => (String(u).includes("/api/router/tts") ? new Response("down", { status: 500 }) : origFetch(u, init));
+  try {
+    const fresh = await setup(); // the voice cache is shared by text, so a lesson already voiced would have nothing to fail
+    await fresh.call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: { script } });
+    const result = await warmLessonVoices(fresh.env, "animal-homes");
+    assert.equal(result.made, 0);
+    assert.ok(result.failed > 0, "the failures are counted, not thrown");
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });

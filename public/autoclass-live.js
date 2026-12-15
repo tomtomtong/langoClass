@@ -288,8 +288,10 @@
   function createLivePlayer({ stageEl, lessonId, payload, hooks }) {
     const script = payload.script;
     const PACE = lessonPace(script);
-    const voiceMap = { ...(payload.voices || {}) };
-    const inflightVoice = new Map();
+    // Shared with preloadLesson, which may still be making the later lines in the background after the class
+    // has started: a line it has made is seen here, and one it is making now is awaited, not made twice.
+    const voiceMap = payload.voices || (payload.voices = {});
+    const inflightVoice = payload.voiceInflight || (payload.voiceInflight = new Map());
     const orderedLines = collectOrderedLines(script);
     let lineCursor = 0;
     // The chunks Tommy says a line in, with the pause after each (the server cuts it where a teacher
@@ -2058,38 +2060,69 @@
     return { start, pause, resume, togglePause, stop, isPlaying, audioHold };
   }
 
-  // Gets the whole lesson ready before the class starts, so nothing waits on the network halfway through:
-  // every line Tommy says that has no recording yet is made now, then every recording, picture, clip and
-  // sound effect is downloaded into the browser's cache. Voices made here are written back into
-  // `payload.voices`, so the player made afterwards knows they are ready and skips the round trip.
-  // `onProgress(done, total)` runs as items finish. It never throws: an item that fails is left for the
-  // player to fetch when it is due, as before. Resolves with { done, total, failed }.
-  async function preloadLesson({ lessonId, payload, onProgress, isCancelled }) {
+  // Gets the lesson ready in two steps, so Start never waits for the whole lesson:
+  //  1. the lead (the first LEAD_LINES lines Tommy says, the first scenes' pictures, the shared sounds and
+  //     the picture-scene page) is made and downloaded, then `onReady()` runs: Start can be pressed.
+  //  2. the rest carries on in the background, in the order the lines are said, so it stays ahead of the class:
+  //     every line with no recording yet is made, then every recording, picture, clip and sound is downloaded
+  //     into the browser's cache. The player shares `payload.voices` / `payload.voiceInflight`, so a line made
+  //     here is found by it, and a line it is waiting on is never made twice.
+  // `onProgress(done, total)` runs as lead items finish. It never throws: an item that fails is left for the
+  // player to fetch when it is due. Resolves with { done, total, failed } once the lead is ready (the rest keeps
+  // going; `result.finished` resolves when it is all done).
+  const LEAD_LINES = 6;
+  const LEAD_SCENES = 2;
+  async function preloadLesson({ lessonId, payload, onProgress, onReady, isCancelled }) {
     const script = payload?.script || {};
     const voices = payload.voices || (payload.voices = {});
+    const inflight = payload.voiceInflight || (payload.voiceInflight = new Map());
+    const chunks = payload.chunks || {};
     const urlsOf = (entry) => (entry?.parts ? entry.parts.map((p) => p.url).filter(Boolean) : entry?.url ? [entry.url] : []);
     const hasVoice = (text) => Boolean(voices[text]?.cached && urlsOf(voices[text]).length);
-    const files = new Set([START_SFX, CORRECT_SFX, PAGE_SFX, FANFARE_SFX, "/assets/soundeffect/applause-mid.mp3", payload.tommyVideo || ""].filter(Boolean));
-    const walk = (v) => {
-      if (typeof v === "string") {
-        if (isMediaUrl(v) && /\.(png|jpe?g|webp|gif|avif|mp3|m4a|wav|ogg)(\?|$)/i.test(v)) files.add(v);
-      } else if (Array.isArray(v)) v.forEach(walk);
-      else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    const textsOfLine = (line) => (chunks[line] || [{ text: line }]).map((c) => c.text);
+
+    // Every voice text, in the order the class says it: the lead lines first, then the rest of the script, then
+    // any line only a results page or a wrong answer uses.
+    const ordered = collectOrderedLines(script);
+    const voiceOrder = [];
+    const seen = new Set();
+    const addText = (t) => {
+      if (voices[t] && !seen.has(t)) {
+        seen.add(t);
+        voiceOrder.push(t);
+      }
     };
-    walk(script.scenes);
-    // the drawn scenes' page, their drawing code and the animation library
-    if (/"scene":\s*"|"scene:/.test(JSON.stringify([script.scenes || [], script.outro?.rows || []])) || (script.scenes || []).some((sc) => sc?.kind === "quiz")) {
-      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js"]) files.add(f);
-    }
-    walk(script.intro);
-    walk(script.outro);
+    ordered.forEach((line) => textsOfLine(line).forEach(addText));
+    Object.keys(voices).forEach(addText);
+    const leadTexts = new Set(ordered.slice(0, LEAD_LINES).flatMap(textsOfLine).filter((t) => voices[t]));
+
+    const walkInto = (set) => {
+      const walk = (v) => {
+        if (typeof v === "string") {
+          if (isMediaUrl(v) && /\.(png|jpe?g|webp|gif|avif|mp3|m4a|wav|ogg)(\?|$)/i.test(v)) set.add(v);
+        } else if (Array.isArray(v)) v.forEach(walk);
+        else if (v && typeof v === "object") Object.values(v).forEach(walk);
+      };
+      return walk;
+    };
+    const leadFiles = new Set([START_SFX, CORRECT_SFX, PAGE_SFX, FANFARE_SFX, payload.tommyVideo || ""].filter(Boolean));
+    const laterFiles = new Set(["/assets/soundeffect/applause-mid.mp3"]);
+    const scenes = script.scenes || [];
+    walkInto(leadFiles)(script.intro);
+    walkInto(leadFiles)(scenes.slice(0, LEAD_SCENES));
+    walkInto(laterFiles)(scenes.slice(LEAD_SCENES));
+    walkInto(laterFiles)(script.outro);
     // The lesson's own sound cues (its BGM tracks load when they are first needed, as the shared ones do).
-    walk(script.audio?.sfx);
-    const missing = Object.keys(voices).filter((t) => !hasVoice(t));
-    for (const text of Object.keys(voices)) if (hasVoice(text)) urlsOf(voices[text]).forEach((u) => files.add(u)); // a line not made yet has only a guessed address
-    let total = missing.length + files.size; // grows a little after the lines are made (their recordings are downloaded too)
-    let done = 0;
+    walkInto(leadFiles)(script.audio?.sfx);
+    // the drawn scenes' page, their drawing code and the animation library
+    if (/"scene":\s*"|"scene:/.test(JSON.stringify([scenes, script.outro?.rows || []])) || scenes.some((sc) => sc?.kind === "quiz")) {
+      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js"]) leadFiles.add(f);
+    }
+    const fetched = new Set();
+
     let failed = 0;
+    let done = 0;
+    let total = 0;
     const tick = () => onProgress?.(done, total);
     const runAll = async (items, work, lanes) => {
       const queue = [...items];
@@ -2107,11 +2140,11 @@
         }),
       );
     };
-    tick();
-    // 1. The lines with no recording yet.
-    await runAll(
-      missing,
-      async (text) => {
+    // One line made (or awaited, if the player is already making it).
+    const makeVoice = (text) => {
+      if (hasVoice(text)) return Promise.resolve(urlsOf(voices[text]));
+      if (inflight.has(text)) return inflight.get(text);
+      const promise = (async () => {
         const res = await fetch(`/api/autoclass/lessons/${encodeURIComponent(lessonId)}/voice`, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -2120,23 +2153,54 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !urlsOf(data).length) throw new Error("voice");
         voices[text] = data.parts ? { parts: data.parts, cached: true } : { key: data.key || "", url: data.url, cached: true };
-        for (const u of urlsOf(data)) files.add(u);
-      },
-      3,
-    );
-    // 2. Every recording, picture, clip and effect (the new recordings were added to `files` above).
-    const toFetch = [...files];
-    total = done + toFetch.length;
-    await runAll(
-      toFetch,
-      async (url) => {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(String(res.status));
-        await res.arrayBuffer(); // read it all, so the whole file lands in the cache
-      },
-      4,
-    );
-    return { done, total, failed };
+        return urlsOf(data);
+      })();
+      // The player awaits this too and expects it never to reject: a failed line falls back to its guessed address.
+      inflight.set(text, promise.catch(() => urlsOf(voices[text])));
+      const clear = () => inflight.delete(text);
+      promise.then(clear, clear);
+      return promise;
+    };
+    const download = async (url) => {
+      if (fetched.has(url)) return;
+      fetched.add(url);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(String(res.status));
+      await res.arrayBuffer(); // read it all, so the whole file lands in the cache
+    };
+    // A voice step: each line is made if it has no recording yet, then its recording is downloaded, so lines
+    // come ready in the order they are said.
+    const voiceStep = async (texts, lanes) => {
+      total += texts.length;
+      await runAll(
+        texts,
+        async (text) => {
+          if (!hasVoice(text)) await makeVoice(text);
+          for (const u of urlsOf(voices[text])) await download(u);
+        },
+        lanes,
+      );
+    };
+
+    // 1. The lead.
+    const lead = voiceOrder.filter((t) => leadTexts.has(t));
+    total = leadFiles.size;
+    tick();
+    await Promise.all([voiceStep(lead, 6), runAll([...leadFiles], download, 4)]);
+    const result = { done, total, failed };
+
+    // 2. The rest, in the background.
+    const rest = voiceOrder.filter((t) => !leadTexts.has(t));
+    result.finished = (async () => {
+      try {
+        await Promise.all([voiceStep(rest, 3), runAll([...laterFiles], download, 2)]);
+      } catch (err) {
+        console.warn("autoclass: background preload", err);
+      }
+      return { done, total, failed };
+    })();
+    onReady?.(result);
+    return result;
   }
 
   window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson, preloadLesson };

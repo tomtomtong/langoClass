@@ -12,7 +12,7 @@ import { serveHostPage } from "./host-page.js";
 import { handleMaterialApi } from "./material.js";
 import { handleModelRequest } from "./models.js";
 import { handleVideoRequest } from "./video.js";
-import { handleAutoclassApi } from "./autoclass-api.js";
+import { handleAutoclassApi, warmRecentLessonVoices } from "./autoclass-api.js";
 import { cleanAllRenders } from "./autoclass-cleanup.js";
 import { refreshLibrary } from "./autoclass-media.js";
 import { sweepPendingGrants } from "./reward-grants.js";
@@ -107,7 +107,7 @@ const app = {
     }
 
     try {
-      const autoclass = await handleAutoclassApi(request, env, incoming);
+      const autoclass = await handleAutoclassApi(request, env, incoming, ctx);
       if (autoclass) return autoclass;
     } catch (error) {
       console.error(
@@ -227,13 +227,19 @@ export default {
     return response;
   },
 
-  // Cron triggers (wrangler.jsonc "triggers"). Hourly: remove autoclass renders nobody plays, keep
+  // Cron triggers (wrangler.jsonc "triggers"). Hourly: remove autoclass renders nobody plays, voice lessons saved lately, keep
   // the autoclass picture library up to date, and send wallet grants that are still waiting.
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(
       cleanAllRenders(env)
         .then((summary) => console.log(JSON.stringify({ message: "autoclass_clean_run", ...summary })))
         .catch((error) => logRuntime(env, ctx, "autoclass_clean_failed", error))
+    );
+    // And Tommy's lines for lessons saved lately that a save could not finish voicing (autoclass-api.js).
+    ctx.waitUntil(
+      warmRecentLessonVoices(env)
+        .then((summary) => console.log(JSON.stringify({ message: "autoclass_voice_warm_run", ...summary })))
+        .catch((error) => logRuntime(env, ctx, "autoclass_voice_warm_failed", error))
     );
     // And the autoclass picture library: index new pictures, describe a few (autoclass-media.js).
     ctx.waitUntil(
