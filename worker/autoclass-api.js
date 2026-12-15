@@ -41,7 +41,7 @@ import { storeUpload } from "./course-files.js";
 import { SAFE_NAME } from "./autoclass-job.js";
 import { putStream } from "./video-job.js";
 import { describeAndSave, describePending, indexPicture, isLibraryPicture, scanLibrary, searchPictures } from "./autoclass-media.js";
-import { speakAsTommy } from "./ai.js";
+import { speakAsTommy, speakLangCode } from "./ai.js";
 import { MANDARIN_VOICE, isMandarin, voiceKey } from "../video-container/voice.mjs";
 import { PAUSE_MARK, hasVoiceTags, pauseChunks, splitVoiceSegments, stripPauseMarks } from "../video-container/autoclass/voice-segments.mjs";
 import {
@@ -475,13 +475,19 @@ async function voiceOnePiece(env, piece, rate) {
 // How long a save keeps voicing in the background: a response's waitUntil work is cut off 30 s after it.
 const SAVE_WARM_MS = 24_000;
 const WARM_LANES = 6;
+// Cantonese and Mandarin are voiced by ElevenLabs: each line takes 10 to 30 s and it refuses more than a few at
+// once (a dozen at once, 7 failed). Those lines get few lanes, and a failed line is tried again after a pause.
+const SLOW_WARM_LANES = 3;
+const WARM_RETRY_PAUSE_MS = [2000, 6000];
+const isSlowVoice = (piece) => ["yue", "zh"].includes(speakLangCode(piece.language));
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Voices a saved lesson's lines before anyone opens the class, so Start does not wait for Tommy's text-to-speech
 // (autoclass-live.js preloadLesson would otherwise make every missing line first). Lines go in the order the class
 // says them (a line's chunks, as the players say them), then the whole lines only a results page uses. It stops
 // starting new lines after `budgetMs`, so a long lesson is finished by the next run; one line failing never stops
 // the others. Resolves with { total, missing, made, failed }.
-export async function warmLessonVoices(env, id, { budgetMs = SAVE_WARM_MS, lanes = WARM_LANES, now = Date.now } = {}) {
+export async function warmLessonVoices(env, id, { budgetMs = SAVE_WARM_MS, lanes = WARM_LANES, now = Date.now, retryPauseMs = WARM_RETRY_PAUSE_MS } = {}) {
   if (!env.UPLOADS) return { total: 0, missing: 0, made: 0, failed: 0 };
   const lesson = await readLesson(env, id);
   if (!lesson?.script || lesson.takenDown) return { total: 0, missing: 0, made: 0, failed: 0 };
@@ -514,33 +520,48 @@ export async function warmLessonVoices(env, id, { budgetMs = SAVE_WARM_MS, lanes
   const deadline = now() + budgetMs;
   let made = 0;
   let failed = 0;
-  const queue = [...todo];
-  await Promise.all(
-    Array.from({ length: Math.min(lanes, queue.length) }, async () => {
-      while (queue.length && now() < deadline) {
-        try {
-          await voiceOnePiece(env, queue.shift(), rate);
-          made += 1;
-        } catch (error) {
-          failed += 1;
-          console.warn(JSON.stringify({ message: "autoclass_voice_warm_line_failed", lessonId: id, error: error instanceof Error ? error.message : String(error) }));
-        }
+  const voiceWithRetry = async (piece) => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await voiceOnePiece(env, piece, rate);
+      } catch (error) {
+        const wait = retryPauseMs[attempt];
+        if (wait == null || now() + wait >= deadline) throw error;
+        await pause(wait);
       }
-    }),
-  );
+    }
+  };
+  // Fast and slow voices run side by side, each in its own lanes.
+  const runLanes = (queue, laneCount) =>
+    Promise.all(
+      Array.from({ length: Math.min(laneCount, queue.length) }, async () => {
+        while (queue.length && now() < deadline) {
+          try {
+            await voiceWithRetry(queue.shift());
+            made += 1;
+          } catch (error) {
+            failed += 1;
+            console.warn(JSON.stringify({ message: "autoclass_voice_warm_line_failed", lessonId: id, error: error instanceof Error ? error.message : String(error) }));
+          }
+        }
+      }),
+    );
+  await Promise.all([runLanes(todo.filter((piece) => !isSlowVoice(piece)), lanes), runLanes(todo.filter(isSlowVoice), Math.min(lanes, SLOW_WARM_LANES))]);
   return { total: all.length, missing: todo.length, made, failed };
 }
 
 // The hourly run: finishes the lessons saved lately whose voices a save could not complete in its 30 s.
 const WARM_RECENT_MS = 48 * 60 * 60 * 1000;
-export async function warmRecentLessonVoices(env, { budgetMs = 120_000, recentMs = WARM_RECENT_MS, now = Date.now } = {}) {
+// Cantonese lessons voice about a dozen lines a minute, so a lesson saved lately can take several runs.
+const WARM_CRON_MS = 9 * 60 * 1000;
+export async function warmRecentLessonVoices(env, { budgetMs = WARM_CRON_MS, recentMs = WARM_RECENT_MS, now = Date.now, retryPauseMs } = {}) {
   const deadline = now() + budgetMs;
   const out = { lessons: 0, made: 0, failed: 0, missing: 0 };
   const recent = (await listLessons(env)).filter((lesson) => lesson.script && !lesson.takenDown && now() - Date.parse(lesson.updatedAt || 0) < recentMs);
   for (const lesson of recent) {
     const left = deadline - now();
     if (left <= 0) break;
-    const result = await warmLessonVoices(env, lesson.id, { budgetMs: left, now });
+    const result = await warmLessonVoices(env, lesson.id, { budgetMs: left, now, ...(retryPauseMs ? { retryPauseMs } : {}) });
     out.lessons += 1;
     out.made += result.made;
     out.failed += result.failed;
