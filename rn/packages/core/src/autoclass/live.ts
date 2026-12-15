@@ -51,7 +51,7 @@ export type LiveView =
   | { kind: "city"; spot: string; title: string; step: number }
   // Q&A time: a bare screen, so nothing competes with the ask button on the phones.
   | { kind: "qa"; tag: string; hint: string }
-  | { kind: "explain"; eyebrow: string; option: string; media: string; lines: string[]; shown: number }
+  | { kind: "explain"; eyebrow: string; option: string; media: string; scene?: string; lines: string[]; shown: number }
   | { kind: "outro"; badge: string; rows: { media: string; word: string; rest: string; scene?: string }[]; bye: string };
 
 // One beat of the timeline, at time `t`. `view` changes the stage (null hides it), `say` is one of
@@ -443,7 +443,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       explain.forEach((item, i) => {
         const { at, end } = parts[i];
         const sayLines: string[] = list(item.say);
-        const view = (shown: number): LiveView => ({ kind: "explain", eyebrow: L.pickedTag, option: String(scene.options[i] || ""), media: String(item.image || item.emoji || "💡"), lines: sayLines.map(untag), shown });
+        const view = (shown: number): LiveView => ({ kind: "explain", eyebrow: L.pickedTag, option: String(scene.options[i] || ""), media: String(item.image || item.emoji || "💡"), ...(item.scene ? { scene: String(item.scene) } : {}), lines: sayLines.map(untag), shown });
         beats.push({ t: at + 1, view: view(0) });
         sayLines.forEach((line, k) => {
           beats.push({ t: at + 2 + k * 2, view: view(k + 1) });

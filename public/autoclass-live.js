@@ -1195,6 +1195,8 @@
         quizEl.classList.add("is-revealed");
       }
       playSfx(CORRECT_SFX, 0.9);
+      // a gentle fall of confetti over the whole screen (the page of drawn scenes, as a see-through overlay)
+      if (quizEl && !matchMedia("(prefers-reduced-motion: reduce)").matches) quizEl.insertAdjacentHTML("beforeend", `<iframe class="ls-scene-frame ls-fx-frame" src="/autoclass-scene-frame.html?scene=fx-confetti" title="" tabindex="-1" aria-hidden="true"></iframe>`);
       await speak(scene.reveal);
       if (stopped) return;
       // The reveal video (e.g. the ad itself): big, with room around it, then back to the lesson.
@@ -1266,7 +1268,7 @@
           <span class="ls-eyebrow is-purple">${esc(mandarin ? "大家选了" : yue ? "大家揀咗" : "You picked")}</span>
           <h2 class="ls-explain-title">${esc(scene.options[index])}</h2>
           <div class="ls-explain-body">
-            <div class="ls-explain-pic">${mediaMarkup(item.image || item.emoji, "💡")}</div>
+            <div class="ls-explain-pic${item.scene ? " has-scene" : ""}">${item.scene ? sceneFrame(item.scene, false) : mediaMarkup(item.image || item.emoji, "💡")}</div>
             <div class="ls-explain-lines">
               ${item.say.map((line) => `<p class="ls-explain-line">${esc(untag(line))}</p>`).join("")}
             </div>
@@ -2046,8 +2048,8 @@
     };
     walk(script.scenes);
     // the drawn scenes' page, their drawing code and the animation library
-    if (/"scene":\s*"|"scene:/.test(JSON.stringify([script.scenes || [], script.outro?.rows || []]))) {
-      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/money.js"]) files.add(f);
+    if (/"scene":\s*"|"scene:/.test(JSON.stringify([script.scenes || [], script.outro?.rows || []])) || (script.scenes || []).some((sc) => sc?.kind === "quiz")) {
+      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js"]) files.add(f);
     }
     walk(script.intro);
     walk(script.outro);
