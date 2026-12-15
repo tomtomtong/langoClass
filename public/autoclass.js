@@ -424,6 +424,7 @@
       if (useLive) {
         state.liveMode = true;
         state.livePayload = await res.json();
+        useLessonAudio(state.livePayload?.script?.audio);
         state.lesson = window.LangoAutoclassLive.buildSyntheticLesson(state.livePayload);
         video.hidden = true;
       } else {
@@ -795,18 +796,49 @@
   const BGM_HOLD_MS = 1400; // how long it stays ducked after he stops
   const bgm = { mood: "lobby", audio: null, trim: BGM_MOODS.lobby.trim, level: 0, pool: {}, fading: [], timer: null, muted: false, talkUntil: 0, unlock: null };
 
+  // A lesson can bring its own tracks (`script.audio.bgm`, files in the shared media folder). Their names can
+  // never be a built-in mood, except "lobby", which replaces the waiting-room track. A scene can also say
+  // "silent". A track that fails to load falls back to the warm morning one, so the room is never left bare.
+  function useLessonAudio(audio) {
+    for (const [name, track] of Object.entries(audio?.bgm || {})) {
+      if (!track?.src || ["warm", "playful", "energy", "boss", "stand", "silent"].includes(name)) continue;
+      BGM_MOODS[name] = { src: track.src, trim: Number(track.trim) || 0.85, custom: true };
+      delete bgm.pool[name];
+    }
+  }
+
+  function bgmTrackFailed(key) {
+    if (!BGM_MOODS[key]?.custom) return;
+    console.warn(`autoclass: BGM track "${key}" did not load; using the warm track`);
+    BGM_MOODS[key] = { ...BGM_MOODS.warm };
+    delete bgm.pool[key];
+    if (bgm.mood === key) {
+      bgm.mood = "";
+      setBgmMood(key);
+    }
+  }
+
   function bgmAudioFor(mood) {
     const key = BGM_MOODS[mood] ? mood : "warm";
     if (!bgm.pool[key]) {
       const a = new Audio(BGM_MOODS[key].src);
       a.loop = true;
       a.preload = "auto";
+      if (BGM_MOODS[key].custom) a.addEventListener("error", () => bgmTrackFailed(key), { once: true });
       bgm.pool[key] = a;
     }
     return bgm.pool[key];
   }
 
   function setBgmMood(nextMood) {
+    if (nextMood === "silent") {
+      // Fade the current track out and play nothing until a scene asks for a track again.
+      if (bgm.audio && !bgm.fading.some((f) => f.audio === bgm.audio)) bgm.fading.push({ audio: bgm.audio, level: bgm.level });
+      bgm.audio = null;
+      bgm.mood = "silent";
+      bgm.level = 0;
+      return;
+    }
     const key = BGM_MOODS[nextMood] ? nextMood : "warm";
     if (bgm.mood === key && bgm.audio) return;
     if (bgm.audio && !bgm.fading.some((f) => f.audio === bgm.audio)) {
@@ -889,6 +921,7 @@
 
   function startBgm() {
     unlockSfx();
+    if (bgm.timer && bgm.mood === "silent") return; // the scene on screen asked for no music
     if (bgm.audio && bgm.timer) {
       // A click may be the first moment the browser allows sound. Calling play() here, before any
       // await, is what starts the music; the later ticks are not a click, so they cannot.

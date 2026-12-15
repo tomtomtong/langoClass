@@ -169,3 +169,42 @@ test("liveLesson hands a drawn scene to the stage: on a story card and on an Ani
   assert.deepEqual([...new Set(pairs.filter((v) => v.pair.scene).map((v) => v.pair.scene))].sort(), ["home-burrow", "home-cave", "home-hive", "home-nest", "home-pond", "home-river"]);
   assert.ok(pairs.every((v) => v.pair.media), "the emoji is still there to stand in");
 });
+
+test("a lesson with its own audio and shots tells the stage at the start of each scene", () => {
+  const raw = structuredClone(lessons[0]);
+  raw.audio = { bgm: { "tram-main": { src: "/uploads/autoclass/_media/t.mp3", trim: 0.7 }, lobby: { src: "/uploads/autoclass/_media/l.mp3" } }, sfx: { enter: { src: "/uploads/autoclass/_media/bell.mp3" } } };
+  raw.scenes[0].bgm = "tram-main";
+  raw.scenes[0].tommy = "side";
+  const { beats } = Autoclass.liveLesson({ id: raw.id, script: raw, voices: {} });
+  const starts = beats.filter((b) => b.bgm !== undefined);
+  assert.equal(starts.length, raw.scenes.length, "one start beat per scene");
+  assert.deepEqual({ bgm: starts[0].bgm, tommy: starts[0].tommy, cue: starts[0].cue, t: starts[0].t }, { bgm: "tram-main", tommy: "side", cue: "enter", t: Autoclass.SCENE });
+  assert.equal(starts[1].bgm, "", "a scene that names none goes back to the usual track");
+  assert.equal(starts[1].tommy, "");
+  // The shared sounds are the fallback for the lesson's own cues.
+  assert.equal(beats.find((b) => b.sfx?.endsWith("Start.mp3"))?.cue, "enter");
+  assert.equal(beats.find((b) => b.sfx?.endsWith("applause-mid.mp3"))?.cue, "done");
+});
+
+test("a lesson with no audio or shots gets no scene-start beats", () => {
+  const raw = structuredClone(lessons[0]);
+  delete raw.audio;
+  for (const scene of raw.scenes) {
+    delete scene.bgm;
+    delete scene.tommy;
+  }
+  const { beats } = Autoclass.liveLesson({ id: raw.id, script: raw, voices: {} });
+  assert.equal(beats.filter((b) => b.bgm !== undefined).length, 0);
+});
+
+test("bgmChoice: own track, mood, silent, lobby as the usual track, unknown names", () => {
+  const audio = { bgm: { "tram-main": { src: "/m/t.mp3", trim: 0.7 }, lobby: { src: "/m/l.mp3" }, broken: { trim: 1 } } };
+  assert.deepEqual(Autoclass.bgmChoice(audio, "tram-main"), { src: "/m/t.mp3", trim: 0.7 });
+  assert.deepEqual(Autoclass.bgmChoice(audio, "energy"), Autoclass.BGM_MOODS.energy);
+  assert.equal(Autoclass.bgmChoice(audio, "silent"), "silent");
+  assert.deepEqual(Autoclass.bgmChoice(audio, ""), { src: "/m/l.mp3", trim: 0.85 }, "the lesson's lobby track is the usual one");
+  assert.deepEqual(Autoclass.bgmChoice(audio, "nope"), { src: "/m/l.mp3", trim: 0.85 });
+  assert.deepEqual(Autoclass.bgmChoice(audio, "broken"), Autoclass.bgmChoice(audio, ""));
+  assert.equal(Autoclass.bgmChoice(undefined, "tram-main"), null);
+  assert.equal(Autoclass.bgmChoice({}, ""), null);
+});

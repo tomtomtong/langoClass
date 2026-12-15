@@ -304,6 +304,8 @@
     let audioHoldKind = null; // "duck" under Tommy's voice, "silence" under a song or clip
     let tommyEl = null;
     let tommyTalking = false;
+    // How the scene on screen shows Tommy ("full", "bust", "side" or "off", from `scene.tommy`); null is the usual corner bust.
+    let tommyShot = null;
 
     function isPlaying() {
       return !stopped && !paused;
@@ -401,8 +403,23 @@
       a.play().catch(() => {});
     }
 
+    // A lesson can give its own sound for three moments (`script.audio.sfx`: enter, reveal, done). A moment it
+    // gives nothing for keeps the shared sound. Returns true when the lesson's own sound played.
+    const lessonSfx = script.audio?.sfx || {};
+    function playCue(name, fallbackSrc, fallbackVolume = 0.8) {
+      const own = lessonSfx[name];
+      if (own?.src) {
+        playSfx(own.src, own.volume ?? 0.7);
+        return true;
+      }
+      if (fallbackSrc) playSfx(fallbackSrc, fallbackVolume);
+      return false;
+    }
+    let popQuietUntil = 0;
+
     // Crisp page turn when a new card/step comes up, matched to ElevenLabs speech loudness.
     function pop() {
+      if (Date.now() < popQuietUntil) return; // the lesson's own "enter" sound has just played
       playSfx(PAGE_SFX, 0.72);
     }
 
@@ -734,7 +751,8 @@
 
     // Idle and talking stay loaded together. Swapping a video's src blanks it for a frame, which
     // read as a flicker every time a sentence started or ended.
-    function placeTommy(full) {
+    function placeTommy(shot) {
+      const kind = shot === true ? "full" : shot || "bust";
       const host = tommyHost();
       if (!tommyEl || !host.contains(tommyEl)) {
         const box = document.createElement("div");
@@ -743,13 +761,17 @@
         tommyEl = box;
         host.appendChild(box);
       }
-      tommyEl.classList.toggle("is-full", Boolean(full));
+      tommyEl.classList.toggle("is-full", kind === "full");
+      tommyEl.classList.toggle("is-side", kind === "side");
+      tommyEl.classList.toggle("is-off", kind === "off");
+      stageEl.classList.toggle("is-tommy-side", kind === "side"); // the scene leaves room beside the larger bust
       applyTommyFace();
       return tommyEl;
     }
 
+    // The opening and the ending are always full length; in between a scene may pick its own shot (`scene.tommy`).
     function ensureTommy() {
-      return placeTommy(stageEl.classList.contains("is-hero"));
+      return placeTommy(stageEl.classList.contains("is-hero") ? "full" : tommyShot);
     }
 
     function applyTommyFace() {
@@ -859,7 +881,7 @@
         </div>
       `);
       useFullBodyTommy();
-      playSfx(START_SFX, 0.85);
+      playCue("enter", START_SFX, 0.85);
       for (const line of intro.say || []) {
         await speak(line);
         if (stopped) return;
@@ -1190,7 +1212,7 @@
         });
         quizEl.classList.add("is-revealed");
       }
-      playSfx(CORRECT_SFX, 0.9);
+      playCue("reveal", CORRECT_SFX, 0.9);
       await speak(scene.reveal);
       if (stopped) return;
       // The reveal video (e.g. the ad itself): big, with room around it, then back to the lesson.
@@ -1689,7 +1711,7 @@
       scn?.classList.remove("is-answering");
       if (stopped) return;
       scn?.classList.add("is-revealed");
-      playSfx(CORRECT_SFX, 0.9);
+      playCue("reveal", CORRECT_SFX, 0.9);
       await speak(scene.reveal);
       if (stopped) return;
       await delay(800);
@@ -1721,7 +1743,7 @@
       scn?.classList.remove("is-answering");
       if (stopped) return;
       scn?.classList.add("is-revealed");
-      playSfx(CORRECT_SFX, 0.9);
+      playCue("reveal", CORRECT_SFX, 0.9);
       await speak(scene.reveal);
       if (stopped) return;
       await delay(800);
@@ -1920,9 +1942,11 @@
         </div>
       `);
       useFullBodyTommy();
-      playTone([[523, 0], [659, 0.09], [784, 0.18], [1047, 0.27]], { decay: 0.65, level: 0.95 });
-      playSfx(FANFARE_SFX, 0.75);
-      playSfx("/assets/soundeffect/applause-mid.mp3", 0.75);
+      if (!lessonSfx.done?.src) {
+        playTone([[523, 0], [659, 0.09], [784, 0.18], [1047, 0.27]], { decay: 0.65, level: 0.95 });
+        playSfx(FANFARE_SFX, 0.75);
+        playSfx("/assets/soundeffect/applause-mid.mp3", 0.75);
+      } else playCue("done");
       await speak(outro.say);
       if (stopped) return;
       await delay(1000);
@@ -1932,6 +1956,7 @@
     // fitting feel (warm morning, playful comedy/trivia, full-throttle game energy, or boss hype).
     function moodForScene(scene) {
       if (scene?.bgm) return scene.bgm;
+      if (script.audio?.bgm?.lobby) return "lobby"; // a course with its own music keeps its motif where no scene names a track
       const kind = scene?.kind;
       if (kind === "fact" || kind === "poll" || kind === "appliance") return "playful";
       if (kind === "quiz" || kind === "spell") return "energy";
@@ -1974,6 +1999,11 @@
         await hooks.onTutorCheck?.();
         if (stopped) return;
         hooks.onMood?.(moodForScene(scene));
+        tommyShot = scene.tommy || null;
+        if (lessonSfx.enter?.src) {
+          popQuietUntil = Date.now() + 900;
+          playCue("enter");
+        }
         if (scene.kind === "teach") {
           await playTeach(scene);
         } else if (scene.kind === "quiz") {
@@ -2043,6 +2073,8 @@
     }
     walk(script.intro);
     walk(script.outro);
+    // The lesson's own sound cues (its BGM tracks load when they are first needed, as the shared ones do).
+    walk(script.audio?.sfx);
     const missing = Object.keys(voices).filter((t) => !hasVoice(t));
     for (const text of Object.keys(voices)) if (hasVoice(text)) urlsOf(voices[text]).forEach((u) => files.add(u)); // a line not made yet has only a guessed address
     let total = missing.length + files.size; // grows a little after the lines are made (their recordings are downloaded too)

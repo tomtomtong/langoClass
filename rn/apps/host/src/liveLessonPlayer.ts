@@ -23,6 +23,12 @@ export class LiveLessonPlayer {
   // Runs when Tommy has finished a line; true if the host took the moment (it paused the player).
   onLineDone: (() => boolean) | null = null;
   view: Autoclass.LiveView | null = null;
+  // The music the scene on screen wants (a track, "silent", or null for the usual one) and how Tommy shows
+  // ("", "full", "side" or "off"); both come from the scene's own settings.
+  bgm: Autoclass.BgmChoice = null;
+  tommy = "";
+  private lessonAudio: any = null; // script.audio: the lesson's own sound cues and tracks
+  private quietUntil = 0; // the lesson's own "enter" sound has just played: no shared page turn over it
   private time = 0;
   private beats: Autoclass.LiveBeat[] = [];
   private lines: string[] = [];
@@ -49,6 +55,10 @@ export class LiveLessonPlayer {
     this.beats = live.beats;
     this.lines = live.lines;
     this.pace = live.pace || 1;
+    this.lessonAudio = payload.script?.audio || null;
+    this.quietUntil = 0;
+    this.setBgm(Autoclass.bgmChoice(this.lessonAudio, ""));
+    this.setTommy("");
     this.gen += 1;
     this.time = 0;
     this.setView(live.beats.find((b) => b.view)?.view ?? null); // the intro, before Start
@@ -191,6 +201,32 @@ export class LiveLessonPlayer {
     this.emit("view", view);
   }
 
+  private setBgm(choice: Autoclass.BgmChoice) {
+    this.bgm = choice;
+    this.emit("bgm", choice);
+  }
+
+  private setTommy(shot: string) {
+    if (shot === this.tommy) return;
+    this.tommy = shot;
+    this.emit("tommy", shot);
+  }
+
+  // A moment's sound: the lesson's own if it gave one, else the shared file the beat names (if any).
+  private playCue(beat: Autoclass.LiveBeat) {
+    const own = beat.cue ? this.lessonAudio?.sfx?.[beat.cue] : null;
+    if (own && typeof own.src === "string" && own.src) {
+      if (beat.cue === "enter") this.quietUntil = Date.now() + 900;
+      playEffect(Autoclass.lessonMediaUrl(this.origin, own.src), Number(own.volume) > 0 ? Number(own.volume) : 0.7);
+      return;
+    }
+    if (!beat.sfx) return;
+    if (Date.now() < this.quietUntil && /Page_nextbutton/.test(beat.sfx)) return;
+    // Matched to ElevenLabs voice loudness: Page_nextbutton (-21.7 dB), correct (-26.5 dB), Start (-26.1 dB).
+    const vol = /Page_nextbutton/.test(beat.sfx) ? 0.72 : /Start/.test(beat.sfx) ? 0.85 : 0.9;
+    playEffect(Autoclass.lessonMediaUrl(this.origin, beat.sfx), vol);
+  }
+
   private cancel() {
     this.gen += 1;
     this.audio?.pause();
@@ -250,11 +286,9 @@ export class LiveLessonPlayer {
   // Plays one beat; false if it was cut off.
   private async beat(beat: Autoclass.LiveBeat, live: () => boolean): Promise<boolean> {
     if (beat.view !== undefined) this.setView(beat.view);
-    // Matched to ElevenLabs voice loudness: Page_nextbutton (-21.7 dB), correct (-26.5 dB), Start (-26.1 dB).
-    if (beat.sfx) {
-      const vol = /Page_nextbutton/.test(beat.sfx) ? 0.72 : /Start/.test(beat.sfx) ? 0.85 : 0.9;
-      playEffect(Autoclass.lessonMediaUrl(this.origin, beat.sfx), vol);
-    }
+    if (beat.bgm !== undefined) this.setBgm(Autoclass.bgmChoice(this.lessonAudio, beat.bgm));
+    if (beat.tommy !== undefined) this.setTommy(beat.tommy);
+    this.playCue(beat);
     if (beat.readyPoll) await this.readyPoll(beat.readyPoll);
     if (!live()) return false;
     if (beat.say) {
@@ -377,6 +411,7 @@ export class LiveLessonPlayer {
     this.pause();
     stopSpeech();
     this.setView(null);
+    this.setTommy("");
   }
 }
 
@@ -396,4 +431,29 @@ export function useLiveView(player: LiveLessonPlayer) {
     };
   }, [player]);
   return view;
+}
+
+// The music the scene on screen asks for.
+export function useLiveBgm(player: LiveLessonPlayer) {
+  const [choice, setChoice] = useState<Autoclass.BgmChoice>(player.bgm);
+  useEffect(() => {
+    setChoice(player.bgm);
+    const sub = player.addListener("bgm", setChoice);
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
+  return choice;
+}
+
+// How Tommy shows in the scene on screen: "" the corner bust, or "full", "side", "off".
+export function useLiveTommy(player: LiveLessonPlayer) {
+  const [shot, setShot] = useState(player.tommy);
+  useEffect(() => {
+    const sub = player.addListener("tommy", setShot);
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
+  return shot;
 }

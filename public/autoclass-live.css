@@ -947,6 +947,37 @@
   opacity: 0;
 }
 
+/* Shots a scene can pick with `scene.tommy` (the corner bust is the usual one).
+   full: the whole figure in the corner, a little smaller than in the intro and outro. */
+.ls-tommy.is-full {
+  width: calc(var(--frame-w) * 0.19);
+  height: calc(var(--frame-w) * 0.335);
+  right: calc((100% - var(--frame-w)) / 2 + var(--frame-w) * 0.005);
+}
+
+/* side: a larger bust; the scene keeps its right side clear for him (see .is-tommy-side below). */
+.ls-tommy.is-side {
+  width: calc(var(--frame-w) * 0.3);
+  height: calc(var(--frame-w) * 0.3);
+  right: calc((100% - var(--frame-w)) / 2 - var(--frame-w) * 0.045);
+}
+
+.live-stage.is-tommy-side > .ls-scene {
+  padding-right: 27cqw;
+}
+
+/* off: he is not on screen (a listening clip, a recording turn, a picture that needs the whole frame). */
+.ls-tommy.is-off {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-tommy {
+    transition: none;
+  }
+}
+
 .ls-tommy .is-idle {
   opacity: 1;
 }

@@ -15,6 +15,104 @@ and voices Tommy's lines from the voice cache, making any missing line on demand
 any more; `?live=0` on the autoclass page still plays an old rendered video. A new lesson feature goes
 into the live player.
 
+## Generation rules for a course
+
+Before writing the lesson scripts, design the full course around its topic, learning goals and audience.
+For a one-lesson course, use the same process at lesson level. Keep a recognizable identity across
+the course, then vary the activity and layout as learners move from seeing to trying to recalling.
+Use the plan below as a generation and review requirement for new courses.
+
+- **BGM.** Give each course its own recognizable instrumental motif or arrangement that suits the
+  topic. Plan where it plays in the lobby, transitions and ending, and where learners need silence.
+  Choose a track or arrangement that distinguishes the course from recent courses. Keep the same
+  motif across lessons in that course, with variations when the activity calls for them.
+  Keep voice, listening clips and student speech clear. Fade or duck under speech as appropriate, stay
+  silent during listening clips and microphone activities, and respect the host's Music toggle.
+- **Sound effects.** Give each course a small, coordinated set of short sounds tied to its topic.
+  Map them to a few moments learners can recognize, such as entering a new activity, revealing a
+  clue or celebrating completion. Leave quiet beats between cues. Use gentle, positive feedback and
+  keep the answer timer silent. A sound can reinforce a cue that learners can also see on screen.
+- **Flow and animation.** Map the opening, warm-up, teaching, practice, feedback, Q&A and ending.
+  For each step, name what learners see, hear and do, and what moves the class forward. Pick movement
+  that explains the topic or directs attention, such as tracing a tram route stop by stop. Use a
+  static reveal for reduced motion and keep each scene readable after the animation ends.
+- **Images and layout.** Choose a topic-specific visual direction with a palette, type hierarchy,
+  image treatment and a few layouts suited to the activities. List the images each scene needs and
+  what each image teaches. Search the media library for a good match before generating artwork.
+  Use one coherent treatment within a course and vary the treatment across topics where it helps
+  learners recognize the subject. Preserve Tommy's character design.
+- **Tommy's shots.** Plan Tommy like a camera crew would, scene by scene, so the course does not
+  keep the same corner bust throughout. Pick one shot per scene from: full body (opening, ending,
+  a big celebration, or acting out a gesture such as pointing at the route), bust in the corner
+  (while the picture teaches), bust or half body large beside the content (a short story, a tip or
+  a question to the class), or off screen (a listening clip, a recording turn, or a picture that
+  needs the whole frame). Match the shot to the moment: wide when he welcomes or cheers, close when
+  he asks something personal, out of the way when learners must look or listen. Change shots at scene
+  boundaries, not mid-sentence, and keep at most one change inside a scene. Do not use the same shot
+  for more than three scenes in a row. Keep Tommy's design, size and voice recognizable in every
+  shot, never cover answer options or names, and give reduced motion a plain cut with no zoom.
+- **Buttons and feedback.** Carry the course's palette, icon treatment and graphics through the
+  buttons and feedback states where the player supports it. Keep familiar labels, placement and
+  behavior on the host screen and students' phones. Show choices and their selected, submitted and
+  result states clearly using text or shape as well as colour. Keep the elderly theme's 64px minimum
+  targets, one-column answers, readable contrast and visible focus.
+
+The generation handoff includes three items:
+
+1. **Course brief.** State the topic, audience, learning goal, BGM direction, signature cues,
+   visual direction and button treatment.
+2. **Scene plan.** For each scene from lobby to ending, record its purpose, image/layout, animation
+   and static state, Tommy's shot, BGM/cue or intentional silence, learner action, feedback and
+   transition.
+3. **Asset list.** Give each planned asset a reference or production brief, an intended use and
+   a status of ready, needs sourcing or needs production.
+
+Review the brief against other recent courses. If the same
+track, cues and layout would fit an unrelated topic by swapping the title, revise the direction.
+For example, a tram lesson might use a soft bell and a route that builds stop by stop, while a
+market lesson might use a paper-bag rustle for a reveal and a picture-led stall layout.
+
+Use supported script fields to turn the plan into playable scenes (both the web player and the React host play them):
+
+- `audio.bgm`: the course's own looping tracks, `{ "<name>": { src, trim } }`, at most 6. A track named
+  `lobby` is the waiting-room and default music. `scene.bgm` names one of these tracks, a shared mood
+  (`warm`, `playful`, `energy`, `boss`, `stand`) or `"silent"`. A scene that names none plays the default.
+- `audio.sfx`: the course's three cues, `enter` (a new activity opens), `reveal` (a clue or answer appears)
+  and `done` (the class finishes). A cue the lesson leaves out keeps the shared sound.
+- `audio.credit`: one entry per file (`file`, `source`, `creator`, `license`, `downloaded`). Every file in
+  `audio.bgm` and `audio.sfx` needs one; say "Lango recording" or "earshot" for our own.
+- `scene.tommy`: `full`, `bust` (the default corner bust), `side` (a larger bust with room kept for him) or
+  `off`. The intro and outro are always full body. The React host shows `full` on the web only.
+- Audio files live in the shared media folder (`/uploads/autoclass/_media/<name>.mp3` or `.m4a`, upload with
+  `PUT /api/autoclass/media/:name`), so a new course needs no deploy. The players stay silent for listening
+  clips and recording turns by themselves, and respect the Music button.
+- Images and layouts (`teach.layout: "build"` and others) and button styles still come from the players.
+
+`lessonWarnings()` flags a course that has no credit for a file, shows Tommy the same way for more than three
+scenes in a row, plays one piece of music from start to end, or reuses another recent course's files. Keep
+other custom sound, style and shot requests in the plan until the players support them. Check that assets resolve and preview the full flow on the host screen and a 390px student phone,
+including mute, listening, recording and reduced motion. The course is ready when its own verified
+assets play in the intended moments and the learner can complete the flow on the supported players.
+See the [CMS implementation plan](autoclass-cms-design.md#主題化生成同播放) for the player work.
+
+### Sourcing course audio
+
+Start with Lango-owned recordings, generated audio with verified usage rights, or approved audio
+from the media library. Make short effects with earshot (the user runs it from a text description
+in the plan and drops the files into `public/assets/soundeffect/`). Use stock audio, mainly for
+BGM, where the course needs a particular sound that cannot be made. Never download or add it
+without the user's yes; the user fetches it from the source page and the file is then
+wired in from the library. When importing third-party audio, record its source page,
+creator, license, download date and license certificate if offered. Check that the license covers
+the intended use in the live lesson and any planned exports before marking the asset ready.
+
+Pixabay can supply manually reviewed tracks and effects for use as part of a creative work.
+Its Content License restricts standalone redistribution. Keep source audio for use inside lessons
+and check terms before exposing any downloadable file. The public API documents image and video
+search, so the generation workflow should select audio from our approved library by asset ID.
+See [Pixabay's license summary](https://pixabay.com/service/license-summary/),
+[audio FAQ](https://pixabay.com/service/faq/#music) and [API documentation](https://pixabay.com/api/docs/).
+
 ## Lesson flow
 
 - **Start with a warm-up.** An `ask` scene with `warmup: true`: everyone says good morning and their

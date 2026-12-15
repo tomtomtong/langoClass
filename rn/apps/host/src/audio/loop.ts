@@ -2,11 +2,12 @@
 // the web.
 export type Loop = { setVolume(volume: number): void; remove(): void };
 
-export function createLoop(url: string): Loop {
+export function createLoop(url: string, onError?: () => void): Loop {
   if (typeof Audio === "undefined" || !url) return { setVolume() {}, remove() {} };
   const audio = new Audio(url);
   audio.loop = true;
   audio.volume = 0;
+  if (onError) audio.addEventListener("error", onError, { once: true });
   let wantPlaying = false;
   const unlock = () => {
     if (wantPlaying && audio.paused) audio.play().catch(() => {});
