@@ -309,12 +309,23 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
   if (view.kind === "quiz")
     return (
       <View style={pad}>
+        {view.revealed && (
+          // a gentle fall of confetti over the whole screen when the answer shows
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 6 }}>
+            <SceneArt scene="fx-confetti" hold={false} go origin={origin} fallback={<></>} />
+          </View>
+        )}
         {eyebrow(view.tag, C.gold)}
         <Text style={{ fontSize: 3.8 * u, fontWeight: "900", color: C.ink }} accessibilityRole="header">
           {view.q}
         </Text>
         <View style={{ flexDirection: "row", gap: 2.4 * u, alignItems: "center" }}>
-          {!!view.media && <View style={[card, { width: 18 * u, height: 18 * u, alignItems: "center", justifyContent: "center" }]}>{media(view.media, 15 * u)}</View>}
+          {!!view.media && (
+            // the picture pops in, a photo drifts slowly closer (an emoji bobs), and it bounces when the answer shows
+            <Pop key={view.revealed ? "revealed" : "asked"} from={view.revealed ? 0.9 : 0.8} style={[card, { width: 18 * u, height: 18 * u, alignItems: "center", justifyContent: "center", overflow: "hidden" }]}>
+              {isUrl(view.media) ? <Drift style={{ width: "100%", height: "100%" }}>{media(view.media, 18 * u)}</Drift> : <Bob height={0.8 * u}>{media(view.media, 15 * u)}</Bob>}
+            </Pop>
+          )}
           <View style={{ flex: 1, gap: 1 * u }}>
             {view.options.map((option, i) => {
               const right = view.revealed && i === view.correct;
@@ -365,8 +376,8 @@ function Scene({ view, u, origin }: { view: Autoclass.LiveView; u: number; origi
           {view.option}
         </Text>
         <View style={{ flexDirection: "row", gap: 3 * u, alignItems: "center" }}>
-          <Pop delay={200} from={0.8} style={[card, { width: 22 * u, height: 22 * u, alignItems: "center", justifyContent: "center", borderRadius: 2.6 * u }]}>
-            {media(view.media, 19 * u)}
+          <Pop delay={200} from={0.8} style={[card, { width: view.scene ? 34 * u : 22 * u, height: view.scene ? 19.5 * u : 22 * u, alignItems: "center", justifyContent: "center", borderRadius: 2.6 * u, overflow: "hidden" }]}>
+            {view.scene ? <SceneArt scene={view.scene} hold={false} go origin={origin} fallback={media(view.media, 19 * u)} /> : media(view.media, 19 * u)}
           </Pop>
           <View style={{ flex: 1, gap: 1.4 * u }}>
             {view.lines.map((line, i) => (

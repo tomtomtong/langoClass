@@ -70,7 +70,7 @@ into the live player.
   Uncle Tommy on the right, no bottom voting strip) and Tommy says one short line on the top choice
   (`explain[i].win`, or a default). Then the screen goes to a short teaching scene for that choice,
   made ahead like every other scene: each poll gives `explain`, one entry per option (1 to 3 short
-  lines in `say`, plus an `emoji` or `image`), so whatever the class picks there is a real little
+  lines in `say`, plus an `emoji` or `image`, or a drawn `scene` that moves, as on the story cards), so whatever the class picks there is a real little
   lesson on it. **A tie plays both scenes** (the first two that came top, after the `tie` line).
   Nobody voted: Tommy's `thanks` line and the lesson goes on with no teaching scene. Write the
   teaching lines like a teach scene, not a comment on the vote ("最多人揀……" belongs in `win`), so
