@@ -208,3 +208,17 @@ test("bgmChoice: own track, mood, silent, lobby as the usual track, unknown name
   assert.equal(Autoclass.bgmChoice(undefined, "tram-main"), null);
   assert.equal(Autoclass.bgmChoice({}, ""), null);
 });
+
+test("liveLesson hands the closing recap's drawn animals to the stage as icon scenes", () => {
+  const homes = Autoclass.liveLesson({ id: "h", script: lessons.find((l) => l.id === "animal-homes"), voices: {} });
+  const outro = homes.beats.map((b) => b.view).find((v: any) => v && v.kind === "outro") as any;
+  assert.deepEqual(outro.rows.map((r: any) => r.scene), ["icon-nest", "icon-hive", "icon-burrow", "icon-cave"]);
+  assert.ok(outro.rows.every((r: any) => r.media), "the emoji is still there to stand in");
+});
+
+test("liveLesson hands a poll's teaching cards their drawn scenes", () => {
+  const trivia = Autoclass.liveLesson({ id: "k", script: lessons.find((l) => l.id === "kids-trivia-1-animals"), voices: {} });
+  const explains = trivia.beats.map((b) => b.view).filter((v: any) => v && v.kind === "explain") as any[];
+  assert.deepEqual([...new Set(explains.map((v) => v.scene))].sort(), ["butterfly-flutter", "elephant-jump", "octopus-hearts", "seahorse-dad"]);
+  assert.ok(explains.every((v) => v.media), "the emoji is still there to stand in");
+});

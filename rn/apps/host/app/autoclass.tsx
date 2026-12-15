@@ -2,9 +2,9 @@
 // (LiveScene), its questions, polls and spelling races, Tommy answering the students' own
 // questions, the results pages and the class's points at the end. Background music plays while the
 // lesson is paused, and the stage has a background of the teacher's choice.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { Image as RNImage, Text, View } from "react-native";
+import { Animated, Easing, Image as RNImage, Text, View } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Circle } from "react-native-svg";
 import { Autoclass, type Participant, type RoomSocket } from "@lango/core";
@@ -17,6 +17,7 @@ import { useAutoclass, type GroupView, type Live, type PollView, type ResultView
 import { useLessonLook } from "../src/useLessonLook.ts";
 import { useLiveBgm, useLiveLessonPlayer } from "../src/liveLessonPlayer.ts";
 import { LiveScene } from "../src/LiveScene.tsx";
+import { Enter, Pop } from "../src/motion.tsx";
 import { loadJson, saveJson } from "../src/storage";
 
 const TOMMY = {
@@ -463,6 +464,17 @@ function TutorCard({ view }: { view: TutorView }) {
   );
 }
 
+// A poll bar's fill: it grows to its share, and keeps growing as more votes come in.
+function GrowingFill({ share, style }: { share: number; style: any }) {
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const anim = Animated.timing(t, { toValue: share, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    anim.start();
+    return () => anim.stop();
+  }, [t, share]);
+  return <Animated.View style={[style, { width: t.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }]} />;
+}
+
 // A poll over the paused video: voting page while open, then a dedicated results page while
 // Uncle Tommy speaks out and elaborates on the outcome.
 function PollBoard({ poll }: { poll: PollView }) {
@@ -477,16 +489,28 @@ function PollBoard({ poll }: { poll: PollView }) {
     const count = poll.counts[index] || 0;
     const pct = total > 0 ? Math.round((count / total) * 100) : 0;
     const isTop = isResult && max > 0 && count === max;
-    return (
-      <View key={index} style={[s.barRow, isTop && { backgroundColor: "rgba(254, 202, 87, 0.22)", borderRadius: tokens.radius.md, paddingHorizontal: tokens.space.xs }]}>
+    // each bar slides in, grows as votes come in, and the one on top pops on the results page
+    const row = (
+      <View style={[s.barRow, isTop && { backgroundColor: "rgba(254, 202, 87, 0.22)", borderRadius: tokens.radius.md, paddingHorizontal: tokens.space.xs }]}>
         <Text style={s.barLabel} numberOfLines={2}>
           {text}
         </Text>
         <View style={s.barTrack}>
-          <View style={[s.barFill, { width: `${(poll.shares[index] || 0) * 100}%`, backgroundColor: tokens.color.primary }]} />
+          <GrowingFill share={poll.shares[index] || 0} style={[s.barFill, { backgroundColor: tokens.color.primary }]} />
         </View>
         <Text style={s.barCount}>{isResult && total > 0 ? `${count} (${pct}%)` : count}</Text>
       </View>
+    );
+    return (
+      <Enter key={index} delay={index * 90} rise={14}>
+        {isTop ? (
+          <Pop key="top" from={0.94}>
+            {row}
+          </Pop>
+        ) : (
+          row
+        )}
+      </Enter>
     );
   });
   return (

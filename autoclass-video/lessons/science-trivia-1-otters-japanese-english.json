@@ -1,0 +1,459 @@
+{
+  "version": 1,
+  "id": "science-trivia-1-otters-japanese-english",
+  "title": "科学で英語1 ラッコのひみつ",
+  "theme": "mist",
+  "eyebrow": "Lango Class · 科学×英語",
+  "voice": {
+    "language": "ja-JP",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "ラッコ",
+      "で",
+      "英語"
+    ],
+    "hl": 0,
+    "sub": "ラッコのびっくり豆知識と、かんたんな英語の文を覚えよう！",
+    "emojis": [
+      "🦦",
+      "🤝",
+      "🪨",
+      "🌿",
+      "🌊"
+    ],
+    "say": [
+      "みなさん、こんにちは！トミーおじさんです！今日は、ラッコの豆知識で英語を練習します。",
+      "スマホで部屋に入ると、マイクをオンにするカードが出ます。",
+      "大きいボタンを押して、「許可」を押してね。オンにしないと、英語を話す時間にあなたの声が聞こえません。",
+      "さあ、準備はいいかな？<en>Let's go!</en>"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "seconds": 15,
+      "warmup": true,
+      "q": "トミーに Good morning! と名前を言おう",
+      "ask": "まずはウォーミングアップ！マイクを押して、「<en>Good morning</en>」と、あなたの名前を言ってね！",
+      "reveal": "いいね！元気な「<en>Good morning</en>」がたくさん聞こえたよ！"
+    },
+    {
+      "kind": "fact",
+      "art": {
+        "scene": "sci-otter-hands"
+      },
+      "hook": "ラッコは寝るとき、何をする？",
+      "bubble": "We hold hands!",
+      "say": "正解は、手をつなぐ！ラッコは仲間と手をつないで寝るんです。",
+      "why": "波に流されて、離ればなれにならないため。",
+      "whySay": "どうして？海の上で寝ると、波に流されてしまいます。手をつないでいれば、目が覚めても仲間がとなりにいるんです。",
+      "card": "Sea otters hold hands",
+      "hookSay": "今日の豆知識！海にぷかぷか浮かぶラッコ。英語で<en>sea otter</en>です。寝るとき、何をすると思う？",
+      "doIt": "となりの人と手をつないで Hold hands!",
+      "doSay": "となりの人と、そっと手をつないでみて！ひとりなら、自分の両手をぎゅっ。そして英語で、<en>Hold hands!</en>"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "ラッコ",
+        "の",
+        "英語"
+      ],
+      "hl": 0,
+      "say": "ラッコの英語を覚えよう！",
+      "pairs": [
+        {
+          "emoji": "🦦",
+          "home": "sea otter",
+          "sentence": "Sea otters hold hands.",
+          "say": "ラッコは<en>sea otter</en>。手をつなぐは<en>hold hands</en>。<en>Sea otters hold hands.</en>",
+          "repeat": "いっしょに言おう！<en>Sea otters hold hands.</en>",
+          "big": "hold hands"
+        },
+        {
+          "emoji": "😴",
+          "home": "sleep",
+          "sentence": "They sleep on the water.",
+          "say": "寝るは<en>sleep</en>。水の上で寝る。<en>They sleep on the water.</en>",
+          "repeat": "いっしょに言おう！<en>They sleep on the water.</en>",
+          "big": "sleep"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Why do sea otters hold hands?（なぜ手をつなぐ？）",
+      "options": [
+        "so they don't float away",
+        "to dance",
+        "to play a game",
+        "to brush their teeth"
+      ],
+      "correct": 0,
+      "line": "They hold hands so they don't float away.",
+      "ask": "クイズです！ラッコが手をつなぐのは、なぜ？A、<en>so they don't float away</en>。流されないため。B、<en>to dance</en>。おどるため。C、<en>to play a game</en>。ゲームのため。D、<en>to brush their teeth</en>。歯みがきのため。スマホで答えてね！",
+      "reveal": "正解はA！<en>They hold hands so they don't float away</en>. 流されないように、手をつなぐんです。",
+      "wrongLines": {
+        "to dance": [
+          "楽しそうだけど、寝ているんです。正解はAです！"
+        ],
+        "to play a game": [
+          "ゲームじゃないよ。流されないためです！"
+        ],
+        "to brush their teeth": [
+          "おもしろい答え！でも正解はAです。"
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🦦",
+      "sentence": "Sea otters hold hands.",
+      "ask": "英語で話す時間です！マイクを押して言ってね。<en>Sea otters hold hands.</en>",
+      "again": "もう一回、みんなで。<en>Sea otters hold hands</en>. 声に出せて、えらい！"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "質問タイム",
+      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、話しかけてね。",
+      "close": "ありがとう！では、もっと深く見てみよう！"
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "What do sea otters use?（ラッコが使う道具は？）",
+      "options": [
+        "a rock",
+        "a stick",
+        "a leaf",
+        "a spoon"
+      ],
+      "correct": 0,
+      "line": "Sea otters use a rock.",
+      "ask": "クイズです！ラッコはかたい貝を、何で割る？A、<en>a rock</en>。石。B、<en>a stick</en>。木の枝。C、<en>a leaf</en>。葉っぱ。D、<en>a spoon</en>。スプーン。スマホで答えてね！",
+      "reveal": "正解はA、<en>a rock</en>！ラッコはおなかに石をのせて、貝をカンカンぶつけて割るんです。",
+      "wrongLines": {
+        "a stick": [
+          "枝じゃないんだ。正解は<en>a rock</en>、石です！"
+        ],
+        "a leaf": [
+          "葉っぱでは割れないね。正解は石です！"
+        ],
+        "a spoon": [
+          "海にスプーンはないね！正解は石です。"
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "かしこい",
+        "ラッコ"
+      ],
+      "hl": 0,
+      "say": "かしこいラッコの英語を、あと2つ！",
+      "pairs": [
+        {
+          "emoji": "🪨",
+          "home": "rock",
+          "sentence": "They use a rock.",
+          "say": "石は<en>rock</en>。使うは<en>use</en>。<en>They use a rock.</en>",
+          "repeat": "いっしょに言おう！<en>They use a rock.</en>",
+          "big": "rock"
+        },
+        {
+          "emoji": "🌿",
+          "home": "seaweed",
+          "sentence": "They wrap up in seaweed.",
+          "say": "海藻は<en>seaweed</en>。くるくるまくは<en>wrap up</en>。<en>They wrap up in seaweed.</en>",
+          "repeat": "いっしょに言おう！<en>They wrap up in seaweed.</en>",
+          "big": "seaweed"
+        }
+      ]
+    },
+    {
+      "kind": "poll",
+      "seconds": 20,
+      "thanks": "ありがとう！では、続けましょう。",
+      "q": "一番すごいと思うラッコのわざは？",
+      "options": [
+        "🤝 みんなで浮かぶ",
+        "🪨 石で貝を割る",
+        "👜 わきのポケット",
+        "🌿 海藻をまく"
+      ],
+      "ask": "みんなに聞きます！一番すごいと思うラッコのわざは？正解はないので、スマホで1つ選んでね！",
+      "explain": [
+        {
+          "say": [
+            "休んでいるラッコの集まりは、「ラフト」と呼ばれます。",
+            "英語で、いかだという意味。みんなでぷかぷか浮かぶからです。"
+          ],
+          "emoji": "🤝"
+        },
+        {
+          "say": [
+            "ラッコは、おなかの上に石をのせます。",
+            "そこに貝をカンカンぶつけて、割って食べるんです。"
+          ],
+          "emoji": "🪨"
+        },
+        {
+          "say": [
+            "ラッコのわきの下には、たるんだ皮のポケットがあります。",
+            "えさや、お気に入りの石を入れておけるんです。"
+          ],
+          "emoji": "👜"
+        },
+        {
+          "say": [
+            "ひとりで寝るときは、海藻を体にくるくるまきます。",
+            "海藻が、いかりの代わりになるんです。"
+          ],
+          "emoji": "🌿"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "What do they wrap up in?（何をまく？）",
+      "options": [
+        "seaweed",
+        "a blanket",
+        "sand",
+        "ice"
+      ],
+      "correct": 0,
+      "line": "They wrap up in seaweed.",
+      "ask": "クイズです！ひとりで寝るとき、ラッコは体に何をまく？A、<en>seaweed</en>。海藻。B、<en>a blanket</en>。毛布。C、<en>sand</en>。砂。D、<en>ice</en>。氷。スマホで答えてね！",
+      "reveal": "正解はA、<en>seaweed</en>！<en>They wrap up in seaweed</en>. 海藻をまくと、流されないんです。",
+      "wrongLines": {
+        "a blanket": [
+          "海に毛布はないね！正解は<en>seaweed</en>です。"
+        ],
+        "sand": [
+          "砂ではないよ。正解は海藻です！"
+        ],
+        "ice": [
+          "氷は冷たすぎるね。正解は海藻です！"
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "seconds": 60,
+      "ask": "つづりレースです！スマホの文字をタップして、英語の単語をつくってね。よーい、スタート！",
+      "reveal": "そこまで！答えを見よう。<en>Otter, hand, rock, sleep, sea</en>. よくできました！",
+      "words": [
+        {
+          "emoji": "🦦",
+          "word": "otter",
+          "hint": "ラッコ sea …"
+        },
+        {
+          "emoji": "🤝",
+          "word": "hand",
+          "hint": "手"
+        },
+        {
+          "emoji": "🪨",
+          "word": "rock",
+          "hint": "石"
+        },
+        {
+          "emoji": "😴",
+          "word": "sleep",
+          "hint": "寝る"
+        },
+        {
+          "emoji": "🌊",
+          "word": "sea",
+          "hint": "海"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🪨",
+      "sentence": "They use a rock.",
+      "ask": "もう一回、英語で話そう！マイクを押して言ってね。<en>They use a rock.</en>",
+      "again": "みんなで、もう一回。<en>They use a rock</en>. すばらしい！"
+    },
+    {
+      "kind": "ask",
+      "emoji": "💬",
+      "seconds": 25,
+      "open": true,
+      "reveal": "おもしろい！いくつか読んでみるね！",
+      "q": "ラッコみたいに、だれと手をつなぎたい？",
+      "ask": "最後は、正解のない質問！ラッコみたいに手をつなぐなら、だれとつなぎたい？マイクを押して教えてね！"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "質問タイム",
+      "say": "今日の授業はここまで！質問はあるかな？スマホの ✋ ボタンを押して話してね。1つずつ答えます。",
+      "close": "今日は本当にありがとう！また会いましょう！"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🦦",
+        "Sea otters",
+        "hold",
+        "hands"
+      ],
+      [
+        "🪨",
+        "They",
+        "use a",
+        "rock"
+      ],
+      [
+        "🌿",
+        "They wrap",
+        "up in",
+        "seaweed"
+      ]
+    ],
+    "say": "今日の英語をふりかえろう！<en>Sea otters hold hands. They use a rock. They wrap up in seaweed</en>. 豆知識カードをゲットです！家族にも教えてあげてね！",
+    "bye": "次回も、科学で英語を楽しもう。<en>Bye-bye!</en>",
+    "badge": "Sea Otter Fact Card"
+  },
+  "analysis": {
+    "leadIn": [
+      "みんなの答えを見てみよう！",
+      "では、答え合わせです！",
+      "結果が出ました。いっしょに見よう！",
+      "さあ、どうだったかな？"
+    ],
+    "allRight": [
+      "すごい！全員正解です！",
+      "パーフェクト！みんな正解。自分に拍手！",
+      "やったね！ひとりもまちがえなかった！",
+      "豆知識マスターは、みなさんです！"
+    ],
+    "mostRight": [
+      "いいね！ほとんどの人が正解です！",
+      "よくできました！多くの人が知っていたね。",
+      "すばらしい！大部分の人が正解です。",
+      "さすが！たくさんの人が覚えていました。"
+    ],
+    "mixed": [
+      "正解の人も、迷った人もいたね。大丈夫！",
+      "答えが分かれました。いっしょに覚えよう。",
+      "ちょっとむずかしかったね。だから面白い！",
+      "みんな、よく考えていました。おしい人もたくさん！"
+    ],
+    "mostWrong": [
+      "これはむずかしかった！だから豆知識なんです。",
+      "大丈夫！あまり知られていないから、豆知識。今日で覚えたね！",
+      "ひっかけ問題でした。いっしょに覚えましょう。"
+    ],
+    "noneRight": [
+      "これは本当にむずかしい！トミーもびっくりしました。",
+      "大丈夫！答えは意外だったね。もう覚えました！",
+      "今回はみんな予想外。でも今、学べました！"
+    ],
+    "noAnswers": [
+      "今回は答えが聞こえなかったよ。次はスマホで押してね！",
+      "はずかしがらずに、次の問題で押してみよう！",
+      "答えを待っています。次はいっしょにやってみよう！"
+    ],
+    "singleRight": [
+      "やった！正解です！",
+      "すごい！よく知っていたね！",
+      "よくできました！それが正解です！"
+    ],
+    "singleWrong": [
+      "いいチャレンジ！これで答えがわかったね。",
+      "今回はちがったけど、もう覚えました！",
+      "大丈夫、いっしょに覚えよう。"
+    ],
+    "someSilent": [
+      "まだ答えていない人もいたね。次は早めに押してみよう！",
+      "考え中の人もいたね。次はスマホで押してね！",
+      "時間内に押せるように、次もがんばろう！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "声に出してくれてありがとう！見てみよう。",
+      "では、どうだったかな？",
+      "みんなの声、聞こえたよ！"
+    ],
+    "allRight": [
+      "すごい！みんな、はっきり言えました！",
+      "パーフェクト！とても上手です！",
+      "きれいな英語でした！拍手！"
+    ],
+    "mostRight": [
+      "上手！ほとんどの人がはっきり言えたね。",
+      "いいね！多くの人がばっちりです。",
+      "すばらしい！大部分の人が言えました。"
+    ],
+    "mixed": [
+      "いい感じ！くり返すと、もっと上手になるよ。",
+      "言えた人も、もう少しの人もいたね。大丈夫！",
+      "練習すれば、どんどん言えるようになります！"
+    ],
+    "mostWrong": [
+      "声を出しただけで、もう十分えらい！",
+      "むずかしいね。いっしょにまた練習しよう！",
+      "大丈夫！ゆっくりでいいんです。"
+    ],
+    "noneRight": [
+      "話すのは練習が必要。チャレンジしたみんな、えらい！",
+      "大丈夫！次は、もっとゆっくり言ってみよう。",
+      "勇気を出して話してくれて、ありがとう！"
+    ],
+    "noAnswers": [
+      "今回は声が聞こえなかったよ。次はマイクを押してね！",
+      "はずかしがらずに、次は声に出してみよう！",
+      "みんなの声を待っています。次はいっしょに！"
+    ],
+    "singleRight": [
+      "やった！はっきり言えました！",
+      "上手！とてもきれいな英語です！",
+      "ばっちりです！"
+    ],
+    "singleWrong": [
+      "いいチャレンジ！声に出せてえらい！",
+      "大丈夫、もう一回いっしょに言おう。",
+      "勇気を出してくれてありがとう！"
+    ],
+    "someSilent": [
+      "まだ話していない人もいたね。次はマイクを押してみよう！",
+      "考え中の人もいたね。次はいっしょに言おう！",
+      "次は、みんなの声を聞かせてね！"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "ja",
+    "sttLanguage": "ja",
+    "outline": "「びっくり科学 豆知識1：ラッコ」の授業です。1）ラッコは寝るとき仲間と手をつなぎ、波に流されて離ればなれにならないようにする。休んでいるラッコの集まりは「ラフト（いかだ）」と呼ばれる。2）ラッコは石を道具に使い、おなかの上で貝をたたいて割る。わきの下のたるんだ皮のポケットに、えさやお気に入りの石を入れておく。3）ひとりのときは、海藻（ケルプ）を体にまいて流されないようにする。4）ラッコの毛は、動物の中で一番みっしり生えていて、冷たい海でもあたたかい。 英語：sea otter, hold hands, sleep, rock, seaweed, float, warm",
+    "audience": "Japanese students learning simple English through fun science facts: explain in short, friendly Japanese and give the English words and sentences clearly",
+    "leadIns": [
+      "あ、手が挙がりました！質問を聞いてみましょう。",
+      "ちょっと待って！質問が届きました。",
+      "おっ、質問です！考えてみるね。"
+    ],
+    "leadOuts": [
+      "いい質問でした！では、授業にもどりましょう。",
+      "質問ありがとう！続けましょう。",
+      "わかったかな？では、続きです。"
+    ]
+  }
+}

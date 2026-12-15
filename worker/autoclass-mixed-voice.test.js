@@ -202,3 +202,12 @@ test("joinAudio makes one mp3 out of voices with different sample rates and loud
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("an English phrase in a Japanese-voiced lesson is cut out with <en> and read by the English voice", () => {
+  assert.deepEqual(splitVoiceSegments("言ってみよう：<en>Bananas are berries.</en>", "ja-JP"), [
+    { language: "ja-JP", text: "言ってみよう：" },
+    { language: "en-US", text: "Bananas are berries." },
+  ]);
+  assert.equal(stripVoiceTags("<en>Hello</en>、こんにちは"), "Hello、こんにちは");
+  assert.equal(voiceTagProblem("<en>Hello"), voiceTagProblem("<zh>你好")?.replaceAll("zh", "en"));
+});

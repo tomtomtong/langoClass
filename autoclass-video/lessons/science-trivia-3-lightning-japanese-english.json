@@ -1,0 +1,466 @@
+{
+  "version": 1,
+  "id": "science-trivia-3-lightning-japanese-english",
+  "title": "科学で英語3 雷は太陽より熱い？",
+  "theme": "mist",
+  "eyebrow": "Lango Class · 科学×英語",
+  "voice": {
+    "language": "ja-JP",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "雷",
+      "で",
+      "英語"
+    ],
+    "hl": 0,
+    "sub": "雷のびっくり豆知識と、かんたんな英語の文を覚えよう！",
+    "emojis": [
+      "⚡",
+      "🌞",
+      "🔊",
+      "🏢",
+      "🏠"
+    ],
+    "say": [
+      "みなさん、こんにちは！トミーおじさんです！今日は、雷の豆知識で英語を練習します。",
+      "スマホで部屋に入ると、マイクをオンにするカードが出ます。",
+      "大きいボタンを押して、「許可」を押してね。オンにしないと、英語を話す時間にあなたの声が聞こえません。",
+      "さあ、準備はいいかな？<en>Let's go!</en>"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "seconds": 15,
+      "warmup": true,
+      "q": "トミーに Good morning! と名前を言おう",
+      "ask": "まずはウォーミングアップ！マイクを押して、「<en>Good morning</en>」と、あなたの名前を言ってね！",
+      "reveal": "いいね！雷みたいに元気な「<en>Good morning</en>」が聞こえたよ！"
+    },
+    {
+      "kind": "fact",
+      "art": {
+        "scene": "sci-lightning-hot"
+      },
+      "hook": "雷と太陽、熱いのはどっち？",
+      "say": "答えは、雷！雷が通る空気は、太陽の表面の約5倍も熱くなるんです。",
+      "why": "一瞬で、約3万度まで熱くなる。",
+      "whySay": "どうして？雷は、ものすごい電気が一瞬で空気を通ります。そのとき空気は、約3万度まで熱くなります。太陽の表面は、約5500度です。",
+      "card": "Lightning is very hot",
+      "hookSay": "今日の豆知識！ピカッと光る雷。英語で<en>lightning</en>です。太陽の表面とくらべて、熱いのはどっちでしょう？",
+      "bubble": "5 times hotter than the Sun!",
+      "doIt": "手をたたいて、雷の音！ Boom!",
+      "doSay": "雷の音をまねしよう！手を3回たたいて、<en>Boom, boom, boom!</en>"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "熱い",
+        "の",
+        "英語"
+      ],
+      "hl": 0,
+      "say": "熱い英語を覚えよう！",
+      "pairs": [
+        {
+          "emoji": "⚡",
+          "home": "lightning",
+          "sentence": "Lightning is very hot.",
+          "say": "雷は<en>lightning</en>。とても熱いは<en>very hot</en>。<en>Lightning is very hot.</en>",
+          "repeat": "いっしょに言おう！<en>Lightning is very hot.</en>",
+          "big": "very hot"
+        },
+        {
+          "emoji": "🌞",
+          "home": "the Sun",
+          "sentence": "It is hotter than the Sun.",
+          "say": "もっと熱いは<en>hotter</en>。太陽より熱い。<en>It is hotter than the Sun.</en>",
+          "repeat": "いっしょに言おう！<en>It is hotter than the Sun.</en>",
+          "big": "hotter"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "How hot is lightning?（雷は太陽の何倍熱い？）",
+      "options": [
+        "about 5 times",
+        "the same",
+        "half as hot",
+        "about 100 times"
+      ],
+      "correct": 0,
+      "line": "Lightning is about 5 times hotter than the Sun's surface.",
+      "ask": "クイズです！雷は、太陽の表面の約何倍熱い？A、<en>about 5 times</en>。約5倍。B、<en>the same</en>。同じ。C、<en>half as hot</en>。半分。D、<en>about 100 times</en>。約100倍。スマホで答えてね！",
+      "reveal": "正解はA、<en>about 5 times</en>！約3万度です。太陽の表面は、約5500度でしたね。",
+      "wrongLines": {
+        "the same": [
+          "もっと熱いんです！正解は約5倍です。"
+        ],
+        "half as hot": [
+          "いいえ、雷のほうが熱いんです！約5倍です。"
+        ],
+        "about 100 times": [
+          "そこまではいかないよ。約5倍です！"
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "⚡",
+      "sentence": "Lightning is very hot.",
+      "ask": "英語で話す時間です！マイクを押して言ってね。<en>Lightning is very hot.</en>",
+      "again": "もう一回、みんなで。<en>Lightning is very hot</en>. 声に出せて、えらい！"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "質問タイム",
+      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、話しかけてね。",
+      "close": "ありがとう！では、もっと深く見てみよう！"
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "What is thunder?（雷の音は何？）",
+      "options": [
+        "hot air pushing out",
+        "clouds bumping",
+        "rain falling",
+        "the wind"
+      ],
+      "correct": 0,
+      "line": "Thunder is hot air pushing out very fast.",
+      "ask": "クイズです！ゴロゴロという雷の音、英語で<en>thunder</en>。何の音かな？A、<en>hot air pushing out</en>。熱い空気が広がる音。B、<en>clouds bumping</en>。雲がぶつかる音。C、<en>rain falling</en>。雨の音。D、<en>the wind</en>。風の音。スマホで答えてね！",
+      "reveal": "正解はA！一瞬で熱くなった空気が、いきおいよく広がる。その音が<en>thunder</en>なんです。",
+      "wrongLines": {
+        "clouds bumping": [
+          "雲はぶつからないんだ。熱い空気が広がる音です！"
+        ],
+        "rain falling": [
+          "雨の音ではないよ。熱い空気の音です！"
+        ],
+        "the wind": [
+          "風ではないんだ。熱い空気の音です！"
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Boom!",
+        "Go",
+        "inside!"
+      ],
+      "hl": 2,
+      "say": "身を守る英語を、2つ覚えよう！",
+      "pairs": [
+        {
+          "emoji": "🔊",
+          "home": "thunder",
+          "sentence": "Thunder is very loud.",
+          "say": "雷の音は<en>thunder</en>。大きい音は<en>loud</en>。<en>Thunder is very loud.</en>",
+          "repeat": "いっしょに言おう！<en>Thunder is very loud.</en>",
+          "big": "loud"
+        },
+        {
+          "emoji": "🏠",
+          "home": "go inside",
+          "sentence": "Hear thunder? Go inside!",
+          "say": "雷が聞こえたら、中へ入ろう。<en>Hear thunder? Go inside!</en>",
+          "repeat": "いっしょに言おう！<en>Hear thunder? Go inside!</en>",
+          "big": "go inside"
+        }
+      ]
+    },
+    {
+      "kind": "poll",
+      "seconds": 20,
+      "thanks": "ありがとう！では、続けましょう。",
+      "q": "一番びっくりした雷の豆知識は？",
+      "options": [
+        "🌞 太陽より熱い",
+        "🔊 音は空気",
+        "⏱️ 秒数で距離",
+        "🏢 同じ場所に落ちる"
+      ],
+      "ask": "みんなに聞きます！一番びっくりした雷の豆知識は？正解はないので、スマホで1つ選んでね！",
+      "explain": [
+        {
+          "say": [
+            "雷が通る空気は、約3万度。",
+            "太陽の表面は、約5500度。雷のほうが、ずっと熱いんです。"
+          ],
+          "emoji": "🌞"
+        },
+        {
+          "say": [
+            "ゴロゴロの音は、熱くなった空気がいきおいよく広がる音です。",
+            "空気がドン！と押し出されて、大きな音になるんです。"
+          ],
+          "emoji": "🔊"
+        },
+        {
+          "say": [
+            "ピカッと光ってから、ゴロゴロまで秒数を数えよう。",
+            "約3秒で、雷は約1キロ先。数が大きいほど、遠くです。"
+          ],
+          "emoji": "⏱️"
+        },
+        {
+          "say": [
+            "雷は、同じ場所に何度も落ちることがあります。",
+            "ニューヨークの高いビルには、1年に20回以上落ちるんです。"
+          ],
+          "emoji": "🏢"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "3 seconds: how far?（3秒なら何キロ先？）",
+      "options": [
+        "about 1 km",
+        "about 10 km",
+        "about 100 m",
+        "right above you"
+      ],
+      "correct": 0,
+      "line": "About 3 seconds means about 1 kilometre away.",
+      "ask": "クイズです！ピカッと光ってから、ゴロゴロまで約3秒。雷はどのくらい先？A、<en>about 1 kilometre</en>。約1キロ。B、<en>about 10 kilometres</en>。約10キロ。C、<en>about 100 metres</en>。約100メートル。D、<en>right above you</en>。すぐ上。スマホで答えてね！",
+      "reveal": "正解はA、約1キロ！音は3秒で約1キロ進むんです。雷が聞こえたら、<en>Go inside!</en>",
+      "wrongLines": {
+        "about 10 km": [
+          "もっと近いんです！約1キロです。"
+        ],
+        "about 100 m": [
+          "もう少し遠いよ。約1キロです！"
+        ],
+        "right above you": [
+          "すぐ上なら、光と音がほぼ同時！約1キロです。"
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "seconds": 60,
+      "ask": "つづりレースです！スマホの文字をタップして、英語の単語をつくってね。よーい、スタート！",
+      "reveal": "そこまで！答えを見よう。<en>Hot, sun, loud, light, safe</en>. よくできました！",
+      "words": [
+        {
+          "emoji": "🔥",
+          "word": "hot",
+          "hint": "熱い"
+        },
+        {
+          "emoji": "🌞",
+          "word": "sun",
+          "hint": "太陽"
+        },
+        {
+          "emoji": "🔊",
+          "word": "loud",
+          "hint": "音が大きい"
+        },
+        {
+          "emoji": "💡",
+          "word": "light",
+          "hint": "光"
+        },
+        {
+          "emoji": "🏠",
+          "word": "safe",
+          "hint": "安全"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🏠",
+      "sentence": "Hear thunder? Go inside!",
+      "ask": "もう一回、英語で話そう！マイクを押して言ってね。<en>Hear thunder? Go inside!</en>",
+      "again": "みんなで、もう一回。<en>Hear thunder? Go inside</en>! すばらしい！"
+    },
+    {
+      "kind": "ask",
+      "emoji": "💬",
+      "seconds": 25,
+      "open": true,
+      "reveal": "おもしろい！いくつか読んでみるね！",
+      "q": "雷が鳴ったとき、あなたはどうする？",
+      "ask": "最後は、正解のない質問！雷が鳴ったとき、あなたはどうする？マイクを押して教えてね！"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "質問タイム",
+      "say": "今日の授業はここまで！質問はあるかな？スマホの ✋ ボタンを押して話してね。1つずつ答えます。",
+      "close": "今日は本当にありがとう！また会いましょう！"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "⚡",
+        "Lightning",
+        "is",
+        "very hot"
+      ],
+      [
+        "🌞",
+        "It is",
+        "hotter than",
+        "the Sun"
+      ],
+      [
+        "🔊",
+        "Thunder",
+        "is very",
+        "loud"
+      ],
+      [
+        "🏠",
+        "Hear thunder?",
+        "Go",
+        "inside!"
+      ]
+    ],
+    "say": "今日の英語をふりかえろう！<en>Lightning is very hot. Thunder is very loud. Hear thunder? Go inside</en>! 豆知識カードをゲットです！家族にも教えてあげてね！",
+    "bye": "次回も、科学で英語を楽しもう。<en>Bye-bye!</en>",
+    "badge": "Lightning Fact Card"
+  },
+  "analysis": {
+    "leadIn": [
+      "みんなの答えを見てみよう！",
+      "では、答え合わせです！",
+      "結果が出ました。いっしょに見よう！",
+      "さあ、どうだったかな？"
+    ],
+    "allRight": [
+      "すごい！全員正解です！",
+      "パーフェクト！みんな正解。自分に拍手！",
+      "やったね！ひとりもまちがえなかった！",
+      "豆知識マスターは、みなさんです！"
+    ],
+    "mostRight": [
+      "いいね！ほとんどの人が正解です！",
+      "よくできました！多くの人が知っていたね。",
+      "すばらしい！大部分の人が正解です。",
+      "さすが！たくさんの人が覚えていました。"
+    ],
+    "mixed": [
+      "正解の人も、迷った人もいたね。大丈夫！",
+      "答えが分かれました。いっしょに覚えよう。",
+      "ちょっとむずかしかったね。だから面白い！",
+      "みんな、よく考えていました。おしい人もたくさん！"
+    ],
+    "mostWrong": [
+      "これはむずかしかった！だから豆知識なんです。",
+      "大丈夫！あまり知られていないから、豆知識。今日で覚えたね！",
+      "ひっかけ問題でした。いっしょに覚えましょう。"
+    ],
+    "noneRight": [
+      "これは本当にむずかしい！トミーもびっくりしました。",
+      "大丈夫！答えは意外だったね。もう覚えました！",
+      "今回はみんな予想外。でも今、学べました！"
+    ],
+    "noAnswers": [
+      "今回は答えが聞こえなかったよ。次はスマホで押してね！",
+      "はずかしがらずに、次の問題で押してみよう！",
+      "答えを待っています。次はいっしょにやってみよう！"
+    ],
+    "singleRight": [
+      "やった！正解です！",
+      "すごい！よく知っていたね！",
+      "よくできました！それが正解です！"
+    ],
+    "singleWrong": [
+      "いいチャレンジ！これで答えがわかったね。",
+      "今回はちがったけど、もう覚えました！",
+      "大丈夫、いっしょに覚えよう。"
+    ],
+    "someSilent": [
+      "まだ答えていない人もいたね。次は早めに押してみよう！",
+      "考え中の人もいたね。次はスマホで押してね！",
+      "時間内に押せるように、次もがんばろう！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "声に出してくれてありがとう！見てみよう。",
+      "では、どうだったかな？",
+      "みんなの声、聞こえたよ！"
+    ],
+    "allRight": [
+      "すごい！みんな、はっきり言えました！",
+      "パーフェクト！とても上手です！",
+      "きれいな英語でした！拍手！"
+    ],
+    "mostRight": [
+      "上手！ほとんどの人がはっきり言えたね。",
+      "いいね！多くの人がばっちりです。",
+      "すばらしい！大部分の人が言えました。"
+    ],
+    "mixed": [
+      "いい感じ！くり返すと、もっと上手になるよ。",
+      "言えた人も、もう少しの人もいたね。大丈夫！",
+      "練習すれば、どんどん言えるようになります！"
+    ],
+    "mostWrong": [
+      "声を出しただけで、もう十分えらい！",
+      "むずかしいね。いっしょにまた練習しよう！",
+      "大丈夫！ゆっくりでいいんです。"
+    ],
+    "noneRight": [
+      "話すのは練習が必要。チャレンジしたみんな、えらい！",
+      "大丈夫！次は、もっとゆっくり言ってみよう。",
+      "勇気を出して話してくれて、ありがとう！"
+    ],
+    "noAnswers": [
+      "今回は声が聞こえなかったよ。次はマイクを押してね！",
+      "はずかしがらずに、次は声に出してみよう！",
+      "みんなの声を待っています。次はいっしょに！"
+    ],
+    "singleRight": [
+      "やった！はっきり言えました！",
+      "上手！とてもきれいな英語です！",
+      "ばっちりです！"
+    ],
+    "singleWrong": [
+      "いいチャレンジ！声に出せてえらい！",
+      "大丈夫、もう一回いっしょに言おう。",
+      "勇気を出してくれてありがとう！"
+    ],
+    "someSilent": [
+      "まだ話していない人もいたね。次はマイクを押してみよう！",
+      "考え中の人もいたね。次はいっしょに言おう！",
+      "次は、みんなの声を聞かせてね！"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "ja",
+    "sttLanguage": "ja",
+    "outline": "「びっくり科学 豆知識3：雷」の授業です。1）雷が通る空気は約3万度になり、太陽の表面（約5500度）の約5倍熱い。2）ゴロゴロという雷の音は、一瞬で熱くなった空気がいきおいよく広がる音。3）光は音よりずっと速い。光ってから音がするまで約3秒なら、雷は約1キロ先。4）雷は同じ場所に何度も落ちることがある。ニューヨークのエンパイア・ステート・ビルには、1年に20回以上落ちる。5）ゴロゴロが聞こえたら、すぐに建物や車の中へ入る。 英語：lightning, thunder, hot, hotter, the Sun, loud, light, sound, go inside, safe",
+    "audience": "Japanese students learning simple English through fun science facts: explain in short, friendly Japanese and give the English words and sentences clearly",
+    "leadIns": [
+      "あ、手が挙がりました！質問を聞いてみましょう。",
+      "ちょっと待って！質問が届きました。",
+      "おっ、質問です！考えてみるね。"
+    ],
+    "leadOuts": [
+      "いい質問でした！では、授業にもどりましょう。",
+      "質問ありがとう！続けましょう。",
+      "わかったかな？では、続きです。"
+    ]
+  }
+}

@@ -7,15 +7,16 @@
 //
 //   大家跟我讀：<zh>你好</zh>！       → "大家跟我讀：" (lesson voice) + "你好！" (Mandarin voice)
 //
-// Tags: <zh>…</zh> Mandarin, <yue>…</yue> Cantonese. Text outside a tag uses the lesson's voice.
+// Tags: <zh>…</zh> Mandarin, <yue>…</yue> Cantonese, <en>…</en> English (an English word in a Japanese-voiced
+// lesson that teaches English). Text outside a tag uses the lesson's voice.
 // A tag never nests and never spans lines. Lines without tags are one piece, unchanged.
 //
 // The Worker (lib/autoclass-script.mjs) imports this to check scripts and the render container
 // (job.mjs) to voice them, so it must stay free of imports.
 
-export const VOICE_TAGS = { zh: "zh-CN", yue: "yue-HK" };
+export const VOICE_TAGS = { zh: "zh-CN", yue: "yue-HK", en: "en-US" };
 
-const TAG = /(<\/?(?:zh|yue)>)/;
+const TAG = /(<\/?(?:zh|yue|en)>)/;
 const LETTER = /[\p{L}\p{N}]/u;
 // Pauses and closing marks that belong to the piece before them, not to a new voice.
 const LEADING_BREAK = /^[\s，。、！？；：,.!?;:）」』】》]+/u;
@@ -29,7 +30,7 @@ export function voiceTagProblem(text) {
   let open = null;
   let inside = "";
   for (const token of String(text ?? "").split(TAG)) {
-    const tag = /^<(\/?)(zh|yue)>$/.exec(token);
+    const tag = /^<(\/?)(zh|yue|en)>$/.exec(token);
     if (!tag) {
       if (open) inside += token;
       continue;
@@ -50,12 +51,12 @@ export function voiceTagProblem(text) {
 
 // The line without its tags (and pause marks, ⏸), as it would be read or shown.
 export function stripVoiceTags(text) {
-  return stripPauseMarks(String(text ?? "").split(TAG).filter((token) => !/^<\/?(?:zh|yue)>$/.test(token)).join(""));
+  return stripPauseMarks(String(text ?? "").split(TAG).filter((token) => !/^<\/?(?:zh|yue|en)>$/.test(token)).join(""));
 }
 
 // The untagged text of a line (what the lesson voice reads), with tagged phrases left out.
 export function untaggedText(text) {
-  return String(text ?? "").replace(/<(zh|yue)>[\s\S]*?<\/\1>/g, " ");
+  return String(text ?? "").replace(/<(zh|yue|en)>[\s\S]*?<\/\1>/g, " ");
 }
 
 // → [{ language, text }]: the line cut at its tags, `baseLanguage` for text outside them.
@@ -66,7 +67,7 @@ export function splitVoiceSegments(text, baseLanguage) {
   const raw = [];
   let language = baseLanguage;
   for (const token of String(text ?? "").split(TAG)) {
-    const tag = /^<(\/?)(zh|yue)>$/.exec(token);
+    const tag = /^<(\/?)(zh|yue|en)>$/.exec(token);
     if (tag) language = tag[1] ? baseLanguage : VOICE_TAGS[tag[2]];
     else if (token) raw.push({ language, text: token });
   }
@@ -155,7 +156,7 @@ export function pauseChunks(text) {
     } else buf = piece;
   };
   for (let i = 0; i < src.length; ) {
-    const tag = /^<\/?(?:zh|yue)>/.exec(src.slice(i));
+    const tag = /^<\/?(?:zh|yue|en)>/.exec(src.slice(i));
     if (tag) {
       inTag = tag[0][1] !== "/";
       buf += tag[0];

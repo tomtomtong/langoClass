@@ -1,0 +1,349 @@
+{
+  "version": 1,
+  "id": "science-trivia-5-morning-tall-english",
+  "title": "Wow Science 5: Taller in the Morning",
+  "theme": "mist",
+  "eyebrow": "Lango Class · Science English",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "Taller",
+      "in",
+      "the",
+      "morning"
+    ],
+    "hl": 0,
+    "sub": "Your height changes every day! Learn why in easy English!",
+    "emojis": [
+      "📏",
+      "🌅",
+      "🦴",
+      "🧑‍🚀",
+      "😴"
+    ],
+    "say": [
+      "Hello everyone, I'm Uncle Tommy! Today's fun fact is about your body. And we learn some English, too!",
+      "When you join on your phone, a card asks you to turn on your microphone.",
+      "Tap the big button, then tap Allow. If you don't, I can't hear you when it's your turn to speak.",
+      "Are you ready? Let's go!"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "seconds": 15,
+      "warmup": true,
+      "q": "Say good morning to Tommy, and tell him your name!",
+      "ask": "Let's warm up! Tap the microphone. Say good morning, and tell me your name!",
+      "reveal": "Great! Lots of tall, happy voices!"
+    },
+    {
+      "kind": "fact",
+      "art": {
+        "scene": "sci-morning-tall"
+      },
+      "hook": "When are you taller: morning or night?",
+      "hookSay": "Today's fact! Your height changes in a day. When are you taller, in the morning or at night?",
+      "bubble": "About 1 cm taller in the morning!",
+      "say": "In the morning! You are a little taller in the morning. About one centimetre!",
+      "why": "Soft discs in your back get squeezed, then fill up again at night.",
+      "whySay": "Why? Between the bones in your back, there are soft, watery discs. In the day, your weight squeezes them. When you lie down at night, they soak up water again.",
+      "doIt": "Stand tall and stretch up!",
+      "doSay": "Stand up tall and stretch your arms up high. Stretch, stretch!",
+      "card": "Taller in the morning"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Tall",
+        "and",
+        "short"
+      ],
+      "hl": 0,
+      "say": "Let's say it in English.",
+      "pairs": [
+        {
+          "emoji": "🌅",
+          "home": "morning",
+          "sentence": "I am taller in the morning.",
+          "say": "Tall, taller. I am taller in the morning!",
+          "repeat": "Say it with me: I am taller in the morning.",
+          "big": "taller"
+        },
+        {
+          "emoji": "🌙",
+          "home": "night",
+          "sentence": "I am shorter at night.",
+          "say": "Short, shorter. I am shorter at night.",
+          "repeat": "Say it with me: I am shorter at night.",
+          "big": "shorter"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "Why are you taller in the morning?",
+      "options": [
+        "The discs fill up again.",
+        "Your bones grow.",
+        "Your hair grows.",
+        "You wear shoes."
+      ],
+      "correct": 0,
+      "line": "At night, the discs in your back fill up again.",
+      "ask": "Quiz time! Why are you taller in the morning? A, the discs fill up again. B, your bones grow. C, your hair grows. D, you wear shoes. Answer on your phone!",
+      "reveal": "The answer is A! At night, the soft discs in your back soak up water and fill up again.",
+      "wrongLines": {
+        "Your bones grow.": [
+          "Bones don't grow in one night. It's the soft discs between them!"
+        ],
+        "Your hair grows.": [
+          "Ha, nice try! It's the soft discs in your back."
+        ],
+        "You wear shoes.": [
+          "No shoes in bed! It's the soft discs in your back."
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🌅",
+      "sentence": "I am taller in the morning.",
+      "ask": "Your turn to speak! Tap the microphone and say: I am taller in the morning.",
+      "again": "One more time, all together. I am taller in the morning. Well done for speaking!"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Question time",
+      "say": "Do you have a question so far? Tap the hand button on your phone and ask me.",
+      "close": "Thank you! Now, let's find out more!"
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "In space, what happens to astronauts?",
+      "options": [
+        "They get taller.",
+        "They get shorter.",
+        "Nothing changes.",
+        "They get very small."
+      ],
+      "correct": 0,
+      "line": "In space, astronauts get taller.",
+      "ask": "Quiz time! In space, what happens to astronauts? A, they get taller. B, they get shorter. C, nothing changes. D, they get very small. Answer on your phone!",
+      "reveal": "The answer is A, they get taller! In space, nothing presses down on their back. They can grow up to about 5 centimetres! Back on Earth, they go back to normal.",
+      "wrongLines": {
+        "They get shorter.": [
+          "It's the other way! They get taller."
+        ],
+        "Nothing changes.": [
+          "Something changes! They get taller."
+        ],
+        "They get very small.": [
+          "Ha! No. They get taller."
+        ]
+      }
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Space",
+        "and",
+        "bones"
+      ],
+      "hl": 0,
+      "say": "Two more body facts in English!",
+      "pairs": [
+        {
+          "emoji": "🧑‍🚀",
+          "home": "astronaut",
+          "sentence": "Astronauts get taller in space.",
+          "say": "An astronaut. Up, up! Astronauts get taller in space.",
+          "repeat": "Say it with me: Astronauts get taller in space.",
+          "big": "space"
+        },
+        {
+          "emoji": "🦴",
+          "home": "bones",
+          "sentence": "I have 206 bones.",
+          "say": "Bones. Lots of bones! I have 206 bones.",
+          "repeat": "Say it with me: I have 206 bones.",
+          "big": "206"
+        }
+      ]
+    },
+    {
+      "kind": "poll",
+      "seconds": 20,
+      "thanks": "Thank you! Let's keep going.",
+      "q": "Which body fact surprised you most?",
+      "options": [
+        "🌅 taller in the morning",
+        "🧑‍🚀 taller in space",
+        "🦴 206 bones",
+        "👶 babies have more"
+      ],
+      "ask": "A question for everyone! Which body fact surprised you most? There's no wrong answer. Pick one on your phone!",
+      "explain": [
+        {
+          "say": [
+            "You are about 1 centimetre taller in the morning.",
+            "The soft discs in your back fill up again at night."
+          ],
+          "emoji": "🌅"
+        },
+        {
+          "say": [
+            "In space, nothing presses down on your back.",
+            "So astronauts can grow up to about 5 centimetres!"
+          ],
+          "emoji": "🧑‍🚀"
+        },
+        {
+          "say": [
+            "An adult has 206 bones.",
+            "About half of them are in the hands and feet!"
+          ],
+          "emoji": "🦴"
+        },
+        {
+          "say": [
+            "A baby has about 300 bones.",
+            "As babies grow, some bones join together."
+          ],
+          "emoji": "👶"
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "timeLimit": 20,
+      "q": "How many bones does an adult have?",
+      "options": [
+        "206",
+        "20",
+        "2006",
+        "60"
+      ],
+      "correct": 0,
+      "line": "An adult has 206 bones.",
+      "ask": "Quiz time! How many bones does an adult have? A, 206. B, 20. C, 2,006. D, 60. Answer on your phone!",
+      "reveal": "The answer is A, 206! A baby has about 300, and some join together as they grow.",
+      "wrongLines": {
+        "20": [
+          "Many more! 206 bones."
+        ],
+        "2006": [
+          "Too many! 206 bones."
+        ],
+        "60": [
+          "More than that! 206 bones."
+        ]
+      }
+    },
+    {
+      "kind": "spell",
+      "seconds": 60,
+      "ask": "Now, a spelling race! Look at your phone. Tap the letters to spell each word. Ready, go!",
+      "reveal": "Time's up! Let's check. Tall, bone, back, night, space. Great spelling!",
+      "words": [
+        {
+          "emoji": "📏",
+          "word": "tall",
+          "hint": "I am … in the morning"
+        },
+        {
+          "emoji": "🦴",
+          "word": "bone",
+          "hint": "I have 206 …s"
+        },
+        {
+          "emoji": "🧍",
+          "word": "back",
+          "hint": "Soft discs are in your …"
+        },
+        {
+          "emoji": "🌙",
+          "word": "night",
+          "hint": "I am shorter at …"
+        },
+        {
+          "emoji": "🧑‍🚀",
+          "word": "space",
+          "hint": "Astronauts get taller in …"
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "emoji": "🧑‍🚀",
+      "sentence": "Astronauts get taller in space.",
+      "ask": "Your turn again! Tap the microphone and say: Astronauts get taller in space.",
+      "again": "All together, one more time. Astronauts get taller in space. Lovely!"
+    },
+    {
+      "kind": "ask",
+      "emoji": "💬",
+      "seconds": 25,
+      "open": true,
+      "reveal": "How fun! Let me read some of your answers.",
+      "q": "Who will you measure with tomorrow morning?",
+      "ask": "Last question, and there's no wrong answer! Tomorrow, check your height in the morning and at night. Who will you measure with? Tap the microphone and tell me!"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "Question time",
+      "say": "That's the end of today's class! Any questions? Tap the hand button on your phone and ask me. I'll answer them one by one.",
+      "close": "Thank you so much for today! See you next time!"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🌅",
+        "I am",
+        "taller in",
+        "the morning"
+      ],
+      [
+        "🌙",
+        "I am",
+        "shorter",
+        "at night"
+      ],
+      [
+        "🧑‍🚀",
+        "Astronauts",
+        "get taller in",
+        "space"
+      ],
+      [
+        "🦴",
+        "I have",
+        "206",
+        "bones"
+      ]
+    ],
+    "say": "Great job today! I am taller in the morning. I am shorter at night. Astronauts get taller in space. And I have 206 bones! You got your body fact card. Check your height tomorrow morning!",
+    "bye": "See you next time for more wow science. Bye-bye!",
+    "badge": "Body Fact Card"
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "en",
+    "sttLanguage": "ja",
+    "outline": "A fun science trivia class about your body. 1) You are about 1 cm taller in the morning: the soft discs between the bones of your back get squeezed in the day and soak up water again while you lie down at night. 2) Astronauts in space can grow up to about 5 cm taller, because gravity is not pressing on their back; they go back to normal on Earth. 3) Adults have 206 bones; babies have about 300, and some join together as they grow. Key English: tall, taller, short, shorter, morning, night, back, bone, astronaut, space.",
+    "audience": "Japanese students learning simple English through fun science facts; speak simply, warmly and clearly"
+  }
+}

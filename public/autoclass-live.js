@@ -14,7 +14,7 @@
   };
   // Time for the class to say a phrase back: a longer phrase gets longer (as sayBackMs in live.ts).
   const sayBackMs = (text) => {
-    const said = String(text ?? "").replace(/<\/?(zh|yue)>|⏸|\*\*/g, "").replace(/[\p{P}\p{S}\s]+/gu, " ");
+    const said = String(text ?? "").replace(/<\/?(zh|yue|en)>|⏸|\*\*/g, "").replace(/[\p{P}\p{S}\s]+/gu, " ");
     const cjk = (said.match(/[\u3400-\u9fff\u3040-\u30ff]/g) || []).length;
     const latin = (said.replace(/[\u3400-\u9fff\u3040-\u30ff]/g, " ").match(/[\p{L}\p{N}]+/gu) || []).length;
     return Math.min(8000, 2500 + cjk * 400 + latin * 700);
@@ -109,7 +109,7 @@
     // A line on the results page: the words shown without the voice tags, every recording said in turn.
     const resultLine = (text) => {
       const urls = voiceUrls(text);
-      return { text: String(text ?? "").replace(/<\/?(zh|yue)>|⏸/g, ""), url: urls[0] || null, urls };
+      return { text: String(text ?? "").replace(/<\/?(zh|yue|en)>|⏸/g, ""), url: urls[0] || null, urls };
     };
     const mapBank = (bank = {}) => {
       const out = {};
@@ -811,7 +811,11 @@
     const yue = /^(yue|zh-hk)/i.test(String(script.voice?.language || ""));
     // A Mandarin-voiced lesson (e.g. Cantonese taught in Mandarin) gets Mandarin labels, not English.
     const mandarin = /^(zh|cmn)/i.test(String(script.voice?.language || ""));
-    const L = mandarin
+    // A Japanese-voiced lesson (Japanese, or English taught in Japanese) gets Japanese labels.
+    const japanese = /^ja/i.test(String(script.voice?.language || ""));
+    const L = japanese
+      ? { sayWithMe: (w) => `いっしょに言おう：<b>${esc(w)}</b>！`, speakTag: "言ってみよう", turnOf: (n, total) => `${n} / ${total} 回目`, pickWho: "つぎは", speakHint: "🎤 スマホで言ってみよう", wellDone: "よくできました！", freeLine: "なんでも話してね 🎤", takeawayTag: "ポイント", warmTag: "ウォーミングアップ", shareTag: "あなたの考え", openTag: "自由に答えよう", doneBadge: "レッスン完了", quizTag: "クイズ", listen: "🎧 よく聞いてね", loading: "少しまってね、準備中", adTag: "📺 もとの広告", spellTag: "スペル競争！", spellHint: "📱 スマホでつづろう", machineTag: "いっしょにやろう！", machineHint: "📱 スマホで一つずつ", writeTag: "いっしょに書こう！", writeHint: "📱 スマホでなぞろう", factTag: (n) => `豆知識 #${n}`, guessPrompt: "予想してみよう！", whyTag: "どうして？", doTag: "やってみよう", cardTag: "豆知識カード", qaTag: "質問タイム", qaHint: "✋ 質問は？スマホの ✋ ボタンをタップしてね", qaLast: "時間です！最後の質問に答えておわりにします" }
+      : mandarin
       ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", freeLine: "想说什么都行 🎤", takeawayTag: "重点", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", quizTag: "小测验", listen: "🎧 请仔细听", loading: "稍等一下，正在准备", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡", qaTag: "问答时间", qaHint: "✋ 有问题？用手机点「问 Tommy」", qaLast: "时间到！答完最后的问题就结束" }
       : yue
       ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", freeLine: "想講乜都得 🎤", takeawayTag: "重點", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", quizTag: "小測驗", listen: "🎧 專心聽下", loading: "等我一陣，準備緊", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡", qaTag: "問答時間", qaHint: "✋ 有問題？用手機㩒「問 Tommy」", qaLast: "夠鐘喇！答完最後嘅問題就收工" }
@@ -1144,7 +1148,7 @@
       // ("A，…"), the options stay hidden while he reads the question, each one lights up as he says it,
       // and the answers open only after the last. An older line with no such chunks shows all at once.
       const optionOfChunk = (chunk) => {
-        const m = /^([A-D])(?:[，,、.:：)）]|\s)/.exec(String(chunk.text || "").replace(/<\/?(?:zh|yue)>|⏸/g, "").trim());
+        const m = /^([A-D])(?:[，,、.:：)）]|\s)/.exec(String(chunk.text || "").replace(/<\/?(?:zh|yue|en)>|⏸/g, "").trim());
         return m ? m[1].charCodeAt(0) - 65 : -1;
       };
       const askChunks = chunksOf(String(scene.ask || "").trim());
@@ -1213,6 +1217,8 @@
         quizEl.classList.add("is-revealed");
       }
       playCue("reveal", CORRECT_SFX, 0.9);
+      // a gentle fall of confetti over the whole screen (the page of drawn scenes, as a see-through overlay)
+      if (quizEl && !matchMedia("(prefers-reduced-motion: reduce)").matches) quizEl.insertAdjacentHTML("beforeend", `<iframe class="ls-scene-frame ls-fx-frame" src="/autoclass-scene-frame.html?scene=fx-confetti" title="" tabindex="-1" aria-hidden="true"></iframe>`);
       await speak(scene.reveal);
       if (stopped) return;
       // The reveal video (e.g. the ad itself): big, with room around it, then back to the lesson.
@@ -1237,7 +1243,7 @@
       }
     }
 
-    const untag = (t) => String(t || "").replace(/<\/?(zh|yue)>|⏸/g, "");
+    const untag = (t) => String(t || "").replace(/<\/?(zh|yue|en)>|⏸/g, "");
     const pollWin = (option) => (yue ? `最多人揀「${option}」！我哋就講下佢。` : `Most of you picked ${option}! Let's talk about it.`);
     const pollTie = yue ? "打和喎！咁兩樣都講埋佢。" : "It's a tie! So we'll do both.";
 
@@ -1284,7 +1290,7 @@
           <span class="ls-eyebrow is-purple">${esc(mandarin ? "大家选了" : yue ? "大家揀咗" : "You picked")}</span>
           <h2 class="ls-explain-title">${esc(scene.options[index])}</h2>
           <div class="ls-explain-body">
-            <div class="ls-explain-pic">${mediaMarkup(item.image || item.emoji, "💡")}</div>
+            <div class="ls-explain-pic${item.scene ? " has-scene" : ""}">${item.scene ? sceneFrame(item.scene, false) : mediaMarkup(item.image || item.emoji, "💡")}</div>
             <div class="ls-explain-lines">
               ${item.say.map((line) => `<p class="ls-explain-line">${esc(untag(line))}</p>`).join("")}
             </div>
@@ -1754,13 +1760,13 @@
     async function playFact(scene, n) {
       const art = scene.art || {};
       const pic = art.image
-        ? `<img class="ls-fact-pic" src="${esc(art.image)}" alt="" />`
+        ? `<img class="ls-fact-blur" src="${esc(art.image)}" alt="" /><div class="ls-fact-photo"><img class="ls-fact-pic" src="${esc(art.image)}" alt="" /></div>`
         : art.scene
           ? sceneFrame(art.scene, true)
           : `<span class="ls-fact-emoji">🔍</span>`;
       const kids = scene.detectives === false ? "" : DETECTIVES.map((src, i) => `<img class="ls-fact-kid is-k${i + 1}" src="${src}" alt="" />`).join("");
       setSceneHtml(`
-        <div class="ls-scene ls-fact">
+        <div class="ls-scene ls-fact${art.image ? " is-scene is-photo" : art.scene ? " is-scene" : ""}">
           <div class="ls-fact-head">
             <span class="ls-eyebrow is-gold ls-fact-badge">${esc(L.factTag(n))}</span>
             <h2 class="ls-fact-hook">${esc(scene.hook)}</h2>
@@ -1928,7 +1934,11 @@
                   const phrase = r[3] || r[2] || "";
                   const lead = r[3] ? r[2] || "" : "";
                   return `<li class="ls-outro-item" style="--i:${i}">
-                    <div class="ls-outro-thumb">${mediaMarkup(r[4] || r[0], r[0] || "✨")}</div>
+                    ${
+                      String(r[4] || "").startsWith("scene:")
+                        ? `<div class="ls-outro-thumb has-scene">${sceneFrame(`icon-${String(r[4]).slice(6)}`, false)}</div>` // the drawn animal, moving
+                        : `<div class="ls-outro-thumb">${mediaMarkup(r[4] || r[0], r[0] || "✨")}</div>`
+                    }
                     <div class="ls-outro-text">
                       <small><b>${esc(r[1] || "")}</b>${lead ? `<span>${esc(lead)}</span>` : ""}</small>
                       <strong${[...phrase].length > 4 ? ' class="is-long"' : ""}><span class="ls-outro-key">${esc(phrase)}</span></strong>
@@ -2068,8 +2078,8 @@
     };
     walk(script.scenes);
     // the drawn scenes' page, their drawing code and the animation library
-    if (/"scene":\s*"/.test(JSON.stringify(script.scenes || []))) {
-      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js"]) files.add(f);
+    if (/"scene":\s*"|"scene:/.test(JSON.stringify([script.scenes || [], script.outro?.rows || []])) || (script.scenes || []).some((sc) => sc?.kind === "quiz")) {
+      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js"]) files.add(f);
     }
     walk(script.intro);
     walk(script.outro);

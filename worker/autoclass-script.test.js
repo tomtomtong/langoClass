@@ -754,3 +754,12 @@ test("every character a lesson file asks students to write has stroke data on th
     }
   }
 });
+
+test("a poll's teaching card may name a drawn scene, and only one the frame can draw", () => {
+  const base = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/kids-trivia-1-animals.json", import.meta.url), "utf8"));
+  const ok = validateLessonScript(base, { id: "kids-trivia-1-animals" });
+  assert.deepEqual(ok.errors, []);
+  const bad = structuredClone(base);
+  bad.scenes.find((s) => s.kind === "poll").explain[0].scene = "no-such-scene";
+  assert.ok(validateLessonScript(bad, { id: "kids-trivia-1-animals" }).errors.some((e) => /explain\[0\]\.scene/.test(e.path || e.message || JSON.stringify(e))));
+});

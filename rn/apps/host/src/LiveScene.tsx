@@ -314,12 +314,23 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
   if (view.kind === "quiz")
     return (
       <View style={pad}>
+        {view.revealed && (
+          // a gentle fall of confetti over the whole screen when the answer shows
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 6 }}>
+            <SceneArt scene="fx-confetti" hold={false} go origin={origin} fallback={<></>} />
+          </View>
+        )}
         {eyebrow(view.tag, C.gold)}
         <Text style={{ fontSize: 3.8 * u, fontWeight: "900", color: C.ink }} accessibilityRole="header">
           {view.q}
         </Text>
         <View style={{ flexDirection: "row", gap: 2.4 * u, alignItems: "center" }}>
-          {!!view.media && <View style={[card, { width: 18 * u, height: 18 * u, alignItems: "center", justifyContent: "center" }]}>{media(view.media, 15 * u)}</View>}
+          {!!view.media && (
+            // the picture pops in, a photo drifts slowly closer (an emoji bobs), and it bounces when the answer shows
+            <Pop key={view.revealed ? "revealed" : "asked"} from={view.revealed ? 0.9 : 0.8} style={[card, { width: 18 * u, height: 18 * u, alignItems: "center", justifyContent: "center", overflow: "hidden" }]}>
+              {isUrl(view.media) ? <Drift style={{ width: "100%", height: "100%" }}>{media(view.media, 18 * u)}</Drift> : <Bob height={0.8 * u}>{media(view.media, 15 * u)}</Bob>}
+            </Pop>
+          )}
           <View style={{ flex: 1, gap: 1 * u }}>
             {view.options.map((option, i) => {
               const right = view.revealed && i === view.correct;
@@ -370,8 +381,8 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
           {view.option}
         </Text>
         <View style={{ flexDirection: "row", gap: 3 * u, alignItems: "center" }}>
-          <Pop delay={200} from={0.8} style={[card, { width: 22 * u, height: 22 * u, alignItems: "center", justifyContent: "center", borderRadius: 2.6 * u }]}>
-            {media(view.media, 19 * u)}
+          <Pop delay={200} from={0.8} style={[card, { width: view.scene ? 34 * u : 22 * u, height: view.scene ? 19.5 * u : 22 * u, alignItems: "center", justifyContent: "center", borderRadius: 2.6 * u, overflow: "hidden" }]}>
+            {view.scene ? <SceneArt scene={view.scene} hold={false} go origin={origin} fallback={media(view.media, 19 * u)} /> : media(view.media, 19 * u)}
           </Pop>
           <View style={{ flex: 1, gap: 1.4 * u }}>
             {view.lines.map((line, i) => (
@@ -447,7 +458,13 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
   }
 
   if (view.kind === "fact") {
-    const box: ViewStyle = { position: "absolute", top: 4 * u, left: 5 * u, right: 22 * u, bottom: 16 * u, borderRadius: 2.4 * u, overflow: "hidden" };
+    // A drawn scene fills the whole screen, as in the old rendered video (Tommy and the words sit on top of it); a
+    // photo or emoji stays in its framed card.
+    // A photo fills it too, as in the video: the photo blurred behind, the photo itself popping in at the reveal.
+    const photo = !view.scene && isUrl(view.media);
+    const box: ViewStyle = view.scene || photo
+      ? { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }
+      : { position: "absolute", top: 4 * u, left: 5 * u, right: 22 * u, bottom: 16 * u, borderRadius: 2.4 * u, overflow: "hidden" };
     const bar = (b: { tag: string; text: string }, tone: string) => (
       <View style={[card, { paddingHorizontal: 1.8 * u, paddingVertical: 1 * u }]}>
         <Text style={{ fontSize: 2.3 * u, fontWeight: "800", color: C.ink }}>
@@ -458,8 +475,19 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
     );
     return (
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
-        <View style={[box, card, { alignItems: "center", justifyContent: "center" }]}>
-          {view.scene ? (
+        <View style={[box, view.scene ? null : photo ? { backgroundColor: "#3B2A55", paddingBottom: 8 * u } : card, { alignItems: "center", justifyContent: "center" }]}>
+          {photo && <Image source={{ uri: Autoclass.lessonMediaUrl(origin, view.media) }} style={{ position: "absolute", top: -2 * u, left: -2 * u, right: -2 * u, bottom: -2 * u, filter: `blur(${1.8 * u}px) brightness(0.9)` } as any} resizeMode="cover" />}
+          {photo ? (
+            view.step >= 1 && (
+              <Pop from={0.78} style={{ width: 44 * u, height: 44 * u }}>
+                <View style={{ flex: 1, borderRadius: 3 * u, overflow: "hidden", shadowColor: "#1E143C", shadowOpacity: 0.35, shadowRadius: 4 * u, shadowOffset: { width: 0, height: 1.6 * u } }}>
+                  <Drift style={{ flex: 1 }}>
+                    <Image source={{ uri: Autoclass.lessonMediaUrl(origin, view.media) }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+                  </Drift>
+                </View>
+              </Pop>
+            )
+          ) : view.scene ? (
             <SceneArt scene={view.scene} hold go={view.step >= 1} origin={origin} fallback={<Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>} />
           ) : (
           <Drift style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
@@ -520,7 +548,9 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
       <View style={{ gap: 1 * u }}>
         {view.rows.map((row, i) => (
           <Enter key={i} delay={200 + i * 110} rise={1.4 * u} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: 1.2 * u }]}>
-            <View style={{ width: 6 * u, height: 6 * u, alignItems: "center", justifyContent: "center" }}>{media(row.media, 5.4 * u)}</View>
+            <View style={{ width: 6 * u, height: 6 * u, alignItems: "center", justifyContent: "center" }}>
+              {row.scene ? <SceneArt scene={row.scene} hold={false} go origin={origin} fallback={media(row.media, 5.4 * u)} /> : media(row.media, 5.4 * u)}
+            </View>
             <Text style={{ fontSize: 2.4 * u, color: C.ink }}>
               <Text style={{ fontWeight: "900" }}>{row.word}</Text> {row.rest}
             </Text>
