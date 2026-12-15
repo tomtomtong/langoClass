@@ -109,7 +109,7 @@ const LABELS = {
   zh: { sayWith: ["跟我说：", "！"], speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", quizTag: "小测验", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", pickedTag: "大家选了", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n: number) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡", qaTag: "问答时间", qaHint: "✋ 有问题？用手机点「问 Tommy」" },
 };
 // What stands in for a hand-drawn scene until its page has loaded (and on a screen that cannot show the page).
-const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸", "xmas-sleigh": "🛷", "xmas-rudolph-cold": "🤧", "xmas-snowman-melt": "⛄", "sci-otter-hands": "🦦", "sci-banana-berry": "🍌", "sci-lightning-hot": "⚡", "sci-venus-day": "🪐", "sci-morning-tall": "📏" };
+const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸", "xmas-sleigh": "🛷", "xmas-rudolph-cold": "🤧", "xmas-snowman-melt": "⛄", "sci-otter-hands": "🦦", "sci-banana-berry": "🍌", "sci-lightning-hot": "⚡", "sci-venus-day": "🪐", "sci-morning-tall": "📏", "money-piggy": "🐷", "money-report-b": "📝", "money-shop-window": "🛍️" };
 
 export function liveLesson(payload: LivePayload): LiveLesson {
   const script = payload.script || {};
