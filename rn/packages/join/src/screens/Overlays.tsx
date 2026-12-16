@@ -9,7 +9,8 @@ import { useI18n, type Tokens } from "@lango/ui";
 import type { ApplianceRoom, PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
 import type { MicCardRoom } from "../activities/useMicCard.ts";
 import { RecordButton } from "./RecordButton.tsx";
-import { Body, Button, Title, useFooterHeight, useStyles } from "./kit.tsx";
+import type { RecordPhase } from "../activities/common.ts";
+import { Body, Button, Title, css, useFooterHeight, useStyles } from "./kit.tsx";
 
 // A card over a dimmed screen: for short things that interrupt (a vote, a mic request). `plain` is
 // for a task the student works at for minutes (the writing pad): a page of its own, no dimming, no
@@ -235,15 +236,31 @@ export function ReactionsButton({ room }: { room: ReactionsRoom }) {
   );
 }
 
-// One round "Ask Tommy" button, bottom left, any time the teacher has questions open (above the footer bar when there is one).
-export function TutorButton({ room }: { room: TutorRoom }) {
+// What the round button records for the screen in front, if anything (an open question, a Buzz In turn).
+export type DockRecord = {
+  phase: RecordPhase;
+  elapsedMs: number;
+  limitMs: number;
+  level: number;
+  quiet: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+// The round button at the bottom left, one for two jobs. On a screen where the student speaks an
+// answer it is the 🎤 record button (tap to start, tap again to send) and a smaller ✋ beside it
+// asks Tommy; anywhere else, while the teacher has questions open, it is the ✋ Ask Tommy button.
+// It sits above the footer bar when there is one.
+export function DockButton({ room, record }: { room: TutorRoom; record?: DockRecord | null }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
   const footerHeight = useFooterHeight();
-  if (!room.shown || room.panelOpen) return null;
-  return (
-    <View style={[s.ask, footerHeight > 0 && { bottom: tokens.space.md + footerHeight }]} pointerEvents="box-none">
+  const canAsk = room.shown && !room.panelOpen;
+  if (room.panelOpen || (!record && !canAsk)) return null;
+  const bottom = footerHeight > 0 ? { bottom: tokens.space.md + footerHeight } : null;
+  const askButton = (small: boolean) => (
+    <View style={s.dockCol}>
       <Pressable
         onPress={room.openPanel}
         disabled={room.locked}
@@ -251,11 +268,47 @@ export function TutorButton({ room }: { room: TutorRoom }) {
         accessibilityState={{ disabled: room.locked }}
         accessibilityLabel={t("join.askTitle")}
         testID="ask-tommy"
-        style={({ pressed }) => [s.askRound, room.locked && s.askLocked, pressed && s.pressed]}
+        style={({ pressed }) => [s.askRound, small && s.askSmall, room.locked && s.askLocked, pressed && s.pressed]}
       >
-        <Text style={s.askEmoji}>✋</Text>
+        <Text style={[s.askEmoji, small && s.askEmojiSmall]}>✋</Text>
       </Pressable>
       <Text style={s.askLabel} numberOfLines={1}>{t(room.locked ? "join.barWait" : "join.askButton")}</Text>
+    </View>
+  );
+  if (!record) return <View style={[s.ask, bottom]} pointerEvents="box-none">{askButton(false)}</View>;
+
+  const recording = record.phase === "recording";
+  const busy = record.phase === "starting" || record.phase === "sending";
+  const left = Math.max(0, Math.ceil((record.limitMs - record.elapsedMs) / 1000));
+  const off = !!record.disabled || busy;
+  return (
+    <View style={[s.ask, s.dockRow, bottom]} pointerEvents="box-none">
+      <View style={s.dockCol}>
+        <Pressable
+          onPress={record.onPress}
+          disabled={off}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: off, busy }}
+          accessibilityLabel={t("buzzin.record")}
+          testID="record"
+          style={({ pressed }) => [s.askRound, s.recordRound, recording && s.recordingRound, off && s.askLocked, pressed && s.pressed, css({ backgroundImage: recording ? undefined : "linear-gradient(180deg, #feca57 0%, #ff9f43 100%)" })]}
+        >
+          <Text style={s.askEmoji}>{recording ? "⏹" : "🎤"}</Text>
+        </Pressable>
+        <Text style={s.askLabel} numberOfLines={1}>{t(record.phase === "sending" ? "buzzin.submitting" : "buzzin.record")}</Text>
+      </View>
+      {recording ? (
+        <View style={s.meterBubble} accessibilityLiveRegion="polite">
+          <View style={s.meterTrack}>
+            <View style={[s.meterFill, { width: `${Math.round(Math.min(1, 0.06 + record.level * 9) * 100)}%` }]} />
+          </View>
+          <Text style={s.meterText}>{t("buzzin.recordingTitle")} · {left}s</Text>
+          <Text style={s.meterText}>{t("buzzin.stepSubmit")}</Text>
+          {record.quiet && <Text style={s.meterText}>{t("openAnswer.noSound")}</Text>}
+        </View>
+      ) : (
+        canAsk && record.phase === "idle" && askButton(true)
+      )}
     </View>
   );
 }
@@ -332,6 +385,16 @@ function makeStyles(t: Tokens) {
     ask: { position: "absolute", left: t.space.lg, bottom: t.space.xl, alignItems: "center", gap: 4, zIndex: 5 },
     askRound: { width: t.minTouch + 24, height: t.minTouch + 24, borderRadius: (t.minTouch + 24) / 2, backgroundColor: t.color.primary, borderWidth: 3, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
     askLocked: { opacity: 0.5 },
+    dockRow: { right: t.space.lg, flexDirection: "row", alignItems: "flex-end", gap: t.space.md },
+    dockCol: { alignItems: "center", gap: 4 },
+    recordRound: { backgroundColor: "#FF9F43" },
+    recordingRound: { backgroundColor: t.color.wrong },
+    askSmall: { width: t.minTouch + 8, height: t.minTouch + 8, borderRadius: (t.minTouch + 8) / 2 },
+    askEmojiSmall: { fontSize: Math.round((t.minTouch + 8) * 0.46) },
+    meterBubble: { flexShrink: 1, maxWidth: 260, gap: 4, marginBottom: 28, padding: t.space.sm, borderRadius: t.radius.md, backgroundColor: "rgba(255,255,255,0.92)" },
+    meterTrack: { height: 12, borderRadius: 6, backgroundColor: t.color.line, overflow: "hidden" },
+    meterFill: { height: 12, backgroundColor: t.color.correct },
+    meterText: { fontSize: Math.round(t.font.body * 0.8), fontWeight: "700", color: t.color.ink },
     askEmoji: { fontSize: Math.round((t.minTouch + 24) * 0.46) },
     askLabel: { fontSize: Math.round(t.font.body * 0.8), fontWeight: "800", color: t.color.ink, backgroundColor: "rgba(255,255,255,0.85)", borderRadius: t.radius.md, paddingHorizontal: 8, paddingVertical: 2, overflow: "hidden" },
     round: { width: t.minTouch + 8, height: t.minTouch + 8, borderRadius: (t.minTouch + 8) / 2, backgroundColor: t.color.surface, borderWidth: 2, borderColor: t.color.line, alignItems: "center", justifyContent: "center" },

@@ -25,8 +25,8 @@ import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
 // No extension: Metro picks useKeepAwake.native.ts on iOS and Android.
 import { useKeepAwake } from "./device/useKeepAwake";
 import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
-import { OpenAnswerBar, OpenAnswerScreen } from "./screens/OpenAnswerScreen.tsx";
-import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, TutorButton, TutorPanel } from "./screens/Overlays.tsx";
+import { OpenAnswerBar, OpenAnswerScreen, openAnswerCanRecord } from "./screens/OpenAnswerScreen.tsx";
+import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, DockButton, TutorPanel, type DockRecord } from "./screens/Overlays.tsx";
 import { UpNextCard } from "./screens/UpNextCard.tsx";
 import { RewardPop, RewardTotalCard } from "./screens/RewardPop.tsx";
 import { Button, Card, ListenBar, Page } from "./screens/kit.tsx";
@@ -186,6 +186,12 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
 
   const playerId = state.quizPlayerId || state.seat?.userId || "";
   const screen = state.screen;
+  // Where the student speaks an answer, the round button at the bottom left records it.
+  const dockRecord: DockRecord | null =
+    screen.name !== "activity" ? null
+    : screen.kind === "openAnswer" && openAnswerCanRecord(openAnswer) ? { ...openAnswer.record, onPress: openAnswer.toggleRecord }
+    : screen.kind === "buzzin" && buzzIn.view.kind === "myTurn" ? { ...buzzIn.record, disabled: buzzIn.view.waitingForTommy, onPress: buzzIn.toggleRecord }
+    : null;
   let body;
   switch (screen.name) {
     case "join":
@@ -295,12 +301,12 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           backdrop={backdrop}
           footer={!backdrop ? undefined : screen.name === "question" ? <ListenBar hintKey={screen.phase === "open" ? "join.barListenHint" : "join.barListen"} /> : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} /> : undefined}
           top={!!backdrop && (screen.name === "question" || screen.name === "finished" || screen.name === "fastResults" || (screen.name === "activity" && (screen.kind === "buzzin" || screen.kind === "openAnswer")))}
-          reserveBottom={tutor.shown && screen.name !== "watch" && screen.name !== "waiting"}
+          reserveBottom={(tutor.shown || !!dockRecord) && screen.name !== "watch" && screen.name !== "waiting"}
           name={screen.name === "ended" ? "" : state.seat?.displayName}
           offline={!!state.seat && !state.connected && screen.name !== "ended"}
           overlay={
             <>
-              <TutorButton room={tutor} />
+              <DockButton room={tutor} record={dockRecord} />
               <TutorPanel room={tutor} />
               <SpellPanel room={spell} />
               <AppliancePanel room={appliance} />

@@ -5,7 +5,6 @@ import { AccessibilityInfo, Animated, StyleSheet, Text, View } from "react-nativ
 import { openAnswerResult, openAnswerStatusKey } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import type { OpenAnswerRoom } from "../activities/useOpenAnswer.ts";
-import { RecordButton } from "./RecordButton.tsx";
 import { Body, Card, ListenBar, Title, css, useGlass, useStyles } from "./kit.tsx";
 
 export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title: string }) {
@@ -18,7 +17,6 @@ export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title:
   const n = Number(round?.questionIndex);
   const total = Number(round?.totalQuestions);
   const seconds = Math.ceil(room.remainingMs / 1000);
-  const canRecord = answering && !mine && room.turn !== "other" && (seconds > 0 || record.phase !== "idle");
   const result = mine ? openAnswerResult(mine) : null;
   const toneColor = result?.tone === "correct" ? tokens.color.correct : result?.tone === "partial" ? tokens.color.selection : tokens.color.ink;
   const glass = useGlass();
@@ -89,7 +87,6 @@ export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title:
         </Text>
       )}
       {!(record.phase === "recording") && <Body live>{t(status.key, status.vars)}</Body>}
-      {canRecord && <RecordButton {...record} onPress={room.toggleRecord} />}
       {record.phase === "sending" ? <ProcessingSteps /> : !!room.messageKey && <Body live>{t(room.messageKey)}</Body>}
       {result && (
         <View style={s.result} testID="openanswer-result">
@@ -186,17 +183,17 @@ const p = StyleSheet.create({
   text: { fontWeight: "800", flexShrink: 1 },
 });
 
-// The bar under an open question: the record button while the student can answer, else "Listen first".
-export function OpenAnswerBar({ room }: { room: OpenAnswerRoom }) {
+// Whether the student can record an answer right now. The round button at the bottom left then
+// is the record button (JoinRoom); otherwise the bar under the question says "Listen first".
+export function openAnswerCanRecord(room: OpenAnswerRoom): boolean {
   const { round, mine, record } = room;
   const seconds = Math.ceil(room.remainingMs / 1000);
-  const canRecord = round?.phase === "answering" && !mine && room.turn !== "other" && (seconds > 0 || record.phase !== "idle");
-  if (!canRecord) return <ListenBar hintKey="join.barSoon" />;
-  return (
-    <ListenBar>
-      <RecordButton {...record} bar onPress={room.toggleRecord} />
-    </ListenBar>
-  );
+  return round?.phase === "answering" && !mine && room.turn !== "other" && (seconds > 0 || record.phase !== "idle");
+}
+
+export function OpenAnswerBar({ room }: { room: OpenAnswerRoom }) {
+  if (openAnswerCanRecord(room)) return null;
+  return <ListenBar hintKey="join.barSoon" />;
 }
 
 const o = StyleSheet.create({

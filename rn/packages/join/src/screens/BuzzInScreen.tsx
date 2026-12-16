@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useI18n, type Tokens } from "@lango/ui";
 import type { BuzzInRoom } from "../activities/useBuzzIn.ts";
-import { RecordButton } from "./RecordButton.tsx";
 import { Body, Card, Title, css, useGlass, useStyles } from "./kit.tsx";
 
 type Clock = { toLocal(serverTime: unknown): number };
@@ -86,7 +85,6 @@ export function BuzzInScreen({ room, title, clock, myName = "" }: { room: BuzzIn
               ))}
             </View>
           )}
-          <RecordButton {...record} disabled={view.waitingForTommy} onPress={room.toggleRecord} />
         </>
       );
       break;
@@ -138,7 +136,6 @@ export function BuzzInScreen({ room, title, clock, myName = "" }: { room: BuzzIn
                 {status}
               </Text>
             ) : null}
-            {view.kind === "myTurn" && <RecordButton {...record} disabled={view.waitingForTommy} onPress={room.toggleRecord} />}
             {canBuzz && joinLeft > 0 && (
               <View style={[b.timer, css({ backgroundImage: "linear-gradient(180deg, #feca57 0%, #ff9f43 100%)", boxShadow: "inset 0 -2px 2px rgba(0,0,0,0.1), 0 8px 0 rgba(0,0,0,0.18)" })]} accessibilityLabel={`${t("buzzin.timerLabel")} ${joinLeft}`} testID="buzz-timer">
                 <Text style={[b.timerLabel, css({ textShadow: "0 2px 0 rgba(0,0,0,0.15)" })]}>{t("buzzin.timerLabel")}</Text>
