@@ -9,7 +9,7 @@ import { useI18n, type Tokens } from "@lango/ui";
 import type { ApplianceRoom, PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
 import type { MicCardRoom } from "../activities/useMicCard.ts";
 import { RecordButton } from "./RecordButton.tsx";
-import { Body, Button, Title, useStyles } from "./kit.tsx";
+import { Body, Button, Title, useFooterHeight, useStyles } from "./kit.tsx";
 
 // A card over a dimmed screen: for short things that interrupt (a vote, a mic request). `plain` is
 // for a task the student works at for minutes (the writing pad): a page of its own, no dimming, no
@@ -235,14 +235,15 @@ export function ReactionsButton({ room }: { room: ReactionsRoom }) {
   );
 }
 
-// One round "Ask Tommy" button, bottom left on every screen where the teacher has questions open.
+// One round "Ask Tommy" button, bottom left, any time the teacher has questions open (above the footer bar when there is one).
 export function TutorButton({ room }: { room: TutorRoom }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
+  const footerHeight = useFooterHeight();
   if (!room.shown || room.panelOpen) return null;
   return (
-    <View style={s.ask} pointerEvents="box-none">
+    <View style={[s.ask, footerHeight > 0 && { bottom: tokens.space.md + footerHeight }]} pointerEvents="box-none">
       <Pressable
         onPress={room.openPanel}
         disabled={room.locked}

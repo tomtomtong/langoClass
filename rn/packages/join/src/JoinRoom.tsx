@@ -295,6 +295,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           backdrop={backdrop}
           footer={!backdrop ? undefined : screen.name === "question" ? <ListenBar hintKey={screen.phase === "open" ? "join.barListenHint" : "join.barListen"} /> : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} /> : undefined}
           top={!!backdrop && (screen.name === "question" || screen.name === "finished" || screen.name === "fastResults" || (screen.name === "activity" && (screen.kind === "buzzin" || screen.kind === "openAnswer")))}
+          reserveBottom={tutor.shown && screen.name !== "watch" && screen.name !== "waiting"}
           name={screen.name === "ended" ? "" : state.seat?.displayName}
           offline={!!state.seat && !state.connected && screen.name !== "ended"}
           overlay={

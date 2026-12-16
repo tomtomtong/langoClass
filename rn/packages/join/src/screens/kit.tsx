@@ -15,6 +15,11 @@ const GlassContext = createContext(false);
 export function useGlass() {
   return useContext(GlassContext);
 }
+// How tall the page's footer bar is, so a button floating at the bottom can sit above it.
+const FooterHeightContext = createContext(0);
+export function useFooterHeight() {
+  return useContext(FooterHeightContext);
+}
 const WEB = Platform.OS === "web";
 export const css = (style: Record<string, unknown>): any => (WEB ? style : null);
 const GLASS_INK = "#FFFFFF";
@@ -40,8 +45,10 @@ function useGlassFont(active: boolean) {
   }, [active]);
 }
 
-export function Page({ name, offline, children, overlay, backdrop, footer, top }: { name?: string; offline?: boolean; children: ReactNode; overlay?: ReactNode; backdrop?: string; footer?: ReactNode; top?: boolean }) {
+// `reserveBottom`: a button floats at the bottom left, so the content leaves room under it.
+export function Page({ name, offline, children, overlay, backdrop, footer, top, reserveBottom }: { name?: string; offline?: boolean; children: ReactNode; overlay?: ReactNode; backdrop?: string; footer?: ReactNode; top?: boolean; reserveBottom?: boolean }) {
   const { s } = useStyles();
+  const [footerHeight, setFooterHeight] = useState(0);
   const { t } = useI18n();
   useGlassFont(!!backdrop);
   return (
@@ -65,12 +72,14 @@ export function Page({ name, offline, children, overlay, backdrop, footer, top }
           <Text style={s.bannerText}>{t("join.reconnecting")}</Text>
         </View>
       )}
-      <ScrollView contentContainerStyle={[s.scroll, top && { justifyContent: "flex-start" }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[s.scroll, top && { justifyContent: "flex-start" }, reserveBottom && { paddingBottom: 150 }]} keyboardShouldPersistTaps="handled">
         <View style={s.column}>{children}</View>
       </ScrollView>
-      {footer}
+      {footer ? <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}>{footer}</View> : null}
       {/* The pop-ups (mic, tutor, polls) have their own light cards. */}
-      <GlassContext.Provider value={false}>{overlay}</GlassContext.Provider>
+      <GlassContext.Provider value={false}>
+        <FooterHeightContext.Provider value={footer ? footerHeight : 0}>{overlay}</FooterHeightContext.Provider>
+      </GlassContext.Provider>
     </View>
     </GlassContext.Provider>
   );

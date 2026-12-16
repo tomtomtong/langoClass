@@ -369,9 +369,10 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
     return () => clearTimeout(timer);
   }, [lockedUntil]);
 
-  // Only on the watch screen; the panel closes if that screen goes.
-  const onWatch = state.screen.name === "watch";
-  const shown = enabled && onWatch;
+  // Any time a student is in the class, so a question never has to wait for a screen change. The
+  // panel closes when the student leaves the room (or the teacher turns questions off).
+  const inClass = !["join", "joining", "ended"].includes(state.screen.name);
+  const shown = enabled && inClass;
   const close = useCallback(() => {
     rec.cancel();
     setPanelOpen(false);
