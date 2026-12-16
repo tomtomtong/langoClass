@@ -260,7 +260,8 @@
   function chosenTheme() {
     const look = el("look-select")?.value || "";
     if (look === "standard") return "";
-    return look || state.lesson?.theme || "";
+    const theme = look || state.lesson?.theme || "";
+    return theme === "paper-collage" ? "mist" : theme;
   }
 
   // ---- Background: a colour or a blurred photo behind the lesson, changed any time. Only when the
@@ -430,6 +431,9 @@
       } else {
         state.lesson = await res.json();
       }
+      const paper = state.liveMode && state.lesson.visualStyle === "paper-collage";
+      el("stage").classList.toggle("theme-paper-collage", paper);
+      el("stage").classList.toggle("paper-layout-trial", paper && LESSON === "pocket-money-smart-spending");
       const polls = state.lesson.cues.filter((cue) => cue.poll).length;
       const speaks = state.lesson.cues.filter((cue) => cue.speak).length;
       const spells = state.lesson.cues.filter((cue) => cue.spell).length;

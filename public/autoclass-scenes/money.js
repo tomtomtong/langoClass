@@ -1,11 +1,10 @@
-// The hand-drawn animated scenes of the money lesson (autoclass-video/lessons/pocket-money-smart-spending.json,
+// The animated paper collage scenes of the money lesson (autoclass-video/lessons/pocket-money-smart-spending.json,
 // "從零用錢到精明消費"), for the live player (public/autoclass-scene-frame.html). Same contract as the other
 // scenes: make(p, { at, go, leave }) gives { svg, lines }, where `lines` are GSAP timeline calls on `tl`. Every
 // motion is finite.
 //
-// Same "drawn by hand" look as christmas.js: a rough-pencil filter whose noise is re-seeded a few times a second,
-// and every outline draws itself on before its colour fills in, all of it by 0.6 s. No words are drawn (only $,
-// numbers and the letter S of "3S"), so the English or Japanese version of the lesson can use the same scenes.
+// Flat cut paper and torn backing sheets, with a fixed grain and small cast shadows.
+// Symbols and amounts stay readable so translations can reuse the art.
 //
 // Story cards (fact, viewBox 1100 x 520, the action kept between x 150 and 950):
 //   money-piggy        coins drop one by one into a piggy bank: pocket money is income too
@@ -20,49 +19,66 @@
 //   money-bars     two bars grow, $51.8 and $273.9, each with a small "up 3%" arrow
 //   money-need     a rice bowl, a home and a T-shirt pop onto a table, each with a green tick
 //   money-want     limited sneakers, a game pad and a coffee float up in a dream bubble, sparkling
-const INK = "#33283f";
-const GOLD = "#f2c230";
-const GOLD_D = "#c9971a";
-const PINK = "#f7a8bb";
-const PINK_D = "#e27d98";
-const GREEN = "#3fa365";
-const BLUE = "#3f7fd6";
-const RED = "#e0393e";
-const BROWN = "#a86b3c";
-const BROWN_D = "#7d4b27";
-const PAPER = "#fffdf6";
+const INK = "#362e2a";
+const GOLD = "#dcad59";
+const GOLD_D = "#78501c";
+const PINK = "#d78782";
+const PINK_D = "#a95b58";
+const GREEN = "#417364";
+const BLUE = "#48677d";
+const RED = "#b85748";
+const BROWN = "#a26b4c";
+const BROWN_D = "#784a35";
+const PAPER = "#fff6e8";
 const FONT = `font-family="Comic Sans MS, Chalkboard, sans-serif" font-weight="700"`;
 
 const r2 = (n) => Math.round(n * 100) / 100;
 // An odd repeat count for a yoyo, so the motion ends where it began; at least 1.
 const yoyos = (life, period) => 2 * Math.max(1, Math.floor(life / period)) - 1;
 
-// An outline that draws itself on, then fills (see drawOn). `fill="none"` shapes only draw.
-const ink = (fill, w = 5, stroke = INK) => `class="ink" fill="${fill}" fill-opacity="0" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"`;
-// A colour patch with no outline that fades in with the fills.
+// Filled pieces have a thin cut edge. Open strokes keep their ink colour.
+const ink = (fill, width = 5, stroke = INK) => {
+  const face = fill === "none" ? stroke : "#f9e8cf";
+  const edge = fill === "none" ? width : Math.min(width, 2.5);
+  return `class="ink" fill="${fill}" fill-opacity="0" stroke="${face}" stroke-width="${edge}" stroke-linejoin="round" stroke-linecap="round"`;
+};
 const tint = (fill, op = 1) => `class="ink" fill="${fill}" fill-opacity="0" data-op="${op}" stroke="none"`;
 
 function defs(p) {
   return `<defs>
-    <filter id="${p}-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="${p}-turb" type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
-    <linearGradient id="${p}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffeccc"/><stop offset="1" stop-color="#fffaf0"/></linearGradient>
+    <filter id="${p}-shadow" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="2" dy="5" stdDeviation="3" flood-color="#4d3425" flood-opacity=".24"/>
+    </filter>
+    <pattern id="${p}-grain" width="67" height="43" patternUnits="userSpaceOnUse">
+      <path d="M3 9h2m13 20h2m37-15h3M6 36h1m29-31h2m6 26h2m17 9h1" stroke="#403025" stroke-width=".7" opacity=".32"/>
+      <path d="M10 17h3m11 23h2m38-18h3m-30-7h1m15-10h2" stroke="#fffdf2" opacity=".82"/>
+      <circle cx="28" cy="22" r=".8" fill="#50372b" opacity=".24"/>
+    </pattern>
   </defs>`;
 }
 
-// The scene fades in, every outline draws on and fills, and the pencil lines boil until it leaves.
-function drawOn(L, p, t) {
-  const life = Math.max(1, t.leave - t.at);
-  const boils = Math.max(1, Math.round(life * 5));
-  L.push(`      tl.fromTo("#${p}-scene", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, ${t.at});`);
-  L.push(`      tl.to("#${p}-scene .ink[stroke-dasharray]", { attr: { "stroke-dashoffset": 0 }, duration: 0.28, ease: "power1.inOut", stagger: { amount: 0.24 } }, ${t.at});`);
-  L.push(`      tl.to("#${p}-scene .ink", { attr: { "fill-opacity": (i, el) => el.getAttribute("data-op") || 1 }, duration: 0.18, stagger: { amount: 0.2 } }, ${r2(t.at + 0.16)});`);
-  L.push(`      tl.set("#${p}-scene .ink[stroke-dasharray]", { attr: { "stroke-dasharray": "none" } }, ${r2(t.at + 0.58)});`);
-  L.push(`      tl.to("#${p}-turb", { attr: { seed: ${boils + 1} }, duration: ${r2(life)}, ease: "steps(${boils})" }, ${t.at});`);
+function backing(W, H) {
+  return `<rect width="${W}" height="${H}" fill="#eee0cd"/>
+    <path d="M0 50L${r2(W*.79)} 0H${W}V${H}H0Z" fill="#f8eddc"/>
+    <path d="M0 0H${r2(W*.19)}L${r2(W*.16)} 29l-23 5-15 21-25-1-20 17-18 2-14 19L0 ${r2(H*.23)}Z" fill="#d9aa91"/>
+    <path d="M${W} 0V${r2(H*.24)}l-34-22-8-16-21-2-15-20-22-5-20-20-25-4-16-25Z" fill="#bbc5aa"/>
+    <path d="M25 35l89-13 5 24-90 12z" fill="#e8c287" opacity=".86"/>`;
 }
 
-// A wall with a skirting line and a wooden floor (or table top) from y down.
-const room = (W, H, y) =>
-  `<path d="M0 ${y} L${W} ${y} L${W} ${H} L0 ${H}Z" ${ink("#ecc999")}/><path d="M0 ${y + 40} L${W} ${y + 34}" ${ink("none", 4, "#c99b62")}/><path d="M${W * 0.3} ${y} L${W * 0.22} ${H} M${W * 0.7} ${y} L${W * 0.78} ${H}" ${ink("none", 3, "#c99b62")}/>`;
+function grain(p, W, H) {
+  return `<rect width="${W}" height="${H}" fill="url(#${p}-grain)" opacity=".6" pointer-events="none"/>`;
+}
+
+// The scene settles as a single sheet; its pictures appear in a short stagger before narration's reveal.
+function layPaper(L, p, t) {
+  L.push(`      tl.fromTo("#${p}-scene", { opacity: 0 }, { opacity: 1, duration: 0.24, ease: "power1.out" }, ${t.at});`);
+  L.push(`      tl.to("#${p}-scene .ink", { attr: { "fill-opacity": (i, el) => el.getAttribute("data-op") || 1 }, duration: 0.18, stagger: { amount: 0.22 } }, ${r2(t.at + 0.08)});`);
+}
+
+function room(W, H, y) {
+  return `<path d="M0 ${y + 6} L${r2(W*.31)} ${y - 12} l25 4 19 -3 14 6 22 -4 L${W} ${y + 12}V${H}H0Z" fill="#dac6aa"/>
+    <path d="M0 ${y + 20} L${r2(W*.55)} ${y - 2} l43 6 23 -5 L${W} ${y + 35}V${H}H0Z" fill="#e6d3b7"/>`;
+}
 
 const star = (id, x, y, r, fill = "#ffd54a") => {
   const pts = [];
@@ -83,14 +99,18 @@ function twinkle(L, id, s, leave, i = 0) {
 
 // A gold coin with a $ on it, drawn around (x, y). Coins that move are plain (no draw-on) so they show at once.
 const coin = (id, x, y, r = 30, hidden = false) =>
-  `<g id="${id}"${hidden ? ` opacity="0"` : ""}><circle cx="${x}" cy="${y}" r="${r}" fill="${GOLD}" stroke="${INK}" stroke-width="4"/><circle cx="${x}" cy="${y}" r="${r2(r * 0.72)}" fill="none" stroke="${GOLD_D}" stroke-width="3"/><text x="${x}" y="${r2(y + r * 0.36)}" text-anchor="middle" ${FONT} font-size="${r2(r * 1.05)}" fill="${GOLD_D}">$</text></g>`;
+  `<g id="${id}"${hidden ? ` opacity="0"` : ""}>
+  <path d="M${x - r} ${y}l${r*.22} ${-r*.68} ${r*.75} ${-r*.34} ${r*.7} ${r*.25} ${r*.32} ${r*.75} ${-r*.22} ${r*.72} ${-r*.77} ${r*.32} ${-r*.67} ${-r*.24}Z" fill="${GOLD}" stroke="#f9db99" stroke-width="2"/>
+  <circle cx="${x}" cy="${y}" r="${r2(r * 0.72)}" fill="none" stroke="${GOLD_D}" stroke-width="1.7"/>
+  <text x="${x}" y="${y + r2(r * 0.36)}" text-anchor="middle" ${FONT} font-size="${r2(r * 1.05)}" fill="${GOLD_D}">$</text>
+</g>`;
 
 // The piggy bank, facing left, drawn around (0, 0): its middle; feet at y 92. `id` is the group that squashes.
 function piggy(id) {
   return `<g id="${id}">
     <path d="M118 6 Q150 -6 142 22 Q136 40 156 34" ${ink("none", 6, PINK_D)}/>
     <rect x="-80" y="50" width="34" height="44" rx="12" ${ink(PINK_D)}/><rect x="44" y="50" width="34" height="44" rx="12" ${ink(PINK_D)}/>
-    <ellipse cx="0" cy="0" rx="130" ry="92" ${ink(PINK)}/>
+    <path d="M-129 15Q-139-56-85-79Q-30-102 41-89Q109-81 129-30Q144 27 100 62Q70 88-14 94Q-107 90-129 15Z" ${ink(PINK)}/><path d="M-105 18Q-52 61 62 49L100 62Q63 85-9 88Q-77 82-105 18Z" ${ink("#c46f6a")}/>
     <path d="M-60 -78 L-44 -128 L-18 -84Z" ${ink(PINK_D)}/><path d="M10 -90 L34 -132 L48 -84Z" ${ink(PINK_D)}/>
     <ellipse cx="-128" cy="10" rx="30" ry="36" ${ink("#f590aa")}/><ellipse cx="-136" cy="0" rx="6" ry="9" fill="${INK}"/><ellipse cx="-122" cy="20" rx="6" ry="9" fill="${INK}"/>
     <circle cx="-70" cy="-30" r="9" fill="${INK}"/><circle cx="-67" cy="-33" r="3" fill="#fff"/>
@@ -107,8 +127,8 @@ function piggyScene(p, t) {
   const L = [];
   const g = t.go;
   const svg = `<svg id="${p}-scene" class="scene-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${defs(p)}
-  <rect width="${W}" height="${H}" fill="url(#${p}-bg)"/>
-  <g filter="url(#${p}-rough)">
+  ${backing(W, H)}
+  <g filter="url(#${p}-shadow)">
     <g transform="translate(170 90)"><rect x="0" y="0" width="150" height="170" rx="12" ${ink("#fff")}/><rect x="0" y="0" width="150" height="40" rx="12" ${ink(RED)}/>
       ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<circle cx="${22 + (i % 4) * 36}" cy="${72 + Math.floor(i / 4) * 44}" r="11" ${ink(i === 6 ? GOLD : "#f1e6d6", 3)}/>`).join("")}</g>
     ${room(W, H, 420)}
@@ -118,8 +138,9 @@ function piggyScene(p, t) {
     ${[0, 1, 2].map((i) => `<text id="${p}-plus${i}" x="${700 + i * 40}" y="${250 - i * 30}" ${FONT} font-size="40" fill="${GREEN}" opacity="0">+$</text>`).join("")}
     ${star(`${p}-st0`, 830, 150, 22)}${star(`${p}-st1`, 410, 180, 18)}${star(`${p}-st2`, 900, 300, 15)}
   </g>
+  ${grain(p, W, H)}
 </svg>`;
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   // waiting: the piggy bank breathes
   L.push(`      tl.to("#${p}-pig", { scaleY: 1.03, transformOrigin: "50% 100%", duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.max(1, g - t.at), 1.4)} }, ${t.at});`);
   // go: three coins drop into the slot, one after another; the piggy squashes and a "+$" floats up each time
@@ -135,7 +156,7 @@ function piggyScene(p, t) {
   [0, 1, 2].forEach((i) => twinkle(L, `${p}-st${i}`, done + i * 0.15, t.leave, i));
   // a happy piggy: little hops
   L.push(`      tl.to("#${p}-pig", { y: -18, duration: 0.3, ease: "power1.out", yoyo: true, repeat: ${yoyos(life2, 1.4)}, repeatDelay: 0.8 }, ${r2(done)});`);
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 function reportScene(p, t) {
@@ -144,8 +165,8 @@ function reportScene(p, t) {
   const g = t.go;
   const life = Math.max(1, t.leave - g);
   const svg = `<svg id="${p}-scene" class="scene-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${defs(p)}
-  <rect width="${W}" height="${H}" fill="url(#${p}-bg)"/>
-  <g filter="url(#${p}-rough)">
+  ${backing(W, H)}
+  <g filter="url(#${p}-shadow)">
     ${room(W, H, 440)}
     <g id="${p}-card"><path d="M380 70 L700 62 L712 440 L372 446Z" ${ink(PAPER)}/>
       <rect x="410" y="96" width="140" height="22" rx="8" ${ink("#bfe0f5", 3)}/>
@@ -158,8 +179,9 @@ function reportScene(p, t) {
     <g id="${p}-coins" opacity="0">${coin(`${p}-k0`, 900, 420, 26)}${coin(`${p}-k1`, 950, 430, 26)}${coin(`${p}-k2`, 925, 395, 26)}</g>
     <g id="${p}-q1" opacity="0"><circle cx="985" cy="330" r="34" fill="#fff" stroke="${INK}" stroke-width="4"/><text x="985" y="346" text-anchor="middle" ${FONT} font-size="44" fill="${INK}">?</text></g>
   </g>
+  ${grain(p, W, H)}
 </svg>`;
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   // waiting: the stamp hovers, ready
   L.push(`      tl.to("#${p}-stamp", { y: -10, duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.max(1, g - t.at), 1.2)} }, ${t.at});`);
   // go: the stamp lifts, comes down hard, and leaves a red B behind
@@ -180,7 +202,7 @@ function reportScene(p, t) {
   L.push(`      tl.to("#${p}-arrow", { y: -14, duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 1.2)} }, ${r2(idle)});`);
   L.push(`      tl.to("#${p}-q0, #${p}-q1", { rotation: 12, transformOrigin: "50% 100%", duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 1)} }, ${r2(idle)});`);
   L.push(`      tl.to("#${p}-mark", { scale: 1.06, transformOrigin: "50% 50%", duration: 0.8, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.min(life, life2), 1.6)} }, ${r2(idle)});`);
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 // A student, side-ish view facing right, drawn around (0, 0): feet at y 0.
@@ -204,12 +226,12 @@ function shopScene(p, t) {
   const L = [];
   const g = t.go;
   const svg = `<svg id="${p}-scene" class="scene-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${defs(p)}
-  <rect width="${W}" height="${H}" fill="url(#${p}-bg)"/>
-  <g filter="url(#${p}-rough)">
+  ${backing(W, H)}
+  <g filter="url(#${p}-shadow)">
     ${room(W, H, 450)}
     <rect x="540" y="60" width="440" height="390" ${ink("#fff3e0")}/>
     ${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${530 + i * 76} 40 L${606 + i * 76} 40 L${606 + i * 76} 92 Q${568 + i * 76} 116 ${530 + i * 76} 92Z" ${ink(i % 2 ? "#ffffff" : RED, 4)}/>`).join("")}
-    <rect x="570" y="130" width="380" height="290" ${ink("#d8ecfa", 5)}/>
+    <path d="M570 130L949 133L945 420L568 417Z" ${ink("#b9ced0")}/><path d="M580 152L916 140L942 175L594 204Z" ${tint("#e8f0e6", .56)}/>
     <path d="M600 160 L650 140 M880 380 L920 360" ${ink("none", 6, "#ffffff")}/>
     <rect x="620" y="330" width="280" height="40" ${ink("#c99b62", 4)}/>
     <g id="${p}-shoe"><path d="M640 330 L650 268 Q690 262 708 286 Q740 296 790 300 Q812 304 812 330Z" ${ink("#ffffff")}/><path d="M650 312 L812 312" ${ink("none", 8, RED)}/><path d="M668 280 L688 300 M690 276 L708 294" ${ink("none", 4)}/><path d="M720 302 Q750 288 770 306" ${ink("none", 5, BLUE)}/></g>
@@ -222,8 +244,9 @@ function shopScene(p, t) {
       <g transform="translate(325 72)"><path d="M0 -36 L0 34 M-30 34 L30 34" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><g id="${p}-beam"><path d="M-62 -30 L62 -30" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M-80 -30 L-62 -30 L-44 -30 M-78 -28 Q-62 6 -46 -28 M46 -28 Q62 6 78 -28" fill="none" stroke="${INK}" stroke-width="4"/><circle cx="-62" cy="-14" r="9" fill="${GREEN}"/><path d="M54 -20 Q62 -6 70 -20" fill="none" stroke="${RED}" stroke-width="6" stroke-linecap="round"/></g></g>
     </g>
   </g>
+  ${grain(p, W, H)}
 </svg>`;
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   // waiting: the student strolls in from the left
   L.push(`      tl.fromTo("#${p}-kid", { x: -160 }, { x: 0, duration: 1.2, ease: "power1.out" }, ${r2(t.at + 0.2)});`);
   L.push(`      tl.to("#${p}-kid", { y: -8, duration: 0.15, ease: "sine.inOut", yoyo: true, repeat: 7 }, ${r2(t.at + 0.2)});`);
@@ -242,7 +265,7 @@ function shopScene(p, t) {
   const idle = g + 3.2;
   const life2 = Math.max(1, t.leave - idle);
   L.push(`      tl.fromTo("#${p}-beam", { rotation: -12, transformOrigin: "50% 50%" }, { rotation: 12, duration: 0.8, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 1.6)} }, ${r2(idle)});`);
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -250,11 +273,12 @@ function shopScene(p, t) {
 
 function frame(p, W, H, inner, floor = 470) {
   return `<svg id="${p}-scene" class="scene-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${defs(p)}
-  <rect width="${W}" height="${H}" fill="url(#${p}-bg)"/>
-  <g filter="url(#${p}-rough)">
+  ${backing(W, H)}
+  <g filter="url(#${p}-shadow)">
     ${room(W, H, floor)}
     ${inner}
   </g>
+  ${grain(p, W, H)}
 </svg>`;
 }
 
@@ -274,7 +298,7 @@ function incomeScene(p, t) {
     ${from.map((_, i) => coin(`${p}-c${i}`, 400, 380, 28, true)).join("")}
     ${star(`${p}-st0`, 190, 200, 20)}${star(`${p}-st1`, 620, 170, 16)}${star(`${p}-st2`, 640, 330, 14)}
   `, 500);
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   // go: coins arc in from both sides, one after another
   from.forEach(([x, y], i) => {
     const s = r2(g + i * 0.45);
@@ -289,7 +313,7 @@ function incomeScene(p, t) {
   [0, 1, 2].forEach((i) => twinkle(L, `${p}-st${i}`, open + 0.3 + i * 0.15, t.leave, i));
   const life2 = Math.max(1, t.leave - open - 1);
   L.push(`      tl.to("#${p}-notes", { y: -10, duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 1.4)} }, ${r2(open + 1)});`);
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 function threeSScene(p, t) {
@@ -305,8 +329,8 @@ function threeSScene(p, t) {
   ];
   const jars = xs.map((x, i) => `<g id="${p}-jar${i}">
       <rect id="${p}-fill${i}" x="${x - 76}" y="380" width="152" height="120" fill="${GOLD}" opacity=".85"/>
-      <path d="M${x - 80} 250 L${x - 84} 490 Q${x - 84} 510 ${x - 64} 510 L${x + 64} 510 Q${x + 84} 510 ${x + 84} 490 L${x + 80} 250" ${ink("#e9f4ff", 6).replace('fill-opacity="0"', 'fill-opacity="0" data-op=".35"')}/>
-      <rect x="${x - 92}" y="226" width="184" height="36" rx="10" ${ink(colours[i])}/>
+      <path d="M${x - 80} 250 L${x - 84} 490 Q${x - 84} 510 ${x - 64} 510 L${x + 64} 510 Q${x + 84} 510 ${x + 84} 490 L${x + 80} 250" ${ink("#fcf0de").replace('fill-opacity="0"', 'fill-opacity="0" data-op=".42"')}/>
+      <path d="M${x - 92} 229l51 -5 46 3 38 -4 49 5v35h-184z" ${ink(colours[i])}/>
       <text x="${x}" y="256" text-anchor="middle" ${FONT} font-size="32" fill="#fff">S</text>
       ${icon[i](x)}
     </g>`).join("");
@@ -315,7 +339,7 @@ function threeSScene(p, t) {
     ${xs.map((x, i) => coin(`${p}-c${i}`, x, 120, 26, true)).join("")}
     ${xs.map((x, i) => `<g id="${p}-n${i}" opacity="0"><circle cx="${x}" cy="168" r="26" fill="#fff" stroke="${INK}" stroke-width="4"/><text x="${x}" y="181" text-anchor="middle" ${FONT} font-size="34" fill="${INK}">${i + 1}</text></g>`).join("")}
   `, 520);
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   // the coin piles start low
   xs.forEach((_, i) => L.push(`      tl.set("#${p}-fill${i}", { scaleY: 0.2, transformOrigin: "50% 100%" }, ${t.at});`));
   // go: a coin drops into each jar in turn, and its pile grows; its number pops
@@ -332,7 +356,7 @@ function threeSScene(p, t) {
   xs.forEach((_, i) => {
     L.push(`      tl.to("#${p}-jar${i}", { rotation: ${i === 1 ? 0 : i ? 3 : -3}, y: -8, transformOrigin: "50% 100%", duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 1.2)}, repeatDelay: 0.6 }, ${r2(done + i * 0.3)});`);
   });
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 function bankScene(p, t) {
@@ -354,7 +378,7 @@ function bankScene(p, t) {
     ${[0, 1, 2].map((i) => `<path id="${p}-w${i}" d="M${600 - i * 22} ${356 - i * 18} Q635 ${336 - i * 26} ${670 + i * 22} ${356 - i * 18}" fill="none" stroke="${BLUE}" stroke-width="6" stroke-linecap="round" opacity="0"/>`).join("")}
     <g id="${p}-phone"><rect x="560" y="170" width="100" height="170" rx="18" ${ink("#2d2a35")}/><rect x="572" y="188" width="76" height="126" rx="8" ${ink("#d8ecfa", 3)}/><circle cx="610" cy="250" r="20" ${ink(GOLD, 3)}/><text x="610" y="260" text-anchor="middle" ${FONT} font-size="26" fill="${GOLD_D}">$</text></g>
   `, 470);
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   const life = Math.max(1, t.leave - g);
   // go: money flows from the bank to the phone (an app), then the phone taps the reader
   L.push(`      tl.to("#${p}-link", { opacity: 1, duration: 0.3 }, ${g});`);
@@ -371,7 +395,7 @@ function bankScene(p, t) {
   const life2 = Math.max(1, t.leave - idle);
   L.push(`      tl.to("#${p}-phone", { y: -10, duration: 0.8, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 1.6)} }, ${r2(idle)});`);
   L.push(`      tl.to("#${p}-bank", { scale: 1.02, transformOrigin: "50% 100%", duration: 1, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.min(life, life2), 2)} }, ${r2(idle)});`);
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 function ethicsScene(p, t) {
@@ -389,7 +413,7 @@ function ethicsScene(p, t) {
     <g id="${p}-hook"><path d="M640 -10 L640 250" fill="none" stroke="${INK}" stroke-width="4"/><path d="M640 250 L640 290 Q640 318 616 318 Q596 318 596 298" fill="none" stroke="#7a7f93" stroke-width="8" stroke-linecap="round"/>${coin(`${p}-bait`, 606, 262, 20)}</g>
     <g id="${p}-shield" opacity="0"><path d="M640 330 L720 360 Q720 450 640 490 Q560 450 560 360Z" fill="${BLUE}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M640 352 L700 374 Q700 440 640 472Z" fill="#6fa3ea"/><path d="M612 410 L632 432 L670 390" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g>
   `, 490);
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   // waiting: the hook hangs out of sight above
   L.push(`      tl.set("#${p}-hook", { y: -320 }, ${t.at});`);
   // go: the balance swings, less and less, and settles level
@@ -406,7 +430,7 @@ function ethicsScene(p, t) {
   const life2 = Math.max(1, t.leave - idle);
   L.push(`      tl.to("#${p}-shield", { scale: 1.06, transformOrigin: "50% 100%", duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 1.4)} }, ${r2(idle)});`);
   L.push(`      tl.to("#${p}-beam", { rotation: 2, transformOrigin: "50% 0%", duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 2.4)} }, ${r2(idle)});`);
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 function surveyScene(p, t) {
@@ -422,7 +446,7 @@ function surveyScene(p, t) {
     <g id="${p}-pencil"><g transform="rotate(35 0 0)"><rect x="-10" y="-150" width="20" height="130" rx="4" fill="#f5c932" stroke="${INK}" stroke-width="4"/><path d="M-10 -20 L0 6 L10 -20Z" fill="#f6c9a8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><rect x="-10" y="-162" width="20" height="16" rx="4" fill="${PINK}" stroke="${INK}" stroke-width="4"/></g></g>
     <g id="${p}-note" opacity="0"><path d="M560 120 L720 110 L728 220 L566 232Z" fill="#fff59d" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><text x="645" y="186" text-anchor="middle" ${FONT} font-size="44" fill="${INK}">1,337</text></g>
   `, 520);
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   L.push(`      tl.set("#${p}-pencil", { x: 640, y: 420 }, ${t.at});`);
   // go: the pencil goes down the list and ticks every box
   rows.forEach((y, i) => {
@@ -438,7 +462,7 @@ function surveyScene(p, t) {
   L.push(`      tl.fromTo("#${p}-note", { opacity: 0, scale: 0, rotation: -20, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2.4)" }, ${r2(done + 0.3)});`);
   const life2 = Math.max(1, t.leave - done - 1);
   L.push(`      tl.to("#${p}-note", { rotation: 4, transformOrigin: "50% 0%", duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 1.8)} }, ${r2(done + 1)});`);
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 function barsScene(p, t) {
@@ -452,8 +476,8 @@ function barsScene(p, t) {
   ];
   const kid = (x, s) => `<g transform="translate(${x} ${base + 110}) scale(${s})"><circle cx="0" cy="-84" r="22" ${ink("#f6c9a8", 4)}/><path d="M-22 -92 Q-20 -114 0 -112 Q22 -112 22 -90 Q8 -100 -22 -92Z" ${ink("#3b2a24", 3)}/><path d="M-26 -58 Q0 -66 26 -58 L22 0 L-22 0Z" ${ink("#f28a2e", 4)}/></g>`;
   const svg = `<svg id="${p}-scene" class="scene-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${defs(p)}
-  <rect width="${W}" height="${H}" fill="url(#${p}-bg)"/>
-  <g filter="url(#${p}-rough)">
+  ${backing(W, H)}
+  <g filter="url(#${p}-shadow)">
     <path d="M110 70 L110 ${base} L720 ${base}" ${ink("none", 6)}/>
     ${[1, 2, 3].map((i) => `<path d="M110 ${base - i * 100} L720 ${base - i * 100}" ${ink("none", 2, "#e3d3bd")}/>`).join("")}
     ${bars.map((b, i) => `<rect id="${p}-bar${i}" x="${b.x}" y="${base - b.h}" width="140" height="${b.h}" rx="8" ${ink(b.fill)}/>`).join("")}
@@ -461,8 +485,9 @@ function barsScene(p, t) {
   </g>
   ${bars.map((b, i) => `<text id="${p}-lab${i}" x="${b.x + 70}" y="${base - b.h - 22}" text-anchor="middle" ${FONT} font-size="44" fill="${INK}" opacity="0">${b.label}</text>`).join("")}
   ${bars.map((b, i) => `<g id="${p}-up${i}" opacity="0"><path d="M${b.x + 168} ${base - b.h / 2 + 30} L${b.x + 168} ${base - b.h / 2 - 20} M${b.x + 152} ${base - b.h / 2 - 4} L${b.x + 168} ${base - b.h / 2 - 22} L${b.x + 184} ${base - b.h / 2 - 4}" fill="none" stroke="${GREEN}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><text x="${b.x + 168}" y="${base - b.h / 2 + 62}" text-anchor="middle" ${FONT} font-size="26" fill="${GREEN}">3%</text></g>`).join("")}
+  ${grain(p, W, H)}
 </svg>`;
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   bars.forEach((_, i) => L.push(`      tl.set("#${p}-bar${i}", { scaleY: 0.02, transformOrigin: "50% 100%" }, ${t.at});`));
   // go: the bars grow one after the other, each number pops on top, then a small "up 3%" arrow beside it
   bars.forEach((b, i) => {
@@ -474,7 +499,7 @@ function barsScene(p, t) {
   bars.forEach((_, i) => L.push(`      tl.fromTo("#${p}-up${i}", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "back.out(2)" }, ${r2(done + i * 0.3)});`));
   const life2 = Math.max(1, t.leave - done - 1);
   bars.forEach((_, i) => L.push(`      tl.to("#${p}-up${i}", { y: -8, duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 1.2)} }, ${r2(done + 1 + i * 0.3)});`));
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 // Need: things you cannot do without. Each pops onto the table with a green tick.
@@ -494,7 +519,7 @@ function needScene(p, t) {
     ${xs.map((x, i) => `<g transform="translate(${x} ${y})"><g id="${p}-it${i}" opacity="0">${NEEDS[i](0, 0)}</g></g>`).join("")}
     ${xs.map((x, i) => `<g id="${p}-ok${i}" opacity="0"><circle cx="${x + 62}" cy="${y - 150}" r="28" fill="${GREEN}" stroke="${INK}" stroke-width="4"/><path d="M${x + 48} ${y - 150} L${x + 58} ${y - 139} L${x + 76} ${y - 162}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>`).join("")}
   `, 430);
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   // go: each need pops onto the table, and gets its tick
   xs.forEach((_, i) => {
     const s = r2(g + i * 0.9);
@@ -506,7 +531,7 @@ function needScene(p, t) {
   xs.forEach((_, i) => {
     L.push(`      tl.to("#${p}-it${i}", { scaleY: 1.05, transformOrigin: "50% 100%", duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 2)}, repeatDelay: 1 }, ${r2(done + i * 0.4)});`);
   });
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 // Want: nice to have. They float up in a dream bubble and sparkle.
@@ -528,7 +553,7 @@ function wantScene(p, t) {
     ${star(`${p}-st0`, 300, 160, 20, "#ff9ad5")}${star(`${p}-st1`, 540, 140, 16)}${star(`${p}-st2`, 680, 230, 18, "#ff9ad5")}${star(`${p}-st3`, 160, 280, 14)}
     <path id="${p}-heart" d="M400 560 Q370 538 376 520 Q384 506 400 522 Q416 506 424 520 Q430 538 400 560Z" fill="${RED}" stroke="${INK}" stroke-width="3" opacity="0"/>
   `, 520);
-  drawOn(L, p, t);
+  layPaper(L, p, t);
   // go: each want floats up into the bubble with a twist
   spots.forEach((_, i) => {
     const s = r2(g + i * 0.7);
@@ -542,7 +567,7 @@ function wantScene(p, t) {
   spots.forEach((_, i) => {
     L.push(`      tl.to("#${p}-it${i}", { y: -14, rotation: ${i % 2 ? -4 : 4}, duration: ${r2(1 + i * 0.2)}, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(life2, 2 + i * 0.4)} }, ${r2(done)});`);
   });
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), stillAt: g + 4.2 };
 }
 
 export const MONEY_SCENES = {

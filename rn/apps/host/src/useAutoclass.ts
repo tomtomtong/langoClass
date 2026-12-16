@@ -368,6 +368,14 @@ export function useAutoclass({
 
   const runAsk = useCallback(
     async (cue: Autoclass.Cue) => {
+      const ask = Autoclass.askOf(cue);
+      const greeting = ask?.warmup ? player.getGreeting() : "";
+      if (greeting && cue.exercise && ask) {
+        const question = `${greeting} ${ask.question}`;
+        cue = { ...cue, ask: { ...ask, question }, exercise: {
+          ...cue.exercise, items: (cue.exercise.items || []).map((item) => ({ ...item, topic: question })),
+        } };
+      }
       const speak = !!Autoclass.speakOf(cue);
       const run: AskRun = { kind: "ask", speak, cue, responses: [], seen: new Set(), closing: false, settled: false, endsAt: 0, timer: null, finishTimer: null, capTimer: null };
       s.quiz = run;
@@ -391,7 +399,7 @@ export function useAutoclass({
       }, 250);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [emit, clock, finishAsk]
+    [emit, clock, finishAsk, player]
   );
 
   // ---- Polls ----

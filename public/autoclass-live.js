@@ -277,6 +277,8 @@
       id: script.id,
       title: script.title,
       liveMode: true,
+      theme: script.theme || "",
+      visualStyle: script.visualStyle || "",
       signUpUrl: script.signUpUrl || "",
       cues,
       analysis: mapBank(script.analysis),
@@ -287,6 +289,8 @@
 
   function createLivePlayer({ stageEl, lessonId, payload, hooks }) {
     const script = payload.script;
+    const paperTrial = Boolean(stageEl.closest(".paper-layout-trial"));
+    let paperChapter = false;
     const PACE = lessonPace(script);
     // Shared with preloadLesson, which may still be making the later lines in the background after the class
     // has started: a line it has made is seen here, and one it is making now is awaited, not made twice.
@@ -303,6 +307,7 @@
     let paused = false;
     let pauseResolvers = [];
     let currentAudio = null;
+    let classGreeting = "";
     let audioHoldKind = null; // "duck" under Tommy's voice, "silence" under a song or clip
     let tommyEl = null;
     let tommyTalking = false;
@@ -715,10 +720,20 @@
       // it again (the card slides in, the picture and the big word pop up from nothing), which showed as
       // the leaving scene flashing at every change. The new scene goes in front of it in the DOM, so a
       // lookup like stageEl.querySelector(".ls-step") still finds the new one first.
-      const ghost = old && !sameKind && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? old : null;
+      const motion = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const paperWipe = paperTrial && motion && !sameKind && (paperChapter || old?.classList.contains("ls-intro"));
+      paperChapter = false;
+      const ghost = old && !sameKind && motion && !paperWipe ? old : null;
       stageEl.hidden = false;
       for (const n of [...stageEl.childNodes]) if (n !== ghost) n.remove();
       stageEl.insertAdjacentHTML("afterbegin", html);
+      if (paperWipe) {
+        const sheet = document.createElement("div");
+        sheet.className = "paper-trial-wipe";
+        sheet.setAttribute("aria-hidden", "true");
+        sheet.addEventListener("animationend", () => sheet.remove(), { once: true });
+        stageEl.append(sheet);
+      }
       if (sameKind) stageEl.querySelector(":scope > .ls-scene")?.style.setProperty("animation", "none");
       if (ghost) {
         ghost.querySelectorAll("video, audio, .ls-saywith").forEach((n) => n.remove());
@@ -868,6 +883,12 @@
       return `<span>${esc(src || fallbackEmoji)}</span>`;
     }
 
+    function paperTitle(line) {
+      return [...line].map((glyph) => glyph.trim()
+        ? `<i aria-hidden="true">${esc(glyph)}</i>`
+        : `<i class="paper-title-space" aria-hidden="true"></i>`).join("");
+    }
+
     async function playIntro() {
       stageEl.classList.add("is-hero");
       const intro = script.intro || {};
@@ -878,17 +899,17 @@
         <div class="ls-scene ls-intro">
           <div>
             ${script.eyebrow ? `<span class="ls-eyebrow">${esc(script.eyebrow)}</span>` : ""}
-            <h1 class="ls-intro-title">${lines.map((l, i) => `<span class="${i === hl ? "is-hl" : ""}">${esc(l)}</span>`).join("")}</h1>
+            <h1 class="ls-intro-title"${paperTrial ? ` aria-label="${esc(lines.join(" "))}"` : ""}>${lines.map((l, i) => `<span class="${i === hl ? "is-hl" : ""}">${paperTrial ? paperTitle(l) : esc(l)}</span>`).join("")}</h1>
             ${intro.sub ? `<p class="ls-intro-sub">${esc(intro.sub)}</p>` : ""}
           </div>
-          <div class="ls-intro-grid">
+          ${paperTrial ? "" : `<div class="ls-intro-grid">
             ${tiles.map((t) => `<div class="ls-tile">${mediaMarkup(t)}</div>`).join("")}
-          </div>
+          </div>`}
         </div>
       `);
       useFullBodyTommy();
       playCue("enter", START_SFX, 0.85);
-      for (const line of intro.say || []) {
+      for (const line of [classGreeting, ...(intro.say || [])].filter(Boolean)) {
         await speak(line);
         if (stopped) return;
       }
@@ -1044,7 +1065,7 @@
                       ${pair.big ? `<span class="ls-pair-big">${esc(pair.big)}</span>` : ""}
                       <span class="ls-spark s1">✦</span><span class="ls-spark s2">✦</span><span class="ls-spark s3">✦</span>
                     </div>
-                    <div>
+                    <div class="ls-pair-copy">
                       <h3 class="ls-pair-home">${esc(pair.home || "")}</h3>
                       <p class="ls-pair-sentence">${esc(pair.sentence || "")}</p>
                     </div>
@@ -1312,12 +1333,18 @@
 
     async function playAsk(scene, cue) {
       const badge = scene.warmup ? L.warmTag : scene.open ? L.shareTag : L.openTag;
+      const question = scene.warmup && classGreeting ? `${classGreeting} ${scene.q}` : scene.q;
+      if (question !== scene.q && cue?.exercise) {
+        cue = { ...cue, ask: { ...cue.ask, question }, exercise: {
+          ...cue.exercise, items: cue.exercise.items.map((item) => ({ ...item, topic: question })),
+        } };
+      }
       setSceneHtml(`
         <div class="ls-scene ls-ask">
           <div class="ls-ask-card">
             <span class="ls-eyebrow is-teal">${esc(badge)}</span>
             ${scene.emoji ? `<div class="ls-ask-emoji">${esc(scene.emoji)}</div>` : ""}
-            <h2 class="ls-ask-q">${esc(scene.q || "")}</h2>
+            <h2 class="ls-ask-q">${esc(question || "")}</h2>
           </div>
         </div>
       `);
@@ -1983,6 +2010,10 @@
     }
 
     async function start(cues) {
+      const hour = new Date().getHours();
+      const part = hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : 2;
+      classGreeting = script.intro?.greetings?.[part] || "";
+      if (classGreeting) warmLine(classGreeting);
       stopped = false;
       paused = false;
       stageEl.hidden = false;
@@ -2043,6 +2074,7 @@
           await playCity(scene);
         } else if (scene.kind === "qa") {
           await playQa(scene);
+          paperChapter = paperTrial;
         } else if (scene.kind === "fact") {
           facts += 1;
           await playFact(scene, facts);
@@ -2051,6 +2083,7 @@
       }
       if (stopped) return;
       hooks.onMood?.("warm");
+      paperChapter = paperTrial;
       await playOutro();
       if (stopped) return;
       stageEl.hidden = true;

@@ -25,6 +25,7 @@ export type Lesson = {
   title: string;
   lessonId: string;
   theme?: string;
+  visualStyle?: string;
   video: string;
   // The same video with a see-through background (WebM), when the lesson was rendered with one.
   videoAlpha?: string;
@@ -108,5 +109,6 @@ export type PhoneLook = (typeof PHONE_LOOKS)[number];
 
 export function phonesTheme(choice: string, lessonTheme?: string): "" | "mist" | "elderly" {
   const pick = choice === "standard" ? "" : choice || lessonTheme || "";
+  if (pick === "paper-collage") return "mist";
   return pick === "mist" || pick === "elderly" ? pick : "";
 }

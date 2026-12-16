@@ -63,6 +63,7 @@ export type LiveBeat = {
   t: number;
   view?: LiveView | null;
   say?: string;
+  greetings?: string[];
   marks?: { at: number; view: LiveView }[];
   stop?: boolean;
   wait?: number;
@@ -156,6 +157,11 @@ export function liveLesson(payload: LivePayload): LiveLesson {
     view: { kind: "intro", eyebrow: String(script.eyebrow || ""), title: Array.isArray(intro.title) ? intro.title.map(String) : [String(script.title || "")], hl: Number(intro.hl) || 0, sub: String(intro.sub || ""), tiles: list(intro.emojis).slice(0, 4) },
     sfx: "/assets/soundeffect/Start.mp3",
   });
+  const greetings = list(intro.greetings);
+  if (greetings.length === 3) {
+    lines.push(...greetings);
+    beats.push({ t: 1.5, say: greetings[0], greetings });
+  }
   list(intro.say).forEach((line, i) => say(2 + i, line));
 
   let q = 0;
@@ -507,6 +513,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       title: String(script.title || ""),
       lessonId: String(script.id || payload.id || ""),
       theme: script.theme || "",
+      visualStyle: script.visualStyle || "",
       video: "",
       duration: end + SCENE,
       cues,
