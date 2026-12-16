@@ -247,10 +247,10 @@ export type DockRecord = {
   onPress: () => void;
 };
 
-// The round button at the bottom left, one for two jobs. On a screen where the student speaks an
-// answer it is the 🎤 record button (tap to start, tap again to send) and a smaller ✋ beside it
-// asks Tommy; anywhere else, while the teacher has questions open, it is the ✋ Ask Tommy button.
-// It sits above the footer bar when there is one.
+// The one round button at the bottom left, for two jobs that swap as the screen changes. While the
+// student can speak an answer it is the 🎤 record button (tap to start, tap again to send); any
+// other time the teacher has questions open it is the ✋ Ask Tommy button. It sits above the footer
+// bar when there is one.
 export function DockButton({ room, record }: { room: TutorRoom; record?: DockRecord | null }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
@@ -259,7 +259,7 @@ export function DockButton({ room, record }: { room: TutorRoom; record?: DockRec
   const canAsk = room.shown && !room.panelOpen;
   if (room.panelOpen || (!record && !canAsk)) return null;
   const bottom = footerHeight > 0 ? { bottom: tokens.space.md + footerHeight } : null;
-  const askButton = (small: boolean) => (
+  const askButton = (
     <View style={s.dockCol}>
       <Pressable
         onPress={room.openPanel}
@@ -268,14 +268,14 @@ export function DockButton({ room, record }: { room: TutorRoom; record?: DockRec
         accessibilityState={{ disabled: room.locked }}
         accessibilityLabel={t("join.askTitle")}
         testID="ask-tommy"
-        style={({ pressed }) => [s.askRound, small && s.askSmall, room.locked && s.askLocked, pressed && s.pressed]}
+        style={({ pressed }) => [s.askRound, room.locked && s.askLocked, pressed && s.pressed]}
       >
-        <Text style={[s.askEmoji, small && s.askEmojiSmall]}>✋</Text>
+        <Text style={s.askEmoji}>✋</Text>
       </Pressable>
       <Text style={s.askLabel} numberOfLines={1}>{t(room.locked ? "join.barWait" : "join.askButton")}</Text>
     </View>
   );
-  if (!record) return <View style={[s.ask, bottom]} pointerEvents="box-none">{askButton(false)}</View>;
+  if (!record) return <View style={[s.ask, bottom]} pointerEvents="box-none">{askButton}</View>;
 
   const recording = record.phase === "recording";
   const busy = record.phase === "starting" || record.phase === "sending";
@@ -306,9 +306,7 @@ export function DockButton({ room, record }: { room: TutorRoom; record?: DockRec
           <Text style={s.meterText}>{t("buzzin.stepSubmit")}</Text>
           {record.quiet && <Text style={s.meterText}>{t("openAnswer.noSound")}</Text>}
         </View>
-      ) : (
-        canAsk && record.phase === "idle" && askButton(true)
-      )}
+      ) : null}
     </View>
   );
 }
@@ -389,8 +387,6 @@ function makeStyles(t: Tokens) {
     dockCol: { alignItems: "center", gap: 4 },
     recordRound: { backgroundColor: "#FF9F43" },
     recordingRound: { backgroundColor: t.color.wrong },
-    askSmall: { width: t.minTouch + 8, height: t.minTouch + 8, borderRadius: (t.minTouch + 8) / 2 },
-    askEmojiSmall: { fontSize: Math.round((t.minTouch + 8) * 0.46) },
     meterBubble: { flexShrink: 1, maxWidth: 260, gap: 4, marginBottom: 28, padding: t.space.sm, borderRadius: t.radius.md, backgroundColor: "rgba(255,255,255,0.92)" },
     meterTrack: { height: 12, borderRadius: 6, backgroundColor: t.color.line, overflow: "hidden" },
     meterFill: { height: 12, backgroundColor: t.color.correct },
