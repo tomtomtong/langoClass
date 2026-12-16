@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createRequire } from "node:module";
+import { SCENE_KINDS } from "../lib/autoclass-script.mjs";
+
+const { render, renderFrame } = createRequire(import.meta.url)("../public/autoclass-studio-preview.js");
+const t = (key) => key;
+
+test("a quiz is drawn with its right option marked, and its words can be edited in place", () => {
+  const { card, says } = render({ kind: "quiz", q: "Which one?", options: ["a", "b"], correct: 1, ask: "Tommy asks", reveal: "Yes!", tommy: "side", bgm: "playful" }, { t });
+  assert.match(card, /data-edit="q"[^>]*>Which one\?</);
+  assert.match(card, /pv-option right"><i>B<\/i><span[^>]*data-edit="options\.1"/);
+  assert.match(card, /pv-tommy-side/);
+  assert.match(card, /studio\.shot\.side/);
+  assert.match(card, /studio\.mood\.playful/);
+  assert.match(says, /data-edit="ask"[^>]*>Tommy asks</);
+  assert.doesNotMatch(says, /data-edit="intro"/, "a line that is not there is not offered");
+});
+
+test("Tommy is left out of the picture when he is off screen, and words are escaped", () => {
+  const { card } = render({ kind: "speak", sentence: "<img src=x onerror=alert(1)>", emoji: "🗣️", tommy: "off", ask: "a", again: "b" }, { t });
+  assert.doesNotMatch(card, /pv-tommy/);
+  assert.doesNotMatch(card, /<img src=x/);
+  assert.match(card, /&lt;img src=x/);
+});
+
+test("teaching cards show a picture or an emoji for each pair", () => {
+  const { card, says } = render({ kind: "teach", title: ["a", "b"], hl: 1, say: "s", pairs: [{ emoji: "🍎", home: "apple", sentence: "An apple.", say: "p", image: "/uploads/autoclass/_media/apple.png" }, { emoji: "🍌", home: "banana", sentence: "A banana.", say: "q" }] }, { t });
+  assert.match(card, /<img class="pv-pic " src="\/uploads\/autoclass\/_media\/apple\.png"/);
+  assert.match(card, /pv-emoji[^>]*>🍌/);
+  assert.match(card, /data-edit="pairs\.1\.home"/);
+  assert.match(says, /data-edit="pairs\.1\.say"/);
+});
+
+test("every kind of part can be drawn, even ones with no special picture", () => {
+  for (const kind of SCENE_KINDS) {
+    const out = render({ kind }, { t });
+    assert.match(out.card, /class="pv"/, kind);
+  }
+});
+
+test("the opening and the closing are drawn with Tommy in full", () => {
+  const intro = renderFrame("intro", { intro: { title: ["Hi", "there"], hl: 0, sub: "sub", emojis: ["🐝"], say: ["one", "two"] } }, { t });
+  assert.match(intro.card, /pv-tommy-full/);
+  assert.match(intro.says, /data-edit="say\.1"[^>]*>two</);
+  const outro = renderFrame("outro", { outro: { rows: [["🐝", "bee", "lives in a", "hive"]], say: "bye now", bye: "See you" } }, { t });
+  assert.match(outro.card, /data-edit="bye"/);
+  assert.match(outro.says, /data-edit="say"/);
+});

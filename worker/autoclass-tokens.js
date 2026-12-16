@@ -23,6 +23,10 @@ export const MAX_TOKENS = 1_000_000;
 // Lines already in the voice cache cost nothing.
 export const TOKEN_PRICES = { render: 15, cantoneseCharsPerToken: 50, otherCharsPerToken: 1000 };
 
+// What the AI lesson writer charges per call (worker/autoclass-ai.js): the outline, the intro and
+// outro, and each scene. A ten-scene lesson is about 12 tokens, near the design's 10.
+export const AI_PRICES = { outline: 2, shell: 1, scene: 1, revise: 1, picture: 5 };
+
 const HK_OFFSET_MS = 8 * 3600 * 1000;
 
 // "2026-12": the month a refill belongs to, in Hong Kong time.
