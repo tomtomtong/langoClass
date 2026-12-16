@@ -22,6 +22,7 @@
 //   GET  /api/autoclass/lessons              admin    every lesson, with what is published or taken down
 //   POST /api/autoclass/lessons/:id/takedown admin    { down: true|false, reason } stop serving its cues, or undo
 //   GET  /api/autoclass/lessons/:id/estimate teacher  what a render would cost now, and the teacher's tokens
+//   POST /api/autoclass/ai/{outline,shell,scene} teacher  write a lesson with a model (autoclass-ai.js), paid in tokens
 //   GET  /api/autoclass/tokens/me            teacher  the teacher's tokens and history (autoclass-tokens.js)
 //   GET  /api/autoclass/tokens               admin    the default allowance and every account
 //   PUT  /api/autoclass/tokens/settings      admin    { defaultMonthly }
@@ -42,6 +43,7 @@ import { SAFE_NAME } from "./autoclass-job.js";
 import { putStream } from "./video-job.js";
 import { describeAndSave, describePending, indexPicture, isLibraryPicture, scanLibrary, searchPictures } from "./autoclass-media.js";
 import { speakAsTommy, speakLangCode } from "./ai.js";
+import { aiRoute, autoclassAiApi } from "./autoclass-ai.js";
 import { MANDARIN_VOICE, isMandarin, voiceKey } from "../video-container/voice.mjs";
 import { PAUSE_MARK, hasVoiceTags, pauseChunks, splitVoiceSegments, stripPauseMarks } from "../video-container/autoclass/voice-segments.mjs";
 import {
@@ -62,6 +64,8 @@ const JOB_ID = /^[A-Za-z0-9_-]{1,80}$/;
 
 export function autoclassRoute(method, pathname) {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  const ai = aiRoute(method, path);
+  if (ai) return ai;
   if (path === "/api/autoclass/lessons") return method === "GET" ? { kind: "list" } : { kind: "method" };
   if (path === "/api/autoclass/library") return method === "GET" ? { kind: "library" } : { kind: "method" };
   if (path === "/api/autoclass/mine") return method === "GET" ? { kind: "mine" } : { kind: "method" };
@@ -142,6 +146,7 @@ export async function handleAutoclassApi(request, env, url, ctx) {
 
   const auth = await requireTeacher(request, env);
   if (auth instanceof Response) return auth;
+  if (route.kind.startsWith("ai-")) return autoclassAiApi(request, env, auth, route.kind);
   if (route.kind === "library") return libraryApi(env, auth);
   if (route.kind === "mine") return mineApi(env, auth);
   if (route.kind === "answers") return answersApi(env, auth, url);

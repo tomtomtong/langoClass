@@ -560,7 +560,7 @@
 
   // ── Autoclass tokens: allowances, grants and history (worker/autoclass-tokens.js) ──
   const tokens = { accounts: null, settings: { defaultMonthly: 0 }, open: null, ledger: [] };
-  const KIND_LABELS = { refill: "Monthly refill", render: "Render", refund: "Refund", grant: "Given by admin", allowance: "Allowance changed" };
+  const KIND_LABELS = { refill: "Monthly refill", render: "Render", ai: "Written with AI", refund: "Refund", grant: "Given by admin", allowance: "Allowance changed" };
 
   async function loadTokens() {
     $("#tokens-error").textContent = "";

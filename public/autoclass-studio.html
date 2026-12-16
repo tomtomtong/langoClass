@@ -33,7 +33,7 @@
     <section id="view-list" hidden>
       <div class="studio-row">
         <p class="hint" data-i18n="studio.listHint">Uncle Tommy teaches these on his own. Make one, check it and save it: it is ready to play at once. Add a finished lesson to a course section from the course editor.</p>
-        <button type="button" class="btn primary" id="btn-new" data-i18n="studio.new">New lesson</button>
+        <span class="studio-row"><button type="button" class="btn ghost" id="btn-ai" data-i18n="ai.btn">✨ Write with AI</button><button type="button" class="btn primary" id="btn-new" data-i18n="studio.new">New lesson</button></span>
       </div>
       <div class="paper studio-card" id="new-panel" hidden>
         <h2 data-i18n="studio.newTitle">A new lesson</h2>
@@ -49,6 +49,8 @@
       </div>
       <div class="studio-list" id="lesson-list"></div>
     </section>
+
+    <section id="view-ai" hidden></section>
 
     <section id="view-edit" hidden>
       <div class="studio-edit">
@@ -90,6 +92,7 @@
 
   <script src="/common.js"></script>
   <script src="/i18n.js"></script>
+  <script src="/autoclass-studio-ai.js"></script>
   <script src="/autoclass-studio.js"></script>
 </body>
 </html>

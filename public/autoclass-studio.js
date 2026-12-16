@@ -662,7 +662,7 @@
   };
 
   function show(view) {
-    for (const v of ["signin", "list", "edit"]) $(`#view-${v}`).hidden = v !== view;
+    for (const v of ["signin", "list", "edit", "ai"]) $(`#view-${v}`).hidden = v !== view;
   }
   function setError(message) {
     $("#studio-error").textContent = message || "";
@@ -1155,6 +1155,7 @@
   function route() {
     const m = location.hash.match(/^#edit=([a-z0-9-]+)$/);
     if (m) openEditor(m[1]);
+    else if (location.hash === "#ai" && window.LangoStudioAI) window.LangoStudioAI.open();
     else openList();
   }
 
@@ -1218,8 +1219,32 @@
       if (state.dirty) e.preventDefault();
     });
     window.addEventListener("hashchange", route);
+    window.LangoStudioAI?.init({
+      api,
+      t,
+      esc,
+      show,
+      setError,
+      LANGS,
+      THEMES,
+      prices: { outline: 2, shell: 1, scene: 1 }, // worker/autoclass-tokens.js: AI_PRICES
+      balance: () => state.account?.balance ?? 0,
+      setBalance(account) {
+        if (!account) return;
+        state.account = account;
+        $("#studio-tokens").textContent = t("studio.tokens", { n: account.balance });
+        $("#studio-tokens").hidden = false;
+      },
+      addMessages(en, yue, zhTw) {
+        Object.assign(EN, en);
+        const cn = {};
+        for (const [key, value] of Object.entries(zhTw)) cn[key] = [...value].map((c) => S2C[c] || c).join("");
+        window.LangoI18n?.addMessagesAll?.({ en, yue, "zh-TW": zhTw, "zh-CN": cn });
+      },
+    });
     window.LangoI18n?.onChange?.(() => {
       window.LangoI18n?.applyDom?.();
+      window.LangoStudioAI?.rerender();
       if (state.id && state.script) {
         renderForm();
         renderCheck();

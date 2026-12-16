@@ -66,3 +66,29 @@
 .studio-fields .studio-bool { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; text-align: left; }
 .studio-fields .studio-bool input { width: 1.3rem; height: 1.3rem; flex: none; margin: 0; }
 .studio-check-item input { width: 1.2rem; height: 1.2rem; flex: none; margin-top: 0.15rem; }
+
+/* Write with AI (autoclass-studio-ai.js) */
+.studio-ai { max-width: 860px; }
+.studio-ai-title { margin: 0; font-size: 1.15rem; }
+.studio-ai .field { display: grid; gap: 0.25rem; margin-bottom: 0.8rem; }
+.studio-ai .field input, .studio-ai .field textarea, .studio-ai .field select { width: 100%; }
+.studio-ai-list { display: grid; gap: 0.6rem; margin: 0.8rem 0; }
+.studio-ai-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: start; padding: 0.6rem; border: 1px solid var(--line, #e5e1f0); border-radius: 12px; background: #fff; }
+.studio-ai-num { font-weight: 800; color: var(--accent, #7c5cff); padding-top: 0.4rem; text-align: center; }
+.studio-ai-fields { display: grid; gap: 0.4rem; }
+.studio-ai-fields .studio-row { justify-content: flex-start; flex-wrap: wrap; }
+.studio-ai-fields .studio-row select { flex: 0 1 15rem; min-width: 0; }
+.studio-ai-fields .studio-row input { flex: 1 1 12rem; min-width: 0; }
+.studio-ai .hint { text-align: left; }
+.studio-ai-fields textarea { width: 100%; resize: vertical; }
+.studio-ai-tools { display: flex; gap: 0.2rem; }
+.studio-ai-tasks { display: grid; gap: 0.35rem; margin: 0.6rem 0; }
+.studio-ai-task { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; padding: 0.45rem 0.7rem; border-radius: 8px; background: #faf9ff; }
+.studio-ai-task small { grid-column: 1 / -1; color: #b42318; }
+.studio-ai-task.doing b { color: var(--accent, #7c5cff); }
+.studio-ai-task.done b { color: #1d6b3a; }
+.studio-ai-task.failed b { color: #b42318; }
+@media (max-width: 700px) {
+  .studio-ai-row { grid-template-columns: 1.6rem minmax(0, 1fr); }
+  .studio-ai-tools { grid-column: 2; justify-content: flex-end; }
+}
