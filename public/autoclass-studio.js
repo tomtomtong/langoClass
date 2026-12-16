@@ -963,6 +963,7 @@
       scenes +
       item("outro", "🏁", t("studio.sec.outro"), "") +
       `<div class="studio-rail-add"><select id="rail-kind" aria-label="${esc(t("studio.add"))}">${KINDS.map((k) => `<option value="${k}">${esc(t(`studio.kind.${k}`))}</option>`).join("")}</select><button type="button" class="btn ghost small" id="rail-add">＋ ${esc(t("studio.railAdd"))}</button></div>`;
+    window.LangoStudioAI?.wholeRefresh();
   }
 
   function previewHtml() {
@@ -1406,12 +1407,19 @@
         $("#studio-tokens").hidden = false;
       },
       script: () => state.script,
-      replaceScene(i, scene) {
+      // Quiet: put the scene in without moving the teacher's place; refresh() draws it all when the run is over.
+      replaceScene(i, scene, { quiet = false } = {}) {
         state.script.scenes[i] = scene;
+        if (quiet) return markDirty();
         state.sel = i;
         renderForm();
         markDirty();
         document.querySelector(`[data-scene="${i}"]`)?.scrollIntoView({ block: "nearest" });
+      },
+      refresh() {
+        renderRail();
+        renderForm();
+        renderCheck();
       },
       choosePicture,
       pickerStatus: (text) => ($("#picker-status").textContent = text),

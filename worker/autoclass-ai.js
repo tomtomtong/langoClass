@@ -6,6 +6,9 @@
 //   POST /api/autoclass/ai/scene    { title, plan, outline, index, language, theme, pictures } → { scene, warnings, pictures }
 //   POST /api/autoclass/ai/revise   { title, scene, instruction, language, theme } → { scene, warnings }
 //   POST /api/autoclass/ai/picture  { prompt }                                  → { url } (a new picture, in the library)
+//   POST /api/autoclass/ai/page     { url }                                     → { title, text, truncated } (a web page as material; free)
+// A teacher may make AI_DAILY_LIMIT paid calls a day (Hong Kong time; env AUTOCLASS_AI_DAILY_LIMIT changes it):
+// past that the answer is 429 and nothing is charged.
 // `pictures` on a scene asks for pictures from the library (free) where they fit. A new picture is made
 // only when the teacher asks for one (5 tokens).
 // The studio edits the outline, asks for the shell and for each scene, then saves the lesson the usual
@@ -13,6 +16,7 @@
 import { MAX_INSTRUCTION, MAX_LENGTH, MAX_MATERIAL, MAX_TOPIC, checkScene, generateOutline, generateScene, generateShell, languageOf, normalizeOutline, reviseScene } from "../lib/autoclass-ai.mjs";
 import { MEDIA_FOLDER, isLessonId } from "../lib/autoclass-script.mjs";
 import { completeText } from "./ai.js";
+import { readPage } from "./autoclass-reader.js";
 import { AI_PRICES, spendTokens, tokenAccount } from "./autoclass-tokens.js";
 import { indexPicture, searchPictures } from "./autoclass-media.js";
 import { storeUpload } from "./course-files.js";
@@ -21,6 +25,23 @@ import { json, readJson } from "./d1-store.js";
 // Writing a scene is a few seconds; the longest waits are well under the CMS generation limit.
 const AI_TIMEOUT_MS = 90000;
 const AI_IMAGE_TIMEOUT_MS = 120000;
+export const AI_DAILY_LIMIT = 200; // a twelve-scene lesson is about 14 calls
+
+// The start of today in Hong Kong time, as the ledger writes times (UTC ISO).
+export function hkDayStart(now = new Date()) {
+  const hk = new Date(now.getTime() + 8 * 3600 * 1000);
+  return new Date(Date.UTC(hk.getUTCFullYear(), hk.getUTCMonth(), hk.getUTCDate()) - 8 * 3600 * 1000).toISOString();
+}
+
+export async function aiCallsToday(env, teacherId, now = new Date()) {
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM token_ledger WHERE teacher_id = ? AND kind = 'ai' AND at >= ?").bind(String(teacherId), hkDayStart(now)).first();
+  return Number(row?.n || 0);
+}
+
+export function dailyLimit(env) {
+  const n = Number(env?.AUTOCLASS_AI_DAILY_LIMIT);
+  return Number.isInteger(n) && n > 0 ? n : AI_DAILY_LIMIT;
+}
 
 // The model call; the tests swap `model.complete` for a fake.
 export const model = {
@@ -41,13 +62,17 @@ export const model = {
 };
 
 export function aiRoute(method, path) {
-  const m = path.match(/^\/api\/autoclass\/ai\/(outline|shell|scene|revise|picture)$/);
+  const m = path.match(/^\/api\/autoclass\/ai\/(outline|shell|scene|revise|picture|page)$/);
   if (!m) return null;
   return method === "POST" ? { kind: `ai-${m[1]}` } : { kind: "method" };
 }
 
 export async function autoclassAiApi(request, env, auth, kind) {
   const body = (await readJson(request)) || {};
+  if (kind === "ai-page") {
+    const page = await readPage(body.url);
+    return page.ok ? json(page) : json({ message: page.message }, 422);
+  }
   const language = languageOf(body.language);
   const theme = body.theme === "elderly" || body.theme === "mist" ? body.theme : "";
   let lastReply = "";
@@ -57,6 +82,8 @@ export async function autoclassAiApi(request, env, auth, kind) {
   const price = AI_PRICES[kind.slice(3)];
   const account = await tokenAccount(env, auth.teacherId);
   if (account.balance < price) return json({ message: "Not enough tokens.", needed: price, account }, 402);
+  const limit = dailyLimit(env);
+  if ((await aiCallsToday(env, auth.teacherId)) >= limit) return json({ message: `That is the most AI writing for one day (${limit} calls). It starts again tomorrow, Hong Kong time.`, limit }, 429);
 
   let result;
   try {

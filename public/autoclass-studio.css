@@ -94,6 +94,12 @@
 }
 .studio-ai-mini { display: grid; gap: 0.15rem; font-size: 0.85rem; }
 .studio-ai-mini select { min-width: 10rem; }
+.studio-sources { display: grid; gap: 0.2rem; margin-bottom: 0.8rem; }
+.studio-sources .field { margin-bottom: 0.4rem; }
+.studio-sources .studio-row { justify-content: flex-start; flex-wrap: nowrap; }
+.studio-sources input[type="url"] { flex: 1; min-width: 0; }
+#ai-whole textarea { width: 100%; margin: 0.4rem 0; box-sizing: border-box; }
+#ai-whole .btn { width: 100%; }
 .studio-revise { margin: 0.4rem 0 0.8rem; padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--accent-soft, #efe9ff); }
 .studio-revise .studio-row { justify-content: flex-start; flex-wrap: nowrap; }
 .studio-revise input { flex: 1; min-width: 0; }

@@ -61,6 +61,23 @@
     "ai.picNeed": "Type what the picture shows in the search box first.",
     "ai.picMaking": "Making the picture… about 20 seconds.",
     "ai.picAttached": "{n} pictures from the library were added.",
+    "ai.fromFile": "Read a file (PDF, Word, PowerPoint, text, picture)",
+    "ai.fromPage": "Or read a web page",
+    "ai.pageUrl": "https://…",
+    "ai.readPage": "Read page",
+    "ai.reading": "Reading…",
+    "ai.readFailed": "Could not read it: {message}",
+    "ai.readDone": "Added “{name}” to the material.",
+    "ai.readCut": "Added “{name}”, but only the first {n} characters fit.",
+    "ai.readFull": "The material box is full (12,000 characters). Clear some first.",
+    "ai.dayLimit": "That is the most AI writing for one day. It starts again tomorrow (Hong Kong time).",
+    "ai.whole": "✨ Change the whole lesson with AI",
+    "ai.wholeHint": "Say what to change in every part, for example: simpler words, shorter, kinder tone, add more fun. Question time is left as it is. The intro and outro stay too.",
+    "ai.wholeGo": "Change {n} parts ({tokens} tokens)",
+    "ai.wholeGoing": "Changing… {done}/{n}",
+    "ai.wholeDone": "Changed {n} parts.",
+    "ai.wholePart": "Changed {n} parts; {failed} could not be changed and stay as they were.",
+    "ai.wholeNeed": "Say what to change first.",
     "studio.f.tommy": "How Tommy is shown",
     "studio.f.bgm": "Music for this part",
     "studio.shot.default": "Corner bust (the usual)",
@@ -134,6 +151,23 @@
     "ai.picNeed": "請先喺搜尋欄打低張圖係咩。",
     "ai.picMaking": "整緊張圖…大約 20 秒。",
     "ai.picAttached": "已經加咗 {n} 張圖庫嘅圖。",
+    "ai.fromFile": "讀檔案（PDF、Word、PowerPoint、文字、相）",
+    "ai.fromPage": "或者讀網頁",
+    "ai.pageUrl": "https://…",
+    "ai.readPage": "讀網頁",
+    "ai.reading": "讀緊…",
+    "ai.readFailed": "讀唔到：{message}",
+    "ai.readDone": "已經將「{name}」加入教材。",
+    "ai.readCut": "已加入「{name}」，不過只放得落頭 {n} 個字。",
+    "ai.readFull": "教材格滿咗（12,000 字），請先清走啲。",
+    "ai.dayLimit": "今日用 AI 寫嘅次數已經用晒，聽日（香港時間）再用。",
+    "ai.whole": "✨ 用 AI 改成個課堂",
+    "ai.wholeHint": "講你想每一部分點改，例如：字眼淺啲、短啲、語氣暖啲、多啲趣味。問答時間同開場、結尾唔會郁。",
+    "ai.wholeGo": "改 {n} 個部分（{tokens} 個代幣）",
+    "ai.wholeGoing": "改緊… {done}/{n}",
+    "ai.wholeDone": "改好 {n} 個部分。",
+    "ai.wholePart": "改好 {n} 個部分；有 {failed} 個改唔到，保持原樣。",
+    "ai.wholeNeed": "請先講想點改。",
     "studio.f.tommy": "Tommy 點出鏡",
     "studio.f.bgm": "呢個環節嘅音樂",
     "studio.shot.default": "角落半身（平時）",
@@ -194,6 +228,23 @@
     "ai.picNeed": "請先在搜尋欄輸入圖片內容。",
     "ai.picMaking": "製作圖片中…大約 20 秒。",
     "ai.picAttached": "已加入 {n} 張圖庫的圖片。",
+    "ai.fromFile": "讀取檔案（PDF、Word、PowerPoint、文字、圖片）",
+    "ai.fromPage": "或讀取網頁",
+    "ai.pageUrl": "https://…",
+    "ai.readPage": "讀取網頁",
+    "ai.reading": "讀取中…",
+    "ai.readFailed": "讀取不了：{message}",
+    "ai.readDone": "已將「{name}」加入教材。",
+    "ai.readCut": "已加入「{name}」，但只放得下前 {n} 個字。",
+    "ai.readFull": "教材欄已滿（12,000 字），請先清掉一些。",
+    "ai.dayLimit": "今天用 AI 寫課的次數已用完，明天（香港時間）再用。",
+    "ai.whole": "✨ 用 AI 修改整個課堂",
+    "ai.wholeHint": "說明每一部分想怎麼改，例如：用字更簡單、更短、語氣更溫和、更有趣。問答時間和開場、結尾不會動。",
+    "ai.wholeGo": "修改 {n} 個部分（{tokens} 個代幣）",
+    "ai.wholeGoing": "修改中… {done}/{n}",
+    "ai.wholeDone": "已修改 {n} 個部分。",
+    "ai.wholePart": "已修改 {n} 個部分；{failed} 個改不了，維持原樣。",
+    "ai.wholeNeed": "請先說明想怎麼改。",
     "studio.f.tommy": "Tommy 如何出鏡",
     "studio.f.bgm": "這個環節的音樂",
     "studio.shot.default": "角落半身（一般）",
@@ -252,6 +303,11 @@
     return `<div class="paper studio-card studio-ai">
       <label class="field"><span>${esc(t("ai.topic"))}</span><input id="ai-topic" maxlength="500" value="${esc(ai.topic)}" /><small class="hint">${esc(t("ai.topicHint"))}</small></label>
       <label class="field"><span>${esc(t("ai.material"))}</span><textarea id="ai-material" rows="6" maxlength="12000">${esc(ai.material)}</textarea><small class="hint">${esc(t("ai.materialHint"))}</small></label>
+      <div class="studio-sources">
+        <label class="field"><span>${esc(t("ai.fromFile"))}</span><input type="file" id="ai-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,.heic"${ai.busy ? " disabled" : ""} /></label>
+        <label class="field"><span>${esc(t("ai.fromPage"))}</span><span class="studio-row"><input type="url" id="ai-page" placeholder="${esc(t("ai.pageUrl"))}" maxlength="500" /><button type="button" class="btn ghost small" id="ai-read-page"${ai.busy ? " disabled" : ""}>${esc(t("ai.readPage"))}</button></span></label>
+        <p class="hint" id="ai-source-status" role="status"></p>
+      </div>
       <div class="studio-fields">
         <label class="field"><span>${esc(t("studio.f.language"))}</span><select id="ai-language">${langOptions(ai.language)}</select></label>
         <label class="field"><span>${esc(t("studio.f.theme"))}</span><select id="ai-theme">${S.THEMES.map(([v, k]) => `<option value="${v}"${v === ai.theme ? " selected" : ""}>${esc(t(k))}</option>`).join("")}</select></label>
@@ -347,7 +403,7 @@
     }
   }
 
-  const failure = (err) => (err.status === 402 ? t("ai.noTokens") : t("ai.failed", { message: err.message }));
+  const failure = (err) => (err.status === 402 ? t("ai.noTokens") : err.status === 429 ? t("ai.dayLimit") : t("ai.failed", { message: err.message }));
 
   function readOutline() {
     const box = root();
@@ -461,6 +517,7 @@
     const btn = e.target.closest("button");
     if (!btn) return;
     if (btn.id === "ai-outline-go") makeOutline();
+    else if (btn.id === "ai-read-page") readPageUrl(btn);
     else if (btn.id === "ai-write") writeLesson();
     else if (btn.id === "ai-redo") {
       readOutline();
@@ -520,10 +577,143 @@
       S.setBalance(out.account);
       S.replaceScene(index, out.scene);
     } catch (err) {
-      S.setError(err.status === 402 ? t("ai.noTokens") : t("ai.reviseFailed", { message: err.message }));
+      S.setError(err.status === 402 ? t("ai.noTokens") : err.status === 429 ? t("ai.dayLimit") : t("ai.reviseFailed", { message: err.message }));
       btn.disabled = false;
       btn.textContent = `${t("ai.reviseGo")} (${S.prices.revise})`;
     }
+  }
+
+  // ── Teaching material from a file or a web page ───────────────────────────────────────────
+  const MAX_MATERIAL = 12000;
+
+  function sourceStatus(text) {
+    const el = $("#ai-source-status");
+    if (el) el.textContent = text || "";
+  }
+
+  // Adds the words to the material box, after what is there, up to the Worker's limit.
+  function addMaterial(name, text) {
+    const box = $("#ai-material");
+    const have = box.value.trim();
+    const label = `## ${name}\n${String(text || "").trim()}`;
+    const room = MAX_MATERIAL - (have ? have.length + 2 : 0);
+    if (room < 200) return sourceStatus(t("ai.readFull"));
+    const added = label.slice(0, room);
+    box.value = have ? `${have}\n\n${added}` : added;
+    sourceStatus(added.length < label.length ? t("ai.readCut", { name, n: MAX_MATERIAL }) : t("ai.readDone", { name }));
+  }
+
+  async function readFile(input) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    sourceStatus(t("ai.reading"));
+    input.disabled = true;
+    try {
+      const form = new FormData();
+      form.append("files", file);
+      form.append("language", ai.language);
+      form.append("maxChars", String(MAX_MATERIAL));
+      const out = await S.api("/api/cms/extract-material", { method: "POST", body: form, raw: true });
+      if (!String(out.text || "").trim()) throw new Error("No text found in it.");
+      addMaterial(file.name.replace(/\.[^.]+$/, ""), out.text);
+    } catch (err) {
+      sourceStatus(t("ai.readFailed", { message: err.message }));
+    } finally {
+      input.disabled = false;
+    }
+  }
+
+  async function readPageUrl(btn) {
+    const input = $("#ai-page");
+    const url = input.value.trim();
+    if (!url) return input.focus();
+    sourceStatus(t("ai.reading"));
+    btn.disabled = true;
+    try {
+      const out = await S.api("/api/autoclass/ai/page", { method: "POST", body: { url } });
+      addMaterial(out.title || new URL(out.url).hostname, out.text);
+      input.value = "";
+    } catch (err) {
+      sourceStatus(t("ai.readFailed", { message: err.message }));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ── Changing the whole lesson at once ───────────────────────────────────────────────────────
+  // Each scene goes through the same one-scene change; scenes the model cannot change stay as they were.
+  const whole = { busy: false };
+  const wholeScenes = () => (S.script()?.scenes || []).map((scene, i) => i).filter((i) => S.script().scenes[i]?.kind !== "qa");
+
+  function wholeBox() {
+    return $("#ai-whole");
+  }
+
+  function wholeInit() {
+    const box = wholeBox();
+    if (!box) return;
+    box.innerHTML = `<h2>${esc(t("ai.whole"))}</h2><p class="hint">${esc(t("ai.wholeHint"))}</p><textarea id="ai-whole-text" rows="3" maxlength="400" aria-label="${esc(t("ai.whole"))}"></textarea><div class="studio-row"><button type="button" class="btn primary" id="ai-whole-go"></button></div><p class="hint" id="ai-whole-status" role="status"></p>`;
+    box.querySelector("#ai-whole-go").addEventListener("click", reviseAll);
+  }
+
+  function wholeRefresh() {
+    const box = wholeBox();
+    if (!box || !S) return;
+    if (!box.firstChild) wholeInit();
+    const scenes = S.script() ? wholeScenes().length : 0;
+    box.hidden = !scenes;
+    if (!whole.busy) box.querySelector("#ai-whole-go").textContent = t("ai.wholeGo", { n: scenes, tokens: scenes * S.prices.revise });
+  }
+
+  async function reviseAll() {
+    const box = wholeBox();
+    const status = box.querySelector("#ai-whole-status");
+    const button = box.querySelector("#ai-whole-go");
+    const instruction = box.querySelector("#ai-whole-text").value.trim();
+    if (!instruction) {
+      status.textContent = t("ai.wholeNeed");
+      return box.querySelector("#ai-whole-text").focus();
+    }
+    if (whole.busy) return;
+    const script = S.script();
+    const queue = wholeScenes();
+    const n = queue.length;
+    let done = 0;
+    let changed = 0;
+    let failed = 0;
+    let stopped = "";
+    whole.busy = true;
+    button.disabled = true;
+    S.setError("");
+    const tick = () => (button.textContent = t("ai.wholeGoing", { done, n }));
+    tick();
+    const work = async () => {
+      while (queue.length && !stopped) {
+        const index = queue.shift();
+        try {
+          const out = await S.api("/api/autoclass/ai/revise", {
+            method: "POST",
+            body: { title: script.title, scene: script.scenes[index], instruction, language: script.voice?.language, theme: script.theme || "" },
+          });
+          S.setBalance(out.account);
+          S.replaceScene(index, out.scene, { quiet: true });
+          changed++;
+        } catch (err) {
+          failed++;
+          if (err.status === 402) stopped = t("ai.noTokens");
+          else if (err.status === 429) stopped = t("ai.dayLimit");
+        }
+        done++;
+        tick();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(PARALLEL, n) }, work));
+    whole.busy = false;
+    button.disabled = false;
+    S.refresh();
+    if (stopped) S.setError(stopped);
+    status.textContent = failed ? t("ai.wholePart", { n: changed, failed: n - changed }) : t("ai.wholeDone", { n: changed });
   }
 
   async function makePicture(prompt) {
@@ -554,9 +744,12 @@
       S = studio;
       S.addMessages(EN, YUE, ZH_TW);
       root().addEventListener("click", onClick);
+      root().addEventListener("change", (e) => e.target.id === "ai-file" && readFile(e.target));
       $("#btn-ai")?.addEventListener("click", () => (location.hash = "#ai"));
     },
+    wholeRefresh,
     rerender() {
+      if (wholeBox()) wholeBox().innerHTML = ""; // drawn again, in the new language, with the rail
       if (!root().hidden) render();
     },
   };

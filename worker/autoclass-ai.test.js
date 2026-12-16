@@ -264,3 +264,22 @@ test("a new picture is kept in the library, searchable at once, and costs 5", as
   assert.equal((await tokenAccount(env, 835)).balance, 100 - AI_PRICES.picture);
   assert.equal((await call("/api/autoclass/ai/picture", { prompt: " " })).status, 400);
 });
+
+test("a teacher can make only so many AI calls a day, and nothing is charged past it", async () => {
+  const { env, call } = await setup();
+  env.AUTOCLASS_AI_DAILY_LIMIT = "2";
+  model.complete = fakeModel().complete;
+  assert.equal((await call("/api/autoclass/ai/outline", { topic: "tea" })).status, 200);
+  assert.equal((await call("/api/autoclass/ai/outline", { topic: "tea" })).status, 200);
+  const before = (await tokenAccount(env, 835)).balance;
+  const over = await call("/api/autoclass/ai/outline", { topic: "tea" });
+  assert.equal(over.status, 429);
+  assert.equal(over.body.limit, 2);
+  assert.equal((await tokenAccount(env, 835)).balance, before);
+  // yesterday's calls do not count
+  const { hkDayStart, aiCallsToday } = await import("./autoclass-ai.js");
+  assert.equal(await aiCallsToday(env, 835), 2);
+  assert.equal(await aiCallsToday(env, 835, new Date(Date.now() + 26 * 3600 * 1000)), 0);
+  assert.equal(hkDayStart(new Date("2026-12-16T17:00:00Z")), "2026-12-16T16:00:00.000Z"); // 01:00 on the 17th in Hong Kong
+  assert.equal(hkDayStart(new Date("2026-12-16T15:59:00Z")), "2026-12-15T16:00:00.000Z");
+});
