@@ -30,6 +30,8 @@ export class LiveLessonPlayer {
   private lessonAudio: any = null; // script.audio: the lesson's own sound cues and tracks
   private quietUntil = 0; // the lesson's own "enter" sound has just played: no shared page turn over it
   private time = 0;
+  private greetings: string[] = [];
+  private classGreeting: string | null = null;
   private beats: Autoclass.LiveBeat[] = [];
   private lines: string[] = [];
   private voices: Record<string, Autoclass.LiveVoice> = {};
@@ -61,7 +63,17 @@ export class LiveLessonPlayer {
     this.setTommy("");
     this.gen += 1;
     this.time = 0;
+    this.greetings = payload.script?.intro?.greetings || [];
+    this.classGreeting = null;
     this.setView(live.beats.find((b) => b.view)?.view ?? null); // the intro, before Start
+  }
+
+  getGreeting() {
+    if (this.classGreeting !== null) return this.classGreeting;
+    const hour = new Date().getHours();
+    const part = hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : 2;
+    this.classGreeting = this.greetings[part] || "";
+    return this.classGreeting;
   }
 
   // The lesson's pictures, fetched a few at a time in the order they show, so a card's picture is there when the
@@ -292,7 +304,8 @@ export class LiveLessonPlayer {
     if (beat.readyPoll) await this.readyPoll(beat.readyPoll);
     if (!live()) return false;
     if (beat.say) {
-      if (!(await this.say(beat.say, beat.marks || [], live))) return false;
+      const line = (beat.greetings && this.getGreeting()) || beat.say;
+      if (!(await this.say(line, beat.marks || [], live))) return false;
       await sleep(BEAT_GAP_MS * this.pace);
     }
     if (beat.wait) await sleep(beat.wait);

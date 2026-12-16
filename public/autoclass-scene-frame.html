@@ -39,7 +39,7 @@
     new Function("tl", drawn.lines)(tl);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      tl.time(0.6); // one still picture
+      tl.time(drawn.stillAt ?? 0.6);
     } else if (hold) {
       tl.time(0.6);
       addEventListener("message", (e) => {

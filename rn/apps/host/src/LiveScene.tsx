@@ -9,12 +9,13 @@ import { createElement, useEffect, useRef, useState, type ReactNode } from "reac
 import { Image, Platform, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Autoclass } from "@lango/core";
+import { TOKENS, useTokens } from "@lango/ui";
 import { useLiveTommy, useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
 import { Bob, Drift, Enter, Pop, Reveal, Swap } from "./motion.tsx";
 import { prefersReducedMotion } from "./stage/Impact.tsx";
 
-const C = { cream: "#FFFDF8", ink: "#1F1A24", purple: "#A1268E", deep: "#743C9B", muted: "#526579", gold: "#F9B545", correct: "#007F78", dim: "rgba(31,26,36,0.35)" };
+const STANDARD = { cream: "#FFFDF8", ink: "#1F1A24", purple: "#A1268E", deep: "#743C9B", muted: "#526579", gold: "#F9B545", correct: "#007F78", dim: "rgba(31,26,36,0.35)" };
 const TONES: Record<string, string> = { pink: "#E84C8A", purple: "#743C9B", teal: "#0F8C8C", gold: "#C98A12" };
 const isUrl = (s: string) => /^(\/|https?:)/.test(s);
 const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
@@ -149,7 +150,7 @@ function CityScene({ view, u, origin }: { view: Extract<Autoclass.LiveView, { ki
     return (
       <View style={[box, { alignItems: "center", justifyContent: "center", gap: 1.2 * u }]}>
         <Text style={{ fontSize: 14 * u, lineHeight: 16 * u }}>🏙️</Text>
-        <Text style={{ fontSize: 4 * u, fontWeight: "900", color: C.ink }}>{view.title}</Text>
+        <Text style={{ fontSize: 4 * u, fontWeight: "900", color: STANDARD.ink }}>{view.title}</Text>
       </View>
     );
   const src = `${Autoclass.lessonMediaUrl(origin, "/autoclass-city-frame.html")}?spot=${encodeURIComponent(view.spot)}&title=${encodeURIComponent(view.title)}`;
@@ -177,7 +178,13 @@ function SceneArt({ scene, hold, go, origin, fallback }: { scene: string; hold: 
 }
 
 function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u: number; origin: string; side?: boolean }) {
-  const card: ViewStyle = { backgroundColor: C.cream, borderRadius: 1.6 * u, shadowColor: "#502878", shadowOpacity: 0.12, shadowRadius: 2 * u, shadowOffset: { width: 0, height: 0.8 * u } };
+  const tokens = useTokens();
+  const paper = tokens === TOKENS["paper-collage"];
+  const C = paper ? { ...STANDARD, cream: tokens.color.surface, ink: tokens.color.ink, muted: tokens.color.muted,
+    deep: tokens.color.primary, purple: tokens.color.wrong, correct: tokens.color.correct, gold: "#976322" } : STANDARD;
+  const card: ViewStyle = { backgroundColor: C.cream, borderRadius: (paper ? 0.6 : 1.6) * u,
+    shadowColor: paper ? "#684a35" : "#502878", shadowOpacity: 0.12, shadowRadius: 2 * u,
+    shadowOffset: { width: 0, height: 0.8 * u }, ...(paper ? { borderColor: tokens.color.line, borderWidth: 1 } : {}) };
   const pad: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, paddingHorizontal: 6 * u, paddingVertical: 5 * u, paddingRight: (side ? 27 : 20) * u, justifyContent: "center", gap: 1.6 * u };
   const media = (src: string, size: number) =>
     isUrl(src) ? (

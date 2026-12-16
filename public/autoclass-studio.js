@@ -46,6 +46,8 @@
     "studio.f.title": "Title",
     "studio.f.language": "Tommy speaks",
     "studio.f.theme": "Students' phones",
+    "studio.f.visualStyle": "Host screen style",
+    "studio.theme.paper": "Paper Collage",
     "studio.f.start": "Start from",
     "studio.f.rate": "Speaking speed (0.7 slow – 1.5 fast)",
     "studio.f.introTitle": "Title on screen (one line each, up to 5)",
@@ -212,6 +214,7 @@
     "studio.f.title": "標題",
     "studio.f.language": "Tommy 講",
     "studio.f.theme": "學生手機嘅樣",
+    "studio.f.visualStyle": "大屏幕畫風",
     "studio.f.start": "由邊度開始",
     "studio.f.rate": "講嘢速度（0.7 慢 – 1.5 快）",
     "studio.f.introTitle": "畫面標題（每行一句，最多 5 句）",
@@ -361,6 +364,7 @@
     "studio.cost.copy": "複製的課堂會沿用原本的語言。",
     "studio.f.language": "Tommy 說的語言",
     "studio.f.theme": "學生手機的外觀",
+    "studio.f.visualStyle": "大屏幕畫風",
     "studio.f.start": "從哪裡開始",
     "studio.f.rate": "說話速度（0.7 慢 – 1.5 快）",
     "studio.f.introSay": "Tommy 開場說的話（每行一句，最多 4 句）",
@@ -631,6 +635,7 @@
     { path: "title", type: "text", label: "studio.f.title", wide: true },
     { path: "voice.language", type: "language", label: "studio.f.language" },
     { path: "theme", type: "select", label: "studio.f.theme", optional: true, choices: THEMES },
+    { path: "visualStyle", type: "select", label: "studio.f.visualStyle", optional: true, choices: [["", "studio.theme.default"], ["paper-collage", "studio.theme.paper"]] },
     { path: "voice.speakingRate", type: "number", label: "studio.f.rate", min: 0.7, max: 1.5, step: 0.05, optional: true },
   ];
   const INTRO_FIELDS = [

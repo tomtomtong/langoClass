@@ -26,6 +26,20 @@ test("the animal-homes lesson is a valid script", () => {
   assert.deepEqual(result.script.scenes.map((s) => s.kind), ["teach", "speak", "quiz", "poll", "teach", "quiz", "spell"]);
 });
 
+test("finance keeps a compatible phone theme and its quiz timings with a separate host look", () => {
+  const input = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/pocket-money-smart-spending.json", import.meta.url), "utf8"));
+  const { errors, script } = validateLessonScript(input);
+  assert.deepEqual(errors, []);
+  assert.equal(script.theme, "mist");
+  assert.equal(script.visualStyle, "paper-collage");
+  assert.equal(script.scenes.length, 23);
+  assert.equal(script.scenes.reduce((seconds, scene) => seconds + (scene.seconds ?? scene.timeLimit ?? 0), 0), 465);
+  assert.deepEqual(script.scenes.filter((scene) => scene.kind === "quiz").map(({ bgm, timeLimit }) => [bgm, timeLimit]), [
+    ["warm", 20], ["warm", 20], ["warm", 20],
+  ]);
+  assert.deepEqual(paths(validateLessonScript({ ...input, theme: "paper-collage" })), ["theme"]);
+});
+
 test("defaults are filled in: banks, tutor lines, outline, voice, timings", () => {
   const { script } = validateLessonScript(animalHomes);
   assert.deepEqual(Object.keys(script.analysis).sort(), [...ANALYSIS_BANKS].sort());

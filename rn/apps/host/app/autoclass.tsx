@@ -8,7 +8,7 @@ import { Animated, Easing, Image as RNImage, Text, View } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Circle } from "react-native-svg";
 import { Autoclass, type Participant, type RoomSocket } from "@lango/core";
-import { useI18n } from "@lango/ui";
+import { ThemeProvider, TOKENS, useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Body, Button, Card, Chip, Field, Heading, Screen, useStyles } from "../src/kit.tsx";
@@ -99,8 +99,7 @@ function Stage({
 }) {
   useKeepAwake();
   const { t } = useI18n();
-  const { tokens } = useStyles();
-  const s = exerciseStyles(tokens);
+  const { tokens: hostTokens } = useStyles();
   const player = useLiveLessonPlayer();
   const [isPlaying, setIsPlaying] = useState(false);
   useEffect(() => {
@@ -126,6 +125,9 @@ function Stage({
   // ---- The students' phones: the teacher's choice, else the lesson's own look; they follow at once ----
   const [phones, setPhones] = useState<string>(() => loadJson<string>(PHONES_KEY, ""));
   const lessonTheme = ac.lesson?.theme;
+  const paper = ac.lesson?.visualStyle === "paper-collage" && ac.status !== "ready";
+  const tokens = paper ? TOKENS["paper-collage"] : hostTokens;
+  const s = exerciseStyles(tokens);
   useEffect(() => {
     if (!ac.lesson) return;
     const say = () => socket.emit("host_session", { roomId, uiLocale: hostLook.uiLocale, theme: Autoclass.phonesTheme(phones, lessonTheme) }, () => {});
@@ -205,7 +207,7 @@ function Stage({
     );
 
   const meta = ended ? "" : ac.status === "ready" ? t("host.autoclassCounts", { questions: counts.questions }) : lesson.title;
-  return (
+  const frame = (
     <ExerciseFrame meta={meta} canStop={!ended} onStop={leave} footer={footer} plain>
       {ended ? (
         <View style={{ gap: tokens.space.lg }}>
@@ -221,7 +223,13 @@ function Stage({
               {lesson.title}
             </Text>
           )}
-          <View style={[s.video, backgrounds && { backgroundColor: look.background.color || "#eaf1ff" }]}>
+          <View style={[s.video, backgrounds && { backgroundColor: look.background.color || tokens.color.page }]}>
+            {paper && !look.background.color && !look.background.photo && (
+              <View pointerEvents="none" style={{ position: "absolute", inset: 0, overflow: "hidden", backgroundColor: "#f6ead8" }}>
+                <View style={{ position: "absolute", left: "-6%", top: "-22%", width: "40%", height: "38%", backgroundColor: "#d9aa91", transform: [{ rotate: "-14deg" }] }} />
+                <View style={{ position: "absolute", right: "-10%", bottom: "-23%", width: "68%", height: "31%", backgroundColor: "#bbc5aa", transform: [{ rotate: "-7deg" }] }} />
+              </View>
+            )}
             {backgrounds && !!look.background.photo && (
               <>
                 <RNImage source={{ uri: Autoclass.lessonMediaUrl(lessonOrigin, look.background.photo) }} style={{ position: "absolute", inset: 0 }} resizeMode="cover" blurRadius={look.blur} />
@@ -247,6 +255,7 @@ function Stage({
       )}
     </ExerciseFrame>
   );
+  return paper ? <ThemeProvider variant="paper-collage">{frame}</ThemeProvider> : frame;
 }
 
 // "Linked: 3 places · group 1234", so a teacher can check every place is in the same group.
@@ -561,7 +570,7 @@ function ResultPage({ view }: { view: ResultView }) {
   const rows: { text: string; count: number; color: string; right?: boolean; silent?: boolean }[] = options.map((text, index) => ({
     text: own[view.kind] ? text : `${String.fromCharCode(65 + index)}. ${text}`,
     count: view.summary.counts[index] || 0,
-    color: Autoclass.OPTION_COLORS[index % Autoclass.OPTION_COLORS.length],
+    color: tokens === TOKENS["paper-collage"] ? tokens.options[index % tokens.options.length].bg : Autoclass.OPTION_COLORS[index % Autoclass.OPTION_COLORS.length],
     right: view.kind !== "speak" && index === view.correctIndex,
   }));
   if (view.summary.silent > 0) rows.push({ text: t("host.autoclassNoAnswer"), count: view.summary.silent, color: Autoclass.SILENT_COLOR, silent: true });

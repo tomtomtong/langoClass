@@ -1,7 +1,7 @@
 // Design tokens shared by every target. Default follows DESIGN.md (Lango 3.0);
 // hk-elderly follows docs/autoclass-lesson-rules.md and PRODUCT.md:
 // text contrast at least 7:1, touch targets at least 64, larger type.
-export type Variant = "default" | "hk-elderly";
+export type Variant = "default" | "hk-elderly" | "paper-collage";
 
 export type Tokens = {
   color: {
@@ -79,4 +79,20 @@ const elderly: Tokens = {
   minTouch: 64,
 };
 
-export const TOKENS: Record<Variant, Tokens> = { default: base, "hk-elderly": elderly };
+const paperCollage: Tokens = {
+  ...base,
+  color: {
+    page: "#EEE0CD", surface: "#FFF6E8", ink: "#362E2A", muted: "#664E41",
+    line: "#AD8F74", primary: "#275245", onPrimary: "#FFFFFF",
+    correct: "#275245", wrong: "#963F32", selection: "#375C70",
+  },
+  options: [
+    { bg: "#E3C48A", fg: "#362E2A" }, { bg: "#C4D3B6", fg: "#263C2C" },
+    { bg: "#E6B4A4", fg: "#522C23" }, { bg: "#C1D2D7", fg: "#233A47" },
+    { bg: "#DFC4AE", fg: "#362E2A" }, { bg: "#D3C9A9", fg: "#362E2A" },
+  ],
+  radius: { md: 5, lg: 10 },
+  minTouch: 48,
+};
+
+export const TOKENS: Record<Variant, Tokens> = { default: base, "hk-elderly": elderly, "paper-collage": paperCollage };
