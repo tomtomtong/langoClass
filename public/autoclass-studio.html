@@ -54,6 +54,7 @@
 
     <section id="view-edit" hidden>
       <div class="studio-edit">
+        <nav class="studio-rail" id="edit-rail" aria-label="Parts"></nav>
         <div class="studio-form" id="edit-form"></div>
         <aside class="studio-side">
           <div class="paper studio-card">
@@ -83,6 +84,7 @@
       <p class="hint" data-i18n="studio.pickHint">Search the pictures Lango already has (free), or upload your own.</p>
       <div class="studio-row">
         <input type="search" id="picker-q" data-i18n="studio.pickSearch" data-i18n-attr="placeholder" placeholder="Search: bee, 蜜蜂, house…" />
+        <button type="button" class="btn ghost small" id="picker-make" data-i18n="ai.picMake">🎨 Make one with AI</button>
         <label class="btn ghost small studio-upload"><span data-i18n="studio.upload">Upload</span><input type="file" id="picker-file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden /></label>
       </div>
       <p class="hint" id="picker-status"></p>
@@ -92,6 +94,7 @@
 
   <script src="/common.js"></script>
   <script src="/i18n.js"></script>
+  <script src="/autoclass-studio-preview.js"></script>
   <script src="/autoclass-studio-ai.js"></script>
   <script src="/autoclass-studio.js"></script>
 </body>

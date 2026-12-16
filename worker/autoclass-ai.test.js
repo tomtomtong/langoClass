@@ -161,3 +161,106 @@ test("an outline needs a topic or some material, a shell needs an id and a title
   assert.equal((await call("/api/autoclass/ai/shell", { id: "ok" })).status, 400);
   assert.equal((await call("/api/autoclass/ai/scene", { outline: OUTLINE.items, index: 99 })).status, 400);
 });
+
+// ── Step 2: the scene plan, changes, pictures ─────────────────────────────────────────────────
+import { planShots } from "../lib/autoclass-ai.mjs";
+import { indexPicture } from "./autoclass-media.js";
+
+test("every scene is planned a shot and music, and a shot never runs for more than three scenes", () => {
+  const planned = planShots(Array.from({ length: 8 }, () => ({ kind: "teach", title: "t", brief: "b", tommy: "bust", bgm: "" })));
+  assert.ok(planned.every((i) => i.bgm === "warm"));
+  let run = 0;
+  let last = "";
+  for (const { tommy } of planned) {
+    run = tommy === last ? run + 1 : 1;
+    last = tommy;
+    assert.ok(run <= 3, "no shot four times in a row");
+  }
+  const outline = normalizeOutline([{ kind: "quiz", title: "q", tommy: "nonsense", bgm: "loud" }], { language: "en-US" });
+  assert.deepEqual(outline.map((i) => [i.kind, i.tommy, i.bgm]), [["warmup", "side", "warm"], ["quiz", "side", "playful"], ["qa", "bust", "warm"]]);
+});
+
+test("a scene carries the shot and music the outline planned, and the whole lesson passes the check", async () => {
+  const { call } = await setup();
+  model.complete = fakeModel().complete;
+  const outline = OUTLINE.items.map((item, i) => ({ ...item, tommy: i === 2 ? "full" : "side", bgm: i === 2 ? "silent" : "warm" }));
+  const made = await call("/api/autoclass/ai/scene", { title: "t", plan: "For older learners.", outline, index: 2, language: "yue-HK" });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  assert.equal(made.body.scene.tommy, "full");
+  assert.equal(made.body.scene.bgm, "silent");
+});
+
+test("pictures from the library are attached where the model asked for one, and nothing is charged for them", async () => {
+  const { env, call } = await setup();
+  await indexPicture(env, "uploads/autoclass/_media/milk-tea.png", { size: 10 });
+  const asked = { ...SCENES.quiz, imageQuery: "milk tea" };
+  model.complete = async () => JSON.stringify(asked);
+  const made = await call("/api/autoclass/ai/scene", { title: "t", outline: OUTLINE.items, index: 2, language: "yue-HK", pictures: true });
+  assert.equal(made.status, 200);
+  assert.equal(made.body.scene.image, "/uploads/autoclass/_media/milk-tea.png");
+  assert.deepEqual(made.body.pictures.map((p) => p.path), ["image"]);
+  assert.equal(100 - made.body.account.balance, AI_PRICES.scene);
+  const none = await call("/api/autoclass/ai/scene", { title: "t", outline: OUTLINE.items, index: 2, language: "yue-HK", pictures: false });
+  assert.equal(none.body.scene.image, undefined);
+  model.complete = async () => JSON.stringify({ ...SCENES.quiz, imageQuery: "volcano" });
+  const miss = await call("/api/autoclass/ai/scene", { title: "t", outline: OUTLINE.items, index: 2, language: "yue-HK", pictures: true });
+  assert.equal(miss.body.scene.image, undefined);
+  assert.deepEqual(miss.body.pictures, []);
+});
+
+test("a teaching card's pair can get its own picture", async () => {
+  const { env, call } = await setup();
+  await indexPicture(env, "uploads/autoclass/_media/hot-tea.png", { size: 10 });
+  model.complete = async () => JSON.stringify({ ...SCENES.teach, pairs: [{ ...SCENES.teach.pairs[0], imageQuery: "hot tea" }] });
+  const made = await call("/api/autoclass/ai/scene", { title: "t", outline: OUTLINE.items, index: 1, language: "yue-HK", pictures: true });
+  assert.equal(made.status, 200);
+  assert.equal(made.body.scene.pairs[0].image, "/uploads/autoclass/_media/hot-tea.png");
+});
+
+test("a scene is changed as the teacher asks, keeping its kind, shot and picture", async () => {
+  const { env, call } = await setup();
+  const scene = { ...SCENES.quiz, tommy: "side", bgm: "playful", image: "/uploads/autoclass/_media/milk-tea.png" };
+  let seen;
+  model.complete = async (_env, messages) => {
+    seen = messages;
+    return JSON.stringify({ ...scene, q: "邊杯係熱奶茶？", options: ["🍵", "🧋", "☕"] });
+  };
+  const made = await call("/api/autoclass/ai/revise", { title: "t", scene, instruction: "加多一個選項，問題講熱奶茶", language: "yue-HK" });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  assert.equal(made.body.scene.options.length, 3);
+  assert.equal(made.body.scene.tommy, "side");
+  assert.equal(made.body.scene.image, scene.image);
+  assert.match(seen[1].content, /加多一個選項/);
+  assert.equal((await tokenAccount(env, 835)).balance, 100 - AI_PRICES.revise);
+});
+
+test("a change that turns the scene into another kind is refused, and nothing is charged", async () => {
+  const { env, call } = await setup();
+  model.complete = async () => JSON.stringify(SCENES.teach);
+  const made = await call("/api/autoclass/ai/revise", { title: "t", scene: SCENES.quiz, instruction: "make it easier", language: "yue-HK" });
+  assert.equal(made.status, 422);
+  assert.equal((await tokenAccount(env, 835)).balance, 100);
+  assert.equal((await call("/api/autoclass/ai/revise", { scene: SCENES.quiz, instruction: "" })).status, 400);
+  assert.equal((await call("/api/autoclass/ai/revise", { instruction: "x" })).status, 400);
+  assert.equal((await call("/api/autoclass/ai/revise", { scene: { kind: "city", spot: "minibus" }, instruction: "x" })).status, 422);
+});
+
+test("a new picture is kept in the library, searchable at once, and costs 5", async () => {
+  const { env, call } = await setup();
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  model.image = async () => png;
+  const made = await call("/api/autoclass/ai/picture", { prompt: "milk tea in a glass" });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  assert.match(made.body.url, /^\/uploads\/autoclass\/_media\/ai-milk-tea-in-a-glass-[a-f0-9]{6}\.png$/);
+  assert.ok(await env.UPLOADS.get(made.body.url.slice(1)), "the file is in storage");
+  assert.equal(100 - made.body.account.balance, AI_PRICES.picture);
+  const { searchPictures } = await import("./autoclass-media.js");
+  assert.equal((await searchPictures(env, "milk tea")).length, 1);
+  model.image = async () => {
+    throw new Error("no image");
+  };
+  const failed = await call("/api/autoclass/ai/picture", { prompt: "x" });
+  assert.equal(failed.status, 502);
+  assert.equal((await tokenAccount(env, 835)).balance, 100 - AI_PRICES.picture);
+  assert.equal((await call("/api/autoclass/ai/picture", { prompt: " " })).status, 400);
+});

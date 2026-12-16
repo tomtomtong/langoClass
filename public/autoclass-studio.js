@@ -108,6 +108,19 @@
     "studio.kind.poll": "Vote",
     "studio.kind.spell": "Spelling race",
     "studio.kind.fact": "Fun fact story",
+    "studio.kind.qa": "Questions to Tommy",
+    "studio.railAdd": "Add a part",
+    "studio.pv.note": "An outline of the big screen. Play the lesson to see the real thing.",
+    "studio.pv.says": "What Tommy says (click a line to change it)",
+    "studio.pv.right": "Right answer",
+    "studio.pv.warmup": "Warm-up",
+    "studio.pv.sharing": "Sharing question",
+    "studio.pv.openq": "Open question",
+    "studio.pv.qa": "Students ask Tommy on their phones",
+    "studio.f.qaTitle": "Title on screen",
+    "studio.f.qaSeconds": "Seconds for questions (30 to 300)",
+    "studio.f.qaSay": "Tommy opens question time",
+    "studio.f.qaClose": "Tommy closes it",
     "studio.part": "Part {n}",
     "studio.add": "Add: ",
     "studio.addItem": "+ Add",
@@ -261,6 +274,19 @@
     "studio.kind.poll": "投票",
     "studio.kind.spell": "串字比賽",
     "studio.kind.fact": "趣味知識",
+    "studio.kind.qa": "問 Tommy 時間",
+    "studio.railAdd": "加環節",
+    "studio.pv.note": "呢個係大畫面嘅示意，要睇真實效果請播放課堂。",
+    "studio.pv.says": "Tommy 會講（㩒一句就可以改）",
+    "studio.pv.right": "正確答案",
+    "studio.pv.warmup": "暖身",
+    "studio.pv.sharing": "分享題",
+    "studio.pv.openq": "開口題",
+    "studio.pv.qa": "學員用手機問 Tommy",
+    "studio.f.qaTitle": "畫面上嘅標題",
+    "studio.f.qaSeconds": "發問時間（30 至 300 秒）",
+    "studio.f.qaSay": "Tommy 開始問答",
+    "studio.f.qaClose": "Tommy 完結問答",
     "studio.part": "第 {n} 個環節",
     "studio.add": "加：",
     "studio.addItem": "+ 加",
@@ -489,7 +515,7 @@
   // ── What each part of a lesson has ────────────────────────────────────────────────────────
   // type: text | line (spoken) | lines (one per line) | words (comma list) | number | bool | select |
   //       options | correct | picture | group (a repeating set of fields)
-  const KINDS = ["teach", "ask", "quiz", "speak", "poll", "spell", "fact"];
+  const KINDS = ["teach", "ask", "quiz", "speak", "poll", "spell", "fact", "qa"];
   const SCENE_FIELDS = {
     teach: [
       { path: "title", type: "words", label: "studio.f.titleWords", wide: true },
@@ -549,6 +575,12 @@
       { path: "ask", type: "line", label: "studio.f.ask", wide: true },
       { path: "thanks", type: "line", label: "studio.f.thanks", wide: true, optional: true },
     ],
+    qa: [
+      { path: "title", type: "text", label: "studio.f.qaTitle", optional: true },
+      { path: "seconds", type: "number", label: "studio.f.qaSeconds", min: 30, max: 300, optional: true },
+      { path: "say", type: "line", label: "studio.f.qaSay", wide: true },
+      { path: "close", type: "line", label: "studio.f.qaClose", wide: true, optional: true },
+    ],
     spell: [
       { path: "ask", type: "line", label: "studio.f.ask", wide: true },
       { path: "reveal", type: "line", label: "studio.f.reveal", wide: true },
@@ -587,8 +619,14 @@
     speak: () => ({ kind: "speak", sentence: "", ask: "", again: "", seconds: 15 }),
     poll: () => ({ kind: "poll", q: "", options: ["", ""], ask: "", seconds: 20 }),
     spell: () => ({ kind: "spell", ask: "", reveal: "", seconds: 60, words: [{ emoji: "⭐", word: "" }, { emoji: "⭐", word: "" }, { emoji: "⭐", word: "" }] }),
+    qa: () => ({ kind: "qa", say: "", seconds: 60 }),
     fact: () => ({ kind: "fact", hook: "", hookSay: "", art: {}, bubble: "", say: "", why: "", whySay: "", card: "" }),
   };
+  // How Tommy is shown and what plays under a scene (docs/autoclass-lesson-rules.md): left empty, the corner bust and the course music.
+  const PLAN_FIELDS = [
+    { path: "tommy", type: "select", label: "studio.f.tommy", optional: true, choices: [["", "studio.shot.default"], ["full", "studio.shot.full"], ["bust", "studio.shot.bust"], ["side", "studio.shot.side"], ["off", "studio.shot.off"]] },
+    { path: "bgm", type: "select", label: "studio.f.bgm", optional: true, choices: [["", "studio.mood.default"], ["warm", "studio.mood.warm"], ["playful", "studio.mood.playful"], ["energy", "studio.mood.energy"], ["boss", "studio.mood.boss"], ["stand", "studio.mood.stand"], ["silent", "studio.mood.silent"]] },
+  ];
   const SETTINGS_FIELDS = [
     { path: "title", type: "text", label: "studio.f.title", wide: true },
     { path: "voice.language", type: "language", label: "studio.f.language" },
@@ -782,6 +820,7 @@
       return;
     }
     state.script = structuredClone(state.lesson.script);
+    state.sel = undefined;
     state.dirty = false;
     const draft = readDraft(id);
     if (draft && draft.savedAt > (state.lesson.updatedAt || "") && JSON.stringify(draft.script) !== JSON.stringify(state.script)) {
@@ -881,27 +920,111 @@
         : `<button type="button" class="btn ghost small" data-act="scene-up" data-index="${index}" ${index === 0 ? "disabled" : ""} aria-label="${esc(t("studio.up"))}">↑</button>
            <button type="button" class="btn ghost small" data-act="scene-down" data-index="${index}" ${index === state.script.scenes.length - 1 ? "disabled" : ""} aria-label="${esc(t("studio.down"))}">↓</button>
            <button type="button" class="btn ghost small" data-act="scene-del" data-index="${index}">${esc(t("studio.remove"))}</button>`;
+    const revise = index == null || !window.LangoStudioAI ? "" : `<button type="button" class="btn ghost small" data-act="ai-revise" data-index="${index}">${esc(t("ai.revise"))}</button>`;
     const json =
       index == null
         ? ""
         : `<details class="studio-json" data-index="${index}"><summary>${esc(t("studio.json"))}</summary><textarea spellcheck="false"></textarea><button type="button" class="btn ghost small" data-act="json-apply" data-index="${index}">${esc(t("studio.jsonApply"))}</button></details>`;
     return `<section class="paper studio-section" ${index != null ? `data-scene="${index}"` : ""}>
-      <header>${kind ? `<span class="studio-kind">${esc(t(`studio.kind.${kind}`))}</span>` : ""}<h2>${esc(title)}</h2>${controls}</header>
+      <header>${kind ? `<span class="studio-kind">${esc(t(`studio.kind.${kind}`))}</span>` : ""}<h2>${esc(title)}</h2>${revise}${controls}</header>
       <div class="studio-fields">${fields.map((f) => fieldHtml(f, base)).join("")}</div>${json}
     </section>`;
+  }
+
+  // The editor shows one part at a time, like a slide: the rail on the left picks it. `state.sel` is
+  // "settings", "intro", a scene's index or "outro".
+  const KIND_ICONS = { teach: "📖", ask: "🎤", quiz: "❓", speak: "🗣️", poll: "📊", spell: "🔤", fact: "💡", qa: "🙋" };
+  function currentSel() {
+    const n = state.script.scenes.length;
+    if (typeof state.sel === "number") return state.sel < n ? state.sel : n ? n - 1 : "settings";
+    return state.sel || (n ? 0 : "settings");
+  }
+  function selKeyOf(serverPath) {
+    const m = dotPath(serverPath).match(/^scenes\.(\d+)/);
+    if (m) return Number(m[1]);
+    if (/^intro/.test(serverPath)) return "intro";
+    if (/^outro/.test(serverPath)) return "outro";
+    return "settings";
+  }
+  function summaryOf(scene) {
+    const text = scene?.q || scene?.sentence || scene?.hook || (Array.isArray(scene?.title) ? scene.title.join(" ") : scene?.title) || scene?.say || "";
+    return String(text).slice(0, 40);
+  }
+
+  function renderRail() {
+    const s = state.script;
+    const bad = new Set((state.errors || []).map((e) => String(selKeyOf(e.path))));
+    const item = (key, icon, label, sub, drag) =>
+      `<button type="button" class="studio-rail-item${key === state.sel ? " on" : ""}${bad.has(String(key)) ? " bad" : ""}" data-sel="${key}"${drag ? ` draggable="true" data-drag="${key}"` : ""}><span class="studio-rail-icon">${icon}</span><span class="studio-rail-text"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
+    const scenes = (s.scenes || []).map((scene, i) => item(i, KIND_ICONS[scene?.kind] || "🎬", `${i + 1}. ${t(`studio.kind.${scene?.kind}`)}`, summaryOf(scene), true)).join("");
+    $("#edit-rail").innerHTML =
+      item("settings", "⚙️", t("studio.sec.settings"), "") +
+      item("intro", "🎬", t("studio.sec.intro"), "") +
+      scenes +
+      item("outro", "🏁", t("studio.sec.outro"), "") +
+      `<div class="studio-rail-add"><select id="rail-kind" aria-label="${esc(t("studio.add"))}">${KINDS.map((k) => `<option value="${k}">${esc(t(`studio.kind.${k}`))}</option>`).join("")}</select><button type="button" class="btn ghost small" id="rail-add">＋ ${esc(t("studio.railAdd"))}</button></div>`;
+  }
+
+  function previewHtml() {
+    const sel = state.sel;
+    const P = window.LangoStudioPreview;
+    if (!P || sel === "settings") return "";
+    const { card, says } = typeof sel === "number" ? P.render(state.script.scenes[sel], { t }) : P.renderFrame(sel, state.script, { t });
+    return `<div class="studio-preview">${card}<p class="hint">${esc(t("studio.pv.note"))}</p>${says}</div>`;
+  }
+  function refreshPreview() {
+    const box = document.querySelector(".studio-preview");
+    if (!box) return;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = previewHtml();
+    box.replaceWith(wrap.firstElementChild);
   }
 
   function renderForm() {
     const s = state.script;
     const scroll = window.scrollY;
-    const scenes = (s.scenes || [])
-      .map((scene, i) => sectionHtml(t("studio.part", { n: i + 1 }), SCENE_FIELDS[scene?.kind] || [], { base: `scenes.${i}`, kind: scene?.kind, index: i }))
-      .join("");
-    const add = `<div class="studio-add"><span class="hint">${esc(t("studio.add"))}</span>${KINDS.map((k) => `<button type="button" class="btn ghost small" data-act="scene-add" data-kind="${k}">${esc(t(`studio.kind.${k}`))}</button>`).join("")}</div>`;
-    $("#edit-form").innerHTML =
-      sectionHtml(t("studio.sec.settings"), SETTINGS_FIELDS) + sectionHtml(t("studio.sec.intro"), INTRO_FIELDS) + scenes + add + sectionHtml(t("studio.sec.outro"), OUTRO_FIELDS);
+    const sel = (state.sel = currentSel());
+    let section;
+    if (sel === "settings") section = sectionHtml(t("studio.sec.settings"), SETTINGS_FIELDS);
+    else if (sel === "intro") section = sectionHtml(t("studio.sec.intro"), INTRO_FIELDS);
+    else if (sel === "outro") section = sectionHtml(t("studio.sec.outro"), OUTRO_FIELDS);
+    else section = sectionHtml(t("studio.part", { n: sel + 1 }), [...(SCENE_FIELDS[s.scenes[sel]?.kind] || []), ...PLAN_FIELDS], { base: `scenes.${sel}`, kind: s.scenes[sel]?.kind, index: sel });
+    $("#edit-form").innerHTML = previewHtml() + section;
+    renderRail();
     showFieldErrors();
     window.scrollTo(0, scroll);
+  }
+
+  // Words typed straight into the picture of the screen go into the script, and into the form below it.
+  function previewEdit(el) {
+    const sel = state.sel;
+    const base = typeof sel === "number" ? `scenes.${sel}.` : `${sel}.`;
+    const path = base + el.dataset.edit;
+    setAt(state.script, path, el.textContent.replace(/\s*\n\s*/g, " "));
+    const input = document.querySelector(`#edit-form [data-path="${CSS.escape(path)}"]`);
+    if (input) input.value = el.textContent;
+    else {
+      // A line of a list shown in one box (the opening's lines).
+      const list = path.replace(/\.\d+$/, "");
+      const box = document.querySelector(`#edit-form [data-path="${CSS.escape(list)}"]`);
+      if (box && Array.isArray(getAt(state.script, list))) box.value = getAt(state.script, list).join("\n");
+    }
+    markDirty();
+  }
+
+  // A new part goes before the closing question time, if the lesson has one, and opens.
+  function addScene(kind) {
+    const scenes = state.script.scenes;
+    const at = scenes[scenes.length - 1]?.kind === "qa" && kind !== "qa" ? scenes.length - 1 : scenes.length;
+    scenes.splice(at, 0, NEW_SCENE[kind]());
+    state.sel = at;
+    renderForm();
+    markDirty();
+  }
+
+  function selectPart(key) {
+    state.sel = key;
+    renderForm();
   }
 
   // One field changed: write it into the script.
@@ -932,24 +1055,32 @@
       if (img) img.src = el.value;
     }
     markDirty();
+    refreshPreview();
   }
 
   function act(btn) {
     const s = state.script;
     const { act: action, path, index, kind } = btn.dataset;
     const i = Number(index);
+    if (action === "ai-revise") {
+      window.LangoStudioAI?.toggleRevise(btn);
+      return;
+    }
+    if (action === "ai-revise-go") {
+      window.LangoStudioAI?.revise(btn);
+      return;
+    }
     if (action === "scene-add") {
-      s.scenes.push(NEW_SCENE[kind]());
-      renderForm();
-      markDirty();
-      document.querySelector(`[data-scene="${s.scenes.length - 1}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      addScene(kind);
       return;
     }
     if (action === "scene-up" || action === "scene-down") {
       const j = action === "scene-up" ? i - 1 : i + 1;
       [s.scenes[i], s.scenes[j]] = [s.scenes[j], s.scenes[i]];
+      state.sel = j;
     } else if (action === "scene-del") {
       s.scenes.splice(i, 1);
+      state.sel = s.scenes.length ? Math.min(i, s.scenes.length - 1) : "settings";
     } else if (action === "group-add") {
       const spec = findSpec(btn.dataset.group);
       const list = getAt(s, path) || [];
@@ -1061,6 +1192,7 @@
   }
 
   function renderCheck() {
+    if (state.script && $("#edit-rail")) renderRail();
     const box = $("#check-list");
     if (state.errors == null) {
       box.innerHTML = `<p class="hint">${esc(t("studio.checkFirst"))}</p>`;
@@ -1178,7 +1310,42 @@
     $("#btn-save").addEventListener("click", () => save());
 
     const form = $("#edit-form");
-    form.addEventListener("input", (e) => e.target.dataset?.path && e.target.dataset.type && readField(e.target));
+    form.addEventListener("input", (e) => (e.target.dataset?.edit ? previewEdit(e.target) : e.target.dataset?.path && e.target.dataset.type && readField(e.target)));
+    form.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.dataset?.edit) {
+        e.preventDefault();
+        e.target.blur();
+      }
+    });
+    const rail = $("#edit-rail");
+    rail.addEventListener("click", (e) => {
+      if (e.target.closest("#rail-add")) {
+        addScene($("#rail-kind").value);
+        return;
+      }
+      const key = e.target.closest("[data-sel]")?.dataset.sel;
+      if (key != null) selectPart(/^\d+$/.test(key) ? Number(key) : key);
+    });
+    let dragFrom = null;
+    rail.addEventListener("dragstart", (e) => {
+      dragFrom = Number(e.target.closest("[data-drag]")?.dataset.drag);
+      e.dataTransfer.effectAllowed = "move";
+    });
+    rail.addEventListener("dragover", (e) => {
+      if (dragFrom != null && e.target.closest("[data-drag]")) e.preventDefault();
+    });
+    rail.addEventListener("drop", (e) => {
+      const to = Number(e.target.closest("[data-drag]")?.dataset.drag);
+      if (dragFrom == null || Number.isNaN(to) || to === dragFrom) return;
+      e.preventDefault();
+      const [moved] = state.script.scenes.splice(dragFrom, 1);
+      state.script.scenes.splice(to, 0, moved);
+      state.sel = to;
+      dragFrom = null;
+      renderForm();
+      markDirty();
+    });
+    rail.addEventListener("dragend", () => (dragFrom = null));
     form.addEventListener("change", (e) => e.target.dataset?.path && ["bool", "select", "language", "correct"].includes(e.target.dataset.type) && readField(e.target));
     form.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-act]");
@@ -1200,6 +1367,8 @@
     $("#check-list").addEventListener("click", (e) => {
       const i = e.target.closest("[data-goto]")?.dataset.goto;
       if (i == null) return;
+      const key = selKeyOf(state.errors[Number(i)].path);
+      if (key !== state.sel) selectPart(key);
       const el = fieldFor(state.errors[Number(i)].path);
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       el?.focus?.();
@@ -1213,6 +1382,7 @@
       const url = e.target.closest("[data-url]")?.dataset.url;
       if (url) choosePicture(url);
     });
+    $("#picker-make")?.addEventListener("click", () => window.LangoStudioAI?.makePicture($("#picker-q").value));
     $("#picker-file").addEventListener("change", (e) => e.target.files[0] && upload(e.target.files[0]));
 
     window.addEventListener("beforeunload", (e) => {
@@ -1227,7 +1397,7 @@
       setError,
       LANGS,
       THEMES,
-      prices: { outline: 2, shell: 1, scene: 1 }, // worker/autoclass-tokens.js: AI_PRICES
+      prices: { outline: 2, shell: 1, scene: 1, revise: 1, picture: 5 }, // worker/autoclass-tokens.js: AI_PRICES
       balance: () => state.account?.balance ?? 0,
       setBalance(account) {
         if (!account) return;
@@ -1235,6 +1405,16 @@
         $("#studio-tokens").textContent = t("studio.tokens", { n: account.balance });
         $("#studio-tokens").hidden = false;
       },
+      script: () => state.script,
+      replaceScene(i, scene) {
+        state.script.scenes[i] = scene;
+        state.sel = i;
+        renderForm();
+        markDirty();
+        document.querySelector(`[data-scene="${i}"]`)?.scrollIntoView({ block: "nearest" });
+      },
+      choosePicture,
+      pickerStatus: (text) => ($("#picker-status").textContent = text),
       addMessages(en, yue, zhTw) {
         Object.assign(EN, en);
         const cn = {};
