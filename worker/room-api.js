@@ -4,11 +4,11 @@
 // server.js so the host and join pages need no change.
 import { normalizeStudentList } from "./classes.js";
 import { requireTeacher } from "./d1-store.js";
-import { claimRoomId, findStudentRoom, indexStudents, removeRoom, roomSummary } from "./room-index.js";
+import { OPEN_ROOM_MAX_AGE_MS, claimRoomId, findStudentRoom, indexStudents, removeRoom, roomSummary } from "./room-index.js";
 import { groupBySchool } from "./class-activity.js";
 
 // Rooms older than this were left open by a teacher who never pressed End.
-const LIVE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const LIVE_MAX_AGE_MS = OPEN_ROOM_MAX_AGE_MS;
 
 export async function handleRoomApi(request, env, url) {
   if (!env.ROOM || !env.DB) return null;

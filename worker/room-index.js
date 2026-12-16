@@ -5,6 +5,9 @@ import { studentKeys } from "./classes.js";
 
 const CLAIM_ATTEMPTS = 25;
 const LOOKUP_CANDIDATES = 5;
+// A room nobody ended (the teacher opened it and walked away) must not keep
+// popping up for students. No class runs this long.
+export const OPEN_ROOM_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 // Claims an unused six-digit code. A code left behind by a room that already
 // ended is reclaimed.
@@ -43,19 +46,19 @@ export async function removeRoom(env, roomId) {
   ]);
 }
 
-// The newest open room whose roster has this student, as server.js
-// findOpenSessionForStudent returned it.
-export async function findStudentRoom(env, rawStudentId) {
+// The newest open room (under 12 hours old) whose roster has this student, as
+// server.js findOpenSessionForStudent returned it.
+export async function findStudentRoom(env, rawStudentId, now = Date.now()) {
   const key = String(rawStudentId ?? "").trim().toLowerCase();
   if (!key) return null;
   const { results } = await env.DB.prepare(
     `SELECT s.room_id, s.user_id, s.display_name, r.class_name
        FROM room_students s JOIN open_rooms r ON r.room_id = s.room_id
-      WHERE s.student_key = ?
+      WHERE s.student_key = ? AND r.created_at >= ?
       ORDER BY r.created_at DESC
       LIMIT ?`
   )
-    .bind(key, LOOKUP_CANDIDATES)
+    .bind(key, now - OPEN_ROOM_MAX_AGE_MS, LOOKUP_CANDIDATES)
     .all();
   for (const row of results || []) {
     const summary = await roomSummary(env, row.room_id);

@@ -132,6 +132,14 @@ test("lookup prefers the newest open room and drops rooms that ended elsewhere",
   assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM open_rooms WHERE room_id = ?").get(second).n, 0);
 });
 
+test("lookup ignores a room the teacher left open for over 12 hours", async () => {
+  const { env, call } = await setup();
+  const stale = (await (await call("/api/session/start", { method: "POST", json: { class: CLASS_5A, user: { id: 835 } } })).json()).roomId;
+  assert.equal((await (await call("/api/join/lookup?studentId=1001")).json()).roomId, stale);
+  env.DB.raw.prepare("UPDATE open_rooms SET created_at = ? WHERE room_id = ?").run(Date.now() - 13 * 60 * 60 * 1000, stale);
+  assert.equal((await call("/api/join/lookup?studentId=1001")).status, 404);
+});
+
 test("session start needs a signed-in teacher and a class", async () => {
   const { env, call } = await setup();
   const anonymous = await handleRoomApi(
