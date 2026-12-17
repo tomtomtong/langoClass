@@ -436,6 +436,11 @@
       el("stage").classList.toggle("paper-layout-trial", paper && LESSON === "pocket-money-smart-spending");
       const poster = state.liveMode && state.lesson.visualStyle === "poster-vector";
       el("stage").classList.toggle("theme-poster-vector", poster);
+      // The styles made from the kit (autoclass-visual-styles.css): one class for the style, one for the kit.
+      const styles = window.LangoVisualStyles;
+      const kit = state.liveMode && styles?.kit.includes(state.lesson.visualStyle) ? state.lesson.visualStyle : "";
+      for (const id of styles?.kit || []) el("stage").classList.toggle(`theme-${id}`, id === kit);
+      el("stage").classList.toggle("vs-kit", Boolean(kit));
       el("stage").classList.toggle("poster-vector-little-gita", poster && LESSON === "little-gita-1-courage-to-try");
       if (state.liveMode && state.lesson.presenter === "vivana") {
         el("stage").classList.add("has-vivana");

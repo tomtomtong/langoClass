@@ -1,0 +1,216 @@
+/* Host screen styles made from one kit (public/autoclass-visual-styles.js lists them).
+   Each style is a block of --vs-* values; the rules below read them, so they look alike in three places:
+   the live player (#stage.theme-<id>.vs-kit), and the studio's screen preview (.pv[data-style="<id>"]).
+   Fonts are system fonts, nothing to download. */
+
+/* ── The styles: colours, edges and fonts ─────────────────────────────────────────────────── */
+
+/* Chalkboard: chalk on a green board, a wood frame, dashed chalk lines. */
+:is(.theme-chalkboard, .pv[data-style="chalkboard"]) {
+  --vs-page: radial-gradient(ellipse at 50% 28%, #35665a 0, #274f43 55%, #1b3a31 100%);
+  --vs-ink: #f6f2df;
+  --vs-muted: #cfd8c4;
+  --vs-card: #ffffff14;
+  --vs-edge: 2px dashed #f6f2dfa6;
+  --vs-radius: 10px;
+  --vs-shadow: none;
+  --vs-chip-bg: #f3d95f;
+  --vs-chip-ink: #1d3a2f;
+  --vs-letter-bg: #f3d95f;
+  --vs-letter-ink: #1d3a2f;
+  --vs-correct-bg: #9be3a133;
+  --vs-correct-edge: #9be3a1;
+  --vs-fill-1: #f3d95f;
+  --vs-fill-2: #8fd3e8;
+  --vs-fill-3: #f4a6b8;
+  --vs-fill-4: #a6e3a1;
+  --vs-veil: #10241def;
+  --vs-veil-ink: #f6f2df;
+  --vs-accent: #f3d95f;
+  --vs-frame: inset 0 0 0 .9cqw #a8743f, inset 0 0 0 1.1cqw #6d4623;
+  --vs-font: "Chalkboard SE", "Chalkduster", "Comic Sans MS", "Marker Felt", cursive, sans-serif;
+  --vs-heading-font: var(--vs-font);
+}
+
+/* Storybook watercolor: soft washes of colour on cream paper, rounded cards, an italic serif. */
+:is(.theme-storybook-watercolor, .pv[data-style="storybook-watercolor"]) {
+  --vs-page:
+    radial-gradient(circle at 10% 16%, #cfe6efcc 0 17%, transparent 18%),
+    radial-gradient(circle at 90% 84%, #f6d5cfcc 0 21%, transparent 22%),
+    radial-gradient(circle at 78% 10%, #e5ecc8b3 0 13%, transparent 14%),
+    linear-gradient(160deg, #fcf7ea, #f3ebd8);
+  --vs-ink: #3a3850;
+  --vs-muted: #5b5870;
+  --vs-card: #ffffffb8;
+  --vs-edge: 1px solid #d9cdb4;
+  --vs-radius: 18px;
+  --vs-shadow: 0 .8cqw 2cqw #7a6a4a26;
+  --vs-chip-bg: #8fb8c9;
+  --vs-chip-ink: #20323b;
+  --vs-letter-bg: #f0b7a4;
+  --vs-letter-ink: #4a2a22;
+  --vs-correct-bg: #e3f1dc;
+  --vs-correct-edge: #8bbf86;
+  --vs-fill-1: #8fb8c9;
+  --vs-fill-2: #e8a08a;
+  --vs-fill-3: #a7c98f;
+  --vs-fill-4: #c9a7d8;
+  --vs-veil: #3a3850ed;
+  --vs-veil-ink: #fcf7ea;
+  --vs-accent: #c1665a;
+  --vs-frame: none;
+  --vs-font: "Palatino", "Palatino Linotype", Georgia, "Noto Serif TC", serif;
+  --vs-heading-font: "Palatino", Georgia, "Noto Serif TC", serif;
+}
+
+/* Retro pixel: a night-purple screen with scanlines, square blocks, hard shadows, neon. */
+:is(.theme-retro-pixel, .pv[data-style="retro-pixel"]) {
+  --vs-page:
+    repeating-linear-gradient(0deg, #ffffff0a 0 2px, transparent 2px 4px),
+    linear-gradient(#1a1033, #2b1c63);
+  --vs-ink: #f4f1ff;
+  --vs-muted: #c7bff0;
+  --vs-card: #2b2166;
+  --vs-edge: .35cqw solid #0b061c;
+  --vs-radius: 0;
+  --vs-shadow: .5cqw .5cqw 0 #0b061c, inset 0 0 0 .25cqw #5a4bb8;
+  --vs-chip-bg: #ffd93b;
+  --vs-chip-ink: #1a1033;
+  --vs-letter-bg: #ff5fa2;
+  --vs-letter-ink: #ffffff;
+  --vs-correct-bg: #1f6b3a;
+  --vs-correct-edge: #6dff9a;
+  --vs-fill-1: #ff5fa2;
+  --vs-fill-2: #3be8ff;
+  --vs-fill-3: #ffd93b;
+  --vs-fill-4: #6dff9a;
+  --vs-veil: #0b061cf0;
+  --vs-veil-ink: #ffd93b;
+  --vs-accent: #ffd93b;
+  --vs-frame: inset 0 0 0 .6cqw #0b061c, inset 0 0 0 .9cqw #ff5fa2;
+  --vs-font: "Courier New", Menlo, "Lucida Console", monospace;
+  --vs-heading-font: var(--vs-font);
+}
+
+/* Editorial news: newsprint, black rules, a red kicker, a serif headline. */
+:is(.theme-editorial-news, .pv[data-style="editorial-news"]) {
+  --vs-page:
+    repeating-linear-gradient(90deg, transparent 0 calc(33.333% - 1px), #0000001a calc(33.333% - 1px) 33.333%),
+    linear-gradient(#f5f0e4, #ece5d3);
+  --vs-ink: #1b1b1b;
+  --vs-muted: #4a4a4a;
+  --vs-card: #fffdf6;
+  --vs-edge: 1px solid #1b1b1b;
+  --vs-radius: 0;
+  --vs-shadow: 0 -.45cqw 0 -.2cqw #1b1b1b inset;
+  --vs-chip-bg: #b3141b;
+  --vs-chip-ink: #ffffff;
+  --vs-letter-bg: #1b1b1b;
+  --vs-letter-ink: #ffffff;
+  --vs-correct-bg: #e7efe0;
+  --vs-correct-edge: #2e6b3a;
+  --vs-fill-1: #1b1b1b;
+  --vs-fill-2: #b3141b;
+  --vs-fill-3: #6b6b6b;
+  --vs-fill-4: #c9a227;
+  --vs-veil: #1b1b1bf0;
+  --vs-veil-ink: #f5f0e4;
+  --vs-accent: #b3141b;
+  --vs-frame: inset 0 .8cqw 0 #1b1b1b, inset 0 1.1cqw 0 #f5f0e4, inset 0 1.25cqw 0 #1b1b1b;
+  --vs-font: Georgia, "Times New Roman", "Noto Serif TC", serif;
+  --vs-heading-font: "Didot", "Bodoni 72", Georgia, "Times New Roman", "Noto Serif TC", serif;
+}
+
+/* ── The live player ──────────────────────────────────────────────────────────────────────── */
+
+#stage.vs-kit {
+  --ink: var(--vs-ink);
+  --muted: var(--vs-muted);
+  --cream: var(--vs-card);
+  --gold: var(--vs-chip-bg);
+  --purple: var(--vs-accent);
+  --purple-deep: var(--vs-ink);
+  --teal: var(--vs-correct-edge);
+  color: var(--vs-ink);
+  font-family: var(--vs-font);
+  background: var(--vs-page);
+}
+#stage.vs-kit .frame { isolation: isolate; background: var(--vs-page); font-family: var(--vs-font); box-shadow: var(--vs-frame); }
+#stage.vs-kit .frame > .bg-layer { display: none; }
+#stage.vs-kit .frame :is(.poll, .result, .final) { background: var(--vs-page); }
+
+#stage.vs-kit :is(.ls-eyebrow, .poll-tag, .result-title) {
+  background: var(--vs-chip-bg);
+  color: var(--vs-chip-ink);
+  border-radius: calc(var(--vs-radius) / 2);
+  box-shadow: none;
+}
+#stage.vs-kit :is(.ls-teach-title, .ls-quiz-q, .ls-ask-q, .ls-fact-hook, .ls-qa h2, .ls-outro-title, .ls-intro-title, #poll-question, .result-question, .result-distribution-title) {
+  color: var(--vs-ink);
+  font-family: var(--vs-heading-font);
+  text-wrap: balance;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+#stage.vs-kit .ls-intro-title span.is-hl { color: var(--vs-accent); }
+#stage.vs-kit .ls-intro-sub { color: var(--vs-muted); }
+
+#stage.vs-kit :is(.ls-pair-card, .ls-quiz-media, .ls-ask-card, .ls-outro-sheet, .ls-outro-item, .ls-fact-stage, .ls-fact-card, .poll-bars li, .result-card, .result-question-box, .result-legend-item, .result-distribution, .result-got) {
+  color: var(--vs-ink);
+  background: var(--vs-card);
+  border: var(--vs-edge);
+  border-radius: var(--vs-radius);
+  box-shadow: var(--vs-shadow);
+  backdrop-filter: none;
+}
+#stage.vs-kit :is(.ls-pair-media, .ls-quiz-media img, .ls-fact-photo, .ls-fact-pic, .ls-outro-thumb) { border-radius: calc(var(--vs-radius) / 2); }
+#stage.vs-kit :is(.ls-opt, .poll-track, .live, .result-caption, .poll-caption) {
+  color: var(--vs-ink);
+  border-radius: calc(var(--vs-radius) * .7);
+}
+#stage.vs-kit .ls-opt { background: var(--vs-card); border: var(--vs-edge); }
+#stage.vs-kit .ls-opt-letter { background: var(--vs-letter-bg); color: var(--vs-letter-ink); border-radius: calc(var(--vs-radius) / 2); }
+#stage.vs-kit .ls-opt.is-correct { background: var(--vs-correct-bg); border-color: var(--vs-correct-edge); }
+#stage.vs-kit .poll-fill { background: var(--vs-fill-1); border-radius: calc(var(--vs-radius) / 2); }
+#stage.vs-kit .poll-bars li:nth-child(2) .poll-fill { background: var(--vs-fill-2); }
+#stage.vs-kit .poll-bars li:nth-child(3) .poll-fill { background: var(--vs-fill-3); }
+#stage.vs-kit .poll-bars li:nth-child(4) .poll-fill { background: var(--vs-fill-4); }
+#stage.vs-kit .poll-bars li.is-top { border-color: var(--vs-correct-edge); }
+#stage.vs-kit .ls-fact-veil { background: var(--vs-veil); color: var(--vs-veil-ink); }
+#stage.vs-kit .ls-fact-q { color: var(--vs-accent); }
+#stage.vs-kit .ls-fact-guess { color: var(--vs-ink); background: var(--vs-card); border: var(--vs-edge); border-radius: var(--vs-radius); animation: none; }
+#stage.vs-kit .controls :is(button, select) { background: var(--vs-card); color: var(--vs-ink); border: var(--vs-edge); border-radius: calc(var(--vs-radius) / 2); }
+
+/* Pixel art stays crisp. */
+#stage.theme-retro-pixel :is(img, canvas) { image-rendering: pixelated; }
+
+/* ── The studio's screen preview ─────────────────────────────────────────────────────────── */
+
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) {
+  background: var(--vs-page);
+  color: var(--vs-ink);
+  font-family: var(--vs-font);
+  border-color: transparent;
+  box-shadow: var(--vs-frame);
+}
+.pv[data-style="retro-pixel"] { border-radius: 0; }
+.pv[data-style="editorial-news"] { border-radius: 2px; }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) :is(.pv-title, .pv-q) { font-family: var(--vs-heading-font); color: var(--vs-ink); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) :is(.pv-card, .pv-option, .pv-says) {
+  background: var(--vs-card);
+  color: var(--vs-ink);
+  border: var(--vs-edge);
+  border-radius: var(--vs-radius);
+  box-shadow: var(--vs-shadow);
+}
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-card small { color: var(--vs-muted); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-chip { background: var(--vs-chip-bg); color: var(--vs-chip-ink); border-color: transparent; border-radius: calc(var(--vs-radius) / 2); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) :is(.pv-hl) { color: var(--vs-accent); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-hint { color: var(--vs-muted); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-option i { background: var(--vs-letter-bg); color: var(--vs-letter-ink); border-radius: calc(var(--vs-radius) / 2); padding: 0 .6cqw; }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-option.right { background: var(--vs-correct-bg); border-color: var(--vs-correct-edge); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-over { background: linear-gradient(var(--vs-veil), transparent); color: var(--vs-veil-ink); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-over :is(.pv-q, .pv-hint) { color: var(--vs-veil-ink); }
+.pv[data-style="retro-pixel"] :is(img, .pv-pic) { image-rendering: pixelated; }
+/* The corner badges keep their own light chips, so their words stay dark on any style. */
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-badges span { color: #26222f; font-family: system-ui, sans-serif; }
