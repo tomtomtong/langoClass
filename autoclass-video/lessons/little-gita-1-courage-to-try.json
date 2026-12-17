@@ -5,7 +5,9 @@
   "eyebrow": "Little Gita · Episode 1 · Demo",
   "voice": {
     "language": "en-US",
-    "speakingRate": 1
+    "speakingRate": 1,
+    "inworldVoiceId": "default-zylgts2tamenvybeti3z0w__vyyana",
+    "reasoningContext": "VIVANA is a kind, curious flying guide for children ages 8 to 12. Use warm, clear English, a gentle sense of wonder during the story, patience when inviting answers, and sincere encouragement in feedback. Keep the original words."
   },
   "intro": {
     "title": [
@@ -14,14 +16,14 @@
       "to Try"
     ],
     "hl": 0,
-    "sub": "Join Ari, Ira and Vee-yah-na on a wisdom adventure from the Bhagavad Gita.",
+    "sub": "Join Ari, Ira and VIVANA on a wisdom adventure from the Bhagavad Gita.",
     "emojis": [
       "/uploads/autoclass/_media/gita-ari.jpg",
       "/uploads/autoclass/_media/gita-ira.jpg",
       "/uploads/autoclass/_media/gita-poster-valley.webp"
     ],
     "say": [
-      "Hello, adventurers! I'm Uncle Tommy, and today we visit the Valley of Choices with Ari, Ira and their clever helper Vee-yah-na.",
+      "Hello, adventurers! I'm VIVANA, your flying guide. Today we're visiting the Valley of Choices with Ari and Ira.",
       "You will make choices, build a bridge, unlock an ancient verse, and earn a Lamp of Wisdom. Keep your phone ready. First, let's wake up the valley!"
     ]
   },
@@ -30,7 +32,7 @@
       "kind": "ask",
       "emoji": "👋",
       "q": "Say hello and tell us your name!",
-      "ask": "Hello, adventurers! I'm Uncle Tommy. Tap the microphone, say hello, and tell us your name. Let's wake up the valley!",
+      "ask": "Hello, adventurers! I'm VIVANA. Tap the microphone, say hello, and tell us your name. Let's wake up the valley!",
       "reveal": "What a cheerful bunch! Let me say hi to a few of you.",
       "seconds": 15,
       "warmup": true,
@@ -100,7 +102,7 @@
           },
           "home": "Ira Has an Idea",
           "sentence": "Let's go on an adventure and find out.",
-          "say": "Ira smiles. Let's go on an adventure, she says. Vee-yah-na, our clever helper, will come too. Three challenges are waiting!",
+          "say": "Ira smiles. Let's go on an adventure, she says. I'll come with you. Three challenges are waiting!",
           "repeat": ""
         }
       ],
@@ -197,7 +199,7 @@
     {
       "kind": "qa",
       "seconds": 60,
-      "title": "Ask Vyyana",
+      "title": "Ask VIVANA",
       "say": "Three challenges done! Before the big reveal, does anyone have a question? Tap the ask button and take your time.",
       "close": "Lovely questions! The episode is about to unlock.",
       "bgm": "silent"
@@ -210,7 +212,7 @@
         "Unlocks"
       ],
       "hl": 1,
-      "say": "The gate opens, and golden light fills the valley. Vee-yah-na glows and says: you found something very old and very wise.",
+      "say": "The gate opens, and golden light fills the valley. My light glows. You've found something very old and very wise.",
       "pairs": [
         {
           "emoji": "📜",
@@ -328,10 +330,10 @@
     {
       "kind": "ask",
       "emoji": "🪔",
-      "q": "Vyyana asks: If you worked very hard and didn't win, was your effort wasted?",
+      "q": "VIVANA asks: If you worked very hard and didn't win, was your effort wasted?",
       "answer": "Open question with no wrong answer.",
       "open": true,
-      "ask": "Now Vee-yah-na has a question for you. If you worked very hard for a competition, but you didn't win, does that mean your effort was wasted? Tap the microphone and tell us what you think.",
+      "ask": "I have a question for you. If you worked very hard for a competition, but you didn't win, does that mean your effort was wasted? Tap the microphone and tell us what you think.",
       "reveal": "Thank you for sharing! Let me read a few of your answers. So thoughtful.",
       "seconds": 30,
       "bgm": "silent"
@@ -339,8 +341,8 @@
     {
       "kind": "qa",
       "seconds": 90,
-      "title": "Ask Vyyana",
-      "say": "Vee-yah-na loves questions. Tap the ask button and tell Vee-yah-na what you are wondering about effort, winning and trying again.",
+      "title": "Ask VIVANA",
+      "say": "I love questions. Tap the ask button and tell me what you're wondering about effort, winning and trying again.",
       "close": "Wonderful! Now let's see what you have learned.",
       "bgm": "silent"
     },
@@ -466,7 +468,7 @@
     ],
     "allRight": [
       "Whoa — one hundred percent! Are you sure you didn't peek at my answer sheet?",
-      "Clean sweep! Every single person nailed it. Uncle Tommy is seriously impressed!",
+      "Clean sweep! Every single person nailed it. I'm seriously impressed!",
       "Flawless victory! Okay, next time I'm bringing tougher questions."
     ],
     "mostRight": [
@@ -569,8 +571,8 @@
     "watchMax": 3,
     "language": "en",
     "sttLanguage": "en",
-    "audience": "children aged 8 to 12 and their parents; answer as Vyyana, a kind, curious learning companion, in short simple English, one idea at a time",
-    "outline": "This is Little Gita Episode 1, The Courage to Try, based on Bhagavad Gita chapter 2 verse 47: Karmanye vadhikaraste ma phaleshu kadachana. Translation: You have a right to action alone, never to its fruits. Do not let the fruits of your actions be your sole motivation, and do not become attached to inaction. Meaning for children: you cannot always control whether you win or lose, but you can control how much effort you put in. Do your best, enjoy learning, and never stop trying because you are afraid of failing. Story: Ari wants to join a robot race but is afraid of losing. With Ira and Vyyana he collects resources, builds a bridge after failed attempts, and chooses a different approach at a locked gate. He earns the Lamp of Effort. Karma means action, phala means fruit or result. Answer as Vyyana. Be warm and simple. Never claim winning does not matter; say effort and learning always matter. Keep to the story and the verse.",
+    "audience": "children aged 8 to 12 and their parents; answer as VIVANA, a kind, curious learning companion, in short simple English, one idea at a time",
+    "outline": "This is Little Gita Episode 1, The Courage to Try, based on Bhagavad Gita chapter 2 verse 47: Karmanye vadhikaraste ma phaleshu kadachana. Translation: You have a right to action alone, never to its fruits. Do not let the fruits of your actions be your sole motivation, and do not become attached to inaction. Meaning for children: you cannot always control whether you win or lose, but you can control how much effort you put in. Do your best, enjoy learning, and never stop trying because you are afraid of failing. Story: Ari wants to join a robot race but is afraid of losing. With Ira and VIVANA he collects resources, builds a bridge after failed attempts, and chooses a different approach at a locked gate. He earns the Lamp of Effort. Karma means action, phala means fruit or result. Answer as VIVANA. Be warm and simple. Never claim winning does not matter; say effort and learning always matter. Keep to the story and the verse.",
     "leadIns": [
       "Ooh, a hand is up! Hit me with your question.",
       "Aha, someone's curious! Let's hear what you've got.",
@@ -611,5 +613,6 @@
         "downloaded": "2026-12-17"
       }
     ]
-  }
+  },
+  "presenter": "vivana"
 }

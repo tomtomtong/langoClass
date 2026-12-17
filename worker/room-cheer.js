@@ -18,9 +18,10 @@ export function requestCheer(state, data, ctx) {
     .slice(0, MAX_CHEER_NAMES);
   if (!names.length || !ctx.caps?.speech) return done(state, { ack: { ok: true, pending: false } });
   const language = languageOf(data?.lesson?.language) || "en";
+  const lesson = data?.lesson?.id ? { id: clip(data.lesson.id, 60) } : undefined;
   return done(state, {
     ack: { ok: true, pending: true },
-    jobs: [{ kind: "result-cheer", language, variant: state.session?.variant || "", names, say: cheerLine(names, language) }],
+    jobs: [{ kind: "result-cheer", language, variant: state.session?.variant || "", names, say: cheerLine(names, language), ...(lesson ? { lesson } : {}) }],
   });
 }
 

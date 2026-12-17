@@ -418,6 +418,53 @@ function fakeTts() {
   return { calls, restore: () => (globalThis.fetch = origFetch) };
 }
 
+test("a lesson voice uses Inworld Reasoning and a separate audio cache", async () => {
+  const { call, env } = await setup();
+  const lessonUrl = "/api/autoclass/lessons/animal-homes";
+  const text = script.intro.say[0];
+  await call(lessonUrl, { method: "PUT", json: { script } });
+  const normal = await call(`${lessonUrl}/live`, { auth: false });
+
+  const voiceId = "default-example__story_guide";
+  const reasoningContext = "Speak like a warm story guide for children.";
+  const voice = { ...script.voice, inworldVoiceId: voiceId, reasoningContext };
+  const saved = await call(lessonUrl, { method: "PUT", json: { script: { ...script, voice } } });
+  assert.equal(saved.status, 200);
+  const custom = await call(`${lessonUrl}/live`, { auth: false });
+  assert.equal(custom.body.script.voice.inworldVoiceId, voiceId);
+  assert.notEqual(custom.body.voices[text].key, normal.body.voices[text].key);
+
+  const origFetch = globalThis.fetch;
+  let request;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/tts/v1/voice")) {
+      request = JSON.parse(init.body);
+      return new Response(JSON.stringify({ audioContent: "SUQz" }));
+    }
+    if (!String(url).endsWith("/api/router/tts")) return origFetch(url, init);
+    request = JSON.parse(init.body);
+    return new Response(JSON.stringify({ audio: "data:audio/mpeg;base64,SUQz" }));
+  };
+  try {
+    const result = await call(`${lessonUrl}/voice`, { method: "POST", auth: false, json: { text } });
+    assert.equal(result.status, 200);
+    assert.equal(request.voice, voiceId);
+    assert.equal(request.model, "inworld-tts-2");
+    assert.equal(request.language, "en-US");
+    assert.deepEqual(request.synthesisContext, { reasoning: "REASONING_ON", reasoningContext });
+    assert.equal(result.body.key, custom.body.voices[text].key);
+    env.INWORLD_API_KEY = "test-credential";
+    const nextLine = script.outro.say;
+    const direct = await call(`${lessonUrl}/voice`, { method: "POST", auth: false, json: { text: nextLine } });
+    assert.equal(direct.status, 200);
+    assert.equal(request.voiceId, voiceId);
+    assert.equal(request.modelId, "inworld-tts-2");
+    assert.deepEqual(request.synthesisContext, { reasoning: "REASONING_ON", reasoningContext });
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
 test("saving a lesson voices its lines in the background, first lines first", async () => {
   const { call } = await setup();
   const tts = fakeTts();

@@ -279,6 +279,8 @@
       liveMode: true,
       theme: script.theme || "",
       visualStyle: script.visualStyle || "",
+      presenter: script.presenter || "",
+      customVoice: Boolean(script.voice?.inworldVoiceId),
       signUpUrl: script.signUpUrl || "",
       cues,
       analysis: mapBank(script.analysis),
@@ -287,8 +289,17 @@
     };
   }
 
+  function createVivanaAvatar() {
+    const avatar = document.createElement("span");
+    avatar.className = "vivana-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.innerHTML = '<span class="vivana-motion"><img src="/assets/little-gita/vivana.webp" alt="" draggable="false"><span class="vivana-speech"><i></i><i></i><i></i></span></span>';
+    return avatar;
+  }
+
   function createLivePlayer({ stageEl, lessonId, payload, hooks }) {
     const script = payload.script;
+    const vivana = script.presenter === "vivana";
     const paperTrial = Boolean(stageEl.closest(".paper-layout-trial"));
     const posterVector = script.visualStyle === "poster-vector";
     const bookendMood = posterVector && script.audio?.bgm?.lobby ? "lobby" : "warm";
@@ -442,6 +453,7 @@
       paused = true;
       currentAudio?.pause();
       tommyEl?.querySelectorAll("video").forEach((v) => v.pause());
+      tommyEl?.classList.add("is-paused");
       hooks.onPlayState?.(false);
     }
 
@@ -449,6 +461,7 @@
       if (!paused || stopped) return;
       paused = false;
       currentAudio?.play().catch(() => {});
+      tommyEl?.classList.remove("is-paused");
       applyTommyFace();
       const list = pauseResolvers;
       pauseResolvers = [];
@@ -472,7 +485,8 @@
       const box = document.createElement("div");
       box.className = "ls-loading";
       box.setAttribute("role", "status");
-      box.innerHTML = `<div class="ls-loading-card"><video class="ls-loading-tommy" src="${TOMMY_IDLE}" muted loop autoplay playsinline></video><p class="ls-loading-text">${esc(L.loading)}<span class="ls-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span></p></div>`;
+      box.innerHTML = `<div class="ls-loading-card">${vivana ? "" : `<video class="ls-loading-tommy" src="${TOMMY_IDLE}" muted loop autoplay playsinline></video>`}<p class="ls-loading-text">${esc(L.loading)}<span class="ls-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span></p></div>`;
+      if (vivana) box.querySelector(".ls-loading-card").prepend(createVivanaAvatar());
       host.appendChild(box);
       box.querySelector("video")?.play?.().catch?.(() => {});
       loadingEl = box;
@@ -776,7 +790,12 @@
       if (!tommyEl || !host.contains(tommyEl)) {
         const box = document.createElement("div");
         box.className = "ls-tommy";
-        box.append(makeTommyClip(TOMMY_IDLE, "idle"), makeTommyClip(TOMMY_TALK, "talk"), makeTommyClip(FULL_TOMMY, "full"));
+        if (vivana) {
+          box.classList.add("ls-vivana");
+          box.append(createVivanaAvatar());
+        } else {
+          box.append(makeTommyClip(TOMMY_IDLE, "idle"), makeTommyClip(TOMMY_TALK, "talk"), makeTommyClip(FULL_TOMMY, "full"));
+        }
         tommyEl = box;
         host.appendChild(box);
       }
@@ -796,6 +815,10 @@
     function applyTommyFace() {
       if (!tommyEl || paused) return;
       const full = tommyEl.classList.contains("is-full");
+      if (vivana) {
+        tommyEl.querySelector(".vivana-avatar").classList.toggle("is-speaking", tommyTalking);
+        return;
+      }
       tommyEl.classList.toggle("is-talking", Boolean(tommyTalking) && !full);
       for (const v of tommyEl.querySelectorAll("video")) {
         const isFull = v.classList.contains("is-full");
@@ -1910,7 +1933,7 @@
       setSceneHtml(`
         <div class="ls-scene ls-qa">
           <span class="ls-eyebrow is-gold">${esc(scene.title || L.qaTag)}</span>
-          <p class="ls-qa-hint">${esc(L.qaHint)}</p>
+          <p class="ls-qa-hint">${esc(vivana ? "✋ Got a question? Use the question button on your phone." : L.qaHint)}</p>
           <div class="ls-qa-clock" role="timer" aria-label="${esc(scene.title || L.qaTag)}"><span class="ls-qa-time"></span></div>
         </div>
       `);
@@ -2246,5 +2269,5 @@
     return result;
   }
 
-  window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson, preloadLesson };
+  window.LangoAutoclassLive = { createLivePlayer, buildSyntheticLesson, createVivanaAvatar, preloadLesson };
 })();

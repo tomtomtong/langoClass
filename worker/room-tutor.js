@@ -39,6 +39,7 @@ export function setTutor(state, data, ctx) {
     ...(line.inflight ? { inflight: line.inflight } : {}),
     enabled: !!data.enabled,
     lesson: {
+      ...(lesson.id ? { id: clip(lesson.id, 60) } : {}),
       title: clip(lesson.title, 120),
       outline: clip(lesson.outline, 1500),
       audience: clip(lesson.audience, 200),

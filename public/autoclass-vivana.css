@@ -1,0 +1,192 @@
+/* VIVANA presents on the projected stage using the same speaking and activity states as the lesson. */
+.vivana-avatar {
+  position: relative;
+  display: block;
+  height: auto;
+  aspect-ratio: 1;
+  pointer-events: none;
+  animation: vivana-hover 3.7s ease-in-out infinite;
+}
+
+.vivana-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 .35rem .45rem rgb(14 41 57 / .22));
+}
+
+.vivana-motion {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 50% 58%;
+}
+
+.vivana-speech {
+  position: absolute;
+  top: 57%;
+  left: 50%;
+  width: 16%;
+  height: 8%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 12%;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+  filter: drop-shadow(0 0 .18rem #1be5ff);
+}
+
+.vivana-speech i {
+  width: 20%;
+  height: 80%;
+  background: #79f5ff;
+  border-radius: 99px;
+  animation: vivana-speech-bar .53s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.vivana-avatar.is-speaking .vivana-speech { visibility: visible; }
+.vivana-avatar.is-speaking .vivana-speech i { animation-play-state: running; }
+.vivana-speech i:nth-child(2) { animation-delay: -.21s; }
+.vivana-speech i:nth-child(3) { animation-delay: -.35s; }
+
+.ls-vivana.ls-tommy .vivana-avatar { width: 100%; }
+.has-vivana .ls-vivana.ls-tommy {
+  width: calc(var(--frame-w) * .125);
+  height: auto;
+  right: calc((100% - var(--frame-w)) / 2 + var(--frame-w) * .022);
+  bottom: calc((100% - var(--frame-w) * .5625) / 2 + var(--frame-w) * .025);
+}
+.has-vivana .ls-vivana.ls-tommy.is-side { width: calc(var(--frame-w) * .198); }
+.has-vivana .ls-vivana.ls-tommy.is-full { width: calc(var(--frame-w) * .174); }
+.has-vivana:has(.ls-intro:not(.ls-ghost)) .ls-vivana.ls-tommy.is-full { width: calc(var(--frame-w) * .137); }
+.is-paused :is(.vivana-avatar, .vivana-motion, .vivana-speech i),
+.is-paused .vivana-motion::after { animation-play-state: paused !important; }
+
+.has-vivana :is(video.poll-tommy, video.tutor-tommy, video.result-tommy, .host-leaderboard__tommy-img) {
+  display: none;
+}
+.has-vivana .vivana-avatar:is(.tutor-tommy, .result-tommy) {
+  position: absolute;
+  height: auto;
+}
+.has-vivana .tutor-tommy.vivana-avatar { bottom: 1.6cqw; right: .6cqw; }
+.has-vivana .poll-tommy.vivana-avatar { width: 17cqw; }
+.has-vivana .ls-loading-card > .vivana-avatar { width: 12cqw; }
+.has-vivana .vivana-final { width: 92%; }
+
+.has-vivana .poll:not(.is-result) .poll-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2.2cqw;
+}
+.has-vivana .poll:not(.is-result) .poll-stage { align-self: end; }
+
+.has-vivana:has(.ls-intro:not(.ls-ghost)) .ls-vivana .vivana-motion {
+  animation: vivana-arrive .98s cubic-bezier(.18, .72, .28, 1) both;
+}
+
+.has-vivana:has(:is(.ls-teach, .ls-build, .ls-explain):not(.ls-ghost)) .ls-vivana .vivana-motion {
+  animation: vivana-guide .92s ease-in-out both;
+}
+
+.has-vivana:has(.ls-quiz:not(.ls-ghost, .ls-quiz-listen, .is-revealed)) .ls-vivana .vivana-motion,
+.has-vivana .poll:not(.is-result, [hidden]) .vivana-motion {
+  animation: vivana-curious 1.08s ease-in-out both;
+}
+
+.has-vivana:has(:is(.ls-ask, .ls-qa, .ls-quiz-listen):not(.ls-ghost)) .ls-vivana .vivana-motion,
+.has-vivana .tutor.is-open .vivana-motion {
+  animation: vivana-listen 1.16s ease-in-out both;
+}
+
+.has-vivana:has(.ls-quiz.is-revealed:not(.ls-ghost)) .ls-vivana .vivana-motion,
+.has-vivana .poll.is-result .vivana-motion {
+  animation: vivana-nod .78s ease-in-out both;
+}
+
+.has-vivana .result.is-revealed.vivana-cheers .vivana-motion {
+  animation: vivana-celebrate 1.05s ease-in-out both;
+}
+
+.has-vivana .result.is-revealed.vivana-cheers .vivana-motion::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: .22rem solid #ffd875;
+  border-radius: 50%;
+  animation: vivana-celebrate-ring .78s .13s ease-out both;
+}
+
+.has-vivana:has(.ls-outro:not(.ls-ghost)) .ls-vivana .vivana-motion,
+.has-vivana .final:not([hidden]) .vivana-final .vivana-motion {
+  animation: vivana-farewell 1.35s ease-in-out both;
+}
+
+@keyframes vivana-hover {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-5%) rotate(1.5deg); }
+}
+
+@keyframes vivana-arrive {
+  0% { opacity: 0; transform: translate(88%, -52%) rotate(27deg) scale(.72); }
+  62% { opacity: 1; transform: translate(-13%, 8%) rotate(-12deg) scale(1.05); }
+  82% { transform: translate(4%, -7%) rotate(5deg); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes vivana-guide {
+  0%, 100% { transform: translate(0, 0); }
+  38%, 62% { transform: translate(-22%, -9%) rotate(-12deg) scale(1.06); }
+}
+
+@keyframes vivana-curious {
+  0%, 100% { transform: translate(0, 0); }
+  36%, 60% { transform: translate(-15%, 3%) rotate(-19deg) scale(1.07); }
+  83% { transform: rotate(6deg); }
+}
+
+@keyframes vivana-listen {
+  0%, 100% { transform: translate(0, 0); }
+  34%, 63% { transform: translate(-14%, 4%) rotate(-13deg) scale(1.08); }
+  84% { transform: translate(-6%, 6%) rotate(3deg) scaleY(.93); }
+}
+
+@keyframes vivana-nod {
+  0%, 100% { transform: translateY(0); }
+  32% { transform: translateY(11%) scaleY(.87) rotate(-5deg); }
+  65% { transform: translateY(-8%) scaleY(1.04) rotate(3deg); }
+}
+
+@keyframes vivana-celebrate {
+  0%, 100% { transform: translateY(0); }
+  18% { transform: translateY(6%) scaleY(.87); }
+  42% { transform: translateY(-28%) rotate(-13deg) scale(1.09); }
+  67% { transform: translateY(0) rotate(8deg) scaleY(.91); }
+  82% { transform: translateY(-9%) rotate(-4deg); }
+}
+
+@keyframes vivana-celebrate-ring {
+  from { opacity: .9; transform: scale(.68); }
+  to { opacity: 0; transform: scale(1.53); }
+}
+
+@keyframes vivana-farewell {
+  0%, 100% { transform: translate(0, 0); }
+  28% { transform: translate(-8%, 13%) rotate(-17deg) scaleY(.9); }
+  65% { transform: translate(5%, -19%) rotate(11deg) scale(1.04); }
+}
+
+@keyframes vivana-speech-bar {
+  from { transform: scaleY(.3); }
+  to { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vivana-avatar,
+  .vivana-speech i { animation: none; }
+  .has-vivana .vivana-motion,
+  .has-vivana .vivana-motion::after { animation: none !important; }
+}
