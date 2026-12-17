@@ -1,8 +1,8 @@
 // The AI lesson writer's API (docs/autoclass-ai-studio-plan.md, step 1; the prompts and checks are in
 // lib/autoclass-ai.mjs). Three calls, all for a signed-in teacher, all paid for in tokens after the
 // model has answered (so a failure costs the teacher nothing):
-//   POST /api/autoclass/ai/outline  { topic, material, language, length }       → { title, plan, items }
-//   POST /api/autoclass/ai/shell    { id, title, plan, outline, language, theme } → { shell } (a script with no scenes)
+//   POST /api/autoclass/ai/outline  { topic, material, language, length }       → { title, plan, visualStyle, styleWhy, items }
+//   POST /api/autoclass/ai/shell    { id, title, plan, outline, language, theme, visualStyle } → { shell } (a script with no scenes)
 //   POST /api/autoclass/ai/scene    { title, plan, outline, index, language, theme, pictures } → { scene, warnings, pictures }
 //   POST /api/autoclass/ai/revise   { title, scene, instruction, language, theme } → { scene, warnings }
 //   POST /api/autoclass/ai/picture  { prompt }                                  → { url } (a new picture, in the library)
@@ -111,7 +111,7 @@ async function outline(complete, body, language) {
   const material = String(body.material || "").trim().slice(0, MAX_MATERIAL);
   if (!topic && !material) return json({ message: "Say what the lesson is about." }, 400);
   const made = await generateOutline(complete, { topic, material, language, length: body.length });
-  return made.ok ? { ok: true, title: made.title, plan: made.plan, items: made.items, note: "AI outline" } : { ok: false };
+  return made.ok ? { ok: true, title: made.title, plan: made.plan, visualStyle: made.visualStyle, styleWhy: made.styleWhy, items: made.items, note: "AI outline" } : { ok: false };
 }
 
 function outlineOf(body, language) {
@@ -123,7 +123,7 @@ async function shell(complete, body, language, theme) {
   if (!isLessonId(body.id)) return json({ message: "Give the lesson an id: 1–60 lowercase letters, digits or dashes." }, 400);
   const title = String(body.title || "").trim().slice(0, 120);
   if (!title) return json({ message: "The lesson needs a title." }, 400);
-  const made = await generateShell(complete, { id: body.id, title, plan: String(body.plan || ""), outline: outlineOf(body, language), language, theme });
+  const made = await generateShell(complete, { id: body.id, title, plan: String(body.plan || ""), outline: outlineOf(body, language), language, theme, visualStyle: body.visualStyle });
   return made.ok ? { ok: true, shell: made.shell, note: "AI intro and outro" } : { ok: false, errors: made.errors };
 }
 

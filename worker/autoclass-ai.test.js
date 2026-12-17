@@ -283,3 +283,28 @@ test("a teacher can make only so many AI calls a day, and nothing is charged pas
   assert.equal(hkDayStart(new Date("2026-12-16T17:00:00Z")), "2026-12-16T16:00:00.000Z"); // 01:00 on the 17th in Hong Kong
   assert.equal(hkDayStart(new Date("2026-12-16T15:59:00Z")), "2026-12-15T16:00:00.000Z");
 });
+
+test("the outline suggests a screen style, an unknown one is dropped, and the shell carries the chosen one", async () => {
+  const { call } = await setup();
+  const fake = fakeModel();
+  model.complete = async (env, messages) => {
+    const text = await fake.complete(env, messages);
+    if (!messages[0].content.includes("Plan the lesson as an outline")) return text;
+    return JSON.stringify({ ...OUTLINE, visualStyle: "chalkboard", styleWhy: "reading lesson" });
+  };
+  const outline = await call("/api/autoclass/ai/outline", { topic: "點茶", language: "yue-HK" });
+  assert.equal(outline.body.visualStyle, "chalkboard");
+  assert.equal(outline.body.styleWhy, "reading lesson");
+  model.complete = async (env, messages) => {
+    const text = await fake.complete(env, messages);
+    if (!messages[0].content.includes("Plan the lesson as an outline")) return text;
+    return JSON.stringify({ ...OUTLINE, visualStyle: "neon-disco" });
+  };
+  const odd = await call("/api/autoclass/ai/outline", { topic: "點茶", language: "yue-HK" });
+  assert.equal(odd.body.visualStyle, "");
+  model.complete = fake.complete;
+  const shell = await call("/api/autoclass/ai/shell", { id: "tea2", title: "點茶", outline: outline.body.items, language: "yue-HK", visualStyle: "retro-pixel" });
+  assert.equal(shell.body.shell.visualStyle, "retro-pixel");
+  const none = await call("/api/autoclass/ai/shell", { id: "tea3", title: "點茶", outline: outline.body.items, language: "yue-HK", visualStyle: "bogus" });
+  assert.equal(none.body.shell.visualStyle, undefined);
+});

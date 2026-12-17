@@ -49,6 +49,7 @@
     "ai.failed": "Not written: {message}",
     "ai.pictures": "Use pictures from the Lango library where they fit (free)",
     "ai.plan": "The plan",
+    "ai.styleWhy": "AI suggests this look: {why}",
     "ai.planHint": "Who the lesson is for, what it teaches, the music and the look. The writer follows it for every part.",
     "ai.shot": "Tommy is shown",
     "ai.music": "Music",
@@ -140,6 +141,7 @@
     "ai.failed": "寫唔到：{message}",
     "ai.pictures": "有合適嘅就用 Lango 圖庫嘅圖（免費）",
     "ai.plan": "計劃",
+    "ai.styleWhy": "AI 建議呢個畫風：{why}",
     "ai.planHint": "呢堂啱邊個、教咩、音樂同畫面感覺。寫每個環節都會跟。",
     "ai.shot": "Tommy 出鏡",
     "ai.music": "音樂",
@@ -219,6 +221,7 @@
     "ai.noTokens": "token 不夠。請聯絡 Lango 管理員。",
     "ai.failed": "寫不出來：{message}",
     "ai.pictures": "有合適的就用 Lango 圖庫的圖片（免費）",
+    "ai.styleWhy": "AI 建議這個畫風：{why}",
     "ai.planHint": "這堂課適合誰、教什麼、音樂與畫面感覺。寫每個環節都會依照。",
     "ai.shot": "Tommy 出鏡",
     "ai.revise": "✨ 用 AI 修改",
@@ -264,7 +267,7 @@
   const MAX_ITEMS = 18; // the Worker's limit (lib/autoclass-ai.mjs: MAX_LENGTH + 2)
   const PARALLEL = 3;
   let S = null; // the studio's helpers
-  const ai = { step: "input", topic: "", material: "", language: "yue-HK", theme: "elderly", length: 8, pictures: true, title: "", plan: "", items: [], busy: false, run: null };
+  const ai = { step: "input", topic: "", material: "", language: "yue-HK", theme: "elderly", length: 8, pictures: true, title: "", plan: "", visualStyle: "", styleWhy: "", items: [], busy: false, run: null };
   const SHOTS = ["full", "bust", "side", "off"];
   const MOODS = ["warm", "playful", "energy", "boss", "stand", "silent"];
 
@@ -300,6 +303,12 @@
 
   function langOptions(selected) {
     return S.LANGS.map((l) => `<option value="${l.code}"${l.code === selected ? " selected" : ""}>${esc(t(l.key))}</option>`).join("");
+  }
+
+  function styleOptions(selected) {
+    const ids = ["paper-collage", "poster-vector", ...(window.LangoVisualStyles?.kit || [])];
+    const label = (id) => t(id === "paper-collage" ? "studio.theme.paper" : id === "poster-vector" ? "studio.theme.poster" : `studio.vstyle.${id}`);
+    return [["", t("studio.theme.default")], ...ids.map((id) => [id, label(id)])].map(([v, l]) => `<option value="${v}"${v === selected ? " selected" : ""}>${esc(l)}</option>`).join("");
   }
 
   function inputHtml() {
@@ -353,6 +362,7 @@
       <p class="hint">${esc(t("ai.outlineHint"))}</p>
       <label class="field"><span>${esc(t("ai.lessonTitle"))}</span><input id="ai-title" maxlength="120" value="${esc(ai.title)}" /></label>
       <label class="field"><span>${esc(t("ai.plan"))}</span><textarea id="ai-plan" rows="3" maxlength="600">${esc(ai.plan)}</textarea><small class="hint">${esc(t("ai.planHint"))}</small></label>
+      <label class="field"><span>${esc(t("studio.f.visualStyle"))}</span><select id="ai-style">${styleOptions(ai.visualStyle)}</select>${ai.styleWhy ? `<small class="hint">${esc(t("ai.styleWhy", { why: ai.styleWhy }))}</small>` : ""}</label>
       <div class="studio-ai-list">${rows}</div>
       <div class="studio-row"><button type="button" class="btn ghost small" id="ai-add"${ai.items.length >= MAX_ITEMS ? " disabled" : ""}>＋ ${esc(t("ai.add"))}</button></div>
       <p class="hint">${esc(t("ai.writeCost", { n: cost, have }))}</p>
@@ -395,6 +405,8 @@
       const out = await S.api("/api/autoclass/ai/outline", { method: "POST", body: { topic, material, language: ai.language, length: ai.length } });
       ai.title = out.title;
       ai.plan = out.plan || "";
+      ai.visualStyle = out.visualStyle || "";
+      ai.styleWhy = out.styleWhy || "";
       ai.items = tidy(out.items);
       ai.step = "outline";
       S.setBalance(out.account);
@@ -412,6 +424,7 @@
     const box = root();
     ai.title = box.querySelector("#ai-title")?.value.trim() || ai.title;
     if (box.querySelector("#ai-plan")) ai.plan = box.querySelector("#ai-plan").value.trim();
+    if (box.querySelector("#ai-style")) ai.visualStyle = box.querySelector("#ai-style").value;
     box.querySelectorAll(".studio-ai-row").forEach((row) => {
       const item = ai.items[Number(row.dataset.i)];
       if (!item) return;
@@ -453,7 +466,7 @@
     render();
     const queue = run.tasks.filter((x) => x.status === "wait");
     let outOfTokens = false;
-    const common = { language: ai.language, theme: ai.theme, title: ai.title, plan: ai.plan, outline: run.outline };
+    const common = { language: ai.language, theme: ai.theme, title: ai.title, plan: ai.plan, visualStyle: ai.visualStyle, outline: run.outline };
     const work = async () => {
       while (queue.length && !outOfTokens) {
         const task = queue.shift();
@@ -504,6 +517,8 @@
       ai.run = null;
       ai.items = [];
       ai.title = "";
+      ai.visualStyle = "";
+      ai.styleWhy = "";
       ai.busy = false;
       location.hash = `#edit=${id}`;
     } catch (err) {
