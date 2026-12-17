@@ -11,6 +11,7 @@ import type {
   AnswerReview,
   GameFinishedPayload,
   JoinSessionAck,
+  RoomTutorState,
   LeaderboardRow,
   QuestionPayload,
   QuestionResult,
@@ -83,8 +84,9 @@ export type PlayerState = {
   // moved on. Keep the originating quiz identity until the next quiz starts.
   autoClassMc: { epoch: number; title: string } | null;
   autoClassAnswer: ReportQuiz | null;
-  // The last join_session ack: it carries the poll, spell race, reactions and
-  // Ask Tommy state that were already open when the student joined.
+  // Keep the join snapshot and later tutor events in socket order.
+  tutor: RoomTutorState | null;
+  // The last join_session ack carries the poll, spell race and reactions.
   joinAck: JoinSessionAck | null;
 };
 
@@ -114,6 +116,7 @@ export function initialPlayerState(): PlayerState {
     autoClassMc: null,
     autoClassAnswer: null,
     joinAck: null,
+    tutor: null,
   };
 }
 
@@ -175,6 +178,9 @@ function onEvent(state: PlayerState, event: string, data: any): PlayerState {
     case "session_locale":
     case "session_lobby_update":
       return { ...state, look: applyLook(state.look, data) };
+
+    case "tutor_state":
+      return state.seat ? { ...state, tutor: data || null } : state;
 
     case "session_started": {
       if (!seatedOnly(state)) return state;
@@ -327,7 +333,7 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
     case "joined": {
       const ack = action.ack;
       const seat: Seat = { roomId: ack.roomId || "", userId: ack.userId || "", displayName: ack.displayName || "" };
-      const next = { ...state, seat, joinAck: ack, look: applyLook(state.look, ack) };
+      const next = { ...state, seat, joinAck: ack, tutor: ack.tutor || null, look: applyLook(state.look, ack) };
       // A reconnect re-join keeps the student where they are, as join.js does
       // unless they were not on the waiting screen at all.
       const statusKey = ack.sessionStatus === "start" ? "join.classStarting" : "join.inClassWaiting";

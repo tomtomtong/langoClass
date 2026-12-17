@@ -2231,7 +2231,7 @@
     state.asking = want;
     await emit("set_tutor", {
       enabled: want,
-      lesson: { id: state.lesson.customVoice ? LESSON : undefined, title: state.lesson.title, outline: tutor.outline, audience: tutor.audience || "", language: tutor.language, sttLanguage: tutor.sttLanguage },
+      lesson: { id: state.lesson.customVoice || LESSON === "little-gita-1-courage-to-try" ? LESSON : undefined, title: state.lesson.title, outline: tutor.outline, audience: tutor.audience || "", language: tutor.language, sttLanguage: tutor.sttLanguage },
     }).catch((err) => {
       state.asking = !want;
       console.warn("autoclass: questions", err);

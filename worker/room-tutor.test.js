@@ -39,6 +39,25 @@ test("only the host turns questions on, and everyone is told", () => {
   assert.equal(joined.ack.tutor.waitMs, 0);
 });
 
+test("only Little Gita identifies VIVANA to current and late-joining students", () => {
+  const live = applyRoomEvent(room(), {
+    event: "set_tutor",
+    data: { enabled: true, lesson: { ...lesson, id: "little-gita-1-courage-to-try" } },
+  }, host);
+  assert.deepEqual(live.broadcasts, [{ event: "tutor_state", data: { enabled: true, presenter: "vivana" } }]);
+
+  const joined = applyRoomEvent(live.state, { event: "join_session", data: { displayName: "Bo", userId: "bo" } }, {
+    socketId: "s-2", role: null, now: 3000, pick: () => 0,
+  });
+  assert.deepEqual(joined.ack.tutor, { enabled: true, waitMs: 0, full: false, presenter: "vivana" });
+
+  const other = applyRoomEvent(joined.state, {
+    event: "set_tutor",
+    data: { enabled: true, lesson: { ...lesson, id: "animal-homes", presenter: "vivana" } },
+  }, host);
+  assert.deepEqual(other.broadcasts, [{ event: "tutor_state", data: { enabled: true } }]);
+});
+
 test("questions are refused while off, from non-students, and too soon", () => {
   const off = room();
   assert.equal(tutorAskCheck(off, ada()).ok, false);

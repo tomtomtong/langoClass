@@ -28,6 +28,10 @@ export const TUTOR_INFLIGHT_MS = 3 * 60 * 1000;
 const QUESTION_MAX = 300;
 const ANSWER_MAX = 420;
 
+function studentPresenter(lesson) {
+  return lesson?.id === "little-gita-1-courage-to-try" ? { presenter: "vivana" } : {};
+}
+
 export function setTutor(state, data, ctx) {
   if (!isHost(ctx)) return done(state, { ack: { ok: false, error: "Only the host can turn questions on or off." } });
   const lesson = data.lesson || {};
@@ -51,7 +55,7 @@ export function setTutor(state, data, ctx) {
   };
   return done(state, {
     ack: { ok: true, enabled: state.session.tutor.enabled },
-    broadcasts: [{ event: "tutor_state", data: { enabled: state.session.tutor.enabled } }],
+    broadcasts: [{ event: "tutor_state", data: { enabled: state.session.tutor.enabled, ...studentPresenter(state.session.tutor.lesson) } }],
   });
 }
 
@@ -168,7 +172,7 @@ export function tutorForStudent(state, playerId, now) {
   const tutor = state?.session?.tutor;
   if (!tutor?.enabled) return { enabled: false };
   const waitMs = waitAfterAsk(tutor, playerId, now);
-  return { enabled: true, waitMs, full: tutor.total >= TUTOR_MAX_ASKS };
+  return { enabled: true, waitMs, full: tutor.total >= TUTOR_MAX_ASKS, ...studentPresenter(tutor.lesson) };
 }
 
 // How long this student still has to wait; 0 if they have not asked yet.
