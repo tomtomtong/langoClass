@@ -17,4 +17,6 @@ The two music files are ready for AutoClass media upload. Both are by Kevin MacL
 - [Healing, ISRC USUAN1200048](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200048) · flute, guitar, strings and light percussion.
 - [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
 
-The existing Sanskrit listening scene references `gita-2-47-shloka.mp3`. The production URL returned 404 during this trial. The verse recording needs to be supplied separately before that listening activity can be verified end to end.
+The Sanskrit listening scene plays Bhagavad Gita 2.47, recited by NehalDaveND. The 15.7-second [Wikimedia Commons recording](https://commons.wikimedia.org/wiki/File:कर्मण्येवाधिकारस्ते.wav) was converted from WAV to MP3 on 2026-12-17. The recording is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+The lesson serves this recording from the R2 object `uploads/autoclass/_media/gita-2-47-shloka.mp3`. This folder keeps the matching MP3 for restoration, and the saved lesson JSON includes the reciter and license in `audio.credit`.
