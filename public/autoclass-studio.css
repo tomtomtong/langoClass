@@ -154,6 +154,20 @@
 .pv-edit { outline: none; border-radius: 6px; cursor: text; }
 .pv-edit:hover { background: rgba(124, 92, 255, 0.1); }
 .pv-edit:focus { background: #fff; box-shadow: 0 0 0 2px var(--accent, #7c5cff); }
+.pv-scene-frame { display: block; border: 0; width: 100%; height: 100%; background: transparent; }
+.pv-stage-full { inset: 0 !important; display: block; }
+.pv-stage-full .pv-scene-full { position: absolute; inset: 0; }
+.pv-over { position: absolute; left: 0; right: 0; top: 0; padding: 5.5cqw 4cqw 3cqw; display: grid; justify-items: center; gap: 1cqw; background: linear-gradient(#fff6e8e6, #fff6e8b3 70%, transparent); }
+.pv[data-shot="side"] .pv-over { right: 30%; }
+.pv[data-shot="full"] .pv-over { left: 28%; }
+.pv-card-art { width: 22cqw; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; background: #fff6e8; }
+.pv-play { position: absolute; right: 2%; bottom: 3%; z-index: 2; font: inherit; font-size: clamp(0.6rem, 1.6cqw, 0.8rem); cursor: pointer; border: 0; background: #362e2a; color: #fff6e8; padding: 0.1rem 0.7rem; border-radius: 999px; }
+.pv-play:hover { background: #275245; }
+/* The lesson's screen style: the paper collage is a cream sheet with cut paper corners, the poster vector flat colour. */
+.pv[data-style="paper-collage"] { background: linear-gradient(162deg, #d9aa91 0 9%, transparent 9.1%), linear-gradient(196deg, #bbc5aa 0 14%, #f6ead8 14.1% 89%, #eee0cd 89.1%); color: #362e2a; border-color: #ad8f74; }
+.pv[data-style="paper-collage"] .pv-card, .pv[data-style="paper-collage"] .pv-option, .pv[data-style="paper-collage"] .pv-says { background: #fff6e8; border-radius: 9px; box-shadow: 0 3px 0 #d1b89c; }
+.pv[data-style="paper-collage"] .pv-hl { color: #963f32; }
+.pv[data-style="paper-collage"] .pv-option i { color: #275245; }
 .pv-says { display: grid; gap: 0.5rem; margin-top: 0.6rem; padding: 0.8rem 1rem; border-radius: 12px; background: #fff; border: 1px solid var(--line, #e5e1f0); }
 .pv-says h4 { margin: 0; }
 .pv-say { display: grid; gap: 0.1rem; }

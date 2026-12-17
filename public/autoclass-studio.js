@@ -119,6 +119,7 @@
     "studio.pv.sharing": "Sharing question",
     "studio.pv.openq": "Open question",
     "studio.pv.qa": "Students ask Tommy on their phones",
+    "studio.pv.play": "Play the animation",
     "studio.f.qaTitle": "Title on screen",
     "studio.f.qaSeconds": "Seconds for questions (30 to 300)",
     "studio.f.qaSay": "Tommy opens question time",
@@ -286,6 +287,7 @@
     "studio.pv.sharing": "分享題",
     "studio.pv.openq": "開口題",
     "studio.pv.qa": "學員用手機問 Tommy",
+    "studio.pv.play": "播動畫",
     "studio.f.qaTitle": "畫面上嘅標題",
     "studio.f.qaSeconds": "發問時間（30 至 300 秒）",
     "studio.f.qaSay": "Tommy 開始問答",
@@ -975,8 +977,21 @@
     const sel = state.sel;
     const P = window.LangoStudioPreview;
     if (!P || sel === "settings") return "";
-    const { card, says } = typeof sel === "number" ? P.render(state.script.scenes[sel], { t }) : P.renderFrame(sel, state.script, { t });
+    const { card, says } = typeof sel === "number" ? P.render(state.script.scenes[sel], { t, style: state.script.visualStyle || "" }) : P.renderFrame(sel, state.script, { t });
     return `<div class="studio-preview">${card}<p class="hint">${esc(t("studio.pv.note"))}</p>${says}</div>`;
+  }
+  // The lesson's own drawn animation in the preview: each frame shows still, then plays when told to (the
+  // frame page listens for it once it has loaded).
+  function playPreview({ again = false } = {}) {
+    for (const frame of document.querySelectorAll(".studio-preview .pv-scene-frame")) {
+      const send = () => frame.contentWindow?.postMessage({ cf: "scene", go: true }, "*");
+      if (again) {
+        // Playing again means drawing the frame again, so it starts from the beginning.
+        frame.addEventListener("load", send, { once: true });
+        frame.contentWindow?.location.reload();
+      } else if (frame.contentDocument?.readyState === "complete" && frame.contentWindow?.location.href !== "about:blank") send();
+      else frame.addEventListener("load", send, { once: true });
+    }
   }
   function refreshPreview() {
     const box = document.querySelector(".studio-preview");
@@ -999,6 +1014,7 @@
     renderRail();
     showFieldErrors();
     window.scrollTo(0, scroll);
+    playPreview();
   }
 
   // Words typed straight into the picture of the screen go into the script, and into the form below it.
@@ -1354,6 +1370,9 @@
     rail.addEventListener("dragend", () => (dragFrom = null));
     form.addEventListener("change", (e) => e.target.dataset?.path && ["bool", "select", "language", "correct"].includes(e.target.dataset.type) && readField(e.target));
     form.addEventListener("click", (e) => {
+      if (e.target.closest("[data-pv-play]")) {
+        return playPreview({ again: true });
+      }
       const btn = e.target.closest("[data-act]");
       if (btn) act(btn);
     });

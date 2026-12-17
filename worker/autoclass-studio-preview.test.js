@@ -47,3 +47,28 @@ test("the opening and the closing are drawn with Tommy in full", () => {
   assert.match(outro.card, /data-edit="bye"/);
   assert.match(outro.says, /data-edit="say"/);
 });
+
+test("a lesson's own animation plays in the preview: on a story card, on a teaching pair, never on a plain scene", () => {
+  const fact = render({ kind: "fact", hook: "Pocket money?", bubble: "Income!", card: "Income", art: { scene: "money-piggy" } }, { t });
+  assert.match(fact.card, /<iframe class="pv-scene-frame pv-scene-full" src="\/autoclass-scene-frame\.html\?scene=money-piggy&hold=1"/);
+  assert.match(fact.card, /pv-stage pv-stage-full/);
+  assert.match(fact.card, /data-edit="hook"/, "the words stay editable over the picture");
+  assert.match(fact.card, /data-pv-play/);
+
+  const teach = render({ kind: "teach", title: ["a"], hl: 0, say: "s", pairs: [{ emoji: "🍚", home: "need", sentence: "x", say: "y", stage: { scene: "money-need" } }, { emoji: "🍌", home: "want", sentence: "x", say: "y" }] }, { t });
+  assert.match(teach.card, /pv-card-art"><iframe[^>]*scene=money-need&hold=1/);
+  assert.match(teach.card, /pv-emoji[^>]*>🍌/, "a pair without a scene keeps its emoji");
+  assert.equal((teach.card.match(/<iframe/g) || []).length, 1);
+
+  const plain = render({ kind: "fact", hook: "h", art: { image: "/uploads/x.png", scene: "money-piggy" } }, { t });
+  assert.doesNotMatch(plain.card, /pv-stage-full/, "a photo wins over a drawn scene, as in the live player");
+  assert.doesNotMatch(render({ kind: "quiz", q: "q", options: ["a", "b"], correct: 0 }, { t }).card, /iframe|data-pv-play/);
+
+  const odd = render({ kind: "fact", hook: "h", art: { scene: 'x"><script>' } }, { t });
+  assert.doesNotMatch(odd.card, /<script>/);
+});
+
+test("the screen style is carried to the preview", () => {
+  assert.match(render({ kind: "qa", title: "q" }, { t, style: "paper-collage" }).card, /data-style="paper-collage"/);
+  assert.match(render({ kind: "qa", title: "q" }, { t }).card, /data-style=""/);
+});

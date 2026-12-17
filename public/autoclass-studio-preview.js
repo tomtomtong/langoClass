@@ -14,6 +14,10 @@
   const edit = (path, value, tag = "span", cls = "") => `<${tag} class="pv-edit ${cls}" contenteditable="plaintext-only" spellcheck="false" data-edit="${esc(path)}">${esc(value)}</${tag}>`;
   const picture = (url, emoji, cls = "") => (url ? `<img class="pv-pic ${cls}" src="${esc(url)}" alt="" />` : `<span class="pv-emoji ${cls}">${esc(emoji || "⭐")}</span>`);
 
+  // A lesson's own drawn animation (public/autoclass-scenes), in the page the live player uses. It shows still
+  // (hold=1) and plays when the studio sends it { cf: "scene", go: true }, so typing never replays it.
+  const frame = (name, cls = "") => `<iframe class="pv-scene-frame ${cls}" src="/autoclass-scene-frame.html?scene=${encodeURIComponent(name)}&hold=1" title="" tabindex="-1" aria-hidden="true"></iframe>`;
+
   function titleWords(words, hl) {
     return (words || []).map((w, i) => `<span class="${i === hl ? "pv-hl" : ""}">${esc(w)}</span>`).join(" ");
   }
@@ -21,7 +25,7 @@
   const SCREENS = {
     teach(s) {
       const cards = (s.pairs || [])
-        .map((p, i) => `<div class="pv-card">${picture(p.image, p.emoji)}<b>${edit(`pairs.${i}.home`, p.home)}</b><small>${edit(`pairs.${i}.sentence`, p.sentence)}</small></div>`)
+        .map((p, i) => `<div class="pv-card">${p.stage?.scene ? `<div class="pv-card-art">${frame(p.stage.scene)}</div>` : picture(p.image, p.emoji)}<b>${edit(`pairs.${i}.home`, p.home)}</b><small>${edit(`pairs.${i}.sentence`, p.sentence)}</small></div>`)
         .join("");
       return `<h3 class="pv-title">${titleWords(s.title, s.hl)}</h3><div class="pv-cards">${cards}</div>`;
     },
@@ -49,6 +53,8 @@
       return `<h3 class="pv-title">${esc((s.words || []).map((w) => w.emoji).join(" "))}</h3><p class="pv-hint">${esc((s.words || []).map((w) => w.word).join(" · "))}</p>`;
     },
     fact(s) {
+      // A drawn scene fills the whole screen with the words over it, as in the live player.
+      if (s.art?.scene && !s.art.image) return `${frame(s.art.scene, "pv-scene-full")}<div class="pv-over"><h3 class="pv-q">${edit("hook", s.hook)}</h3><p class="pv-hint">${esc(s.bubble || "")}</p><span class="pv-chip">${esc(s.card || "")}</span></div>`;
       return `<h3 class="pv-q">${edit("hook", s.hook)}</h3><p class="pv-hint">${esc(s.bubble || "")}</p><span class="pv-chip">${esc(s.card || "")}</span>`;
     },
   };
@@ -63,13 +69,17 @@
     qa: (s) => [["say", s.say, "studio.f.qaSay"], ["close", s.close, "studio.f.qaClose"]],
   };
 
-  function render(scene, { t }) {
+  const hasFrame = (scene) => Boolean(scene?.art?.scene || (scene?.pairs || []).some((p) => p?.stage?.scene));
+
+  function render(scene, { t, style = "" }) {
     const kind = scene?.kind;
     const draw = SCREENS[kind];
     const shot = scene?.tommy || "bust";
     const stage = draw ? draw(scene, { t }) : `<h3 class="pv-title">${esc(t(`studio.kind.${kind}`))}</h3>`;
     const badges = `<span>🎬 ${esc(t(`studio.shot.${scene?.tommy || "default"}`))}</span><span>🎵 ${esc(t(`studio.mood.${scene?.bgm || "default"}`))}</span>`;
-    const card = `<div class="pv" data-shot="${esc(shot)}"><div class="pv-stage">${stage}</div>${shot === "off" ? "" : `<img class="pv-tommy pv-tommy-${esc(shot)}" src="${TOMMY}" alt="" />`}<div class="pv-badges">${badges}</div></div>`;
+    const play = hasFrame(scene) ? `<button type="button" class="pv-play" data-pv-play>▶ ${esc(t("studio.pv.play"))}</button>` : "";
+    const full = scene?.kind === "fact" && scene.art?.scene && !scene.art.image;
+    const card = `<div class="pv" data-shot="${esc(shot)}" data-style="${esc(style)}"><div class="pv-stage${full ? " pv-stage-full" : ""}">${stage}</div>${shot === "off" ? "" : `<img class="pv-tommy pv-tommy-${esc(shot)}" src="${TOMMY}" alt="" />`}<div class="pv-badges">${badges}</div>${play}</div>`;
     const lines = (SAYS[kind]?.(scene) || []).filter(([, value]) => value != null && value !== "");
     const says = lines.length ? `<div class="pv-says"><h4>🔊 ${esc(t("studio.pv.says"))}</h4>${lines.map(([path, value, key]) => `<div class="pv-say"><small>${esc(t(key))}</small>${edit(path, value, "div")}</div>`).join("")}</div>` : "";
     return { card, says };
