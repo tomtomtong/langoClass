@@ -82,3 +82,11 @@ test("each screen style the lesson can pick has a look in the preview", async ()
     assert.ok(studio.includes(`["${style}", "studio.theme.`), `${style} can be chosen in the settings`);
   }
 });
+
+test("music the lesson brought itself shows its name in the preview, not a missing translation", () => {
+  const own = render({ kind: "qa", title: "q", bgm: "reflection" }, { t }).card;
+  assert.match(own, /🎵 reflection</);
+  assert.doesNotMatch(own, /studio\.mood\.reflection/);
+  assert.match(render({ kind: "qa", title: "q", bgm: "silent" }, { t }).card, /studio\.mood\.silent/);
+  assert.match(render({ kind: "qa", title: "q" }, { t }).card, /studio\.mood\.default/);
+});

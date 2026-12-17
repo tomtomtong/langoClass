@@ -69,6 +69,10 @@
     qa: (s) => [["say", s.say, "studio.f.qaSay"], ["close", s.close, "studio.f.qaClose"]],
   };
 
+  // The music badge: a built-in mood is translated; music the lesson brought itself (audio.bgm) shows its name.
+  const MOODS = ["warm", "playful", "energy", "boss", "stand", "silent"];
+  const moodLabel = (bgm, t) => (!bgm ? t("studio.mood.default") : MOODS.includes(bgm) ? t(`studio.mood.${bgm}`) : String(bgm));
+
   const hasFrame = (scene) => Boolean(scene?.art?.scene || (scene?.pairs || []).some((p) => p?.stage?.scene));
 
   function render(scene, { t, style = "" }) {
@@ -76,7 +80,7 @@
     const draw = SCREENS[kind];
     const shot = scene?.tommy || "bust";
     const stage = draw ? draw(scene, { t }) : `<h3 class="pv-title">${esc(t(`studio.kind.${kind}`))}</h3>`;
-    const badges = `<span>🎬 ${esc(t(`studio.shot.${scene?.tommy || "default"}`))}</span><span>🎵 ${esc(t(`studio.mood.${scene?.bgm || "default"}`))}</span>`;
+    const badges = `<span>🎬 ${esc(t(`studio.shot.${scene?.tommy || "default"}`))}</span><span>🎵 ${esc(moodLabel(scene?.bgm, t))}</span>`;
     const play = hasFrame(scene) ? `<button type="button" class="pv-play" data-pv-play>▶ ${esc(t("studio.pv.play"))}</button>` : "";
     const full = scene?.kind === "fact" && scene.art?.scene && !scene.art.image;
     const card = `<div class="pv" data-shot="${esc(shot)}" data-style="${esc(style)}"><div class="pv-stage${full ? " pv-stage-full" : ""}">${stage}</div>${shot === "off" ? "" : `<img class="pv-tommy pv-tommy-${esc(shot)}" src="${TOMMY}" alt="" />`}<div class="pv-badges">${badges}</div>${play}</div>`;

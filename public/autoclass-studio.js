@@ -893,8 +893,14 @@
         return `<label class="field"><span>${label}</span><input type="number" ${attrs} min="${f.min}" max="${f.max}" step="${f.step || 1}" value="${esc(value ?? "")}" /></label>`;
       case "bool":
         return `<label class="studio-bool field wide"><input type="checkbox" ${attrs} ${value === true ? "checked" : ""} /><span>${label}</span></label>`;
-      case "select":
-        return `<label class="field"><span>${label}</span><select ${attrs}>${f.choices.map(([v, k]) => `<option value="${esc(v)}" ${String(value ?? "") === v ? "selected" : ""}>${esc(k.startsWith("studio.") ? t(k) : k)}</option>`).join("")}</select></label>`;
+      case "select": {
+        // Music a lesson brings itself (audio.bgm, named by scene.bgm) is offered beside the built-in moods, so a
+        // scene using it is shown as it is and is not silently turned back to the course music.
+        const own = f.path === "bgm" ? Object.keys(state.script?.audio?.bgm || {}) : [];
+        if (f.path === "bgm" && value && ![...f.choices.map((c) => c[0]), ...own].includes(String(value))) own.push(String(value));
+        const choices = [...f.choices, ...own.map((name) => [name, `${name} (${t("studio.mood.track")})`])];
+        return `<label class="field"><span>${label}</span><select ${attrs}>${choices.map(([v, k]) => `<option value="${esc(v)}" ${String(value ?? "") === v ? "selected" : ""}>${esc(k.startsWith("studio.") ? t(k) : k)}</option>`).join("")}</select></label>`;
+      }
       case "language":
         return `<label class="field"><span>${label}</span><select ${attrs}>${LANGS.map((l) => `<option value="${l.code}" ${value === l.code ? "selected" : ""}>${esc(t(l.key))}</option>`).join("")}</select></label>`;
       case "picture":

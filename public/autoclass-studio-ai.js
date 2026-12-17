@@ -92,6 +92,7 @@
     "studio.mood.boss": "Big moment",
     "studio.mood.stand": "Steady",
     "studio.mood.silent": "Silent",
+    "studio.mood.track": "this lesson's own music",
   };
   const YUE = {
     "ai.btn": "✨ 用 AI 寫",
@@ -182,6 +183,7 @@
     "studio.mood.boss": "大時刻",
     "studio.mood.stand": "平穩",
     "studio.mood.silent": "靜音",
+    "studio.mood.track": "呢堂自己嘅音樂",
   };
   const ZH_TW = {
     ...YUE,
@@ -254,6 +256,7 @@
     "studio.mood.default": "課程音樂",
     "studio.mood.energy": "有活力",
     "studio.mood.stand": "平穩",
+    "studio.mood.track": "這堂自己的音樂",
   };
 
   const KINDS = ["warmup", "teach", "speak", "quiz", "ask", "poll", "qa"];
