@@ -1,0 +1,61 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  background: #f2f5f1;
+  color: #1a2c24;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none; }
+
+body {
+  margin: 0;
+  padding: clamp(2rem, 8vw, 6rem) 1rem 3rem;
+}
+
+main { max-width: 42rem; margin-inline: auto; }
+header { margin-bottom: 2rem; }
+p { margin: 0; color: #47594e; line-height: 1.6; text-wrap: pretty; }
+.brand { font-weight: 700; color: #245c43; }
+h1 {
+  margin: 0.5rem 0 0.75rem;
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.recording, #results {
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid #d2ddd3;
+  border-radius: 1rem;
+  background: white;
+}
+
+.record-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #245c43;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.65; cursor: wait; }
+button:focus-visible, audio:focus-visible { outline: 3px solid #245c43; outline-offset: 3px; }
+time { font-variant-numeric: tabular-nums; color: #47594e; }
+#results { margin-top: 1rem; }
+.track + .track { margin-top: 1rem; }
+h2 { margin: 0 0 0.5rem; font-size: 1rem; text-wrap: balance; }
+audio { display: block; width: 100%; }
+.note { margin-top: 1rem; font-size: 0.875rem; }

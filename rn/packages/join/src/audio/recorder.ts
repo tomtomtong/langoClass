@@ -2,34 +2,17 @@
 // public/audio-wav-utils.js, on the audio thread where AudioWorklet exists.
 import { useMemo } from "react";
 import type { MicPermission, Recorder } from "./types.ts";
-import { rms, toRecording } from "./wav.ts";
+import { mergeFloat32, rms, toRecording } from "./wav.ts";
 
-const WORKLET_NAME = "lango-pcm-capture";
-const WORKLET_SOURCE = `
-class LangoPcmCapture extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.stopped = false;
-    this.port.onmessage = (event) => {
-      if (event.data === "flush") { this.stopped = true; this.port.postMessage("flushed"); }
-    };
-  }
-  process(inputs) {
-    if (this.stopped) return false;
-    const channels = inputs[0];
-    if (!channels || !channels.length || !channels[0].length) return true;
-    const mono = new Float32Array(channels[0].length);
-    for (let ch = 0; ch < channels.length; ch += 1) {
-      const data = channels[ch];
-      for (let i = 0; i < mono.length; i += 1) mono[i] += data[i] / channels.length;
-    }
-    this.port.postMessage(mono, [mono.buffer]);
-    return true;
+async function loadDenoiser(context: AudioContext): Promise<ArrayBuffer | undefined> {
+  if (context.sampleRate !== 48000 || new URLSearchParams(location.search).get("denoise") === "off") return;
+  try {
+    const response = await fetch("/vendor/rnnoise/rnnoise.wasm", { signal: AbortSignal.timeout(750) });
+    if (response.ok) return await response.arrayBuffer();
+  } catch {
+    // Capture can continue with the browser's microphone processing.
   }
 }
-registerProcessor("${WORKLET_NAME}", LangoPcmCapture);
-`;
-let workletUrl = "";
 
 async function microphone(): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone recording is not supported in this browser.");
@@ -51,6 +34,8 @@ export function createWebRecorder(): Recorder {
   let chunks: Float32Array[] = [];
   let recording = false;
   let lastLevel = 0;
+  // Where the worklet heard the answer start and end; null keeps everything.
+  let trim: { start: number; end: number } | null = null;
 
   const take = (mono: Float32Array) => {
     if (!recording || !mono.length) return;
@@ -80,6 +65,8 @@ export function createWebRecorder(): Recorder {
       node.port.onmessage = (event) => {
         if (event.data instanceof Float32Array) {
           if (event.data.length) chunks.push(event.data);
+        } else if (typeof event.data === "object" && event.data && "trim" in event.data) {
+          trim = event.data.trim;
         } else if (event.data === "flushed") {
           clearTimeout(timer);
           resolve();
@@ -96,26 +83,48 @@ export function createWebRecorder(): Recorder {
       rememberMic();
       const Ctor = window.AudioContext || (window as any).webkitAudioContext;
       if (!Ctor) throw new Error("This browser cannot record audio.");
-      context = new Ctor();
+      let captureContext: AudioContext;
+      try {
+        captureContext = new Ctor({ sampleRate: 48000 });
+      } catch {
+        captureContext = new Ctor();
+      }
+      try {
+        source = captureContext.createMediaStreamSource(stream);
+      } catch {
+        void captureContext.close();
+        captureContext = new Ctor();
+        source = captureContext.createMediaStreamSource(stream);
+      }
+      context = captureContext;
       if (context.state === "suspended") await context.resume();
-      source = context.createMediaStreamSource(stream);
       silent = context.createGain();
       silent.gain.value = 0;
       silent.connect(context.destination);
       chunks = [];
+      trim = null;
       lastLevel = 0;
       recording = true;
       try {
         if (!context.audioWorklet || typeof AudioWorkletNode === "undefined") throw new Error("no worklet");
-        if (!workletUrl) workletUrl = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "application/javascript" }));
-        await context.audioWorklet.addModule(workletUrl);
-        worklet = new AudioWorkletNode(context, WORKLET_NAME, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+        const [, wasmBinary] = await Promise.all([
+          context.audioWorklet.addModule("/mic-capture-worklet.js"),
+          loadDenoiser(context),
+        ]);
+        if (context !== captureContext || !recording) return;
+        worklet = new AudioWorkletNode(captureContext, "lango-mic-capture", {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          outputChannelCount: [1],
+          processorOptions: { wasmBinary, gate: new URLSearchParams(location.search).get("gate") !== "off" },
+        });
         worklet.port.onmessage = (event) => {
           if (event.data instanceof Float32Array) take(event.data);
         };
         source.connect(worklet);
         worklet.connect(silent);
       } catch {
+        if (context !== captureContext || !recording) return;
         // Older browsers: main-thread capture, which can drop audio when the page is busy.
         processor = context.createScriptProcessor(4096, Math.min(2, source.channelCount || 1), 1);
         processor.onaudioprocess = (event) => {
@@ -136,8 +145,10 @@ export function createWebRecorder(): Recorder {
       const rate = context.sampleRate;
       recording = false;
       await flush();
-      const captured = chunks;
+      let captured = chunks;
+      if (trim) captured = [mergeFloat32(captured).subarray(trim.start, trim.end)];
       chunks = [];
+      trim = null;
       close();
       return toRecording(captured, rate);
     },

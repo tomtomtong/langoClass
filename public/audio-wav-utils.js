@@ -2,58 +2,14 @@
 
 const STT_TARGET_SAMPLE_RATE = 16000;
 const BUZZIN_PCM_BUFFER_SIZE = 4096;
-const BUZZIN_WORKLET_NAME = "buzzin-pcm-capture";
-
-// Captures mic PCM on the audio rendering thread so recording is not
-// interrupted when the main thread is busy (timers, socket events, renders).
-const BUZZIN_WORKLET_SOURCE = `
-class BuzzinPcmCaptureProcessor extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.stopped = false;
-    this.port.onmessage = (event) => {
-      if (event.data === "flush") {
-        this.stopped = true;
-        this.port.postMessage("flushed");
-      }
-    };
+async function loadBuzzinDenoiser(audioContext) {
+  if (audioContext.sampleRate !== 48000 || new URLSearchParams(location.search).get("denoise") === "off") return;
+  try {
+    const response = await fetch("/vendor/rnnoise/rnnoise.wasm", { signal: AbortSignal.timeout(750) });
+    if (response.ok) return await response.arrayBuffer();
+  } catch {
+    // Capture can continue with the browser's microphone processing.
   }
-
-  process(inputs) {
-    if (this.stopped) return false;
-    const channels = inputs[0];
-    if (!channels || !channels.length || !channels[0].length) return true;
-    const length = channels[0].length;
-    const mono = new Float32Array(length);
-    if (channels.length === 1) {
-      mono.set(channels[0]);
-    } else {
-      for (let ch = 0; ch < channels.length; ch += 1) {
-        const data = channels[ch];
-        for (let i = 0; i < length; i += 1) {
-          mono[i] += data[i] / channels.length;
-        }
-      }
-    }
-    this.port.postMessage(mono, [mono.buffer]);
-    return true;
-  }
-}
-registerProcessor("${BUZZIN_WORKLET_NAME}", BuzzinPcmCaptureProcessor);
-`;
-
-let buzzinWorkletModuleUrl = null;
-
-async function loadBuzzinWorkletModule(audioContext) {
-  if (!audioContext.audioWorklet || typeof AudioWorkletNode === "undefined") {
-    throw new Error("AudioWorklet is not supported in this browser.");
-  }
-  if (!buzzinWorkletModuleUrl) {
-    buzzinWorkletModuleUrl = URL.createObjectURL(
-      new Blob([BUZZIN_WORKLET_SOURCE], { type: "application/javascript" })
-    );
-  }
-  await audioContext.audioWorklet.addModule(buzzinWorkletModuleUrl);
 }
 
 function mergeFloat32Arrays(chunks) {
@@ -103,6 +59,8 @@ function createBuzzinPcmRecorder() {
   let silentGain = null;
   let chunks = [];
   let recording = false;
+  // Where the worklet heard the answer start and end; null keeps everything.
+  let trim = null;
 
   let lastLevel = 0;
 
@@ -116,12 +74,20 @@ function createBuzzinPcmRecorder() {
     }
   }
 
-  async function setupWorkletCapture() {
-    await loadBuzzinWorkletModule(audioContext);
-    workletNode = new AudioWorkletNode(audioContext, BUZZIN_WORKLET_NAME, {
+  async function setupWorkletCapture(context) {
+    if (!context.audioWorklet || typeof AudioWorkletNode === "undefined") {
+      throw new Error("AudioWorklet is not supported in this browser.");
+    }
+    const [, wasmBinary] = await Promise.all([
+      context.audioWorklet.addModule("/mic-capture-worklet.js"),
+      loadBuzzinDenoiser(context),
+    ]);
+    if (audioContext !== context || !recording) return;
+    workletNode = new AudioWorkletNode(context, "lango-mic-capture", {
       numberOfInputs: 1,
       numberOfOutputs: 1,
       outputChannelCount: [1],
+      processorOptions: { wasmBinary, gate: new URLSearchParams(location.search).get("gate") !== "off" },
     });
     workletNode.port.onmessage = (event) => {
       if (event.data instanceof Float32Array) {
@@ -168,21 +134,30 @@ function createBuzzinPcmRecorder() {
       throw new Error("This browser cannot record audio for speech-to-text.");
     }
 
-    audioContext = new AudioContextCtor();
+    try {
+      audioContext = new AudioContextCtor({ sampleRate: 48000 });
+      source = audioContext.createMediaStreamSource(stream);
+    } catch {
+      if (audioContext) void audioContext.close();
+      audioContext = new AudioContextCtor();
+      source = audioContext.createMediaStreamSource(stream);
+    }
     if (audioContext.state === "suspended") {
       await audioContext.resume();
     }
 
-    source = audioContext.createMediaStreamSource(stream);
     silentGain = audioContext.createGain();
     silentGain.gain.value = 0;
     silentGain.connect(audioContext.destination);
     chunks = [];
+    trim = null;
     recording = true;
 
+    const context = audioContext;
     try {
-      await setupWorkletCapture();
+      await setupWorkletCapture(context);
     } catch {
+      if (audioContext !== context || !recording) return;
       workletNode = null;
       setupScriptProcessorCapture();
     }
@@ -198,6 +173,8 @@ function createBuzzinPcmRecorder() {
       port.onmessage = (event) => {
         if (event.data instanceof Float32Array) {
           if (event.data.length) chunks.push(event.data);
+        } else if (typeof event.data === "object" && event.data && "trim" in event.data) {
+          trim = event.data.trim;
         } else if (event.data === "flushed") {
           clearTimeout(timer);
           resolve();
@@ -248,8 +225,10 @@ function createBuzzinPcmRecorder() {
     recording = false;
     const captureRate = audioContext.sampleRate;
     await flushWorklet();
-    const merged = mergeFloat32Arrays(chunks);
+    let merged = mergeFloat32Arrays(chunks);
+    if (trim) merged = merged.subarray(trim.start, trim.end);
     chunks = [];
+    trim = null;
     closeAudioGraph();
     stopTracks();
 

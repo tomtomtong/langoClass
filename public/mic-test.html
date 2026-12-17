@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>咪高峰降噪測試 · Lango Class</title>
+  <link rel="stylesheet" href="/mic-test.css">
+  <script src="/audio-wav-utils.js" defer></script>
+  <script src="/mic-test.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">Lango Class</p>
+      <h1>咪高峰降噪測試</h1>
+      <p>錄一次，聽返同一段聲：原聲、RNNoise、再加人聲門檻同剪頭尾。</p>
+    </header>
+
+    <section class="recording" aria-label="錄音">
+      <div class="record-action">
+        <button id="record" type="button">開始錄音</button>
+        <time id="duration" datetime="PT0S">0:00</time>
+      </div>
+      <p id="status" role="status">最多錄 30 秒。錄音只會喺你部機處理。</p>
+    </section>
+
+    <section id="results" aria-label="比較錄音" hidden>
+      <div class="track">
+        <h2 id="baseline-title">原聲（RNNoise 關閉）</h2>
+        <audio id="baseline" controls aria-labelledby="baseline-title"></audio>
+      </div>
+      <div class="track">
+        <h2 id="denoised-title">RNNoise 開啟</h2>
+        <audio id="denoised" controls aria-labelledby="denoised-title"></audio>
+      </div>
+      <div class="track">
+        <h2 id="gated-title">RNNoise + 人聲門檻 + 剪頭尾</h2>
+        <audio id="gated" controls aria-labelledby="gated-title"></audio>
+      </div>
+      <p class="note">三段聲都經過同一個瀏覽器收音設定。最後一段係學生錄音實際會送出嘅版本：遠過講者嘅人聲會調細，頭尾冇人講嘢嘅部分會剪走。</p>
+    </section>
+  </main>
+</body>
+</html>
