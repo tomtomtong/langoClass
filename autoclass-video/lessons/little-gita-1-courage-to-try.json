@@ -1,0 +1,615 @@
+{
+  "version": 1,
+  "id": "little-gita-1-courage-to-try",
+  "title": "Little Gita: The Courage to Try",
+  "eyebrow": "Little Gita · Episode 1 · Demo",
+  "voice": {
+    "language": "en-US",
+    "speakingRate": 1
+  },
+  "intro": {
+    "title": [
+      "Little Gita",
+      "The Courage",
+      "to Try"
+    ],
+    "hl": 0,
+    "sub": "Join Ari, Ira and Vee-yah-na on a wisdom adventure from the Bhagavad Gita.",
+    "emojis": [
+      "/uploads/autoclass/_media/gita-ari.jpg",
+      "/uploads/autoclass/_media/gita-ira.jpg",
+      "/uploads/autoclass/_media/gita-poster-valley.webp"
+    ],
+    "say": [
+      "Hello, adventurers! I'm Uncle Tommy, and today we visit the Valley of Choices with Ari, Ira and their clever helper Vee-yah-na.",
+      "You will make choices, build a bridge, unlock an ancient verse, and earn a Lamp of Wisdom. Keep your phone ready. First, let's wake up the valley!"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "emoji": "👋",
+      "q": "Say hello and tell us your name!",
+      "ask": "Hello, adventurers! I'm Uncle Tommy. Tap the microphone, say hello, and tell us your name. Let's wake up the valley!",
+      "reveal": "What a cheerful bunch! Let me say hi to a few of you.",
+      "seconds": 15,
+      "warmup": true,
+      "bgm": "silent"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Ari",
+        "Wants",
+        "to",
+        "Race"
+      ],
+      "hl": 0,
+      "say": "Meet Ari and Ira. They are best friends, and they live in the Valley of Choices. Today, Ari has big news.",
+      "pairs": [
+        {
+          "emoji": "🤖",
+          "stage": {
+            "background": "/uploads/autoclass/_media/gita-poster-valley.webp",
+            "actors": [
+              {
+                "image": "/uploads/autoclass/_media/gita-ari-cutout.webp",
+                "x": 550,
+                "y": 505,
+                "w": 200,
+                "motion": "hop",
+                "at": 0.6
+              }
+            ]
+          },
+          "home": "The Robot Race",
+          "sentence": "Ari wants to join the big robot race.",
+          "say": "Ari has built a little robot. The big robot race is on Saturday, and Ari really wants to join it.",
+          "repeat": ""
+        },
+        {
+          "emoji": "😟",
+          "image": "/uploads/autoclass/_media/gita-ari.jpg",
+          "home": "Ari Is Afraid",
+          "sentence": "What if my robot loses?",
+          "say": "But Ari feels a wobble in the tummy. What if my robot loses? What will everyone think?",
+          "repeat": ""
+        },
+        {
+          "emoji": "🌟",
+          "stage": {
+            "background": "/uploads/autoclass/_media/gita-poster-valley.webp",
+            "actors": [
+              {
+                "image": "/uploads/autoclass/_media/gita-ari-cutout.webp",
+                "x": 400,
+                "y": 505,
+                "w": 200,
+                "motion": "bob",
+                "at": 0.5
+              },
+              {
+                "image": "/uploads/autoclass/_media/gita-ira-cutout.webp",
+                "x": 700,
+                "y": 510,
+                "w": 225,
+                "motion": "sway",
+                "at": 1
+              }
+            ]
+          },
+          "home": "Ira Has an Idea",
+          "sentence": "Let's go on an adventure and find out.",
+          "say": "Ira smiles. Let's go on an adventure, she says. Vee-yah-na, our clever helper, will come too. Three challenges are waiting!",
+          "repeat": ""
+        }
+      ],
+      "bgm": "lobby"
+    },
+    {
+      "kind": "poll",
+      "q": "Level 1: Ari packs for the race. What does he collect first?",
+      "options": [
+        "🔧 Good tools",
+        "⏱️ Practice time",
+        "🤝 A friend's help"
+      ],
+      "ask": "Level one! Ari is packing for the race. What should he collect first? Good tools, practice time, or a friend's help? There is no wrong pick. Tap your choice!",
+      "thanks": "Great picks! Every one of them helps Ari get ready.",
+      "seconds": 20,
+      "explain": [
+        {
+          "say": [
+            "Good tools help, and Ari can polish his robot.",
+            "But tools are only the start. Ari still has to practise."
+          ],
+          "emoji": "🔧"
+        },
+        {
+          "say": [
+            "Practice time is Ari's superpower.",
+            "Every minute he practises is effort he owns. Nobody can take it away."
+          ],
+          "emoji": "⏱️"
+        },
+        {
+          "say": [
+            "A friend's help is wonderful. Ira checks Ari's wheels.",
+            "Asking for help is brave, and it is part of doing your best."
+          ],
+          "emoji": "🤝"
+        }
+      ],
+      "bgm": "reflection"
+    },
+    {
+      "kind": "quiz",
+      "q": "Level 2: Ari's bridge fell down. What should he do?",
+      "options": [
+        "Try again with a new idea",
+        "Stop building forever",
+        "Blame the wooden planks"
+      ],
+      "correct": 0,
+      "line": "Try again with a new idea.",
+      "ask": "Level two! Ari builds a bridge to cross the river. Plank by plank, it wobbles and falls down. Splash! What should Ari do? A, try again with a new idea. B, stop building forever. Or C, blame the wooden planks. Tap your answer!",
+      "reveal": "Yes, A! Ari tries again with a new idea. The second bridge wobbles too. The third try stands tall! Every fall taught him something.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Stop building forever": [
+          "Ooh, I understand. Falling is no fun. But Ira says one fall is just one step. Ari tries again!"
+        ],
+        "Blame the wooden planks": [
+          "Haha, the planks do look guilty! But Ira smiles and says, let's learn from them instead."
+        ]
+      },
+      "image": "/uploads/autoclass/_media/gita-poster-bridge.webp",
+      "bgm": "reflection"
+    },
+    {
+      "kind": "poll",
+      "q": "Level 3: The last gate is locked. What does Ari do?",
+      "options": [
+        "🚪 Give up",
+        "🔑 Try a different way"
+      ],
+      "ask": "Level three! Ari reaches the last gate, and it will not open. He pushes. Nothing. What should Ari do? Give up, or try a different way? Tap your choice!",
+      "thanks": "Thank you for choosing! Let's see what Ari discovers.",
+      "seconds": 20,
+      "explain": [
+        {
+          "say": [
+            "Feeling like giving up is normal. Everyone feels it sometimes.",
+            "But Ari took a deep breath. Pause. Breathe. Then he chose again."
+          ],
+          "image": "/uploads/autoclass/_media/gita-poster-gate.webp"
+        },
+        {
+          "say": [
+            "Ari looks up and sees a hidden latch at the side.",
+            "A different way! Trying something new is how doors open. And the gate swings wide."
+          ],
+          "image": "/uploads/autoclass/_media/gita-poster-gate.webp"
+        }
+      ],
+      "bgm": "reflection"
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "Ask Vyyana",
+      "say": "Three challenges done! Before the big reveal, does anyone have a question? Tap the ask button and take your time.",
+      "close": "Lovely questions! The episode is about to unlock.",
+      "bgm": "silent"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "The",
+        "Episode",
+        "Unlocks"
+      ],
+      "hl": 1,
+      "say": "The gate opens, and golden light fills the valley. Vee-yah-na glows and says: you found something very old and very wise.",
+      "pairs": [
+        {
+          "emoji": "📜",
+          "home": "Bhagavad Gita 2.47",
+          "sentence": "Krishna's advice to Arjuna, long ago.",
+          "say": "It is a verse from the Bhagavad Gita, chapter two, verse forty-seven. Krishna spoke it to his friend Arjuna, thousands of years ago.",
+          "repeat": ""
+        },
+        {
+          "emoji": "🪔",
+          "home": "The Verse",
+          "sentence": "A few words that still help us today.",
+          "say": "Let's meet the verse, one line at a time.",
+          "repeat": ""
+        }
+      ],
+      "bgm": "lobby"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "The",
+        "Shloka"
+      ],
+      "hl": 1,
+      "say": "Here is the shloka in Sanskrit. First, look. Then we will listen.",
+      "pairs": [
+        {
+          "emoji": "🪷",
+          "home": "कर्मण्येवाधिकारस्ते",
+          "sentence": "Karmaṇy evādhikāras te: you have a right to action alone.",
+          "say": "Line one. Karmaṇy evādhikāras te. You have a right to action alone.",
+          "repeat": ""
+        },
+        {
+          "emoji": "🪷",
+          "home": "मा फलेषु कदाचन",
+          "sentence": "Mā phaleṣu kadācana: never to its fruits.",
+          "say": "Line two. Mā phaleṣu kadācana. Never to its fruits.",
+          "repeat": ""
+        },
+        {
+          "emoji": "🪷",
+          "home": "मा कर्मफलहेतुर्भूर्मा",
+          "sentence": "Mā karma-phala-hetur bhūr: don't act only for the prize.",
+          "say": "Line three. Mā karma-phala-hetur bhūr. Do not let the prize be your only reason.",
+          "repeat": ""
+        },
+        {
+          "emoji": "🪷",
+          "home": "ते सङ्गोऽस्त्वकर्मणि",
+          "sentence": "Mā te saṅgo 'stv akarmaṇi: don't get stuck in doing nothing.",
+          "say": "Line four. Mā te saṅgo 'stv akarmaṇi. And never get stuck in doing nothing.",
+          "repeat": ""
+        }
+      ],
+      "bgm": "lobby"
+    },
+    {
+      "kind": "quiz",
+      "q": "In Sanskrit, what does the word karma mean?",
+      "options": [
+        "Action",
+        "Prize",
+        "Fear"
+      ],
+      "correct": 0,
+      "line": "Karma means action.",
+      "intro": "Now listen to the verse, just as it is chanted. Close your eyes if you like.",
+      "clip": {
+        "src": "/uploads/autoclass/_media/gita-2-47-shloka.mp3",
+        "from": 0,
+        "seconds": 20
+      },
+      "ask": "Beautiful! Here is a small question. In Sanskrit, what does the word karma mean? A, action. B, prize. Or C, fear. Tap your answer!",
+      "reveal": "Yes, A! Karma means action. It is the first word of the verse, so now you know a Sanskrit word.",
+      "timeLimit": 20,
+      "wrongLines": {
+        "Prize": [
+          "Good thinking! The prize is called phala, and that comes next in the verse. Karma means action."
+        ],
+        "Fear": [
+          "Fear is a big feeling, but it isn't in this word. Karma simply means action."
+        ]
+      },
+      "bgm": "silent"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "What",
+        "It",
+        "Means"
+      ],
+      "hl": 2,
+      "say": "Let's hear what Krishna is really saying. It is simple.",
+      "pairs": [
+        {
+          "emoji": "💪",
+          "home": "You Control Your Effort",
+          "sentence": "Do your best, and enjoy learning.",
+          "say": "You cannot always control if you win or lose. But you can control how much effort you put in.",
+          "repeat": ""
+        },
+        {
+          "emoji": "🌱",
+          "home": "Never Stop Trying",
+          "sentence": "Don't quit just because you are afraid to fail.",
+          "say": "So do your best, enjoy learning, and never stop trying just because you are afraid of failing. That is what Ari learned at the locked gate.",
+          "repeat": ""
+        }
+      ],
+      "bgm": "lobby"
+    },
+    {
+      "kind": "ask",
+      "emoji": "🪔",
+      "q": "Vyyana asks: If you worked very hard and didn't win, was your effort wasted?",
+      "answer": "Open question with no wrong answer.",
+      "open": true,
+      "ask": "Now Vee-yah-na has a question for you. If you worked very hard for a competition, but you didn't win, does that mean your effort was wasted? Tap the microphone and tell us what you think.",
+      "reveal": "Thank you for sharing! Let me read a few of your answers. So thoughtful.",
+      "seconds": 30,
+      "bgm": "silent"
+    },
+    {
+      "kind": "qa",
+      "seconds": 90,
+      "title": "Ask Vyyana",
+      "say": "Vee-yah-na loves questions. Tap the ask button and tell Vee-yah-na what you are wondering about effort, winning and trying again.",
+      "close": "Wonderful! Now let's see what you have learned.",
+      "bgm": "silent"
+    },
+    {
+      "kind": "quiz",
+      "q": "What can you control?",
+      "options": [
+        "Whether you always win",
+        "Your effort and actions",
+        "What everyone thinks about you"
+      ],
+      "correct": 1,
+      "line": "Your effort and actions.",
+      "ask": "Question one! What can you control? A, whether you always win. B, your effort and actions. Or C, what everyone thinks about you. Tap your answer!",
+      "reveal": "Yes, B! You can't control every result, but you can always control your effort and your actions.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Whether you always win": [
+          "Nice try! Even champions don't always win. What we can control is our effort."
+        ],
+        "What everyone thinks about you": [
+          "Ooh, we can't read minds! What we can control is our own effort and actions."
+        ]
+      },
+      "bgm": "reflection"
+    },
+    {
+      "kind": "quiz",
+      "q": "What should you do when you fail?",
+      "options": [
+        "Give up forever",
+        "Blame someone else",
+        "Learn and try again"
+      ],
+      "correct": 2,
+      "line": "Learn and try again.",
+      "ask": "Question two! What should you do when you fail? A, give up forever. B, blame someone else. Or C, learn and try again. Tap your answer!",
+      "reveal": "Yes, C! Learn from it and try again, just like Ari's bridge.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Give up forever": [
+          "I get it, failing feels bad. But remember Ari's bridge. Trying again made it stand."
+        ],
+        "Blame someone else": [
+          "Hmm, blaming doesn't fix the bridge. Learning from it does!"
+        ]
+      },
+      "bgm": "reflection"
+    },
+    {
+      "kind": "quiz",
+      "q": "What does Krishna teach us in this shloka?",
+      "options": [
+        "Winning is everything",
+        "Give your best, let go of the result",
+        "Avoid difficult challenges"
+      ],
+      "correct": 1,
+      "line": "Give your best, let go of the result.",
+      "ask": "Last question! What does Krishna teach us in this shloka? A, winning is everything. B, give your best, and let go of the result. Or C, avoid difficult challenges. Tap your answer!",
+      "reveal": "Yes, B! Give your best, enjoy the journey, and don't let the result decide how you feel.",
+      "timeLimit": 25,
+      "wrongLines": {
+        "Winning is everything": [
+          "Winning is nice, but Krishna says the effort matters most."
+        ],
+        "Avoid difficult challenges": [
+          "Oh no, Ari didn't avoid the gate! Krishna says to face challenges and give your best."
+        ]
+      },
+      "bgm": "reflection"
+    },
+    {
+      "kind": "fact",
+      "hook": "What did Ari win today?",
+      "hookSay": "Ari raced on Saturday. His robot didn't come first. So what did Ari win? Take a guess.",
+      "art": {
+        "image": "/uploads/autoclass/_media/gita-poster-lamp.webp"
+      },
+      "bubble": "The Lamp of Effort!",
+      "say": "Ari won something golden: the Lamp of Effort! It is the first of the Lamps of Wisdom.",
+      "why": "Because Ari gave his very best and kept trying.",
+      "whySay": "He earned it because he gave his very best, and he never stopped trying.",
+      "doIt": "Hands on heart. Take one deep breath.",
+      "doSay": "Put your hand on your heart. Pause. Breathe. And choose to keep trying. Wonderful!",
+      "card": "Lamp of Effort · Lamp 1",
+      "detectives": false,
+      "bgm": "reflection"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🪔",
+        "Lamp of Effort",
+        "you earned",
+        "1"
+      ],
+      [
+        "📜",
+        "Gita 2.47",
+        "do your best,",
+        "never stop trying"
+      ],
+      [
+        "🤖",
+        "Ari & Ira",
+        "keep going on the",
+        "next adventure",
+        "/uploads/autoclass/_media/gita-ari-ira.jpg"
+      ]
+    ],
+    "say": "You did it, adventurers! You earned the Lamp of Effort. Give your best, enjoy learning, and never stop trying. The next adventure is waiting in the Valley of Choices!",
+    "bye": "See you in the next adventure!",
+    "badge": "Lamp of Wisdom 1"
+  },
+  "pace": 1.1,
+  "analysis": {
+    "leadIn": [
+      "Drumroll please — let's see how the room scored!",
+      "Moment of truth! Let's peek at everyone's answers.",
+      "Alright, fingers off the buzzer — let's see what you picked!"
+    ],
+    "allRight": [
+      "Whoa — one hundred percent! Are you sure you didn't peek at my answer sheet?",
+      "Clean sweep! Every single person nailed it. Uncle Tommy is seriously impressed!",
+      "Flawless victory! Okay, next time I'm bringing tougher questions."
+    ],
+    "mostRight": [
+      "Ooh, sharp crowd! Most of you nailed that one.",
+      "Looking very smart in here — the majority got it right!",
+      "Nicely played! Almost the whole room spotted the right call."
+    ],
+    "mixed": [
+      "Ooh, a juicy split in the room! That's how you know it's a great question.",
+      "Right down the middle — half of you nailed it, and now everyone's in on the secret!",
+      "Mixed votes! I love a good debate — glad we unpacked this one together."
+    ],
+    "mostWrong": [
+      "Haha, gotcha! That was a sneaky one — plenty of people trip on this in real life too.",
+      "Ooh, tricky curveball! Better to catch it here with me than in the real world.",
+      "Tough round! Don't sweat it — now that answer is locked in for good."
+    ],
+    "noneRight": [
+      "Plot twist — I stumped the whole room! Which means everyone just learned something super useful.",
+      "Okay, I admit it, that one was spicy! Now the whole room has the cheat code.",
+      "Zero on that one, and zero worries — that's literally why we play!"
+    ],
+    "noAnswers": [
+      "Whoa, crickets! No votes slipped in this round — wake those thumbs up for the next one!",
+      "Quiet round! Grab your phone and jump in when the next question pops up.",
+      "Nobody tapped in time — no problem, let's bring the energy on the next one!"
+    ],
+    "singleRight": [
+      "Boom — right on the money!",
+      "Nailed it! Smooth move.",
+      "Spot on! Look at you go."
+    ],
+    "singleWrong": [
+      "Ooh, so close! Now you've got the trick up your sleeve for next time.",
+      "Almost had it! No worries — that's a super handy takeaway to keep.",
+      "Cheeky curveball got you! Now it's crystal clear."
+    ],
+    "someSilent": [
+      "A few folks got caught by the buzzer — no stress, jump in fast on the next round!",
+      "Some people were still thinking it over — tap early next time before the clock sneaks up!",
+      "A couple of late timers there — plenty more chances to shine coming right up."
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "Thank you for speaking! Let's have a look.",
+      "Let's see how your speaking went!",
+      "I was listening! Let's see."
+    ],
+    "allRight": [
+      "Wow! You all said it so clearly!",
+      "Amazing speaking, everyone! Give yourselves a clap!",
+      "Perfect! Every one of you said it just right!"
+    ],
+    "mostRight": [
+      "Great speaking! Most of you said it really well.",
+      "Well done! I heard lots of clear voices.",
+      "Super! Most of you said it just right."
+    ],
+    "mixed": [
+      "Good speaking, everyone! Some of you were very close.",
+      "Nice try, everyone! Speaking gets easier every time.",
+      "Good job speaking up! Let's keep practising."
+    ],
+    "mostWrong": [
+      "That was a long sentence! Good try, everyone.",
+      "Speaking is hard, and you were brave to try!",
+      "Nice work trying! Let's practise it again together."
+    ],
+    "noneRight": [
+      "Good try, everyone! It was a long sentence. Let's practise more.",
+      "That's okay! Speaking takes practice. You were brave to try!",
+      "Sometimes the phone does not hear us well. Keep trying!"
+    ],
+    "noAnswers": [
+      "Hmm, I didn't hear anyone this time. Next time, tap the microphone and say it!",
+      "Don't be shy! Next time, tap the microphone on your phone and speak.",
+      "I'm waiting to hear your voice! Let's try next time."
+    ],
+    "singleRight": [
+      "Wonderful! You said it perfectly!",
+      "Great speaking! That was so clear!",
+      "Well done! You said it just right!"
+    ],
+    "singleWrong": [
+      "Good try! You were very brave to speak.",
+      "Nice try! Keep practising and it gets easier.",
+      "Thank you for speaking! Let's practise it again."
+    ],
+    "someSilent": [
+      "Some friends didn't speak this time. Next time, tap the microphone and try!",
+      "Don't forget to tap the microphone and speak, okay?",
+      "I hope to hear more voices next time!"
+    ]
+  },
+  "tutor": {
+    "enabled": true,
+    "maxAnswers": 3,
+    "groupRate": 10,
+    "watchMax": 3,
+    "language": "en",
+    "sttLanguage": "en",
+    "audience": "children aged 8 to 12 and their parents; answer as Vyyana, a kind, curious learning companion, in short simple English, one idea at a time",
+    "outline": "This is Little Gita Episode 1, The Courage to Try, based on Bhagavad Gita chapter 2 verse 47: Karmanye vadhikaraste ma phaleshu kadachana. Translation: You have a right to action alone, never to its fruits. Do not let the fruits of your actions be your sole motivation, and do not become attached to inaction. Meaning for children: you cannot always control whether you win or lose, but you can control how much effort you put in. Do your best, enjoy learning, and never stop trying because you are afraid of failing. Story: Ari wants to join a robot race but is afraid of losing. With Ira and Vyyana he collects resources, builds a bridge after failed attempts, and chooses a different approach at a locked gate. He earns the Lamp of Effort. Karma means action, phala means fruit or result. Answer as Vyyana. Be warm and simple. Never claim winning does not matter; say effort and learning always matter. Keep to the story and the verse.",
+    "leadIns": [
+      "Ooh, a hand is up! Hit me with your question.",
+      "Aha, someone's curious! Let's hear what you've got.",
+      "Love a good question — let's take it right now!"
+    ],
+    "leadOuts": [
+      "Awesome question — thanks for keeping me on my toes! Back to the show.",
+      "Hope that nailed it for you! Let's keep rolling.",
+      "Great curiosity — love that energy! Onward we go."
+    ]
+  },
+  "theme": "mist",
+  "visualStyle": "poster-vector",
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/gita-dhaka.mp3",
+        "trim": 0.53
+      },
+      "reflection": {
+        "src": "/uploads/autoclass/_media/gita-healing.mp3",
+        "trim": 0.47
+      }
+    },
+    "credit": [
+      {
+        "file": "gita-dhaka.mp3",
+        "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400003",
+        "creator": "Dhaka by Kevin MacLeod",
+        "license": "CC BY 4.0",
+        "downloaded": "2026-12-17"
+      },
+      {
+        "file": "gita-healing.mp3",
+        "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200048",
+        "creator": "Healing by Kevin MacLeod",
+        "license": "CC BY 4.0",
+        "downloaded": "2026-12-17"
+      }
+    ]
+  }
+}

@@ -434,6 +434,9 @@
       const paper = state.liveMode && state.lesson.visualStyle === "paper-collage";
       el("stage").classList.toggle("theme-paper-collage", paper);
       el("stage").classList.toggle("paper-layout-trial", paper && LESSON === "pocket-money-smart-spending");
+      const poster = state.liveMode && state.lesson.visualStyle === "poster-vector";
+      el("stage").classList.toggle("theme-poster-vector", poster);
+      el("stage").classList.toggle("poster-vector-little-gita", poster && LESSON === "little-gita-1-courage-to-try");
       const polls = state.lesson.cues.filter((cue) => cue.poll).length;
       const speaks = state.lesson.cues.filter((cue) => cue.speak).length;
       const spells = state.lesson.cues.filter((cue) => cue.spell).length;
