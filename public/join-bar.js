@@ -62,7 +62,10 @@
     if (id === WATCH) {
       const ask = document.querySelector(".tutor-ask-btn");
       if (!ask || ask.hidden) return { mode: "" };
-      return ask.disabled ? { mode: "ask-wait" } : { mode: "ask" };
+      return ask.disabled ? { mode: "ask-wait" } : {
+        mode: "ask",
+        askKey: ask.querySelector(".tutor-ask-label")?.dataset.i18n || "join.askButton",
+      };
     }
     if (id === MCQ) return { mode: "listen-mcq" };
     if (id === OPEN) return record && !record.hidden ? { mode: "record" } : { mode: "listen-open" };
@@ -71,9 +74,10 @@
 
   function sync() {
     if (!build()) return;
-    const { mode } = plan();
-    if (mode === shown) return;
-    shown = mode;
+    const { mode, askKey } = plan();
+    const view = askKey || mode;
+    if (view === shown) return;
+    shown = view;
     document.body.classList.toggle("has-join-bar", Boolean(mode));
     bar.hidden = !mode;
     clearButtons();
@@ -83,7 +87,7 @@
     if (mode === "ask" || mode === "ask-wait") {
       const waiting = mode === "ask-wait";
       slot.append(
-        button(waiting ? t("join.barWait") : `✋ ${t("join.askButton")}`, {
+        button(waiting ? t("join.barWait") : `✋ ${t(askKey)}`, {
           quiet: waiting,
           disabled: waiting,
           onClick: () => {

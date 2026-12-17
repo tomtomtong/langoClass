@@ -323,8 +323,16 @@ export type TutorStatus =
   | "join.askQueued"
   | "join.askLater";
 
+const vivanaStatus = {
+  "join.askAnswering": "join.askVivanaAnswering",
+  "join.askDeclined": "join.askVivanaDeclined",
+  "join.askQueued": "join.askVivanaQueued",
+  "join.askWait": "join.askVivanaWait",
+} as Partial<Record<TutorStatus, string>>;
+
 export function useTutor(session: RoomSocket, state: PlayerState, recorder: Recorder) {
-  const [enabled, setEnabled] = useState(false);
+  const enabled = !!state.tutor?.enabled;
+  const vivana = state.tutor?.presenter === "vivana";
   const [lockedUntil, setLockedUntil] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
   const [status, setStatus] = useState<TutorStatus>("join.askIdle");
@@ -335,10 +343,6 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
   openRef.current = panelOpen;
 
   const lockFor = (ms: number) => setLockedUntil(ms > 0 ? Date.now() + ms : 0);
-  const apply = useCallback((tutor: any) => {
-    setEnabled(!!tutor?.enabled);
-    if (tutor?.enabled) lockFor(tutor.full ? 1e12 : Number(tutor.waitMs) || 0);
-  }, []);
   const onStatus = useCallback((data: any) => {
     if (!data) return;
     if (data.state === "later") lockFor(0);
@@ -353,14 +357,15 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
     }
   }, []);
   useEffect(() => {
-    session.on("tutor_state", apply).on("ask_status", onStatus);
+    session.on("ask_status", onStatus);
     return () => {
-      session.off("tutor_state", apply).off("ask_status", onStatus);
+      session.off("ask_status", onStatus);
     };
-  }, [session, apply, onStatus]);
+  }, [session, onStatus]);
   useEffect(() => {
-    if (state.joinAck) apply(state.joinAck.tutor);
-  }, [state.joinAck, apply]);
+    const tutor = state.tutor;
+    if (tutor?.enabled) lockFor(tutor.full ? 1e12 : Number(tutor.waitMs) || 0);
+  }, [state.tutor]);
 
   const locked = lockedUntil > now;
   useEffect(() => {
@@ -429,7 +434,12 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
     else setStatus("join.askRecording");
   }, [rec.phase, rec.start]);
 
-  return { shown, locked, panelOpen, status, heard, record: rec, openPanel, close, toggleMic };
+  return {
+    shown, locked, panelOpen, status, heard, record: rec, openPanel, close, toggleMic,
+    askButtonKey: vivana ? "join.askVivana" : "join.askButton",
+    askTitleKey: vivana ? "join.askVivana" : "join.askTitle",
+    statusKey: vivana ? vivanaStatus[status] || status : status,
+  };
 }
 export type TutorRoom = ReturnType<typeof useTutor>;
 export type SpellRoom = ReturnType<typeof useSpell>;

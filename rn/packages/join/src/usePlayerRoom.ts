@@ -23,6 +23,7 @@ import { defaultOrigin, platformWakeSource } from "@lango/ui";
 const SESSION_EVENTS = [
   "session_locale",
   "session_lobby_update",
+  "tutor_state",
   "session_started",
   "session_ended",
   "room_exercise_wrap_up",

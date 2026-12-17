@@ -1036,7 +1036,14 @@ export function useAutoclass({
       s.asking = want;
       await emit("set_tutor", {
         enabled: want,
-        lesson: { title: lesson.title, outline: tutor.outline, audience: tutor.audience || "", language: tutor.language, sttLanguage: tutor.sttLanguage },
+        lesson: {
+          ...(lesson.lessonId === "little-gita-1-courage-to-try" ? { id: lesson.lessonId } : {}),
+          title: lesson.title,
+          outline: tutor.outline,
+          audience: tutor.audience || "",
+          language: tutor.language,
+          sttLanguage: tutor.sttLanguage,
+        },
       }).catch(() => {
         s.asking = !want;
       });

@@ -15,6 +15,14 @@ test("joining seats the student in the waiting room with the room's look", () =>
   assert.equal(lookLocale(state.look), "yue", "elderly rooms default to Cantonese");
 });
 
+test("tutor updates override the join snapshot in delivery order and reset on leave", () => {
+  const vivana = { enabled: true, presenter: "vivana" };
+  const state = run([joined, ev("tutor_state", vivana)]);
+  assert.deepEqual(state.tutor, vivana);
+  assert.deepEqual(run([ev("tutor_state", { enabled: true })], state).tutor, { enabled: true });
+  assert.equal(run([{ type: "leave" }], state).tutor, null);
+});
+
 test("a closed room goes to the ended screen; other failures back to the form", () => {
   assert.deepEqual(run([{ type: "joinFailed", ack: { ok: false, errorCode: "session_ended" } }]).screen, { name: "ended", statusKey: "join.endedStatus" });
   assert.deepEqual(run([{ type: "joinFailed", ack: { ok: false, error: "Room not found." } }]).screen, { name: "ended", statusKey: "join.roomGone" });

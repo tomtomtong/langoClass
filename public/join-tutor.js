@@ -26,6 +26,13 @@
   let unlockTimer = null;
   let sending = false;
   let enabled = false;
+  let vivana = false;
+  const vivanaStatus = {
+    "join.askAnswering": "join.askVivanaAnswering",
+    "join.askDeclined": "join.askVivanaDeclined",
+    "join.askQueued": "join.askVivanaQueued",
+    "join.askWait": "join.askVivanaWait",
+  };
 
   function attach(nextSocket) {
     socket = nextSocket;
@@ -39,11 +46,14 @@
   function apply(ack) {
     const tutor = ack?.tutor;
     enabled = !!tutor?.enabled;
+    vivana = tutor?.presenter === "vivana";
     if (!enabled) {
       hide();
       return;
     }
     ensureButton();
+    setText(button.querySelector(".tutor-ask-label"), vivana ? "join.askVivana" : "join.askButton");
+    if (panel) setText(panel.querySelector(".tutor-title"), vivana ? "join.askVivana" : "join.askTitle");
     button.hidden = false;
     lockFor(tutor.full ? 1e12 : tutor.waitMs || 0);
   }
@@ -103,11 +113,11 @@
     panel.querySelector(".tutor-close").addEventListener("click", closePanel);
     panel.querySelector(".tutor-mic").addEventListener("click", onMic);
     document.body.appendChild(panel);
-    setText(panel.querySelector(".tutor-title"), "join.askTitle");
+    setText(panel.querySelector(".tutor-title"), vivana ? "join.askVivana" : "join.askTitle");
   }
 
   function status(key) {
-    setText(panel.querySelector(".tutor-status"), key);
+    setText(panel.querySelector(".tutor-status"), vivana ? vivanaStatus[key] || key : key);
   }
 
   function openPanel() {

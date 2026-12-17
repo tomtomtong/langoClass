@@ -52,6 +52,13 @@ export type GameFinishedPayload = {
   semesterLeaderboard?: LeaderboardRow[];
 };
 
+export type RoomTutorState = {
+  enabled?: boolean;
+  presenter?: "vivana";
+  full?: boolean;
+  waitMs?: number;
+};
+
 export type JoinSessionAck = {
   ok: boolean;
   error?: string;
@@ -60,6 +67,7 @@ export type JoinSessionAck = {
   userId?: string;
   displayName?: string;
   sessionStatus?: string;
+  tutor?: RoomTutorState;
   uiLocale?: string;
   theme?: string;
   [key: string]: unknown;
