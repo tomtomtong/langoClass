@@ -398,13 +398,20 @@ async function publishedCues(env, id) {
 // The pieces a spoken line is voiced in: one, or (with <zh>…</zh> / <yue>…</yue> tags) one per voice,
 // each cached on its own under the key the renderer uses (video-container/autoclass/job.mjs makeVoice),
 // so a Mandarin word in a Cantonese line is read by the Mandarin voice. The players say them in turn.
-function voicePieces(line, language, rate) {
+function voicePieces(line, language, rate, settings) {
   // A whole line with ⏸ in it (a results page says it in one go): the mark is never read out.
   const text = line.includes(PAUSE_MARK) ? stripPauseMarks(line).replace(/\s+/g, " ").trim() : line;
   const parts = hasVoiceTags(text) ? splitVoiceSegments(text, language) : [{ language, text }];
   return parts.map((part) => {
-    const key = voiceKey(part.text, part.language, rate, isMandarin(part.language) ? MANDARIN_VOICE : undefined);
-    return { ...part, key, r2Key: `${VOICE_CACHE_PREFIX}/${key}.mp3`, url: `/${VOICE_CACHE_PREFIX}/${key}.mp3` };
+    const voice = part.language === "yue-HK" ? undefined : settings.inworldVoiceId;
+    const options = {
+      language: part.language,
+      speakingRate: rate,
+      voice: voice || (isMandarin(part.language) ? MANDARIN_VOICE : undefined),
+      reasoningContext: voice ? settings.reasoningContext || undefined : undefined,
+    };
+    const key = voiceKey(part.text, part.language, rate, options.voice, options.reasoningContext);
+    return { ...part, options, key, r2Key: `${VOICE_CACHE_PREFIX}/${key}.mp3`, url: `/${VOICE_CACHE_PREFIX}/${key}.mp3` };
   });
 }
 
@@ -445,7 +452,7 @@ async function liveLessonPayload(env, id) {
     await Promise.all(
       batch.map(async (text) => {
         const pieces = await Promise.all(
-          voicePieces(text, language, rate).map(async (piece) => ({
+          voicePieces(text, language, rate, script.voice).map(async (piece) => ({
             key: piece.key,
             url: piece.url,
             cached: Boolean(env.UPLOADS ? await env.UPLOADS.head(piece.r2Key) : null),
@@ -465,10 +472,9 @@ async function liveLessonPayload(env, id) {
 
 // One recording of the voice cache: found in R2, or voiced now and stored there. `cached` says which; a piece
 // that could not be stored (no bucket) comes back as a data: URL.
-async function voiceOnePiece(env, piece, rate) {
+async function voiceOnePiece(env, piece) {
   if (env.UPLOADS && (await env.UPLOADS.head(piece.r2Key))) return { key: piece.key, url: piece.url, cached: true };
-  const voice = isMandarin(piece.language) ? MANDARIN_VOICE : undefined;
-  const speech = await speakAsTommy(env, piece.text, { language: piece.language, speakingRate: rate, voice });
+  const speech = await speakAsTommy(env, piece.text, piece.options);
   if (env.UPLOADS && speech?.audioContent) {
     const raw = Uint8Array.from(atob(speech.audioContent), (c) => c.charCodeAt(0));
     await env.UPLOADS.put(piece.r2Key, raw, { httpMetadata: { contentType: "audio/mpeg", cacheControl: "public, max-age=31536000, immutable" } });
@@ -514,7 +520,11 @@ export async function warmLessonVoices(env, id, { budgetMs = SAVE_WARM_MS, lanes
   texts.forEach(add);
   // Every piece of every text, once (a piece shared by two texts is voiced once).
   const pieces = new Map();
-  for (const text of order) for (const piece of voicePieces(text, language, rate)) if (!pieces.has(piece.key)) pieces.set(piece.key, piece);
+  for (const text of order) {
+    for (const piece of voicePieces(text, language, rate, script.voice)) {
+      if (!pieces.has(piece.key)) pieces.set(piece.key, piece);
+    }
+  }
   const todo = [];
   const all = [...pieces.values()];
   for (let i = 0; i < all.length; i += 32) {
@@ -528,7 +538,7 @@ export async function warmLessonVoices(env, id, { budgetMs = SAVE_WARM_MS, lanes
   const voiceWithRetry = async (piece) => {
     for (let attempt = 0; ; attempt += 1) {
       try {
-        return await voiceOnePiece(env, piece, rate);
+        return await voiceOnePiece(env, piece);
       } catch (error) {
         const wait = retryPauseMs[attempt];
         if (wait == null || now() + wait >= deadline) throw error;
@@ -592,7 +602,7 @@ async function synthesizeLessonVoice(request, env, id) {
   if (!allowed.has(text)) return json({ message: "Line does not belong to this lesson." }, 403);
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
-  const parts = await Promise.all(voicePieces(text, language, rate).map((piece) => voiceOnePiece(env, piece, rate)));
+  const parts = await Promise.all(voicePieces(text, language, rate, script.voice).map((piece) => voiceOnePiece(env, piece)));
   if (parts.length === 1) return json({ ok: true, ...parts[0] });
   return json({ ok: true, parts, url: "", cached: parts.every((p) => p.cached) });
 }

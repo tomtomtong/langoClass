@@ -69,6 +69,7 @@ export function endPoll(state, data, ctx) {
       counts: summary.counts,
       voters: summary.voters,
       lesson: {
+        ...(lesson.id ? { id: clip(lesson.id, 60) } : {}),
         title: clip(lesson.title, 120),
         outline: clip(lesson.outline, 1200),
         audience: clip(lesson.audience, 200),

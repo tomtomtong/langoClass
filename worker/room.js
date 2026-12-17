@@ -6,7 +6,7 @@ import { clearRoomGroup, hostCheck, joinCheck, roomGroupCode, setRoomGroup } fro
 import { TUTOR_AUDIO_PREFIX } from "./group.js";
 import { highlightsPrompt, parseHighlights } from "./room-highlights.js";
 import { parsePollSummary, pollSummaryPrompt } from "./room-poll.js";
-import { completeText, evaluatePronunciationDetail, speak, speakAsTommy, speechReady, textModelReady, transcribe } from "./ai.js";
+import { completeText, evaluatePronunciationDetail, speak, speakAsTommy, speakLangCode, speechReady, textModelReady, transcribe } from "./ai.js";
 import { withSettings } from "./app-settings.js";
 import { buzzFeedbackPrompt, parseBuzzFeedback } from "./buzz-feedback.js";
 import { semesterLeaderboard } from "./d1-api.js";
@@ -21,6 +21,17 @@ import { recordBatchRewards, rewardsShown, sendPendingGrants } from "./reward-gr
 import { reportFrames } from "./room-report.js";
 import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-log.js";
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
+import { readLesson } from "./autoclass-lessons.js";
+import { isLessonId } from "../lib/autoclass-script.mjs";
+
+async function lessonVoiceOptions(env, job, language = job.language) {
+  const lessonId = job.lesson?.id;
+  if (!isLessonId(lessonId)) return { language };
+  const lesson = await readLesson(env, lessonId);
+  const voice = lesson?.takenDown ? null : lesson?.script?.voice;
+  if (!voice?.inworldVoiceId || speakLangCode(language) === "yue") return { language };
+  return { language, voice: voice.inworldVoiceId, reasoningContext: voice.reasoningContext, speakingRate: voice.speakingRate };
+}
 
 const SCORE_RETRY_MS = 60 * 1000;
 // A batch whose wallet rewards cannot be worked out (the 3.0 rates cannot be read) is tried this
@@ -356,10 +367,11 @@ export class RoomDurableObject extends DurableObject {
       // and repeats the question first, so the room hears what was asked before the answer comes.
       // If only the question's voice fails, the answer is still read.
       const spokenQuestion = tutorQuestionLine(job.name, reply.question, language);
+      const voice = await lessonVoiceOptions(env, job, language);
       const [speech, asked] = await Promise.all([
-        speakAsTommy(env, reply.answer, { language }),
+        speakAsTommy(env, reply.answer, voice),
         spokenQuestion
-          ? speakAsTommy(env, spokenQuestion, { language }).catch((error) => {
+          ? speakAsTommy(env, spokenQuestion, voice).catch((error) => {
               logJobError(job, error, "question speech");
               return null;
             })
@@ -486,7 +498,7 @@ export class RoomDurableObject extends DurableObject {
   // the page still shows the line.
   async #cheer(env, job) {
     try {
-      const speech = await speakAsTommy(env, job.say, { language: job.language });
+      const speech = await speakAsTommy(env, job.say, await lessonVoiceOptions(env, job));
       return { ok: true, audioId: this.#saveAudio(speech.audioContent) };
     } catch (error) {
       logJobError(job, error, "speech");
@@ -503,7 +515,7 @@ export class RoomDurableObject extends DurableObject {
     );
     if (!say) return { ok: true, say: "" };
     try {
-      const speech = await speakAsTommy(env, say, { language: job.language });
+      const speech = await speakAsTommy(env, say, await lessonVoiceOptions(env, job));
       return { ok: true, say, audioId: this.#saveAudio(speech.audioContent) };
     } catch (error) {
       logJobError(job, error, "speech");
@@ -518,9 +530,10 @@ export class RoomDurableObject extends DurableObject {
       await completeText(env, [{ role: "user", content: highlightsPrompt(job) }], 600, { title: "Lango Autoclass" }),
       job
     );
+    const voice = picks.length ? await lessonVoiceOptions(env, job) : null;
     const voiced = await Promise.all(picks.map(async (pick) => {
       try {
-        const speech = await speakAsTommy(env, pick.say, { language: job.language });
+        const speech = await speakAsTommy(env, pick.say, voice);
         return { ...pick, audioId: this.#saveAudio(speech.audioContent) };
       } catch (error) {
         logJobError(job, error, "speech");

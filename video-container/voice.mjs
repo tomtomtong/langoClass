@@ -31,7 +31,7 @@ export const isMandarin = (language) => /^zh(?:-|$)/i.test(String(language || ""
 
 // The name a line is kept under in the autoclass voice cache (R2 uploads/autoclass/_voice/):
 // everything that changes how it sounds is in it, so a cached line is never the wrong one.
-export function voiceKey(text, language, speakingRate = SPEAKING_RATE, voice = VOICE) {
+export function voiceKey(text, language, speakingRate = SPEAKING_RATE, voice = VOICE, reasoningContext = reasoningContextFor(language)) {
   if (language === "yue-HK") {
     return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_CANTONESE_VOICE}|${ELEVENLABS_MODEL}|${text}`).digest("hex").slice(0, 24);
   }
@@ -39,7 +39,7 @@ export function voiceKey(text, language, speakingRate = SPEAKING_RATE, voice = V
     return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_MANDARIN_VOICE}|${ELEVENLABS_MODEL}|zh|${text}`).digest("hex").slice(0, 24);
   }
   return createHash("sha1")
-    .update(`v1|${voice}|${MODEL}|${reasoningContextFor(language)}|${language}|${speakingRate}|${text}`)
+    .update(`v1|${voice}|${MODEL}|${reasoningContext}|${language}|${speakingRate}|${text}`)
     .digest("hex")
     .slice(0, 24);
 }

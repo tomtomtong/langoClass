@@ -34,7 +34,7 @@ export function requestHighlights(state, data, ctx) {
       kind: "open-highlights",
       roundId: round.roundId,
       question: clip(data?.question || round.topic, 300),
-      lesson: { title: clip(lesson.title, 120), audience: clip(lesson.audience, 200) },
+      lesson: { ...(lesson.id ? { id: clip(lesson.id, 60) } : {}), title: clip(lesson.title, 120), audience: clip(lesson.audience, 200) },
       language: languageOf(lesson.language) || "en",
       count: Math.max(1, Math.min(MAX_HIGHLIGHTS, Number(data?.count) || MAX_HIGHLIGHTS)),
       answers,

@@ -221,7 +221,7 @@ export async function speak(env, text, { language = "en", purpose = "question", 
 const TOMMY_VIDEO_SPEAKING_RATE = 1.0;
 // No `voice`: Tommy's own voice, or for Mandarin the Mandarin voice the lesson lines use
 // (video-container/voice.mjs MANDARIN_VOICE), so his feedback in a Mandarin lesson sounds the same.
-export async function speakAsTommy(env, text, { language = "en", speakingRate = TOMMY_VIDEO_SPEAKING_RATE, voice } = {}) {
+export async function speakAsTommy(env, text, { language = "en", speakingRate = TOMMY_VIDEO_SPEAKING_RATE, voice, reasoningContext } = {}) {
   const trimmed = dropRomanisation(String(text || "").trim());
   if (!trimmed) throw new Error("No text to synthesize.");
   const code = speakLangCode(language) || "en";
@@ -236,6 +236,7 @@ export async function speakAsTommy(env, text, { language = "en", speakingRate = 
     sampleRate: 24000,
     speakingRate: Number(speakingRate) > 0 ? Number(speakingRate) : TOMMY_VIDEO_SPEAKING_RATE,
   };
+  const synthesisContext = gameplayTtsStyle.inworldSynthesisContext(reasoningContext || gameplayTtsStyle.reasoningContextFor(code));
   const key = secret(env, "INWORLD_API_KEY");
   if (key) {
     const data = await postJson(`${INWORLD_API_BASE}/tts/v1/voice`, {
@@ -245,7 +246,7 @@ export async function speakAsTommy(env, text, { language = "en", speakingRate = 
         voiceId: body.voice,
         modelId: body.model,
         audioConfig: { audioEncoding: "MP3", sampleRateHertz: body.sampleRate, speakingRate: body.speakingRate },
-        synthesisContext: gameplayTtsStyle.inworldSynthesisContext(gameplayTtsStyle.reasoningContextFor(code)),
+        synthesisContext,
         language: body.language,
       },
       label: "TTS (Tommy)",
@@ -255,7 +256,7 @@ export async function speakAsTommy(env, text, { language = "en", speakingRate = 
     return { audioContent, format: "mp3" };
   }
   const data = await postJson(`${routerBase(env)}/tts`, {
-    body: { text: trimmed, ...body, audioEncoding: "MP3", synthesisContext: gameplayTtsStyle.inworldSynthesisContext(gameplayTtsStyle.reasoningContextFor(code)) },
+    body: { text: trimmed, ...body, audioEncoding: "MP3", synthesisContext },
     label: "TTS (router, Tommy)",
   });
   const match = typeof data?.audio === "string" && data.audio.match(/^data:audio\/(?:mpeg|mp3);base64,([A-Za-z0-9+/=\s]+)$/);

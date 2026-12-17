@@ -437,6 +437,19 @@
       const poster = state.liveMode && state.lesson.visualStyle === "poster-vector";
       el("stage").classList.toggle("theme-poster-vector", poster);
       el("stage").classList.toggle("poster-vector-little-gita", poster && LESSON === "little-gita-1-courage-to-try");
+      if (state.liveMode && state.lesson.presenter === "vivana") {
+        el("stage").classList.add("has-vivana");
+        for (const id of ["poll-tommy", "result-tommy", "tutor-tommy"]) {
+          const video = el(id);
+          const avatar = window.LangoAutoclassLive.createVivanaAvatar();
+          avatar.classList.add(video.className);
+          video.after(avatar);
+        }
+        const sprite = el("final").querySelector(".host-leaderboard__tommy-img");
+        const avatar = window.LangoAutoclassLive.createVivanaAvatar();
+        avatar.classList.add("vivana-final");
+        sprite.after(avatar);
+      }
       const polls = state.lesson.cues.filter((cue) => cue.poll).length;
       const speaks = state.lesson.cues.filter((cue) => cue.speak).length;
       const spells = state.lesson.cues.filter((cue) => cue.spell).length;
@@ -1332,7 +1345,7 @@
     el("btn-skip").hidden = false;
     el("poll").classList.remove("is-result");
     el("poll-tag").textContent = acT("Class vote · no wrong answer");
-    el("poll-stage").hidden = true;
+    el("poll-stage").hidden = state.lesson?.presenter !== "vivana";
     el("poll-tommy").hidden = true;
     el("poll-tommy").pause();
     el("poll-question").textContent = poll.question;
@@ -1446,6 +1459,7 @@
     run.summaryReady = new Promise((resolve) => (run.resolveSummary = resolve));
     const tutor = state.lesson?.tutor || {};
     const lesson = {
+      id: state.lesson?.customVoice ? LESSON : undefined,
       title: state.lesson?.title || "",
       outline: tutor.outline || "",
       audience: tutor.audience || "",
@@ -1573,6 +1587,7 @@
     if (!url) return;
     run.audio?.pause();
     run.audio = new Audio(url);
+    animateVivanaSpeech(run, run.audio);
     run.audio.play().catch(() => {});
   }
 
@@ -2097,7 +2112,7 @@
     const tutor = state.lesson?.tutor || {};
     emit("openanswer_highlights", {
       question: cue.ask.question,
-      lesson: { title: state.lesson?.title || "", audience: tutor.audience || "", language: tutor.language || "en" },
+      lesson: { id: state.lesson?.customVoice ? LESSON : undefined, title: state.lesson?.title || "", audience: tutor.audience || "", language: tutor.language || "en" },
     })
       .then((res) => {
         if (res?.pending === false) onHighlights({ picks: res.picks || [] });
@@ -2128,7 +2143,7 @@
     const ready = new Promise((r) => (resolve = r));
     state.cheer = { ready, resolve, data: null };
     if (!names.length) return resolve();
-    emit("result_cheer", { names, lesson: { language: state.lesson?.tutor?.language || "en" } })
+    emit("result_cheer", { names, lesson: { id: state.lesson?.customVoice ? LESSON : undefined, language: state.lesson?.tutor?.language || "en" } })
       .then((res) => {
         if (res?.pending === false) resolve();
       })
@@ -2211,7 +2226,7 @@
     state.asking = want;
     await emit("set_tutor", {
       enabled: want,
-      lesson: { title: state.lesson.title, outline: tutor.outline, audience: tutor.audience || "", language: tutor.language, sttLanguage: tutor.sttLanguage },
+      lesson: { id: state.lesson.customVoice ? LESSON : undefined, title: state.lesson.title, outline: tutor.outline, audience: tutor.audience || "", language: tutor.language, sttLanguage: tutor.sttLanguage },
     }).catch((err) => {
       state.asking = !want;
       console.warn("autoclass: questions", err);
@@ -2415,14 +2430,28 @@
     });
   }
 
-  // Plays one of Tommy's recorded lines, or an answer's audio, and resolves when it ends.
+  function animateVivanaSpeech(run, audio) {
+    if (state.lesson?.presenter !== "vivana") return null;
+    const panel = run.poll ? "poll" : run.tutor ? "tutor" : "result";
+    const avatar = el(panel).querySelector(".vivana-avatar");
+    const stop = () => avatar?.classList.remove("is-speaking");
+    audio.addEventListener("playing", () => avatar?.classList.add("is-speaking"));
+    for (const event of ["pause", "ended", "error"]) audio.addEventListener(event, stop);
+    return stop;
+  }
+
+  // Plays a presenter's recorded line or an answer and resolves when it ends.
   // `onTime(progress)` follows it; a missing or broken file just resolves.
   function playClip(run, url, onTime) {
     if (!url) return Promise.resolve();
     return new Promise((resolve) => {
       const audio = new Audio(url);
       run.audio = audio;
-      const end = () => resolve();
+      const stopAnimation = animateVivanaSpeech(run, audio);
+      const end = () => {
+        stopAnimation?.();
+        resolve();
+      };
       audio.addEventListener("ended", end, { once: true });
       audio.addEventListener("error", end, { once: true });
       if (onTime) audio.addEventListener("timeupdate", () => audio.duration && onTime(audio.currentTime / audio.duration));
@@ -2472,7 +2501,7 @@
     layer.style.setProperty("--ah", `${a.h / 19.2}cqw`);
     const tommy = el("tutor-tommy");
     const tommySrc = tutor.tommyVideo || "/assets/tommy/tommy-happy.webm";
-    if (!tommy.getAttribute("src") || tommy.getAttribute("src") === "null") tommy.src = tommySrc;
+    if (state.lesson?.presenter !== "vivana" && (!tommy.getAttribute("src") || tommy.getAttribute("src") === "null")) tommy.src = tommySrc;
     el("tutor-name").textContent = item.name ? acT("{name} asks", { name: item.name }) : acT("A question");
     el("tutor-question").textContent = item.question ? `“${item.question}”` : "";
     el("tutor-answer").innerHTML = answerWords(item.answer);
@@ -2747,7 +2776,7 @@
   const moodVideos = [];
 
   function preloadTommyMoods() {
-    if (moodVideos.length) return;
+    if (state.lesson?.presenter === "vivana" || moodVideos.length) return;
     for (const src of Object.values(TOMMY_MOODS)) {
       const v = document.createElement("video");
       v.preload = "auto";
@@ -2758,6 +2787,7 @@
   }
 
   function setTommyMood(mood) {
+    if (state.lesson?.presenter === "vivana") return;
     const v = el("result-tommy");
     const src = TOMMY_MOODS[mood];
     if (!src) return;
@@ -2983,6 +3013,8 @@
       const options = resultOptions(cue);
       const analysis = window.LangoAutoclassAnalysis;
       const summary = analysis.summarize(payload.results, options.length, payload.correctIndex);
+      layer.classList.toggle("vivana-cheers", state.lesson?.presenter === "vivana"
+        && !cue.ask && ["allRight", "singleRight", "mostRight"].includes(summary.situation));
       // Speaking has its own lines: nothing there may sound like a mistake.
       const banks = (cue.speak ? state.lesson.speakAnalysis : state.lesson.analysis) || {};
       lines = state.picker && !warm
