@@ -90,3 +90,15 @@ test("music the lesson brought itself shows its name in the preview, not a missi
   assert.match(render({ kind: "qa", title: "q", bgm: "silent" }, { t }).card, /studio\.mood\.silent/);
   assert.match(render({ kind: "qa", title: "q" }, { t }).card, /studio\.mood\.default/);
 });
+
+test("every label the studio page marks for translation has its words, and the AI words are applied to the page once added", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const read = (f) => readFile(new URL(`../public/${f}`, import.meta.url), "utf8");
+  const [html, studio, ai] = await Promise.all([read("autoclass-studio.html"), read("autoclass-studio.js"), read("autoclass-studio-ai.js")]);
+  const words = studio + ai;
+  const keys = [...html.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(keys.length > 10);
+  for (const key of keys) assert.ok(words.includes(`"${key}":`), `${key} has words`);
+  const add = studio.slice(studio.indexOf("addMessages(en, yue, zhTw)"));
+  assert.ok(add.slice(0, add.indexOf("},\n")).includes("applyDom"), "addMessages draws the page labels again");
+});

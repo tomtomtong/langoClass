@@ -1463,6 +1463,8 @@
         const cn = {};
         for (const [key, value] of Object.entries(zhTw)) cn[key] = [...value].map((c) => S2C[c] || c).join("");
         window.LangoI18n?.addMessagesAll?.({ en, yue, "zh-TW": zhTw, "zh-CN": cn });
+        // The page's own labels (data-i18n) were drawn at boot, before these words existed: draw them again.
+        window.LangoI18n?.applyDom?.();
       },
     });
     window.LangoI18n?.onChange?.(() => {
