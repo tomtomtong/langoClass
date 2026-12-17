@@ -168,6 +168,15 @@
 .pv[data-style="paper-collage"] .pv-card, .pv[data-style="paper-collage"] .pv-option, .pv[data-style="paper-collage"] .pv-says { background: #fff6e8; border-radius: 9px; box-shadow: 0 3px 0 #d1b89c; }
 .pv[data-style="paper-collage"] .pv-hl { color: #963f32; }
 .pv[data-style="paper-collage"] .pv-option i { color: #275245; }
+.pv[data-style="poster-vector"] { background: linear-gradient(157deg, transparent 79%, #236273 79% 91%, #193d54 91%) bottom right / 100% 35% no-repeat, radial-gradient(circle at 88% 22%, #f9db91 0 8%, transparent 8.1%), linear-gradient(110deg, #fff5df 34%, #f6d99f 100%); color: #112e45; border-color: #d5ac74; border-radius: 4px; }
+.pv[data-style="poster-vector"]::after { content: ""; position: absolute; inset: 1.4cqw; border: 1px solid #a56d37; opacity: 0.42; pointer-events: none; }
+.pv[data-style="poster-vector"] .pv-card, .pv[data-style="poster-vector"] .pv-option, .pv[data-style="poster-vector"] .pv-says { background: #fff4dc; border: 1px solid #d5ac74; border-radius: 3px; box-shadow: 0.4cqw 0.4cqw 0 rgb(103 63 23 / 0.16); }
+.pv[data-style="poster-vector"] .pv-chip { background: #112e45; color: #fff4dc; border-color: #112e45; border-radius: 2px; letter-spacing: 0.05em; }
+.pv[data-style="poster-vector"] .pv-hl { color: #664018; }
+.pv[data-style="poster-vector"] .pv-hint { color: #324d5d; }
+.pv[data-style="poster-vector"] .pv-option i { background: #112e45; color: #fff4dc; border-radius: 3px; padding: 0 0.6cqw; }
+.pv[data-style="poster-vector"] .pv-option.right { border-color: #186755; background: #dcebd6; }
+.pv[data-style="poster-vector"] .pv-over { background: linear-gradient(#fff4dce6, #fff4dcb3 70%, transparent); }
 .pv-says { display: grid; gap: 0.5rem; margin-top: 0.6rem; padding: 0.8rem 1rem; border-radius: 12px; background: #fff; border: 1px solid var(--line, #e5e1f0); }
 .pv-says h4 { margin: 0; }
 .pv-say { display: grid; gap: 0.1rem; }
