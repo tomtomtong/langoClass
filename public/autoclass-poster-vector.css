@@ -1,0 +1,127 @@
+/* The projected stage is the only surface that receives the lesson's visual style. */
+.theme-poster-vector {
+  --ink: #112e45;
+  --muted: #324d5d;
+  --cream: #fff4dc;
+  --gold: #edb343;
+  --purple: #166064;
+  --purple-deep: #1c515c;
+  --teal: #186755;
+  --poster-gold: #daa053;
+  --poster-border: #d5ac74;
+  --poster-landscape:
+    linear-gradient(157deg, transparent 79%, #236273 79% 91%, #193d54 91%) bottom right / 100% 35% no-repeat,
+    radial-gradient(circle at 88% 22%, #f9db91 0 8%, transparent 8.1%),
+    linear-gradient(110deg, #fff5df 34%, #f6d99f 100%);
+  color: var(--ink);
+  background: #112e45;
+}
+
+.theme-poster-vector .frame {
+  isolation: isolate;
+  background: var(--poster-landscape);
+}
+
+.theme-poster-vector .frame > .bg-layer { display: none; }
+.theme-poster-vector .frame :is(.poll, .result, .final) { background: var(--poster-landscape); }
+
+.theme-poster-vector .frame::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 1.4cqw;
+  border: 1px solid #a56d37;
+  opacity: .42;
+  pointer-events: none;
+}
+
+.poster-vector-little-gita .frame:has(.ls-intro:not(.ls-ghost)) {
+  background: #f7ad38 url("/assets/little-gita/poster-opening.webp") center / cover no-repeat;
+}
+
+.poster-vector-little-gita .live-stage.is-hero .ls-intro {
+  padding: 0 48cqw 0 0;
+  align-items: center;
+}
+
+.theme-poster-vector .ls-intro-title {
+  font-family: Georgia, serif;
+  font-size: 6cqw;
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: .98;
+  margin: 1.4cqw 0 1.6cqw;
+}
+
+.theme-poster-vector .ls-intro-title span.is-hl { color: #664018; }
+.theme-poster-vector .ls-intro-sub { font-size: 1.8cqw; color: var(--ink); }
+
+.poster-vector-little-gita:has(.live-stage .ls-intro:not(.ls-ghost)) .ls-tommy.is-full {
+  width: calc(var(--frame-w) * .105);
+  height: calc(var(--frame-w) * .19);
+  right: calc((100% - var(--frame-w)) / 2 + var(--frame-w) * .025);
+}
+
+.theme-poster-vector :is(.ls-eyebrow, .poll-tag, .result-title) {
+  border-radius: .25cqw;
+  background: var(--ink);
+  color: var(--cream);
+  letter-spacing: .055em;
+}
+
+.theme-poster-vector :is(.ls-teach-title, .ls-quiz-q, .ls-ask-q, .ls-fact-hook, .ls-qa h2, .ls-outro-title) {
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+.theme-poster-vector :is(.ls-pair-card, .ls-quiz-media, .ls-ask-card, .ls-outro-sheet,
+                         .ls-outro-item, .ls-fact-stage, .ls-fact-card, .poll-bars li, .result-card,
+                         .result-question-box, .result-legend-item, .result-distribution, .result-got) {
+  border: 1px solid var(--poster-border);
+  border-radius: .45cqw;
+  background-color: var(--cream);
+  box-shadow: .4cqw .4cqw 0 rgb(103 63 23 / .16);
+}
+
+.theme-poster-vector :is(.ls-pair-media, .ls-quiz-media img, .ls-fact-photo, .ls-fact-pic, .ls-outro-thumb) {
+  border-radius: .25cqw;
+}
+
+.theme-poster-vector :is(.ls-opt, .poll-track, .live, .result-caption, .poll-caption) {
+  border-radius: .35cqw;
+}
+.theme-poster-vector .ls-opt { border-color: var(--poster-border); color: var(--ink); background: var(--cream); }
+.theme-poster-vector .ls-opt-letter { background: var(--ink); color: var(--cream); border-radius: .3cqw; }
+.theme-poster-vector .ls-opt.is-correct { border-color: var(--teal); background: #dcebd6; }
+.theme-poster-vector .poll-fill { background: #186755; border-radius: 0; }
+.theme-poster-vector .poll-bars li:nth-child(2) .poll-fill { background: #966221; }
+.theme-poster-vector .poll-bars li:nth-child(3) .poll-fill { background: #376982; }
+.theme-poster-vector .poll-bars li:nth-child(4) .poll-fill { background: #934c37; }
+.theme-poster-vector :is(#poll-question, .result-question, .result-distribution-title) { color: var(--ink); }
+.theme-poster-vector :is(.poll-caption, .result-caption, .ls-qa-hint),
+.theme-poster-vector .live:where(:not(.is-result, [data-urgency="warn"], [data-urgency="crit"])) {
+  color: var(--cream);
+  background: var(--ink);
+}
+.theme-poster-vector .live-pin { color: inherit; }
+
+.theme-poster-vector .controls :is(button, select) {
+  background: var(--ink);
+  border: 1px solid var(--poster-gold);
+  color: var(--cream);
+  border-radius: .35cqw;
+}
+.theme-poster-vector :is(button, select, a):focus-visible { outline: 3px solid var(--poster-gold); outline-offset: 3px; }
+.theme-poster-vector .ls-music-credits { font-size: 1cqw; color: var(--muted); margin: .55cqw 0 0; }
+.theme-poster-vector .ls-music-credits a { color: inherit; pointer-events: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-poster-vector .ls-scene:not(.ls-ghost) {
+    animation-name: poster-vector-enter;
+  }
+}
+
+@keyframes poster-vector-enter {
+  from { opacity: 0; clip-path: inset(0 0 0 5%); }
+  to { opacity: 1; clip-path: inset(0); }
+}

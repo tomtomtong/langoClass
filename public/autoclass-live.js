@@ -290,6 +290,8 @@
   function createLivePlayer({ stageEl, lessonId, payload, hooks }) {
     const script = payload.script;
     const paperTrial = Boolean(stageEl.closest(".paper-layout-trial"));
+    const posterVector = script.visualStyle === "poster-vector";
+    const bookendMood = posterVector && script.audio?.bgm?.lobby ? "lobby" : "warm";
     let paperChapter = false;
     const PACE = lessonPace(script);
     // Shared with preloadLesson, which may still be making the later lines in the background after the class
@@ -908,7 +910,7 @@
         </div>
       `);
       useFullBodyTommy();
-      playCue("enter", START_SFX, 0.85);
+      playCue("enter", START_SFX, posterVector ? 0.28 : 0.85);
       for (const line of [classGreeting, ...(intro.say || [])].filter(Boolean)) {
         await speak(line);
         if (stopped) return;
@@ -1951,6 +1953,9 @@
       stageEl.classList.add("is-hero");
       const outro = script.outro || {};
       const rows = outro.rows || [];
+      const musicCredits = posterVector
+        ? (script.audio?.credit || []).filter((credit) => /^https:\/\//i.test(credit.source))
+        : [];
       // One cream sheet (it stays readable on any background the host picks): the heading, then what the class
       // learned as a 2 x 2 of picture + situation + the phrase itself, big, then Tommy's goodbye.
       setSceneHtml(`
@@ -1977,15 +1982,20 @@
                 .join("")}
             </ol>
             ${outro.bye ? `<p class="ls-outro-bye">${esc(outro.bye)}</p>` : ""}
+            ${musicCredits.length ? `<p class="ls-music-credits">Music · ${musicCredits.map((credit) =>
+              `<a href="${esc(credit.source)}" target="_blank" rel="noopener noreferrer">${esc(credit.creator || credit.file)} (${esc(credit.license)})</a>`
+            ).join(" · ")}</p>` : ""}
           </section>
         </div>
       `);
       useFullBodyTommy();
-      if (!lessonSfx.done?.src) {
+      if (lessonSfx.done?.src) {
+        playCue("done");
+      } else if (!posterVector) {
         playTone([[523, 0], [659, 0.09], [784, 0.18], [1047, 0.27]], { decay: 0.65, level: 0.95 });
         playSfx(FANFARE_SFX, 0.75);
         playSfx("/assets/soundeffect/applause-mid.mp3", 0.75);
-      } else playCue("done");
+      }
       await speak(outro.say);
       if (stopped) return;
       await delay(1000);
@@ -2018,7 +2028,7 @@
       paused = false;
       stageEl.hidden = false;
       hooks.onPlayState?.(true);
-      hooks.onMood?.("warm");
+      hooks.onMood?.(bookendMood);
       // Warm first 3 lines immediately
       for (let i = 0; i < Math.min(orderedLines.length, 3); i++) warmLine(orderedLines[i]);
       preloadPictures();
@@ -2082,7 +2092,7 @@
         if (!stopped) await delay(1500 * PACE); // a breath before the next scene
       }
       if (stopped) return;
-      hooks.onMood?.("warm");
+      hooks.onMood?.(bookendMood);
       paperChapter = paperTrial;
       await playOutro();
       if (stopped) return;
