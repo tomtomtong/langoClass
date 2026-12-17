@@ -72,3 +72,13 @@ test("the screen style is carried to the preview", () => {
   assert.match(render({ kind: "qa", title: "q" }, { t, style: "paper-collage" }).card, /data-style="paper-collage"/);
   assert.match(render({ kind: "qa", title: "q" }, { t }).card, /data-style=""/);
 });
+
+test("each screen style the lesson can pick has a look in the preview", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../public/autoclass-studio.css", import.meta.url), "utf8");
+  const studio = await readFile(new URL("../public/autoclass-studio.js", import.meta.url), "utf8");
+  for (const style of ["paper-collage", "poster-vector"]) {
+    assert.match(css, new RegExp(`\\.pv\\[data-style="${style}"\\]`), `${style} is styled`);
+    assert.ok(studio.includes(`["${style}", "studio.theme.`), `${style} can be chosen in the settings`);
+  }
+});
