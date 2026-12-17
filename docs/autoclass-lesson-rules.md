@@ -132,13 +132,15 @@ See [Pixabay's license summary](https://pixabay.com/service/license-summary/),
 - **Reveal videos** (the original ad) are big with room around them, never full frame.
 - **A student's question to Tommy** is answered right away, and Tommy says the question aloud first.
   There is no "I don't get it" button.
-- **Questions to Tommy belong in a Q&A scene, not the whole lesson.** A `qa` scene (`say`, optional
-  `close` and `title`, `seconds` 30 to 300, default 90) is the only time the phones show the ask-Tommy
-  hand and the only time his answers play: the rest of the lesson has nothing on the phone to pull the eye
-  away. Tommy opens it, answers each question as it comes, and closes it when the time is up and nothing
-  is waiting (or the class has used its questions); a lost question cannot hold the class past 45 s.
-  Put one after each group that taught a different topic (a part, a round, a station), 60 s is enough there, and one at the end (90 s); each has its own `tutor.maxAnswers` (default 3). The big screen shows a countdown (m:ss, red for the last 10 s, silent) so the class knows when it ends; at zero it says Tommy is finishing the last questions. A lesson with no `qa`
-  scene keeps the old way (hand always on, answers at quiet moments), so add one to every new lesson.
+- **The ask-Tommy hand is on the phones the whole lesson**, because students ask any time (it is the
+  round button at the bottom left; on a screen where the student speaks an answer it is the record
+  button instead, and the hand comes back after). A question asked mid-lesson is answered at the next
+  scene change; `tutor.maxAnswers` (default 3) is the allowance, and it starts again when a Q&A scene
+  opens and when it closes. A `qa` scene (`say`, optional `close` and `title`, `seconds` 30 to 300,
+  default 90) is the time set aside for questions: Tommy opens it, answers each question as it comes,
+  and closes it when the time is up and nothing is waiting (or the class has used its questions); a lost
+  question cannot hold the class past 45 s.
+  Put one after each group that taught a different topic (a part, a round, a station), 60 s is enough there, and one at the end (90 s). The big screen shows a countdown (m:ss, red for the last 10 s, silent) so the class knows when it ends; at zero it says Tommy is finishing the last questions. Add one to every new lesson.
 - **Open questions** give older learners at least 20 seconds.
 - **A question with no right answer** (a memory, an opinion: "which ad do you remember?") is a
   sharing question: an `ask` scene with `open: true` and no `answer`. Nobody is marked or scored;

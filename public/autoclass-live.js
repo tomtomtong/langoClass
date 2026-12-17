@@ -268,7 +268,7 @@
           leadIns: (script.tutor.leadIns || []).map((t) => voiceUrl(t)).filter(Boolean),
           leadOuts: (script.tutor.leadOuts || []).map((t) => voiceUrl(t)).filter(Boolean),
           breaks: [],
-          // A lesson with a Q&A scene takes questions only during it (public/autoclass.js qaAllows).
+          // The hand is on the phones the whole lesson; a Q&A scene is the time set aside for answers.
           qa: (script.scenes || []).some((s) => s.kind === "qa"),
           anchor: { x: 1460, y: 660, w: 380, h: 380 },
         }

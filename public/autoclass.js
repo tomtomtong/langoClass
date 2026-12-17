@@ -1109,7 +1109,7 @@
           },
           // A Q&A scene opens and closes the hand button on the phones; qaStatus tells it when to stop waiting.
           onQa: (open) => {
-            if (open && !state.qaOpen) state.qaBase = state.answered;
+            if (Boolean(open) !== state.qaOpen) state.qaBase = state.answered;
             state.qaOpen = Boolean(open);
             void syncAsking();
           },
@@ -2210,13 +2210,9 @@
     return tutor?.enabled ? tutor : null;
   }
 
-  // A lesson with a Q&A scene takes questions only during it, so the hand button is not on the phones
-  // (and no answer cuts in) while the class is learning. A lesson without one keeps the old way.
-  function qaAllows(tutor) {
-    return !tutor?.qa || state.qaOpen;
-  }
-
-  // The questions used up against the allowance: a lesson with Q&A scenes gives each its own `maxAnswers`.
+  // The hand is on the phones the whole lesson (students ask any time); an answer plays at the next
+  // quiet moment, and a Q&A scene is the time set aside for them.
+  // The questions used up against the allowance: in a lesson with Q&A scenes it starts again when one opens and when it closes.
   function askedSoFar(tutor) {
     return state.answered + state.hands.size - (tutor?.qa ? state.qaBase : 0);
   }
@@ -2226,7 +2222,7 @@
   async function syncAsking() {
     const tutor = tutorConfig();
     if (!tutor || !state.socket) return;
-    const want = !state.finishing && qaAllows(tutor) && askedSoFar(tutor) < tutor.maxAnswers;
+    const want = !state.finishing && askedSoFar(tutor) < tutor.maxAnswers;
     if (want === state.asking) return;
     state.asking = want;
     await emit("set_tutor", {
@@ -2353,7 +2349,7 @@
   // A place with no answer of its own, and room left in its share, picks one answer from another place.
   async function maybePull() {
     const tutor = tutorConfig();
-    if (!state.group || !tutor || state.ended || tutorBusy || el("setup").hidden === false || !qaAllows(tutor)) return;
+    if (!state.group || !tutor || state.ended || tutorBusy || el("setup").hidden === false) return;
     if (state.watchSlot || state.answers.length || state.watched >= (tutor.watchMax ?? DEFAULT_WATCH_MAX)) return;
     if (Date.now() - state.lastPull < PULL_EVERY_MS) return;
     state.lastPull = Date.now();
@@ -2420,7 +2416,7 @@
 
   // An answer is ready and nothing is holding the class: play it at this scene change.
   function answerWaiting() {
-    return Boolean(tutorConfig() && qaAllows(tutorConfig()) && answerReady() && !tutorBusy && !state.ended);
+    return Boolean(tutorConfig() && answerReady() && !tutorBusy && !state.ended);
   }
 
   function wait(run, ms) {

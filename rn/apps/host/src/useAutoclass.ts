@@ -192,8 +192,8 @@ export function useAutoclass({
     answers: [] as Autoclass.TutorAnswer[],
     answered: 0,
     asking: false,
-    qaOpen: false, // a Q&A scene is on: in a lesson that has one, questions are taken and answered only then
-    qaBase: 0, // how many answers were played before this Q&A scene opened: each one has its own allowance
+    qaOpen: false, // a Q&A scene is on
+    qaBase: 0, // how many answers were played before the allowance last started again (a Q&A scene opening or closing)
     usedBreaks: new Set<number>(),
     tutor: null as null | Run,
     // Several places: the group this room is in, another place's answer picked for a quiet moment,
@@ -1020,10 +1020,10 @@ export function useAutoclass({
     setHands(s.hands.size ? { count: s.hands.size, first: first?.name || "" } : null);
   };
 
-  // A lesson with a Q&A scene takes questions only during it, so the phones show no hand (and no
-  // answer cuts in) while the class is learning. A lesson without one keeps the old way.
-  const qaAllows = (tutor: Autoclass.Tutor | null) => !tutor?.qa || s.qaOpen;
-  // Answers played so far against the allowance: a lesson with Q&A scenes gives each its own `maxAnswers`.
+  // The hand is on the phones the whole lesson (students ask any time); an answer plays at the next
+  // quiet moment, and a Q&A scene is the time set aside for them. In a lesson with Q&A scenes the
+  // allowance (`maxAnswers`) starts again when one opens and when it closes.
+  // Answers played so far against the allowance.
   const answeredNow = (tutor: Autoclass.Tutor | null) => s.answered - (tutor?.qa ? s.qaBase : 0);
 
   // The phones show the hand button only while Tommy can still take questions.
@@ -1031,7 +1031,7 @@ export function useAutoclass({
     async (off = false) => {
       const tutor = Autoclass.tutorOf(lesson);
       if (!tutor || !lesson) return;
-      const want = !off && qaAllows(tutor) && Autoclass.wantAsking(tutor, answeredNow(tutor), s.hands.size);
+      const want = !off && Autoclass.wantAsking(tutor, answeredNow(tutor), s.hands.size);
       if (want === s.asking) return;
       s.asking = want;
       await emit("set_tutor", {
@@ -1060,7 +1060,7 @@ export function useAutoclass({
   // An answer is ready and nothing is holding the class.
   const answerWaiting = () => {
     const tutor = Autoclass.tutorOf(lesson);
-    return Boolean(tutor && qaAllows(tutor) && (s.answers.length || watchReady()) && !s.tutor && !s.ended);
+    return Boolean(tutor && (s.answers.length || watchReady()) && !s.tutor && !s.ended);
   };
 
   // This room's own answer first, else another place's.
@@ -1151,6 +1151,7 @@ export function useAutoclass({
       if (run.timer) clearInterval(run.timer);
       s.quiz = null;
       s.qaOpen = false;
+      s.qaBase = s.answered; // the class asks again after this, with a fresh allowance
       setLive(null);
       void syncAsking();
       s.cueIndex += 1;
@@ -1280,7 +1281,7 @@ export function useAutoclass({
     const pull = async () => {
       const now = Date.now();
       const ok = Autoclass.wantPull({
-        linked: !!s.group && s.started && !s.ended && qaAllows(tutor),
+        linked: !!s.group && s.started && !s.ended,
         busy: !!s.tutor,
         own: s.answers.length,
         picked: !!s.watchSlot,
