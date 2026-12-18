@@ -3,6 +3,7 @@
   "id": "machine-lab-1-claw",
   "title": "夾公仔機｜點解夾到又跌？",
   "theme": "mist",
+  "visualStyle": "colorfigures",
   "eyebrow": "日常機械研究所 · 第 1 堂",
   "voice": {
     "language": "yue-HK",

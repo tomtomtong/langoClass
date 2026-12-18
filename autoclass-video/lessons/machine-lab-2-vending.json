@@ -3,6 +3,7 @@
   "id": "machine-lab-2-vending",
   "title": "汽水機｜撳咗掣，點解只跌一罐？",
   "theme": "mist",
+  "visualStyle": "colorfigures",
   "eyebrow": "日常機械研究所 · 第 2 堂",
   "voice": {
     "language": "yue-HK",

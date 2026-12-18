@@ -68,6 +68,9 @@
   function choose(lesson) {
     stop();
     script = lesson;
+    // The lesson's screen style, as the host page sets it (public/autoclass.js): a kit style is a class pair.
+    const kit = window.LangoVisualStyles?.kit.includes(script.visualStyle) ? script.visualStyle : "";
+    $("stage").className = `projection${kit ? ` theme-${kit} vs-kit` : ""}`;
     [...$("lessons").children].forEach((el) => el.setAttribute("aria-pressed", String(el.value === script.id)));
     $("title").textContent = script.title;
     $("sub").textContent = script.intro.sub;
