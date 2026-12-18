@@ -93,7 +93,7 @@
 }
 
 /* Editorial news: newsprint, black rules, a red kicker, a serif headline. */
-:is(.theme-editorial-news, .pv[data-style="editorial-news"]) {
+:is(.theme-editorial-news, .pv[data-style="editorial-news"], [data-style="christmas"]) {
   --vs-page:
     repeating-linear-gradient(90deg, transparent 0 calc(33.333% - 1px), #0000001a calc(33.333% - 1px) 33.333%),
     linear-gradient(#f5f0e4, #ece5d3);
@@ -120,6 +120,45 @@
   --vs-font: Georgia, "Times New Roman", "Noto Serif TC", serif;
   --vs-heading-font: "Didot", "Bodoni 72", Georgia, "Times New Roman", "Noto Serif TC", serif;
 }
+
+/* Christmas: a snowy pine-green night, warm cream cards, holly red and bell gold, a candy-cane frame. */
+:is(.theme-christmas, .pv[data-style="christmas"]) {
+  --vs-page:
+    radial-gradient(circle at 12% 18%, #ffffffcc 0 .25%, transparent .35%),
+    radial-gradient(circle at 34% 8%, #ffffffaa 0 .2%, transparent .3%),
+    radial-gradient(circle at 58% 22%, #ffffffbb 0 .3%, transparent .4%),
+    radial-gradient(circle at 81% 12%, #ffffffcc 0 .25%, transparent .35%),
+    radial-gradient(circle at 92% 38%, #ffffff99 0 .2%, transparent .3%),
+    radial-gradient(circle at 6% 52%, #ffffff99 0 .2%, transparent .3%),
+    radial-gradient(circle at 71% 46%, #ffffff88 0 .2%, transparent .3%),
+    radial-gradient(75% 11% at 50% 100%, #f4f8ffe6 0 98%, transparent 100%),
+    radial-gradient(ellipse at 50% 30%, #1f6b47 0, #154d34 55%, #0d3424 100%);
+  --vs-ink: #fff8ec;
+  --vs-muted: #e3efe2;
+  --vs-card: #fff8ecf2;
+  --vs-edge: .3cqw solid #d4a73a;
+  --vs-radius: 20px;
+  --vs-shadow: 0 .8cqw 2.2cqw #04140d66;
+  --vs-chip-bg: #c8202f;
+  --vs-chip-ink: #ffffff;
+  --vs-letter-bg: #c8202f;
+  --vs-letter-ink: #ffffff;
+  --vs-correct-bg: #e2f4dc;
+  --vs-correct-edge: #2f8f4e;
+  --vs-fill-1: #c8202f;
+  --vs-fill-2: #2f8f4e;
+  --vs-fill-3: #d4a73a;
+  --vs-fill-4: #3f7fbf;
+  --vs-veil: #0d3424f0;
+  --vs-veil-ink: #fff8ec;
+  --vs-accent: #ffd55c;
+  --vs-frame: inset 0 0 0 .5cqw #c8202f, inset 0 0 0 .8cqw #ffffff, inset 0 0 0 1.05cqw #c8202f;
+  --vs-font: "Avenir Next Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Noto Sans TC", system-ui, sans-serif;
+  --vs-heading-font: "Cooper Black", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Noto Sans TC", serif;
+}
+/* Words on the green page are light; inside the cream cards they turn dark green, highlights holly red. */
+#stage.theme-christmas :is(.ls-pair-card, .ls-quiz-media, .ls-ask-card, .ls-outro-sheet, .ls-outro-item, .ls-fact-stage, .ls-fact-card, .poll-bars li, .result-card, .result-question-box, .result-legend-item, .result-distribution, .result-got, .ls-opt, .ls-fact-guess, .controls :is(button, select)),
+.pv[data-style="christmas"] :is(.pv-card, .pv-option, .pv-says) { --vs-ink: #173b2a; --vs-muted: #3f5a4b; --vs-accent: #c8202f; }
 
 /* ── The live player ──────────────────────────────────────────────────────────────────────── */
 
@@ -186,7 +225,7 @@
 
 /* ── The studio's screen preview ─────────────────────────────────────────────────────────── */
 
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) {
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) {
   background: var(--vs-page);
   color: var(--vs-ink);
   font-family: var(--vs-font);
@@ -195,22 +234,22 @@
 }
 .pv[data-style="retro-pixel"] { border-radius: 0; }
 .pv[data-style="editorial-news"] { border-radius: 2px; }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) :is(.pv-title, .pv-q) { font-family: var(--vs-heading-font); color: var(--vs-ink); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) :is(.pv-card, .pv-option, .pv-says) {
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) :is(.pv-title, .pv-q) { font-family: var(--vs-heading-font); color: var(--vs-ink); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) :is(.pv-card, .pv-option, .pv-says) {
   background: var(--vs-card);
   color: var(--vs-ink);
   border: var(--vs-edge);
   border-radius: var(--vs-radius);
   box-shadow: var(--vs-shadow);
 }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-card small { color: var(--vs-muted); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-chip { background: var(--vs-chip-bg); color: var(--vs-chip-ink); border-color: transparent; border-radius: calc(var(--vs-radius) / 2); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) :is(.pv-hl) { color: var(--vs-accent); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-hint { color: var(--vs-muted); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-option i { background: var(--vs-letter-bg); color: var(--vs-letter-ink); border-radius: calc(var(--vs-radius) / 2); padding: 0 .6cqw; }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-option.right { background: var(--vs-correct-bg); border-color: var(--vs-correct-edge); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-over { background: linear-gradient(var(--vs-veil), transparent); color: var(--vs-veil-ink); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-over :is(.pv-q, .pv-hint) { color: var(--vs-veil-ink); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-card small { color: var(--vs-muted); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-chip { background: var(--vs-chip-bg); color: var(--vs-chip-ink); border-color: transparent; border-radius: calc(var(--vs-radius) / 2); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) :is(.pv-hl) { color: var(--vs-accent); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-hint { color: var(--vs-muted); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-option i { background: var(--vs-letter-bg); color: var(--vs-letter-ink); border-radius: calc(var(--vs-radius) / 2); padding: 0 .6cqw; }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-option.right { background: var(--vs-correct-bg); border-color: var(--vs-correct-edge); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-over { background: linear-gradient(var(--vs-veil), transparent); color: var(--vs-veil-ink); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-over :is(.pv-q, .pv-hint) { color: var(--vs-veil-ink); }
 .pv[data-style="retro-pixel"] :is(img, .pv-pic) { image-rendering: pixelated; }
 /* The corner badges keep their own light chips, so their words stay dark on any style. */
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"]) .pv-badges span { color: #26222f; font-family: system-ui, sans-serif; }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-badges span { color: #26222f; font-family: system-ui, sans-serif; }
