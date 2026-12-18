@@ -1,31 +1,164 @@
 // "Download my report (PDF)" under "class has ended": what this student did in the class, made on
 // the phone (report/pdf.ts). Web only, and only when there is something to put in it. Free to download:
 // it used to ask for a RedNote or Instagram follow first (dropped 2026-12-18).
-import { useState } from "react";
+//
+// A demo-page class also gives the phone a ticket (report/useReportTicket.ts): then the card asks for a phone
+// number and the student's consent, and the site sends the report to that number by WhatsApp
+// (worker/report-whatsapp.js). The number is not kept on the phone or the server.
+import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { hasReport, type ClassReportData } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { Body, Button, Card, Title } from "./kit.tsx";
-import { canMakeReportPdf, downloadReportPdf } from "../report/pdf.ts";
+import { Body, Button, Card, Field, Title } from "./kit.tsx";
+import { canMakeReportPdf, downloadReportPdf, makeReportPdf } from "../report/pdf.ts";
 
-export function ReportCard({ data, name, corn }: { data: ClassReportData; name: string; corn: number }) {
+type ReportProps = { data: ClassReportData; name: string; corn: number; ticket?: string; origin?: string };
+
+export function ReportCard({ data, name, corn, ticket = "", origin = "" }: ReportProps) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   if (Platform.OS !== "web" || !canMakeReportPdf() || !hasReport(data)) return null;
+  const info = () => ({ t, name: name || "", corn, dateText: new Date().toLocaleDateString() });
   const make = async () => {
     try {
       setFailed(false);
-      await downloadReportPdf(data, { t, name: name || "", corn, dateText: new Date().toLocaleDateString() });
+      await downloadReportPdf(data, info());
     } catch {
       setFailed(true);
     }
   };
   return (
+    <>
+      {!!ticket && <WhatsAppReport ticket={ticket} origin={origin} makePdf={() => makeReportPdf(data, info())} />}
+      <Card>
+        <Title>{t("report.cardTitle")}</Title>
+        <Body>{t("report.cardBody")}</Body>
+        <Button label={`📄 ${t("report.button")}`} onPress={make} testID="report-download" />
+        {failed && <Body live>{t("report.failed")}</Body>}
+      </Card>
+    </>
+  );
+}
+
+// Same rule as the worker's whatsAppNumber: 8 digits is a Hong Kong mobile (starting 4 to 9), else a full
+// international number of 10 to 15 digits.
+export function phoneOk(value: string): boolean {
+  const digits = value.replace(/[\s()+-]/g, "");
+  if (!/^\d+$/.test(digits)) return false;
+  const full = digits.length === 8 ? `852${digits}` : digits;
+  if (full.length < 10 || full.length > 15) return false;
+  return !full.startsWith("852") || (full.length === 11 && /^[4-9]/.test(full.slice(3)));
+}
+
+type SendState = "idle" | "sending" | "waiting" | "sent" | "dry" | "phone" | "refused" | "ticket" | "already" | "failed";
+const RETRY_MS = 20000;
+const RETRIES = 6;
+
+function WhatsAppReport({ ticket, origin, makePdf }: { ticket: string; origin: string; makePdf: () => Promise<Blob> }) {
+  const { t } = useI18n();
+  const [phone, setPhone] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [state, setState] = useState<SendState>("idle");
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const valid = phoneOk(phone);
+  const busy = state === "sending" || state === "waiting";
+  const done = state === "sent" || state === "dry" || state === "already" || state === "ticket";
+
+  const send = async () => {
+    if (!valid || !consent || busy) return;
+    setState("sending");
+    let pdf: Blob;
+    try {
+      pdf = await makePdf();
+    } catch {
+      setState("failed");
+      return;
+    }
+    // The WhatsApp line takes a few messages a minute: when it is busy or offline, try again by itself.
+    for (let attempt = 0; attempt <= RETRIES && alive.current; attempt++) {
+      const form = new FormData();
+      form.append("ticket", ticket);
+      form.append("phone", phone);
+      form.append("consent", "1");
+      form.append("pdf", pdf, "report.pdf");
+      let status = 0;
+      let body: { sent?: boolean; dryRun?: boolean; retry?: boolean; code?: string } = {};
+      try {
+        const res = await fetch(`${origin.replace(/\/+$/, "")}/api/autoclass/report/whatsapp`, { method: "POST", body: form });
+        status = res.status;
+        body = await res.json().catch(() => ({}));
+      } catch {
+        body = { retry: true };
+      }
+      if (!alive.current) return;
+      if (body.sent) return setState("sent");
+      if (body.dryRun) return setState("dry");
+      if (status === 409) return setState("already");
+      if (body.code === "ticket") return setState("ticket");
+      if (body.code === "phone") return setState("phone");
+      if (body.code === "refused") return setState("refused");
+      if (!body.retry) return setState("failed");
+      setState("waiting");
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    }
+    if (alive.current) setState("failed");
+  };
+
+  const note: Partial<Record<SendState, string>> = {
+    sending: t("report.waSending"),
+    waiting: t("report.waWaiting"),
+    sent: t("report.waSent"),
+    dry: t("report.waDry"),
+    phone: t("report.waPhoneBad"),
+    refused: t("report.waRefused"),
+    ticket: t("report.waExpired"),
+    already: t("report.waAlready"),
+    failed: t("report.waFailed"),
+  };
+  const good = state === "sent" || state === "dry" || state === "already";
+  return (
     <Card>
-      <Title>{t("report.cardTitle")}</Title>
-      <Body>{t("report.cardBody")}</Body>
-      <Button label={`📄 ${t("report.button")}`} onPress={make} testID="report-download" />
-      {failed && <Body live>{t("report.failed")}</Body>}
+      <Title>{t("report.waTitle")}</Title>
+      {!done && (
+        <>
+          <Body>{t("report.waBody")}</Body>
+          <Field
+            label={t("report.waPhone")}
+            value={phone}
+            onChangeText={(value) => {
+              setPhone(value);
+              if (state === "phone" || state === "refused" || state === "failed") setState("idle");
+            }}
+            keyboardType="phone-pad"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={20}
+            editable={!busy}
+            invalid={state === "phone" || (phone.replace(/\D/g, "").length >= 8 && !valid)}
+            testID="report-wa-phone"
+          />
+          <Button
+            label={`${consent ? "☑" : "☐"} ${t("report.waConsent")}`}
+            quiet={!consent}
+            onPress={() => setConsent((c) => !c)}
+            disabled={busy}
+            testID="report-wa-consent"
+          />
+          <Body tone="muted">{t("report.waPrivacy")}</Body>
+          <Button label={`💬 ${t("report.waSend")}`} onPress={send} disabled={!valid || !consent || busy} prominent testID="report-wa-send" />
+        </>
+      )}
+      {!!note[state] && (
+        <Body live tone={good ? "correct" : state === "sending" || state === "waiting" ? "muted" : "wrong"}>
+          {note[state]}
+        </Body>
+      )}
     </Card>
   );
 }

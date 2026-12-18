@@ -385,6 +385,11 @@
   function hostSessionData() {
     const data = { uiLocale: hostUiLocale(), theme: chosenTheme(), signUp: state.lesson?.signUpUrl || "" };
     if (state.hostKey) data.hostKey = state.hostKey;
+    // ?whatsapp=1 (the demo page): at the end each phone may have its report sent by WhatsApp.
+    if (params.get("whatsapp") === "1") {
+      data.whatsAppReport = true;
+      data.lessonTitle = state.lesson?.title || "";
+    }
     return data;
   }
 
@@ -3277,6 +3282,23 @@
       /* the board still shows */
     }
     showFinalBoard();
+    if (params.get("whatsapp") === "1") void endRoomQuietly();
+  }
+
+  // The demo page's classes (?whatsapp=1) end their room by themselves once the final board is up, so the phones
+  // move on to the class-ended screen, with each student's report and its WhatsApp ticket (worker/report-whatsapp.js).
+  // Otherwise the room stays open after the lesson and the phones never get there. The board stays on the big screen.
+  async function endRoomQuietly() {
+    if (state.ended || !state.roomId) return;
+    state.ended = true;
+    clearInterval(hostSaveTimer);
+    forgetHost();
+    try {
+      if (PUBLIC) await api(PUBLIC_ROOM_URL, { method: "DELETE", body: { roomId: state.roomId, hostKey: state.hostKey } });
+      else await api("/api/session/end", { method: "POST", body: { roomId: state.roomId, class: state.classItem, user: state.user } });
+    } catch {
+      /* the room may already be gone */
+    }
   }
 
   function fitFinalBoard() {

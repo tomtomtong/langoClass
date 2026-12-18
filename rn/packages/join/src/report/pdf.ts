@@ -482,11 +482,16 @@ export async function loadReportImages(base = ""): Promise<ReportImages> {
   return { wordmark, tommy };
 }
 
-export async function downloadReportPdf(data: ClassReportData, info: ReportInfo): Promise<void> {
+// The report as a PDF file, for the download below and for sending it by WhatsApp (ReportCard).
+export async function makeReportPdf(data: ClassReportData, info: ReportInfo): Promise<Blob> {
   const images = info.images || (await loadReportImages());
   const pages = drawReport(data, { ...info, images });
   const pdf = jpegPdf(pages.map((canvas) => fromDataUrl(canvas.toDataURL("image/jpeg", 0.92))), W, H);
-  const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: "application/pdf" }));
+  return new Blob([pdf as BlobPart], { type: "application/pdf" });
+}
+
+export async function downloadReportPdf(data: ClassReportData, info: ReportInfo): Promise<void> {
+  const url = URL.createObjectURL(await makeReportPdf(data, info));
   const link = document.createElement("a");
   link.href = url;
   link.download = `${info.t("report.fileName")}.pdf`;

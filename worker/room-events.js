@@ -240,6 +240,10 @@ function hostSession(state, data, ctx) {
   if (theme !== null) state.session.theme = theme;
   // The lesson's own sign-up link for guests (lib/signup-link.mjs); only the host page says it.
   if (data.signUp !== undefined) state.session.signUp = signUpLink(data.signUp);
+  // The demo page's classes: each phone gets a ticket to have its report sent by WhatsApp when the class
+  // ends (room.js close, report-whatsapp.js). The title goes into the message.
+  if (data.whatsAppReport !== undefined) state.session.whatsAppReport = data.whatsAppReport === true;
+  if (data.lessonTitle !== undefined) state.session.lessonTitle = clip(String(data.lessonTitle || ""), 80);
   rememberSocket(state, ctx.socketId, { role: "host", playerId: null });
   const ack = {
     ok: true,

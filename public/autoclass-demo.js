@@ -4,7 +4,8 @@
 (function () {
   "use strict";
 
-  // The autoclass lessons (autoclass-video/lessons/<id>.json), run in turn.
+  // The classes opened here offer each student their report by WhatsApp at the end (&whatsapp=1,
+  // worker/report-whatsapp.js). The autoclass lessons (autoclass-video/lessons/<id>.json), run in turn.
   const LESSONS = [
     { lesson: "hk-nostalgia", title: "香港老友記：估估佢係乜", sub: "Hong Kong nostalgia" },
     { lesson: "dont-get-fooled-by-ai", title: "唔好俾 AI 呃到你", sub: "Don't get fooled by AI" },
@@ -112,7 +113,7 @@
     clearTimeout(endedTimer);
     selected = index;
     countdown.hidden = true;
-    frame.src = `/autoclass.html?autostart=1&lobby=${Math.round(lobbySeconds)}&lesson=${encodeURIComponent(SCHEDULE[index].lesson)}${BOOTH > 1 ? "&group=off" : ""}`;
+    frame.src = `/autoclass.html?autostart=1&lobby=${Math.round(lobbySeconds)}&lesson=${encodeURIComponent(SCHEDULE[index].lesson)}&whatsapp=1${BOOTH > 1 ? "&group=off" : ""}`;
     render();
   }
 
