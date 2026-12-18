@@ -2254,7 +2254,7 @@
     const tutor = tutorConfig();
     if (!tutor || !state.socket) return;
     const machineLab = /^machine-lab-[1-4]-/.test(LESSON);
-    const want = !state.finishing && (!machineLab || state.qaOpen) && askedSoFar(tutor) < tutor.maxAnswers;
+    const want = !state.finishing && askedSoFar(tutor) < tutor.maxAnswers;
     if (want === state.asking) return;
     state.asking = want;
     await emit("set_tutor", {
