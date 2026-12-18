@@ -162,6 +162,8 @@ export function useSpell(session: RoomSocket, state: PlayerState) {
 // go "wrong": the other buttons simply wait.
 export type ApplianceRun = { id: string | number; figure: string; title: string; steps: { id: string; text: string }[]; deadline: number; done: number; startedAt: number };
 const STEP_WAIT_MS = 9000;
+const waitsForMachine = (figure: string) => ["claw", "vending", "fridge", "microwave"].includes(figure);
+const applianceKey = (run: ApplianceRun) => `${run.id}@${run.startedAt}`;
 
 export function useAppliance(session: RoomSocket, state: PlayerState) {
   const [run, setRun] = useState<ApplianceRun | null>(null);
@@ -170,6 +172,8 @@ export function useAppliance(session: RoomSocket, state: PlayerState) {
   const runRef = useRef(run);
   runRef.current = run;
   const frame = useRef<{ contentWindow: Window | null } | null>(null);
+  const readyRef = useRef<string | null>(null);
+  const [readyKey, setReadyKey] = useState<string | null>(null);
   const waitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const onState = useCallback((data: any) => {
@@ -211,9 +215,16 @@ export function useAppliance(session: RoomSocket, state: PlayerState) {
     const onMessage = (e: MessageEvent) => {
       const current = runRef.current;
       const win = frame.current?.contentWindow;
-      if (current && win && e.source === win && e.data?.cf === "ready" && current.done > 0) {
-        // the page was reloaded part way: the machine redoes the steps this student had done
-        win.postMessage({ cf: "replay", steps: current.steps.slice(0, current.done).map((step) => step.id) }, "*");
+      if (current && win && e.source === win && (e.data?.cf === "ready" || e.data?.cf === "replayed")) {
+        if (e.data.cf === "ready" && current.done > 0) {
+          win.postMessage({ cf: "replay", steps: current.steps.slice(0, current.done).map((step) => step.id) }, "*");
+          return;
+        }
+        if (waitsForMachine(current.figure)) {
+          const key = applianceKey(current);
+          readyRef.current = key;
+          setReadyKey(key);
+        }
         return;
       }
       if (!current || !win || e.source !== win || e.data?.cf !== "step" || !state.seat) return;
@@ -229,11 +240,14 @@ export function useAppliance(session: RoomSocket, state: PlayerState) {
 
   const setFrame = useCallback((el: { contentWindow: Window | null } | null) => {
     frame.current = el;
+    readyRef.current = null;
+    setReadyKey(null);
   }, []);
   const press = useCallback((step: string) => {
     const current = runRef.current;
     const win = frame.current?.contentWindow;
     if (!current || !win || current.steps[current.done]?.id !== step) return;
+    if (waitsForMachine(current.figure) && readyRef.current !== applianceKey(current)) return;
     setBusy(true);
     waitRef.current = setTimeout(() => setBusy(false), STEP_WAIT_MS); // a page that never answers does not lock the phone
     win.postMessage({ cf: "do", step }, "*");
@@ -254,7 +268,8 @@ export function useAppliance(session: RoomSocket, state: PlayerState) {
   );
   const msLeft = run ? Math.max(0, run.deadline - now) : 0;
 
-  return { run, busy, msLeft, setFrame, press, finish };
+  const machineReady = !run || !waitsForMachine(run.figure) || readyKey === applianceKey(run);
+  return { run, busy, machineReady, msLeft, setFrame, press, finish };
 }
 
 const REACTION_GAP_MS = 700;

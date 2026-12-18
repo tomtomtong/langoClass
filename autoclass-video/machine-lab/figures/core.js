@@ -663,7 +663,8 @@ function cfEmbed(fig, run){
   const go = (step, choice) => { chain = chain.then(() => run[step](choice)).then(() => report(step)).catch(() => {}); return chain; };
   addEventListener('message', e => { const d = e.data; if (!d || d.cf !== 'do' || !run[d.step]) return; go(d.step, d.choice); });
   addEventListener('message', async e => { const d = e.data; if (!d || d.cf !== 'replay' || !Array.isArray(d.steps) || quiet) return;
-    quiet = true; for (const step of d.steps) if (run[step]) await go(step); await chain; quiet = false; });
+    quiet = true; for (const step of d.steps) if (run[step]) await go(step); await chain; quiet = false;
+    parent !== window && parent.postMessage({ cf:'replayed', fig }, '*'); });
   parent !== window && parent.postMessage({ cf:'ready', fig }, '*');
 }
 const cfSleep = ms => new Promise(r => setTimeout(r, ms));

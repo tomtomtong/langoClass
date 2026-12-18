@@ -450,6 +450,7 @@
       const kit = state.liveMode && styles?.kit.includes(state.lesson.visualStyle) ? state.lesson.visualStyle : "";
       for (const id of styles?.kit || []) el("stage").classList.toggle(`theme-${id}`, id === kit);
       el("stage").classList.toggle("vs-kit", Boolean(kit));
+      el("stage").classList.toggle("steam-machine-course", kit === "colorfigures" && /^machine-lab-[1-4]-/.test(LESSON));
       el("stage").classList.toggle("poster-vector-little-gita", poster && LESSON === "little-gita-1-courage-to-try");
       if (state.liveMode && state.lesson.presenter === "vivana") {
         el("stage").classList.add("has-vivana");

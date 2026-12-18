@@ -28,7 +28,7 @@ export type LiveView =
   | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number; sayWith?: LiveSayWith }
   | { kind: "speak"; tag: string; emoji: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
   | { kind: "spell"; tag: string; hint: string; words: { emoji: string; word: string }[]; answering: boolean; revealed: boolean }
-  | { kind: "appliance"; tag: string; hint: string; figure: string; inside: boolean; title: string; query?: string; answering: boolean; revealed: boolean }
+  | { kind: "appliance"; tag: string; hint: string; figure: string; inside: boolean; title: string; query?: string; tourFocus?: string[]; answering: boolean; revealed: boolean }
   | {
       kind: "fact";
       badge: string;
@@ -332,7 +332,6 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       const view = (answering: boolean, revealed: boolean): LiveView => ({ kind: "spell", tag: L.spellTag, hint: L.spellHint, words, answering, revealed });
       beats.push({ t: base + 1, view: view(false, false) });
       say(base + 2, scene.ask);
-      (Array.isArray(scene.tour) ? scene.tour : []).forEach((line: unknown, n: number) => say(base + 3 + n, line));
       beats.push({ t: base + 49, view: view(true, false) });
       beats.push({ t: base + 50, stop: true });
       beats.push({ t: base + 51, view: view(false, true), sfx: "/assets/soundeffect/correct.mp3" });
@@ -357,7 +356,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
           steps,
         },
       });
-      const view = (answering: boolean, revealed: boolean): LiveView => ({
+      const view = (answering: boolean, revealed: boolean): Extract<LiveView, { kind: "appliance" }> => ({
         kind: "appliance",
         tag: writing ? L.writeTag : L.machineTag,
         hint: writing ? L.writeHint : L.machineHint,
@@ -370,6 +369,11 @@ export function liveLesson(payload: LivePayload): LiveLesson {
       });
       beats.push({ t: base + 1, view: view(false, false) });
       say(base + 2, scene.ask);
+      (scene.tour || []).forEach((line: unknown, n: number) => {
+        const tourFocus = scene.tourFocus?.[n];
+        if (tourFocus) beats.push({ t: base + 3 + n, view: { ...view(false, false), tourFocus } });
+        say(base + 3 + n, line);
+      });
       beats.push({ t: base + 49, view: view(true, false) });
       beats.push({ t: base + 50, stop: true });
       beats.push({ t: base + 51, view: view(false, true), sfx: "/assets/soundeffect/correct.mp3" });

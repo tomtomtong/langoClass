@@ -124,7 +124,7 @@ export function AppliancePanel({ room }: { room: ApplianceRoom }) {
             key={step.id}
             label={`${done ? "✓ " : `${index + 1}. `}${step.text}`}
             onPress={() => room.press(step.id)}
-            disabled={!next || busy}
+            disabled={!next || busy || !room.machineReady}
             quiet={!next}
             testID={`appliance-step-${step.id}`}
           />

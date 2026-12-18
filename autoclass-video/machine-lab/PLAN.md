@@ -52,3 +52,16 @@ No shot runs for more than two scenes in a row.
 
 `node preview.mjs` (port 4189, or `PORT=`) plays the lessons with the Mac Cantonese voice, so no real TTS is used.
 `/?lesson=<id>&from=<n>` starts a lesson at scene n; `/harness.html?fig=<name>&steps=a,b,c` runs a figure's steps.
+
+## Cutaway storyboard
+
+The four lessons open on a wide full-body welcome, then show a question and its animated demonstration. During the cutaway, wait for the narration cue before moving the camera. Keep the entire model in view while the question opens and when students take control. Leave Uncle Tommy off the cutaway, so students can see the mechanism.
+
+| Lesson | Wide shot | Narrated close-ups in order | Return to wide shot |
+| --- | --- | --- | --- |
+| Claw machine | Whole transparent machine | Front–back and side–side motors, winch, claw solenoid, coin acceptor and prize sensor | Student actions move the claw and show the prize path |
+| Vending machine | Whole cabinet and two visible shelves | Coin acceptor, coil and motor, drop sensor, compressor | Student actions show the product and change paths |
+| Fridge | Whole cabinet with the refrigerant circuit | Compressor, condenser, capillary tube, evaporator | Student actions show the cooling loop from the full cabinet |
+| Microwave | Whole transparent oven | Magnetron, transformer, cooling fan, door interlock | Student actions return to the cavity and turntable |
+
+Match the active label to the current line. Use one short move at the start of the line, retain the distinction between components, and highlight the same labels without camera motion when reduced motion is enabled. Keep the existing score, timing, sound cues and student screens.
