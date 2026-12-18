@@ -377,3 +377,45 @@
 #stage.theme-colorfigures .ls-machine-lab .ls-hint { bottom: 2cqw; left: 2.6cqw; }
 
 #stage.theme-colorfigures .frame:has(.live-stage:not([hidden]) .ls-machine-lab) .roomcard-qr { display: none; }
+
+#stage.theme-colorfigures .ls-machine-lab .ls-hint.is-tour-focus { opacity: 1; transform: none; }
+
+/* The answer card uses the same paper throughout its entrance and exit. */
+#stage.steam-machine-course .tutor-card { background: var(--vs-card); }
+#stage.steam-machine-course .tutor.is-open .tutor-card {
+  border: var(--vs-edge);
+  border-radius: var(--vs-radius);
+  box-shadow: var(--vs-shadow);
+}
+#stage.steam-machine-course .tutor-who { color: var(--vs-ink); }
+
+.ls-outro-colorfigures .ls-outro-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1cqw;
+}
+.ls-outro-colorfigures .ls-outro-item {
+  grid-template-columns: 5cqw minmax(0, 1fr);
+  gap: 1.2cqw;
+  padding: .5cqw 1.15cqw;
+}
+.ls-outro-colorfigures .ls-outro-thumb {
+  width: 5cqw;
+  height: 4.1cqw;
+  font-size: 2.75cqw;
+  background: #f0e8d5;
+  box-shadow: none;
+}
+.ls-outro-colorfigures .ls-outro-mechanism {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 .4em;
+  margin: 0;
+  color: var(--vs-ink, #231e16);
+  font-size: 2.25cqw;
+  line-height: 1.2;
+}
+.ls-outro-colorfigures .ls-outro-mechanism strong {
+  display: inline;
+  font-size: 1em;
+}

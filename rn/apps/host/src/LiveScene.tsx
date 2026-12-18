@@ -15,6 +15,25 @@ import { setApplianceFrame } from "./applianceFrame.ts";
 import { Bob, Drift, Enter, Pop, Reveal, Swap } from "./motion.tsx";
 import { prefersReducedMotion } from "./stage/Impact.tsx";
 
+function ApplianceFrame({ view }: { view: Extract<Autoclass.LiveView, { kind: "appliance" }> }) {
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const toured = useRef(false);
+  if (view.tourFocus) toured.current = true;
+  const send = () => {
+    if (toured.current && typeof window !== "undefined") {
+      frame.current?.contentWindow?.postMessage({ cf: "tour-focus", parts: view.tourFocus || [] }, window.location.origin);
+    }
+  };
+  useEffect(send, [view.tourFocus]);
+  return createElement("iframe", {
+    ref: (el: HTMLIFrameElement | null) => { frame.current = el; setApplianceFrame(el); },
+    onLoad: send,
+    src: `/figures/${view.figure}.html?embed=view${view.inside ? "&xr=1&labels=1" : ""}${view.query ? `&${view.query}` : ""}`,
+    title: view.title,
+    style: { width: "100%", height: "100%", border: 0, display: "block" },
+  } as any);
+}
+
 const STANDARD = { cream: "#FFFDF8", ink: "#1F1A24", purple: "#A1268E", deep: "#743C9B", muted: "#526579", gold: "#F9B545", correct: "#007F78", dim: "rgba(31,26,36,0.35)" };
 const TONES: Record<string, string> = { pink: "#E84C8A", purple: "#743C9B", teal: "#0F8C8C", gold: "#C98A12" };
 const isUrl = (s: string) => /^(\/|https?:)/.test(s);
@@ -457,7 +476,7 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
       <View style={pad}>
         {eyebrow(view.tag, C.gold)}
         <View style={[card, { flex: 1, overflow: "hidden", borderRadius: 2.4 * u }]}>
-          {createElement("iframe", { ref: setApplianceFrame, src: `/figures/${view.figure}.html?embed=view${view.inside ? "&xr=1&labels=1" : ""}${view.query ? `&${view.query}` : ""}`, title: view.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
+          <ApplianceFrame view={view} />
         </View>
         {hintPill(view.hint, view.answering)}
       </View>

@@ -304,6 +304,7 @@
     const paperTrial = Boolean(stageEl.closest(".paper-layout-trial"));
     const posterVector = script.visualStyle === "poster-vector";
     const machineLab = /^machine-lab-[1-4]-/.test(lessonId);
+    const steamRecap = machineLab && script.visualStyle === "colorfigures";
     const bookendMood = posterVector && script.audio?.bgm?.lobby ? "lobby" : "warm";
     // A style's own chapter transition: a sheet that sweeps across the stage after the opening, at each new
     // part (after a Q&A) and before the ending. Its look is the class's CSS; other changes keep the fade.
@@ -1809,17 +1810,33 @@
       setSceneHtml(`
         <div class="ls-scene ls-appliance${machineLab && !scene.write ? " ls-machine-lab" : ""}">
           <span class="ls-eyebrow is-gold">${esc(scene.write ? L.writeTag : machineLab ? scene.title : L.machineTag)}</span>
-          <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view${scene.inside ? "&xr=1&labels=1" : ""}${scene.query ? `&${scene.query}` : ""}"></iframe></div>
+          <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view${scene.inside ? "&xr=1&labels=1" : ""}${scene.tourFocus ? "&tour=1" : ""}${scene.query ? `&${scene.query}` : ""}"></iframe></div>
           <p class="ls-hint">${esc(scene.write ? L.writeHint : L.machineHint)}</p>
         </div>
       `);
       const scn = stageEl.querySelector(".ls-appliance");
+      const frame = scn?.querySelector(".ls-figure");
+      const hint = scn?.querySelector(".ls-hint");
+      const defaultHint = hint?.textContent;
+      let parts = [];
+      const showParts = () => frame?.contentWindow?.postMessage({ cf: "tour-focus", parts }, location.origin);
+      if (scene.tourFocus) frame?.addEventListener("load", showParts);
+      const focus = (next) => {
+        parts = next;
+        if (hint) {
+          hint.textContent = parts.length ? parts.join(" · ") : defaultHint;
+          hint.classList.toggle("is-tour-focus", parts.length > 0);
+        }
+        showParts();
+      };
       await speak(scene.ask);
-      for (const line of scene.tour || []) {
+      for (const [n, line] of (scene.tour || []).entries()) {
         if (stopped) return;
-        await speak(line);
+        const shot = scene.tourFocus?.[n];
+        await speak(line, shot ? [{ at: 0.03, fn: () => focus(shot) }] : []);
       }
       if (stopped) return;
+      if (scene.tourFocus) focus([]);
       scn?.classList.add("is-answering");
       stageEl.classList.add("is-answering");
       await hooks.onRunAppliance?.(cue, scn?.querySelector(".ls-figure"));
@@ -2006,7 +2023,7 @@
       // One cream sheet (it stays readable on any background the host picks): the heading, then what the class
       // learned as a 2 x 2 of picture + situation + the phrase itself, big, then Tommy's goodbye.
       setSceneHtml(`
-        <div class="ls-scene ls-outro">
+        <div class="ls-scene ls-outro${steamRecap ? " ls-outro-colorfigures" : ""}">
           <section class="ls-outro-sheet">
             <h2 class="ls-outro-title">${esc(outro.badge || "Lesson complete")}</h2>
             <ol class="ls-outro-list">
@@ -2021,8 +2038,10 @@
                         : `<div class="ls-outro-thumb">${mediaMarkup(r[4] || r[0], r[0] || "✨")}</div>`
                     }
                     <div class="ls-outro-text">
-                      <small><b>${esc(r[1] || "")}</b>${lead ? `<span>${esc(lead)}</span>` : ""}</small>
-                      <strong${[...phrase].length > 4 ? ' class="is-long"' : ""}><span class="ls-outro-key">${esc(phrase)}</span></strong>
+                      ${steamRecap
+                        ? `<p class="ls-outro-mechanism"><b>${esc((r[1] || "") + lead)}</b><strong><span class="ls-outro-key">${esc(phrase)}</span></strong></p>`
+                        : `<small><b>${esc(r[1] || "")}</b>${lead ? `<span>${esc(lead)}</span>` : ""}</small>
+                           <strong${[...phrase].length > 4 ? ' class="is-long"' : ""}><span class="ls-outro-key">${esc(phrase)}</span></strong>`}
                     </div>
                   </li>`;
                 })

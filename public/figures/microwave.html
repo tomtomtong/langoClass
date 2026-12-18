@@ -667,7 +667,8 @@ function cfEmbed(fig, run){
   const go = (step, choice) => { chain = chain.then(() => run[step](choice)).then(() => report(step)).catch(() => {}); return chain; };
   addEventListener('message', e => { const d = e.data; if (!d || d.cf !== 'do' || !run[d.step]) return; go(d.step, d.choice); });
   addEventListener('message', async e => { const d = e.data; if (!d || d.cf !== 'replay' || !Array.isArray(d.steps) || quiet) return;
-    quiet = true; for (const step of d.steps) if (run[step]) await go(step); await chain; quiet = false; });
+    quiet = true; for (const step of d.steps) if (run[step]) await go(step); await chain; quiet = false;
+    parent !== window && parent.postMessage({ cf:'replayed', fig }, '*'); });
   parent !== window && parent.postMessage({ cf:'ready', fig }, '*');
 }
 const cfSleep = ms => new Promise(r => setTimeout(r, ms));
@@ -976,6 +977,7 @@ if (mActive()) kick();
 cfEmbed('microwave', { open: openDoor, load: loadBowl, close: closeDoor, time: async () => addTime(), start, take: takeBowl });
 xrMount(() => ui, () => '');
 </script>
+<script src="/figures/tour-focus.js" defer></script>
 <style>@media (max-width:560px),(pointer:coarse){#art{filter:none!important}.ctl:has(#wb){display:none!important}}</style><style>@media (max-width:560px){html body .kpad{width:100%;box-sizing:border-box;justify-content:space-between;gap:10px;margin:10px 0 0;padding:0;border:0;background:none;box-shadow:none}
 html body .kpad .dp{display:flex;gap:8px}html body .kpad .hub{display:none}
 html body .kpad .k{width:46px;height:42px;font-size:14px;border-radius:9px}
