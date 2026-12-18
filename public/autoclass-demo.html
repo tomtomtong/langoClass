@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Autoclass Demo · LangoClass</title>
   <!--
-    Demo page: three panes. Left: the autoclass page (autoclass.html?lesson=<id>) in a frame.
-    Top right: the timetable (when each lesson runs). Bottom right: promo videos.
+    Demo page: the autoclass page (autoclass.html?lesson=<id>) fills the screen. The timetable (when each
+    lesson runs) and the promo videos are in a side panel that slides in over it and can be put away.
     Times and videos are listed at the top of autoclass-demo.js. Needs AUTOCLASS=1 like autoclass.html.
   -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -30,10 +30,27 @@
       </div>
     </section>
 
+    <!-- Over the class, bottom left (the class has its room code top right and Tommy bottom right). -->
+    <div class="dock" role="toolbar" aria-label="畫面">
+      <button id="side-toggle" class="dock-btn" type="button" aria-controls="side" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2.5H4zM4 10.75h16v2.5H4zM4 16.5h16V19H4z"/></svg>
+        <span>時間表 · 影片</span>
+      </button>
+      <button id="page-full" class="dock-btn dock-btn--icon" type="button" aria-label="全螢幕" title="全螢幕">
+        <svg class="i-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2.5H6.5V10H4zM14 4h6v6h-2.5V6.5H14zM4 14h2.5v3.5H10V20H4zM17.5 14H20v6h-6v-2.5h3.5z"/></svg>
+        <svg class="i-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4H10v6H4V7.5h3.5zM14 4h2.5v3.5H20V10h-6zM4 14h6v6H7.5v-3.5H4zM14 14h6v2.5h-3.5V20H14z"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <aside id="side" class="side" aria-label="時間表同影片" inert>
     <section class="pane pane-schedule" aria-label="時間表">
       <header class="pane-head">
         <h2>時間表 <span id="clock" class="clock"></span></h2>
         <label class="auto"><input id="auto" type="checkbox" checked /> 到時間自動開課</label>
+        <button id="side-close" class="side-close" type="button" aria-label="收埋" title="收埋">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 4.6 12 10.2l5.6-5.6 1.8 1.8-5.6 5.6 5.6 5.6-1.8 1.8-5.6-5.6-5.6 5.6-1.8-1.8 5.6-5.6-5.6-5.6z"/></svg>
+        </button>
       </header>
       <ol id="schedule" class="schedule"></ol>
     </section>
@@ -64,7 +81,7 @@
         </div>
       </div>
     </section>
-  </main>
+  </aside>
   <script src="/autoclass-demo.js"></script>
 </body>
 </html>

@@ -38,13 +38,11 @@ body {
 }
 ::selection { background: var(--selection-soft); color: var(--ink); }
 
+/* The class fills the screen; the timetable and the videos are a side panel over it (.side). */
 .demo {
+  position: relative;
   height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(24rem, 1fr);
-  grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.25fr);
-  gap: 1rem;
-  padding: 1rem;
+  display: flex;
 }
 .pane {
   min-height: 0;
@@ -57,7 +55,7 @@ body {
 }
 
 /* ---- Left: the class ---- */
-.pane-class { grid-row: 1 / span 2; position: relative; background: var(--stage); }
+.pane-class { flex: 1; position: relative; border-radius: 0; box-shadow: none; background: var(--stage); }
 #class-frame { flex: 1; width: 100%; border: 0; background: var(--stage); }
 
 .countdown {
@@ -92,7 +90,74 @@ body {
 .cd-hint { margin-top: 1.2rem !important; padding: 0.6rem 1.2rem; font-size: 1.15rem; font-weight: 800; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 999px; box-shadow: 0 6px 18px rgba(52, 67, 86, 0.1); }
 @media (max-width: 700px) { .cd-tommy { display: none; } }
 
-/* ---- Top right: the timetable ---- */
+/* ---- The dock: open the side panel, full screen. Bottom left, quiet until the pointer is on it. ---- */
+.dock {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 5;
+  display: flex;
+  gap: 0.5rem;
+  opacity: 0.55;
+  transition: opacity 0.2s ease-out;
+}
+.dock:hover, .dock:focus-within { opacity: 1; }
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.1rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(20, 28, 43, 0.82);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 6px 18px rgba(20, 28, 43, 0.25);
+  cursor: pointer;
+}
+.dock-btn:hover { background: var(--stage); }
+.dock-btn svg { width: 1.4rem; height: 1.4rem; fill: currentColor; }
+.dock-btn--icon { width: 3rem; padding: 0; justify-content: center; }
+#page-full .i-exit, #page-full.is-full .i-enter { display: none; }
+#page-full.is-full .i-exit { display: block; }
+
+/* ---- The side panel: timetable over videos, slid in from the right over the class. ---- */
+.side {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 10;
+  width: min(34rem, calc(100vw - 2rem));
+  display: grid;
+  grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 1rem;
+  transform: translateX(calc(100% + 1.5rem));
+  visibility: hidden;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.28s;
+}
+.side.is-open { transform: none; visibility: visible; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.side .pane { box-shadow: 0 2px 6px rgba(20, 28, 43, 0.18), 0 18px 48px rgba(20, 28, 43, 0.35); }
+.side-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--ink);
+  background: var(--page);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.side-close:hover { background: var(--page-deep); }
+.side-close svg { width: 1.3rem; height: 1.3rem; fill: currentColor; }
+
+/* ---- The timetable ---- */
 .pane-head {
   display: flex;
   align-items: center;
@@ -100,7 +165,7 @@ body {
   gap: 0.75rem;
   padding: 0.9rem 1.1rem 0.6rem;
 }
-.pane-head h2 { margin: 0; font-size: 1.5rem; font-weight: 900; }
+.pane-head h2 { margin: 0 auto 0 0; font-size: 1.5rem; font-weight: 900; }
 .clock { margin-left: 0.5rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .auto { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-size: 0.95rem; font-weight: 700; color: var(--muted); cursor: pointer; }
 .auto input { width: 1.25rem; height: 1.25rem; accent-color: var(--purple); }
@@ -152,7 +217,7 @@ body {
 .slot.live .badge { background: var(--teal); color: #fff; }
 .slot.next .badge { background: var(--gold-soft); color: var(--gold-ink); }
 
-/* ---- Bottom right: the videos ---- */
+/* ---- The videos ---- */
 .pane-video { position: relative; background: var(--stage); }
 .pane-video.idle { cursor: none; }
 #promo { flex: 1; min-height: 0; width: 100%; background: #000; object-fit: contain; }
@@ -177,7 +242,7 @@ body {
 #promo-sound.is-on .i-sound { display: block; }
 
 /* Keyboard focus, drawn for both the light and the dark panes. */
-.slot:focus-visible, .auto:has(input:focus-visible), .promo-btn:focus-visible {
+.slot:focus-visible, .auto:has(input:focus-visible), .promo-btn:focus-visible, .dock-btn:focus-visible, .side-close:focus-visible {
   outline: 3px solid var(--gold-soft);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--selection);
@@ -185,16 +250,15 @@ body {
 .auto:has(input:focus-visible) { border-radius: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .slot, .promo-btn, .promo-bar { transition: none; }
+  .slot, .promo-btn, .promo-bar, .side, .side.is-open, .dock { transition: none; }
   .cd-tommy { animation: none; }
 }
 
-/* A phone or a narrow window: the three panes stack. */
+/* A phone or a narrow window: the panel covers the screen. */
 @media (max-width: 900px) {
-  .demo { height: auto; grid-template-columns: 1fr; grid-template-rows: none; }
-  .pane-class { grid-row: auto; height: 70vh; }
-  .pane-schedule { max-height: 60vh; }
-  .pane-video { height: 55vh; }
+  .side { top: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: calc(100vw - 1rem); }
+  .dock-btn span { display: none; }
+  #side-toggle { width: 3rem; padding: 0; justify-content: center; }
   /* Time and badge on one line, the lesson name under them, so a Cantonese title never wraps in a sliver. */
   .slot { grid-template-columns: 1fr auto; gap: 0.35rem 0.75rem; }
   .slot .name { grid-column: 1 / -1; grid-row: 2; }

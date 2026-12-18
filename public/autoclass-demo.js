@@ -1,4 +1,4 @@
-// Autoclass demo page: autoclass on the left, timetable top right, promo videos bottom right.
+// Autoclass demo page: autoclass full screen; the timetable and promo videos in a side panel that can be put away.
 // Edit SCHEDULE and PROMOS below. Times are 24h "HH:MM", every day (the demo has no dates).
 // ?now=10:20 pretends it is 10:20 (the clock keeps ticking from there), for trying it out.
 (function () {
@@ -269,8 +269,62 @@
     if (promo.duration) el("promo-fill").style.transform = `scaleX(${promo.currentTime / promo.duration})`;
   });
   promo.addEventListener("ended", () => playPromo(promoIndex + 1, true));
-  playPromo(0, true); // muted, so the browser allows autoplay; the lesson keeps the sound
+  playPromo(0, false);
   syncPromoButtons();
+
+  // The side panel (timetable and videos) over the class. Closed at first, so the class has the whole screen;
+  // the choice is kept for the next visit. The videos play only while the panel is open, and carry on
+  // from where they were when it opens again (unless someone paused them).
+  const side = el("side");
+  const sideToggle = el("side-toggle");
+  const SIDE_KEY = "autoclass-demo-side";
+  let promoWanted = true; // false once someone pauses the video by hand
+  el("promo-play").addEventListener("click", () => (promoWanted = !promo.paused)); // runs after the toggle above, so it reads the new state
+  function setSide(open, { save = true } = {}) {
+    side.classList.toggle("is-open", open);
+    side.inert = !open;
+    sideToggle.setAttribute("aria-expanded", String(open));
+    sideToggle.querySelector("span").textContent = open ? "收埋" : "時間表 · 影片";
+    if (open && promoWanted) promo.play().catch(() => {}); // muted, so the browser allows it; the lesson keeps the sound
+    if (!open) promo.pause();
+    if (save) {
+      try {
+        localStorage.setItem(SIDE_KEY, open ? "open" : "closed");
+      } catch {
+        /* private mode: not kept */
+      }
+    }
+    if (open) scrolledTo = -2; // bring the open (or next) lesson into view again
+    render();
+  }
+  sideToggle.addEventListener("click", () => setSide(!side.classList.contains("is-open")));
+  el("side-close").addEventListener("click", () => {
+    setSide(false);
+    sideToggle.focus();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && side.classList.contains("is-open") && !document.fullscreenElement) setSide(false);
+  });
+  let savedSide = "";
+  try {
+    savedSide = localStorage.getItem(SIDE_KEY) || "";
+  } catch {
+    /* private mode */
+  }
+  setSide(savedSide === "open", { save: false });
+
+  // The whole page full screen (the class, with the dock and the panel still over it). Esc comes back.
+  const pageFull = el("page-full");
+  pageFull.addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  });
+  document.addEventListener("fullscreenchange", () => {
+    const on = document.fullscreenElement === document.documentElement;
+    pageFull.classList.toggle("is-full", on);
+    pageFull.setAttribute("aria-label", on ? "離開全螢幕" : "全螢幕");
+    pageFull.title = on ? "離開全螢幕" : "全螢幕";
+  });
 
   // Start: the lesson that is due (waiting room or on), else count down to the next one.
   const due0 = dueLesson(nowSeconds());
