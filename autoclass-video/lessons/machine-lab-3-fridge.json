@@ -225,14 +225,6 @@
       "reveal": "睇下溫度，十二度跌到四度！熱已經搬晒出去喇！"
     },
     {
-      "kind": "qa",
-      "tommy": "bust",
-      "title": "問答時間",
-      "say": "第一部分拆完喇！對雪櫃有冇嘢想問？用電話撳「問 Uncle Tommy」，慢慢講。",
-      "close": "好，繼續拆！",
-      "seconds": 60
-    },
-    {
       "kind": "teach",
       "tommy": "bust",
       "title": [

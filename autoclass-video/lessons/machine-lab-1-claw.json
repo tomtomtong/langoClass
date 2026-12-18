@@ -227,14 +227,6 @@
       "reveal": "好嘢！投幣、移爪、落爪、出獎，四步全部做齊！"
     },
     {
-      "kind": "qa",
-      "tommy": "bust",
-      "title": "問答時間",
-      "say": "第一部分拆完喇！對夾公仔機有冇嘢想問？用電話撳「問 Uncle Tommy」，慢慢講。",
-      "close": "好，繼續拆！",
-      "seconds": 60
-    },
-    {
       "kind": "teach",
       "tommy": "bust",
       "title": [

@@ -216,14 +216,6 @@
       "reveal": "投幣、揀嘢、攞嘢、找錢，全部搞掂！飲杯汽水先！"
     },
     {
-      "kind": "qa",
-      "tommy": "bust",
-      "title": "問答時間",
-      "say": "第一部分拆完喇！對汽水機有冇嘢想問？用電話撳「問 Uncle Tommy」，慢慢講。",
-      "close": "好，繼續拆！",
-      "seconds": 60
-    },
-    {
       "kind": "teach",
       "tommy": "bust",
       "title": [
