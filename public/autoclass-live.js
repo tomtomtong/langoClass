@@ -2104,7 +2104,10 @@
         if (i === 2) stageEl.querySelector(".ls-report-out")?.classList.add("is-on");
       };
       playSfx(PAGE_SFX, 0.6);
-      await speak(line, [{ at: 0.28, fn: light(0) }, { at: 0.5, fn: light(1) }, { at: 0.72, fn: light(2) }]);
+      // Both lines say the three steps in their 3rd, 4th and 5th sentences: each lights up as its sentence starts.
+      await speak(line, [], (chunk, c) => {
+        if (c >= 2 && c <= 4) light(c - 2)();
+      });
       if (stopped) return;
       [0, 1, 2].forEach((i) => light(i)());
       await delay(2500);

@@ -87,7 +87,8 @@ export function whatsAppNumber(value) {
 }
 
 // What Tommy says after the goodbye in a demo-page class (the live player's report scene): look at your
-// phone, type your WhatsApp number, and reply once so the link opens. One line per lesson language; a
+// phone, type your WhatsApp number, and reply once so the link opens. Its 3rd, 4th and 5th sentences are the
+// three steps on screen (playReportCall lights each as it starts): keep that order. One line per lesson language; a
 // lesson in any other language has none and skips the scene. Every lesson's voice list includes its line
 // (autoclass-api.js lessonSpeech), so it is voiced ahead like the rest of the lesson.
 export const REPORT_CALL_LINES = {
