@@ -303,6 +303,9 @@
     const paperTrial = Boolean(stageEl.closest(".paper-layout-trial"));
     const posterVector = script.visualStyle === "poster-vector";
     const bookendMood = posterVector && script.audio?.bgm?.lobby ? "lobby" : "warm";
+    // A style's own chapter transition: a sheet that sweeps across the stage after the opening, at each new
+    // part (after a Q&A) and before the ending. Its look is the class's CSS; other changes keep the fade.
+    const chapterWipe = paperTrial ? "paper-trial-wipe" : script.visualStyle === "christmas" ? "xmas-wipe" : "";
     let paperChapter = false;
     const PACE = lessonPace(script);
     // Shared with preloadLesson, which may still be making the later lines in the background after the class
@@ -737,7 +740,7 @@
       // the leaving scene flashing at every change. The new scene goes in front of it in the DOM, so a
       // lookup like stageEl.querySelector(".ls-step") still finds the new one first.
       const motion = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      const paperWipe = paperTrial && motion && !sameKind && (paperChapter || old?.classList.contains("ls-intro"));
+      const paperWipe = Boolean(chapterWipe) && motion && !sameKind && (paperChapter || old?.classList.contains("ls-intro"));
       paperChapter = false;
       const ghost = old && !sameKind && motion && !paperWipe ? old : null;
       stageEl.hidden = false;
@@ -745,7 +748,7 @@
       stageEl.insertAdjacentHTML("afterbegin", html);
       if (paperWipe) {
         const sheet = document.createElement("div");
-        sheet.className = "paper-trial-wipe";
+        sheet.className = chapterWipe;
         sheet.setAttribute("aria-hidden", "true");
         sheet.addEventListener("animationend", () => sheet.remove(), { once: true });
         stageEl.append(sheet);
@@ -2107,7 +2110,7 @@
           await playCity(scene);
         } else if (scene.kind === "qa") {
           await playQa(scene);
-          paperChapter = paperTrial;
+          paperChapter = Boolean(chapterWipe);
         } else if (scene.kind === "fact") {
           facts += 1;
           await playFact(scene, facts);
@@ -2116,7 +2119,7 @@
       }
       if (stopped) return;
       hooks.onMood?.(bookendMood);
-      paperChapter = paperTrial;
+      paperChapter = Boolean(chapterWipe);
       await playOutro();
       if (stopped) return;
       stageEl.hidden = true;

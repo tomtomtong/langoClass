@@ -253,3 +253,37 @@
 .pv[data-style="retro-pixel"] :is(img, .pv-pic) { image-rendering: pixelated; }
 /* The corner badges keep their own light chips, so their words stay dark on any style. */
 .pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-badges span { color: #26222f; font-family: system-ui, sans-serif; }
+
+/* ── Christmas: the chapter transition ─────────────────────────────────────────────────────── */
+/* A snowy sheet with candy-cane edges and a row of snowflakes sweeps across the stage at each new part
+   (autoclass-live.js adds it, only when motion is allowed). Smooth, one pass, no flashing. */
+#stage.theme-christmas .xmas-wipe {
+  position: absolute;
+  z-index: 12;
+  inset: 0 -8%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(135deg, #c8202f 0 1.4cqw, #fff8ec 1.4cqw 2.8cqw) left / 3.2cqw 100% no-repeat,
+    repeating-linear-gradient(135deg, #c8202f 0 1.4cqw, #fff8ec 1.4cqw 2.8cqw) right / 3.2cqw 100% no-repeat,
+    var(--vs-page);
+  box-shadow: 0 0 3cqw #04140d80;
+  animation: xmas-wipe .6s cubic-bezier(.42, 0, .58, 1) both;
+}
+#stage.theme-christmas .xmas-wipe::after {
+  content: "❄  ❅  ❆  ❄  ❅";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  white-space: pre;
+  color: #fff8ec;
+  font-size: 6cqw;
+  text-shadow: 0 0 1.5cqw #ffffff80;
+}
+@keyframes xmas-wipe {
+  from { transform: translateX(105%); }
+  to { transform: translateX(-105%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage.theme-christmas .xmas-wipe { display: none; }
+}
