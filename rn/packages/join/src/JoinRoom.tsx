@@ -6,6 +6,7 @@ import { createI18n, lookLocale, lookupStudentRoom, normalizePin, pinOf, type Se
 import en from "@lango/core/i18n/en";
 import yue from "@lango/core/i18n/yue";
 import zhTW from "@lango/core/i18n/zh-TW";
+import ja from "@lango/core/i18n/ja";
 import zhCN from "@lango/core/i18n/zh-CN";
 import elderly from "@lango/core/i18n/hk-elderly";
 import { I18nProvider, ThemeProvider, defaultOrigin, type Variant } from "@lango/ui";
@@ -36,7 +37,7 @@ import { QuestionScreen } from "./screens/QuestionScreen.tsx";
 import { ResultScreen } from "./screens/ResultScreen.tsx";
 import { FastResultsScreen, FinishedScreen } from "./screens/FinishedScreen.tsx";
 
-const MESSAGES = { en, yue, "zh-TW": zhTW, "zh-CN": zhCN };
+const MESSAGES = { en, yue, "zh-TW": zhTW, "zh-CN": zhCN, ja };
 
 export type JoinRoomProps = {
   // From the QR link (?room=) or typed by the student.
@@ -178,7 +179,9 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   // The writing practice (stroke order), open from the join form and before a class: a student
   // practises on their own phone. A class that starts (the room joins) takes over the page.
   const [practising, setPractising] = useState(false);
-  const practice = writingAvailable ? () => setPractising(true) : undefined;
+  // Chinese writing practice has English and Chinese words only; a Japanese class (the Christmas Japanese +
+  // English lesson) does not offer it.
+  const practice = writingAvailable && !/^ja/i.test(activeLocale) ? () => setPractising(true) : undefined;
   const ended = state.screen.name === "ended";
   useEffect(() => {
     if (ended) onEnded?.();

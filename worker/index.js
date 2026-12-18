@@ -13,6 +13,7 @@ import { handleMaterialApi } from "./material.js";
 import { handleModelRequest } from "./models.js";
 import { handleVideoRequest } from "./video.js";
 import { handleAutoclassApi, warmRecentLessonVoices } from "./autoclass-api.js";
+import { handlePublicRoom } from "./public-autoclass-room.js";
 import { cleanAllRenders } from "./autoclass-cleanup.js";
 import { refreshLibrary } from "./autoclass-media.js";
 import { sweepPendingGrants } from "./reward-grants.js";
@@ -106,6 +107,13 @@ const app = {
       return new Response("Video backend unavailable", { status: 502 });
     }
 
+    try {
+      const publicRoom = await handlePublicRoom(request, env, incoming);
+      if (publicRoom) return publicRoom;
+    } catch (error) {
+      console.error(JSON.stringify({ message: "public_room_failed", error: error instanceof Error ? error.message : String(error) }));
+      return Response.json({ message: "Could not open the class. Please try again." }, { status: 502 });
+    }
     try {
       const autoclass = await handleAutoclassApi(request, env, incoming, ctx);
       if (autoclass) return autoclass;
