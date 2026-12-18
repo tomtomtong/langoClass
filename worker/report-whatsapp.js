@@ -86,6 +86,22 @@ export function whatsAppNumber(value) {
   return full;
 }
 
+// What Tommy says after the goodbye in a demo-page class (the live player's report scene): look at your
+// phone, type your WhatsApp number, and reply once so the link opens. One line per lesson language; a
+// lesson in any other language has none and skips the scene. Every lesson's voice list includes its line
+// (autoclass-api.js lessonSpeech), so it is voiced ahead like the rest of the lesson.
+export const REPORT_CALL_LINES = {
+  yue: "等等，未好走住！仲有份小禮物送畀你。望下你部手機，入你嘅 WhatsApp 號碼。剔咗同意，再㩒掣，我就 send 今日嘅學習報告畀你。收到之後，回覆一個字，條連結就㩒得。返屋企慢慢睇，考下屋企人都得！",
+  en: "Wait, don't go yet! I have a little gift for you. Look at your phone and type your WhatsApp number. Tick the box and tap the button, and I'll send you today's report. When it arrives, reply with any letter, and the link will open.",
+};
+
+export function reportCallLine(language) {
+  const lang = String(language || "en-US");
+  if (/^(yue|zh-hk)/i.test(lang)) return REPORT_CALL_LINES.yue;
+  if (/^en/i.test(lang)) return REPORT_CALL_LINES.en;
+  return "";
+}
+
 // WhatsApp keeps links from a number the student has never written to unclickable until they reply, so the
 // message asks for a one-character reply first (checked on a phone 2026-12-18).
 export function reportMessage(title, link) {

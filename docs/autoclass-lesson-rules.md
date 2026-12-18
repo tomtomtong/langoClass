@@ -245,6 +245,11 @@ in `job.mjs`):
   "download report" card: the WhatsApp link is how they get the PDF.
   WhatsApp keeps a link from a number the student never wrote to unclickable until they reply, so the
   message and the "sent" note ask them to reply with any one character first.
+  The big screen says so too: the waiting room has a line under the QR code, and after the goodbye
+  Tommy (side shot, beside a big phone with the three steps) tells the class to type their number and
+  reply once (`playReportCall` in `public/autoclass-live.js`, line in `REPORT_CALL_LINES`,
+  worker/report-whatsapp.js; every lesson's voice list includes it). The final board then shows a
+  green banner pointing to the phones.
 
 - Elderly theme: targets at least 64px, one-column answers, big type, Cantonese by default.
 - Nothing may sit under the "You: name" strip or run off the bottom of the screen; check every

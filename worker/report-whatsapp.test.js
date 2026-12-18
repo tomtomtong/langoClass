@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRoomState } from "./room-state.js";
 import { applyRoomEvent } from "./room-events.js";
+import { pauseChunks } from "../video-container/autoclass/voice-segments.mjs";
 import {
   handleReportWhatsApp,
   makeReportTicket,
   readReportTicket,
+  reportCallLine,
   reportMessage,
   reportTicketFrames,
+  REPORT_CALL_LINES,
   whatsAppNumber,
   REPORT_KEEP_DAYS,
 } from "./report-whatsapp.js";
@@ -176,4 +179,14 @@ test("without the key nothing is sent (a dry run)", async () => {
 test("other paths are left to the rest of the worker", async () => {
   const url = new URL("https://class.lango.ai/api/autoclass/lessons/x");
   assert.equal(await handleReportWhatsApp(new Request(url), {}, url), null);
+});
+
+test("Tommy's report line follows the lesson's language and keeps its sentences short", () => {
+  assert.equal(reportCallLine("yue-HK"), REPORT_CALL_LINES.yue);
+  assert.equal(reportCallLine("en-US"), REPORT_CALL_LINES.en);
+  assert.equal(reportCallLine(undefined), REPORT_CALL_LINES.en);
+  assert.equal(reportCallLine("ja-JP"), "");
+  assert.match(REPORT_CALL_LINES.yue, /回覆一個字/);
+  for (const chunk of pauseChunks(REPORT_CALL_LINES.yue)) assert.ok([...chunk.text].length <= 40, chunk.text);
+  for (const chunk of pauseChunks(REPORT_CALL_LINES.en)) assert.ok(chunk.text.length <= 160, chunk.text);
 });
