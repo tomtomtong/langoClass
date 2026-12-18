@@ -306,7 +306,7 @@
     const bookendMood = posterVector && script.audio?.bgm?.lobby ? "lobby" : "warm";
     // A style's own chapter transition: a sheet that sweeps across the stage after the opening, at each new
     // part (after a Q&A) and before the ending. Its look is the class's CSS; other changes keep the fade.
-    const chapterWipe = paperTrial ? "paper-trial-wipe" : script.visualStyle === "christmas" ? "xmas-wipe" : "";
+    const chapterWipe = paperTrial ? "paper-trial-wipe" : script.visualStyle === "christmas" ? "xmas-wipe" : script.visualStyle === "colorfigures" ? "cf-wipe" : "";
     let paperChapter = false;
     const PACE = lessonPace(script);
     // Shared with preloadLesson, which may still be making the later lines in the background after the class
@@ -2186,7 +2186,7 @@
     walkInto(leadFiles)(script.audio?.sfx);
     // the drawn scenes' page, their drawing code and the animation library
     if (/"scene":\s*"|"scene:/.test(JSON.stringify([scenes, script.outro?.rows || []])) || scenes.some((sc) => sc?.kind === "quiz")) {
-      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js"]) leadFiles.add(f);
+      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js", "/autoclass-scenes/machines.js"]) leadFiles.add(f);
     }
     const fetched = new Set();
 

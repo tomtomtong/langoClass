@@ -160,6 +160,39 @@
 #stage.theme-christmas :is(.ls-pair-card, .ls-quiz-media, .ls-ask-card, .ls-outro-sheet, .ls-outro-item, .ls-fact-stage, .ls-fact-card, .poll-bars li, .result-card, .result-question-box, .result-legend-item, .result-distribution, .result-got, .ls-opt, .ls-fact-guess, .controls :is(button, select)),
 .pv[data-style="christmas"] :is(.pv-card, .pv-option, .pv-says) { --vs-ink: #173b2a; --vs-muted: #3f5a4b; --vs-accent: #c8202f; }
 
+/* Colorfigures: hand-inked isometric machines (日常機械研究所). Warm paper with a faint isometric grid, heavy ink
+   edges, a flat blue drop shadow like the figures' cast shadows, and the machines' mustard, tomato, mint and cobalt. */
+:is(.theme-colorfigures, .pv[data-style="colorfigures"]) {
+  --vs-page:
+    repeating-linear-gradient(30deg, #231e160f 0 1px, transparent 1px 3.2cqw),
+    repeating-linear-gradient(150deg, #231e160f 0 1px, transparent 1px 3.2cqw),
+    radial-gradient(ellipse at 50% 35%, #f7f3ea 0, #f2eee4 60%, #e9e3d4 100%);
+  --vs-ink: #231e16;
+  --vs-muted: #5b5345;
+  --vs-card: #fffaf0;
+  --vs-edge: .26cqw solid #231e16;
+  --vs-radius: 16px;
+  --vs-shadow: .6cqw .6cqw 0 #41538f;
+  --vs-chip-bg: #f4b829;
+  --vs-chip-ink: #231e16;
+  --vs-letter-bg: #ef6a4c;
+  --vs-letter-ink: #ffffff;
+  --vs-correct-bg: #e3f4e9;
+  --vs-correct-edge: #3f9a6a;
+  --vs-fill-1: #f4b829;
+  --vs-fill-2: #ef6a4c;
+  --vs-fill-3: #71b693;
+  --vs-fill-4: #5a82c6;
+  --vs-veil: #f2eee4f2;
+  --vs-veil-ink: #231e16;
+  --vs-accent: #cf5038;
+  --vs-frame: inset 0 0 0 .45cqw #231e16, inset 0 0 0 .8cqw #f4b829, inset 0 0 0 1.05cqw #231e16;
+  --vs-font: "Avenir Next Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Noto Sans TC", system-ui, sans-serif;
+  --vs-heading-font: "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Noto Sans TC", system-ui, sans-serif;
+}
+/* Buttons and answer letters get the same hard ink edge as the cards. */
+#stage.theme-colorfigures :is(.ls-opt-letter, .ls-eyebrow, .poll-tag, .result-title) { border: .2cqw solid #231e16; }
+
 /* ── The live player ──────────────────────────────────────────────────────────────────────── */
 
 #stage.vs-kit {
@@ -225,7 +258,7 @@
 
 /* ── The studio's screen preview ─────────────────────────────────────────────────────────── */
 
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) {
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) {
   background: var(--vs-page);
   color: var(--vs-ink);
   font-family: var(--vs-font);
@@ -234,25 +267,25 @@
 }
 .pv[data-style="retro-pixel"] { border-radius: 0; }
 .pv[data-style="editorial-news"] { border-radius: 2px; }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) :is(.pv-title, .pv-q) { font-family: var(--vs-heading-font); color: var(--vs-ink); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) :is(.pv-card, .pv-option, .pv-says) {
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) :is(.pv-title, .pv-q) { font-family: var(--vs-heading-font); color: var(--vs-ink); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) :is(.pv-card, .pv-option, .pv-says) {
   background: var(--vs-card);
   color: var(--vs-ink);
   border: var(--vs-edge);
   border-radius: var(--vs-radius);
   box-shadow: var(--vs-shadow);
 }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-card small { color: var(--vs-muted); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-chip { background: var(--vs-chip-bg); color: var(--vs-chip-ink); border-color: transparent; border-radius: calc(var(--vs-radius) / 2); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) :is(.pv-hl) { color: var(--vs-accent); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-hint { color: var(--vs-muted); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-option i { background: var(--vs-letter-bg); color: var(--vs-letter-ink); border-radius: calc(var(--vs-radius) / 2); padding: 0 .6cqw; }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-option.right { background: var(--vs-correct-bg); border-color: var(--vs-correct-edge); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-over { background: linear-gradient(var(--vs-veil), transparent); color: var(--vs-veil-ink); }
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-over :is(.pv-q, .pv-hint) { color: var(--vs-veil-ink); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) .pv-card small { color: var(--vs-muted); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) .pv-chip { background: var(--vs-chip-bg); color: var(--vs-chip-ink); border-color: transparent; border-radius: calc(var(--vs-radius) / 2); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) :is(.pv-hl) { color: var(--vs-accent); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) .pv-hint { color: var(--vs-muted); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) .pv-option i { background: var(--vs-letter-bg); color: var(--vs-letter-ink); border-radius: calc(var(--vs-radius) / 2); padding: 0 .6cqw; }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) .pv-option.right { background: var(--vs-correct-bg); border-color: var(--vs-correct-edge); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) .pv-over { background: linear-gradient(var(--vs-veil), transparent); color: var(--vs-veil-ink); }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) .pv-over :is(.pv-q, .pv-hint) { color: var(--vs-veil-ink); }
 .pv[data-style="retro-pixel"] :is(img, .pv-pic) { image-rendering: pixelated; }
 /* The corner badges keep their own light chips, so their words stay dark on any style. */
-.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"]) .pv-badges span { color: #26222f; font-family: system-ui, sans-serif; }
+.pv:is([data-style="chalkboard"], [data-style="storybook-watercolor"], [data-style="retro-pixel"], [data-style="editorial-news"], [data-style="christmas"], [data-style="colorfigures"]) .pv-badges span { color: #26222f; font-family: system-ui, sans-serif; }
 
 /* ── Christmas: the chapter transition ─────────────────────────────────────────────────────── */
 /* A snowy sheet with candy-cane edges and a row of snowflakes sweeps across the stage at each new part
@@ -286,4 +319,37 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #stage.theme-christmas .xmas-wipe { display: none; }
+}
+
+/* ── Colorfigures: the chapter transition ─────────────────────────────────────────────────── */
+/* A paper sheet with hazard-tape edges and a row of turning gears sweeps across at each new part, like a
+   machine's panel sliding past (autoclass-live.js adds it, only when motion is allowed). One pass, no flashing. */
+#stage.theme-colorfigures .cf-wipe {
+  position: absolute;
+  z-index: 12;
+  inset: 0 -8%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(135deg, #231e16 0 1.3cqw, #f4b829 1.3cqw 2.6cqw) left / 3.2cqw 100% no-repeat,
+    repeating-linear-gradient(135deg, #231e16 0 1.3cqw, #f4b829 1.3cqw 2.6cqw) right / 3.2cqw 100% no-repeat,
+    var(--vs-page);
+  box-shadow: 0 0 0 .3cqw #231e16, 1.2cqw 0 0 #41538f;
+  animation: cf-wipe .6s cubic-bezier(.42, 0, .58, 1) both;
+}
+#stage.theme-colorfigures .cf-wipe::after {
+  content: "⚙  ⚙  ⚙";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  white-space: pre;
+  color: #231e16;
+  font-size: 8cqw;
+}
+@keyframes cf-wipe {
+  from { transform: translateX(105%); }
+  to { transform: translateX(-105%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage.theme-colorfigures .cf-wipe { display: none; }
 }

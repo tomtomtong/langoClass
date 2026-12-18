@@ -63,6 +63,7 @@ const lesson = (n, id, title, intro, scenes, outro, outline) => ({
   id,
   title,
   theme: "mist",
+  visualStyle: "colorfigures",
   eyebrow: `日常機械研究所 · 第 ${n} 堂`,
   voice: { language: "yue-HK", speakingRate: 1 },
   audio,
