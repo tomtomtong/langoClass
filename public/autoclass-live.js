@@ -2067,6 +2067,49 @@
       await delay(1000);
     }
 
+    // The demo page's last scene (hooks.reportCall, ?whatsapp=1): after the goodbye, Tommy beside a big phone
+    // tells the class to type their WhatsApp number on the phone for today's report, and to reply once to the
+    // message so its link opens (WhatsApp keeps a stranger's links shut until you reply). The three steps light
+    // up as he reaches them. His line is payload.reportCall (worker/report-whatsapp.js), voiced with the lesson.
+    async function playReportCall() {
+      const line = String(payload.reportCall || "").trim();
+      if (!line) return;
+      const W = yue
+        ? { title: "📱 WhatsApp 份學習報告畀你", steps: ["入 WhatsApp 號碼", "剔同意，㩒掣", "回覆一個字"], from: "Lango", report: "📄 你嘅學習報告", tap: "㩒入去睇", reply: "1" }
+        : { title: "📱 Get your report on WhatsApp", steps: ["Type your number", "Tick, then tap", "Reply with any letter"], from: "Lango", report: "📄 Your class report", tap: "Tap to open", reply: "1" };
+      stageEl.classList.remove("is-hero");
+      setSceneHtml(`
+        <div class="ls-scene ls-report-call">
+          <section class="ls-report-sheet">
+            <h2 class="ls-report-title">${esc(W.title)}</h2>
+            <div class="ls-report-body">
+              <div class="ls-report-phone" aria-hidden="true">
+                <div class="ls-report-bar">${esc(W.from)}</div>
+                <div class="ls-report-chat">
+                  <p class="ls-report-in"><b>${esc(W.report)}</b><span>${esc(W.tap)}</span></p>
+                  <p class="ls-report-out">${esc(W.reply)}</p>
+                </div>
+              </div>
+              <ol class="ls-report-steps">
+                ${W.steps.map((step, i) => `<li class="ls-report-step" data-step="${i}"><span>${i + 1}</span>${esc(step)}</li>`).join("")}
+              </ol>
+            </div>
+          </section>
+        </div>
+      `);
+      tommyShot = "side";
+      placeTommy("side");
+      const light = (i) => () => {
+        stageEl.querySelector(`.ls-report-step[data-step="${i}"]`)?.classList.add("is-on");
+        if (i === 2) stageEl.querySelector(".ls-report-out")?.classList.add("is-on");
+      };
+      playSfx(PAGE_SFX, 0.6);
+      await speak(line, [{ at: 0.28, fn: light(0) }, { at: 0.5, fn: light(1) }, { at: 0.72, fn: light(2) }]);
+      if (stopped) return;
+      [0, 1, 2].forEach((i) => light(i)());
+      await delay(2500);
+    }
+
     // Picks a BGM mood for each scene: explicit `scene.bgm` wins, otherwise each scene kind gets a
     // fitting feel (warm morning, playful comedy/trivia, full-throttle game energy, or boss hype).
     function moodForScene(scene) {
@@ -2162,6 +2205,10 @@
       paperChapter = Boolean(chapterWipe);
       await playOutro();
       if (stopped) return;
+      if (hooks.reportCall) {
+        await playReportCall();
+        if (stopped) return;
+      }
       stageEl.hidden = true;
       hooks.onEnded?.();
     }

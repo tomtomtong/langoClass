@@ -17,6 +17,8 @@
   "use strict";
 
   const params = new URLSearchParams(location.search);
+  // The demo page's classes (?whatsapp=1) tell the waiting room the report comes by WhatsApp at the end.
+  if (params.get("whatsapp") === "1") document.getElementById("scene-wa")?.removeAttribute("hidden");
   const LESSON = params.get("lesson") || "animal-homes";
   // Lessons anyone can run from a big screen with no login (worker/public-autoclass-room.js): the page opens
   // a room of its own, people scan its QR code to join, and the phones show the lesson's language.
@@ -1157,6 +1159,8 @@
             };
           },
           onEnded: () => onVideoEnded(),
+          // The demo page's classes end with Tommy pointing to the WhatsApp report on the phones.
+          reportCall: params.get("whatsapp") === "1",
         },
       });
       void state.livePlayer.start(state.lesson.cues);
@@ -3350,6 +3354,7 @@
     el("live").hidden = true;
     clearLost();
     el("final-cheer").textContent = t("leaderboard.tommyCheer", null, "Great work, class!");
+    el("final-wa").hidden = params.get("whatsapp") !== "1";
     showExerciseLeaderboards({
       exerciseLeaderboard: rows,
       semesterLeaderboard: [],
