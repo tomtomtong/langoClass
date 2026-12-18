@@ -11,6 +11,11 @@ const RANDOM_NAME_PARTS = {
     noun: ["小貓", "小狗", "熊貓", "老虎", "兔仔", "企鵝", "海豚", "獅子", "小鳥", "狐狸"],
     sep: "",
   },
+  ja: {
+    adj: ["げんきな", "ゆうかんな", "かしこい", "かわいい", "きらきら", "すばやい", "やさしい", "たのしい", "ラッキーな", "にこにこ"],
+    noun: ["パンダ", "トラ", "キツネ", "イルカ", "コアラ", "ワシ", "ウサギ", "カワウソ", "ライオン", "ペンギン"],
+    sep: "",
+  },
   en: {
     adj: ["Happy", "Brave", "Clever", "Swift", "Lucky", "Bright", "Calm", "Jolly", "Kind", "Witty"],
     noun: ["Panda", "Tiger", "Fox", "Dolphin", "Koala", "Eagle", "Rabbit", "Otter", "Lion", "Penguin"],
@@ -20,7 +25,7 @@ const RANDOM_NAME_PARTS = {
 
 // join.js generateRandomName: two digits keep names apart in one room.
 export function randomName(locale: string): string {
-  const parts = /^(zh|yue)/i.test(locale) ? RANDOM_NAME_PARTS.zh : RANDOM_NAME_PARTS.en;
+  const parts = /^(zh|yue)/i.test(locale) ? RANDOM_NAME_PARTS.zh : /^ja/i.test(locale) ? RANDOM_NAME_PARTS.ja : RANDOM_NAME_PARTS.en;
   const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
   return `${pick(parts.adj)}${parts.sep}${pick(parts.noun)}${parts.sep}${Math.floor(Math.random() * 90) + 10}`.slice(0, 40);
 }

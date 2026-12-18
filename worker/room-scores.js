@@ -249,6 +249,8 @@ function runOf(state, exerciseId) {
 
 function queue(state, batch, now) {
   if (!batch || !batch.scores.length) return false;
+  // A no-login room (public-autoclass-room.js) has no teacher or class to save scores to.
+  if (state.publicRoom) return false;
   batch.run = runOf(state, batch.exerciseId);
   if (!Array.isArray(state.pendingScores)) state.pendingScores = [];
   state.pendingScores.push({ id: `${batch.exerciseId}:${batch.exerciseType}:${now}:${state.pendingScores.length}`, ...batch });

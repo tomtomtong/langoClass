@@ -23,6 +23,7 @@ import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
 import { readLesson } from "./autoclass-lessons.js";
 import { isLessonId } from "../lib/autoclass-script.mjs";
+import { publicRoomRefusal } from "./public-autoclass-room.js";
 
 async function lessonVoiceOptions(env, job, language = job.language) {
   const lessonId = job.lesson?.id;
@@ -76,6 +77,23 @@ export class RoomDurableObject extends DurableObject {
     this.ctx.storage.sql.exec("DELETE FROM audio");
     this.#write(state);
     return summarize(state);
+  }
+
+  // A no-login room for one lesson (public-autoclass-room.js): no teacher or class, the phones in the lesson's
+  // language, and a host key the big screen must show to run it.
+  openPublic({ roomId, hostKey, lessonId, title, uiLocale }) {
+    const state = createRoomState({ roomId, teacherId: "", classItem: { name: title }, uiLocale });
+    state.publicRoom = { hostKey: String(hostKey), lessonId: String(lessonId) };
+    this.ctx.storage.sql.exec("DELETE FROM audio");
+    this.#write(state);
+    return summarize(state);
+  }
+
+  // The big screen that opened a public room ends it.
+  async closePublic(hostKey) {
+    const state = this.#read();
+    if (!state?.publicRoom || state.publicRoom.hostKey !== String(hostKey)) return { ok: false };
+    return this.close("Session ended");
   }
 
   syncRoster(classItem) {
@@ -163,6 +181,11 @@ export class RoomDurableObject extends DurableObject {
     let state = this.#read();
     if (state?.closed) {
       send(ws, { t: "ack", id: incoming.id, data: { ok: false, error: "This class session has ended." } });
+      return;
+    }
+    const refused = publicRoomRefusal(state, incoming);
+    if (refused) {
+      send(ws, { t: "ack", id: incoming.id, data: refused });
       return;
     }
     const ctx = () => ({
