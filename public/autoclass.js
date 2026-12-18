@@ -472,7 +472,7 @@
         (speaks ? acT(" · {n} speaking", { n: speaks }) : "") +
         (spells ? acT(spells > 1 ? " · {n} spelling races" : " · {n} spelling race", { n: spells }) : "") +
         (polls ? acT(polls > 1 ? " · {n} polls" : " · {n} poll", { n: polls }) : "") +
-        (state.liveMode ? " · Live JSON" : "");
+        (state.liveMode && !PUBLIC ? " · Live JSON" : "");
       if (state.liveMode) {
         initBackground(true);
         void preloadLiveLesson(); // Start waits only for the lead; the rest loads in the background
@@ -792,8 +792,12 @@
   // Started by hand (Open room) it has no countdown; autoStart adds one.
   // "今堂：<lesson>", and how many places are linked, so the host can check before starting.
   function showLobbyLesson() {
-    const title = state.lesson?.title ? `今堂：${state.lesson.title}` : "";
-    const linked = state.group ? `已連 ${state.group.members} 個地方（組 ${state.group.code}）` : state.groupError ? "未連到其他地方" : "";
+    const title = state.lesson?.title ? acT("Today: {title}", { title: state.lesson.title }) : "";
+    const linked = state.group
+      ? acT("Linked {n} places (group {code})", { n: state.group.members, code: state.group.code })
+      : state.groupError
+        ? acT("Not linked to other places")
+        : "";
     el("scene-lesson").textContent = [title, linked].filter(Boolean).join(" · ");
   }
 

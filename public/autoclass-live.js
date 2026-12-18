@@ -89,6 +89,7 @@
     const lang = String(script?.voice?.language || "");
     if (/^(yue|zh-hk)/i.test(lang)) return { warm: "熱身", share: "講下你嘅諗法" };
     if (/^(zh|cmn)/i.test(lang)) return { warm: "热身", share: "说说你的想法" };
+    if (/^ja/i.test(lang)) return { warm: "ウォーミングアップ", share: "あなたの考え" };
     return { warm: "Warm-up", share: "Share your idea" };
   }
 

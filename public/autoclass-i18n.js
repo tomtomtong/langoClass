@@ -182,13 +182,178 @@
     ["Linked: {n} places{title} · group {code}", "已連 {n} 個地方{title} · 組 {code}", "已連線 {n} 個地點{title} · 群組 {code}", "已连线 {n} 个地点{title} · 群组 {code}"],
     ["Not linked: {error}", "未連到：{error}", "未連線：{error}", "未连线：{error}"],
     ["Could not link.", "連唔到。", "無法連線。", "无法连线。"],
+    ["Today: {title}", "今堂：{title}", "本課：{title}", "本课：{title}"],
+    ["Linked {n} places (group {code})", "已連 {n} 個地方（組 {code}）", "已連線 {n} 個地點（組 {code}）", "已连线 {n} 个地点（组 {code}）"],
+    ["Not linked to other places", "未連到其他地方", "未連線到其他地點", "未连线到其他地点"],
   ];
 
+  // Japanese, keyed by the English: for lessons that Japanese speakers run (PAGE_LOCALE below).
+  const JA = {
+    "Autoclass (internal test) · LangoClass": "オートクラス · LangoClass",
+    "Internal test · Autoclass": "Lango · オートクラス",
+    "Self-running class": "自動で進む授業",
+    "Loading lesson…": "授業を読み込んでいます…",
+    "Sign in on <a href=\"/host.html\">the host page</a> first, then come back here.": "先に<a href=\"/host.html\">先生のページ</a>でログインしてから、ここに戻ってください。",
+    "Students' phones": "参加者のスマホ",
+    "Lesson default": "授業の設定どおり",
+    "Standard": "標準",
+    "Standard, light-blue background": "標準（水色の背景）",
+    "Elderly (big type, light-blue background)": "シニア向け（大きな文字、水色の背景）",
+    "Background": "背景",
+    "Photo blur": "写真のぼかし",
+    "Class": "クラス",
+    "Open room": "部屋を開く",
+    "Group code (empty: places on the same lesson and day link up by themselves)": "グループコード（空欄：同じ日に同じ授業をする場所が自動でつながります）",
+    "Auto": "自動",
+    "Off": "オフ",
+    "Join QR code": "参加用 QR コード",
+    "Students join at": "参加はこちら",
+    "Room code": "部屋の番号",
+    "joined:": "参加中：",
+    "Start class": "授業を始める",
+    "🎵 Music": "🎵 音楽",
+    "🔇 Music off": "🔇 音楽オフ",
+    "Try again": "もう一度",
+    "Waiting room": "待合室",
+    "Scan with your phone to join": "スマホで読み取って参加",
+    "Countdown starts": "カウントダウン",
+    "Getting ready…": "準備中…",
+    "Students in": "参加している人",
+    "Number of students in": "参加人数",
+    "Waiting for students…": "参加者を待っています……",
+    "Start now": "今すぐ始める",
+    "Online": "オンライン",
+    "Tap to fold or unfold the QR code": "押して QR コードをたたむ／広げる",
+    "This class is still open (room {code}). Carry on with it?": "この授業はまだ開いています（部屋 {code}）。続けますか？",
+    "Carry on with this class": "この授業を続ける",
+    "Open a new room": "新しい部屋を開く",
+    "That room has closed. Please open a new one.": "その部屋は閉じました。新しい部屋を開いてください。",
+    "Request failed ({status}).": "うまくいきませんでした（{status}）。",
+    "Could not connect to the class server.": "授業のサーバーにつながりませんでした。",
+    "nobody yet": "まだだれもいません",
+    "No lesson \"{id}\".": "授業「{id}」が見つかりません。",
+    "Lesson: {title} · {n} questions": "授業：{title} · {n} 問",
+    " · {n} speaking": " · 話す練習 {n}",
+    " · {n} spelling race": " · スペル競争 {n}",
+    " · {n} spelling races": " · スペル競争 {n}",
+    " · {n} poll": " · 投票 {n}",
+    " · {n} polls": " · 投票 {n}",
+    "Could not load classes: {error}": "クラスを読み込めませんでした：{error}",
+    "This account has no classes.": "このアカウントにはクラスがありません。",
+    " · getting the lesson ready {pct}%": " · 授業を準備中 {pct}%",
+    " · lesson ready": " · 授業の準備ができました",
+    " · lesson ready (some files will load as needed)": " · 授業の準備ができました（一部のファイルは再生中に読み込みます）",
+    " · video ready": " · 動画の準備ができました",
+    " · loading video {pct}%": " · 動画を読み込み中 {pct}%",
+    "Could not load the lesson video ({code}).": "授業の動画を読み込めませんでした（{code}）。",
+    "Watch the big screen": "大きな画面を見てね",
+    "PIN {code}": "部屋の番号 {code}",
+    "Light blue (default)": "水色（標準）",
+    "Cream": "クリーム",
+    "Mint": "ミント",
+    "Rose": "ローズ",
+    "Lavender": "ラベンダー",
+    "Sunny yellow": "ひまわりイエロー",
+    "Photo: classroom (blurred)": "写真：教室（ぼかし）",
+    "Photo: meadow and sky (blurred)": "写真：草原と空（ぼかし）",
+    "Your own photo…": "自分の写真…",
+    "Pause": "一時停止",
+    "Play": "再生",
+    "Skip question": "この問題をスキップ",
+    "Skip poll": "投票をスキップ",
+    "Skip spelling": "スペルをスキップ",
+    "Skip speaking": "話す練習をスキップ",
+    "Skip answer": "答えをスキップ",
+    "Skip results": "結果をスキップ",
+    "Skip": "スキップ",
+    "Continue": "続ける",
+    "End class": "授業を終わる",
+    "End this class for everyone?": "みんなの授業を終わりにしますか？",
+    "Class complete!": "授業おわり！",
+    "Replay": "もう一度見る",
+    "Get ready…": "準備して…",
+    "{n} of {total} answered": "{total} 人中 {n} 人が答えました",
+    "Everyone answered! {n} of {total} 🎉": "全員答えました！{n} / {total} 🎉",
+    "Could not send the question ({error}). Carrying on.": "問題を送れませんでした（{error}）。授業を続けます。",
+    "Could not send the poll ({error}). Carrying on.": "投票を送れませんでした（{error}）。授業を続けます。",
+    "Could not send the race ({error}). Carrying on.": "競争を送れませんでした（{error}）。授業を続けます。",
+    "Could not send the machine ({error}). Carrying on.": "この練習を送れませんでした（{error}）。授業を続けます。",
+    "Could not send it to the phones ({error}). Carrying on.": "スマホに送れませんでした（{error}）。授業を続けます。",
+    "Class vote · no wrong answer": "みんなで投票 · まちがいはありません",
+    "Poll results": "投票の結果",
+    "Vote on your phone": "スマホで投票してね",
+    "{n} of {total} voted": "{total} 人中 {n} 人が投票しました",
+    "Sharing the results…": "トミーおじさんが結果を話しています…",
+    "No votes this time!": "今回は投票がありませんでした！",
+    "💬 Thank you for voting!": "💬 投票ありがとう！",
+    "No votes this time — jump in on the next one!": "今回は投票がありませんでした。次はいっしょに投票しよう！",
+    "Spelling race": "スペル競争",
+    "Spelled them all": "全部つづれた",
+    "Spelled some": "いくつかつづれた",
+    "None yet": "まだ",
+    "Time's up!": "時間です！",
+    "Spell on your phone · {n} words spelled": "スマホでつづろう · {n} 語つづれました",
+    " · {n} spelled them all": " · {n} 人が全部つづれました",
+    "{done} of {total} spelled them all": "{total} 人中 {done} 人が全部つづれました",
+    "Follow the steps on your phone · step {n} of {total}": "スマホの手順どおりに · {n} / {total} ステップ",
+    " · {n} finished": " · {n} 人が完了",
+    "{done} of {total} finished": "{total} 人中 {done} 人が完了",
+    "Answer on your phone": "スマホで答えてね",
+    "Say it on your phone": "スマホに向かって言ってね",
+    "{name}'s turn": "{name} さんの番",
+    "A student": "参加者",
+    "Student": "参加者",
+    "Thank you! Marking the answers…": "ありがとう！トミーおじさんがみんなの答えを見ています…",
+    "Thank you for speaking!": "声を出してくれてありがとう！",
+    "{name} had a go": "{name} さんが言いました",
+    "{name} is done. Listening…": "{name} さんが言い終わりました。聞いています…",
+    "{n} of {total} had a go": "{total} 人中 {n} 人が言いました",
+    "Great": "すばらしい",
+    "Almost": "おしい",
+    "Good try": "よくがんばった",
+    "Got it": "正解",
+    "Partly": "一部正解",
+    "Not yet": "まだ",
+    "Speaking results": "話す練習の結果",
+    "{n} / {total} had a go": "{n} / {total} 人が言いました",
+    "🌟 Great speaking": "🌟 上手に言えた人",
+    "🏆 Top spellers": "🏆 スペル名人",
+    "No answer": "答えなし",
+    "Hardest word: ": "いちばん難しかった単語：",
+    "Share": "話そう",
+    "Warm-up": "ウォーミングアップ",
+    "{name} has a question": "{name} さんから質問です",
+    "{n} students have questions": "{n} 人から質問があります",
+    "1 student doesn't get this part": "1 人がここがわかりません",
+    "{n} students don't get this part": "{n} 人がここがわかりません",
+    "{name} asks": "{name} さんの質問",
+    "A question": "質問",
+    "Linked: {n} places{title} · group {code}": "{n} か所とつながっています{title} · グループ {code}",
+    "Not linked: {error}": "つながっていません：{error}",
+    "Could not link.": "つなげませんでした。",
+    "Today: {title}": "今日の授業：{title}",
+    "Linked {n} places (group {code})": "{n} か所とつながっています（グループ {code}）",
+    "Not linked to other places": "ほかの場所とはつながっていません"
+  };
+
   const COLUMN = { yue: 1, "zh-TW": 2, "zh-CN": 3 };
-  const TABLES = { yue: {}, "zh-TW": {}, "zh-CN": {} };
+  const TABLES = { yue: {}, "zh-TW": {}, "zh-CN": {}, ja: JA };
   for (const row of ROWS) for (const code of Object.keys(COLUMN)) TABLES[code][row[0]] = row[COLUMN[code]];
 
+  // Lessons whose big screen is always in one language, whoever runs it: the Japanese–English
+  // Christmas lesson is run by Japanese speakers (it opens without a login, so there are no prefs).
+  const PAGE_LOCALE = { "christmas-japanese-english": "ja" };
+  function pageLocale() {
+    try {
+      return PAGE_LOCALE[new URLSearchParams(global.location?.search || "").get("lesson") || ""] || "";
+    } catch {
+      return "";
+    }
+  }
+
   function storedUiLocale() {
+    const forced = pageLocale();
+    if (forced) return forced;
     try {
       const own = localStorage.getItem("lango_ui_locale");
       if (own) return own;
@@ -207,7 +372,7 @@
   }
 
   const i18n = global.LangoI18n;
-  const locale = i18n?.normalizeLocale ? i18n.normalizeLocale(storedUiLocale()) : "yue";
+  const locale = pageLocale() || (i18n?.normalizeLocale ? i18n.normalizeLocale(storedUiLocale()) : "yue");
   // Not saved: the page follows the host's choice; it does not change what the other pages use.
   if (i18n?.setLocale) i18n.setLocale(locale, { persist: false, apply: false });
 
