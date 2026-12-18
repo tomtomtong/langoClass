@@ -18,8 +18,8 @@
     { lesson: "kids-trivia-3-space-earth", title: "冷知識小學堂（三）：地球同太空", sub: "Trivia for kids" },
   ];
   // The timetable: from START every LENGTH minutes with a GAP between, until a lesson would end after END.
-  const LOBBY_LEAD = 300; // seconds before a lesson starts that its waiting room (QR code, who has joined) goes up
-  const LOBBY_MIN = 120; // the shortest wait, when the page is opened late or in the middle of a lesson
+  const LOBBY_LEAD = 180; // seconds before a lesson starts that its waiting room (QR code, who has joined) goes up
+  const LOBBY_MIN = 180; // the shortest wait, when the page is opened late or in the middle of a lesson
   const START = "10:00", END = "17:00", LENGTH = 30, GAP = 10;
   // ?booth=2, 3, ...: another screen at the same event. Booth n runs the day's order moved n-1 lessons
   // along, so two booths never show the same lesson at the same time, and its classes are not linked
