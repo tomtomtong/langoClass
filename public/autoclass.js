@@ -384,14 +384,25 @@
     return PUBLIC?.phoneLocale || window.acLocale || "yue";
   }
 
+  // The outro's recap rows as { emoji, label, text }: what this lesson taught, in the words on its last card.
+  function lessonSummary() {
+    const rows = state.livePayload?.script?.outro?.rows || [];
+    const plain = (v) => String(v ?? "").replace(/<\/?(zh|yue|en)>|⏸/g, "").trim();
+    return rows.slice(0, 8).map((r) => ({
+      emoji: /^(https?:|\/|scene:)/.test(String(r?.[0] || "")) ? "" : plain(r?.[0]),
+      label: plain(r?.[1]),
+      text: [plain(r?.[2]), plain(r?.[3])].filter(Boolean).join(" "),
+    })).filter((row) => row.label || row.text);
+  }
+
   function hostSessionData() {
     const data = { uiLocale: hostUiLocale(), theme: chosenTheme(), signUp: state.lesson?.signUpUrl || "" };
     if (state.hostKey) data.hostKey = state.hostKey;
+    // The lesson's name and recap card go into each student's report at the end (worker/room-report.js summaryFrames).
+    data.lessonTitle = state.lesson?.title || "";
+    data.lessonSummary = lessonSummary();
     // ?whatsapp=1 (the demo page): at the end each phone may have its report sent by WhatsApp.
-    if (params.get("whatsapp") === "1") {
-      data.whatsAppReport = true;
-      data.lessonTitle = state.lesson?.title || "";
-    }
+    if (params.get("whatsapp") === "1") data.whatsAppReport = true;
     return data;
   }
 

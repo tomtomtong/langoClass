@@ -51,3 +51,37 @@ test("a go's dimensions and weak words are read carefully", () => {
   assert.equal(sayDetail({}), null);
   assert.deepEqual(pronunciationFrom({ pronunciation: { goes: 2, level: "great", progress: 80, dimensions: { fluency: 71.2, tone: "x" } } })?.dimensions, { fluency: 71 });
 });
+
+import { askEntry, lessonFrom, openEntry, reportOf, spellEntry } from "../src/room/classReport.ts";
+
+test("Ask Tommy keeps the question as heard and Tommy's answer, only once it is answered", () => {
+  assert.deepEqual(askEntry({ id: "a1", state: "answering", question: "Why?", answer: "Because." }), { key: "a1", question: "Why?", answer: "Because." });
+  assert.equal(askEntry({ id: "a1", state: "queued" }), null);
+  assert.equal(askEntry({ id: "a1", state: "answering" }), null, "an older room sends no words");
+});
+
+test("a spelling race marks each word spelled or not", () => {
+  const words = [{ word: "bird", emoji: "🐦" }, { word: "bee" }];
+  assert.deepEqual(spellEntry(words, { id: "r1", solved: [1], points: 150 }), {
+    key: "r1",
+    words: [{ word: "bird", emoji: "🐦", solved: false }, { word: "bee", solved: true }],
+    points: 150,
+  });
+  assert.equal(spellEntry(undefined, { id: "r1", solved: [] }), null, "the words never came");
+});
+
+test("an open answer keeps the student's own words, but not a repeat-after-me go", () => {
+  assert.deepEqual(openEntry("1:2", "What do you like?", { text: "I like tea", answerVerdict: "correct", analysis: "Nice." }), {
+    key: "1:2", question: "What do you like?", text: "I like tea", verdict: "correct", feedback: "Nice.",
+  });
+  assert.equal(openEntry("1:2", "Say it", { text: "hello", practiceVerdict: "great" }), null);
+  assert.equal(openEntry("1:2", "Q", { text: "" }), null);
+});
+
+test("the lesson summary and an older saved report both read safely", () => {
+  const lesson = lessonFrom({ title: "Animal homes", summary: [{ emoji: "🐦", label: "Bird", text: "nest" }, {}], students: 5, minutes: 30, endedAt: 9 });
+  assert.deepEqual(lesson, { title: "Animal homes", summary: [{ emoji: "🐦", label: "Bird", text: "nest" }], students: 5, minutes: 30, endedAt: 9 });
+  const old = reportOf({ quiz: [], say: [], pronunciation: null });
+  assert.deepEqual(old, EMPTY_REPORT);
+  assert.equal(hasReport({ ...EMPTY_REPORT, asks: [{ key: "a", question: "q", answer: "a" }] }), true);
+});

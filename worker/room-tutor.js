@@ -9,7 +9,8 @@
 //   ask_received { id, name }                      a hand is up (sent as soon as it is heard)
 //   tutor_answer { id, name, question, answer, audioContent }   ready to play
 //   tutor_declined { id }                          nothing to play (rude, unclear, failed)
-// and the asking student gets ask_status { id, state } so their phone is never left hanging.
+// and the asking student gets ask_status { id, state } so their phone is never left hanging (with
+// "answering" it also carries { question, answer }, for that student's report).
 //
 // The host page decides when to play an answer (autoclass.js waits for a quiet moment in the
 // video); the worker only makes it. Nothing here is saved beyond the counters below.
@@ -235,7 +236,8 @@ export function applyTutorJob(state, job, outcome, now = Date.now()) {
           format: outcome.format || "mp3",
         },
       },
-      { ...heard, data: { id: job.askId, state: "answering" } },
+      // The asker's own phone keeps the question and Tommy's answer for their class report (useClassReport).
+      { ...heard, data: { id: job.askId, state: "answering", question: outcome.question || "", answer: outcome.answer || "" } },
     ],
   });
 }

@@ -137,7 +137,8 @@ test("a finished answer goes to the host with its audio, and the student is told
     language: "en", audioContent: "audio:abc", questionAudioContent: "audio:q1", format: "mp3",
   });
   assert.equal(forStudent.toPlayer, "ada");
-  assert.deepEqual(forStudent.data, { id: "ask-1", state: "answering" });
+  // The asker's phone keeps the question and the answer for their own class report.
+  assert.deepEqual(forStudent.data, { id: "ask-1", state: "answering", question: "Why do bees make honey?", answer: "Bees make honey to eat." });
 });
 
 test("a voice failure still sends the text", () => {
