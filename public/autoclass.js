@@ -18,6 +18,11 @@
 
   const params = new URLSearchParams(location.search);
   const LESSON = params.get("lesson") || "animal-homes";
+  // Lessons anyone can run from a big screen with no login (worker/public-autoclass-room.js): the page opens
+  // a room of its own, people scan its QR code to join, and the phones show the lesson's language.
+  const PUBLIC_LESSONS = { "christmas-japanese-english": { phoneLocale: "ja" } };
+  const PUBLIC = PUBLIC_LESSONS[LESSON] || null;
+  const PUBLIC_ROOM_URL = "/api/autoclass/public-room";
   // Lessons play from their script (the live JSON player); rendered videos are no longer made.
   // `?live=0` still plays an old rendered video, if the lesson has one.
   const LIVE_PARAM = !/^(0|false|no)$/i.test(params.get("live") || "");
@@ -44,6 +49,7 @@
     classes: [],
     classItem: null,
     roomId: "",
+    hostKey: "", // a public room's secret (PUBLIC): only this screen can run the class
     socket: null,
     participants: [],
     cueIndex: 0,
@@ -371,12 +377,15 @@
 
   // The phones speak the page's language (autoclass-i18n.js: the teacher's, else Cantonese), so the
   // big screen and the students' join page never end up in two languages.
+  // The phones' language. A public lesson's phones follow the lesson (Japanese for the Japanese + English one).
   function hostUiLocale() {
-    return window.acLocale || "yue";
+    return PUBLIC?.phoneLocale || window.acLocale || "yue";
   }
 
   function hostSessionData() {
-    return { uiLocale: hostUiLocale(), theme: chosenTheme(), signUp: state.lesson?.signUpUrl || "" };
+    const data = { uiLocale: hostUiLocale(), theme: chosenTheme(), signUp: state.lesson?.signUpUrl || "" };
+    if (state.hostKey) data.hostKey = state.hostKey;
+    return data;
   }
 
   function initLookChoice() {
@@ -477,6 +486,16 @@
       return;
     }
 
+    if (PUBLIC) {
+      // No login and no class: Open room opens a room of the page's own.
+      el("class-select").hidden = true;
+      el("class-step").querySelector('label[for="class-select"]').hidden = true;
+      for (const node of [el("group-code"), el("class-step").querySelector('label[for="group-code"]')]) node.hidden = true;
+      el("class-step").hidden = false;
+      if (AUTOSTART) void autoStart();
+      else offerResume();
+      return;
+    }
     const login = loadHostLogin();
     if (!login) {
       el("signin-needed").hidden = false;
@@ -516,7 +535,7 @@
     if (!state.roomId || state.ended) return;
     try {
       const old = JSON.parse(sessionStorage.getItem(HOST_KEY) || "null") || {};
-      sessionStorage.setItem(HOST_KEY, JSON.stringify({ ...old, roomId: state.roomId, classId: state.classItem?.id ?? old.classId, savedAt: Date.now(), ...extra }));
+      sessionStorage.setItem(HOST_KEY, JSON.stringify({ ...old, roomId: state.roomId, hostKey: state.hostKey || old.hostKey || "", classId: state.classItem?.id ?? old.classId, savedAt: Date.now(), ...extra }));
     } catch {
       /* private mode: a refresh then starts a new room, as before */
     }
@@ -579,8 +598,9 @@
     button.disabled = true;
     showError("");
     try {
-      state.classItem = state.classes.find((c) => String(c.id) === String(rec.classId)) || state.classes.find((c) => String(c.id) === el("class-select").value) || state.classes[0];
+      if (!PUBLIC) state.classItem = state.classes.find((c) => String(c.id) === String(rec.classId)) || state.classes.find((c) => String(c.id) === el("class-select").value) || state.classes[0];
       state.roomId = rec.roomId;
+      state.hostKey = rec.hostKey || "";
       await connectRoom(state.roomId);
       await emit("set_reactions", { enabled: true }).catch((err) => console.warn("autoclass: reactions", err));
       await syncAsking();
@@ -727,12 +747,18 @@
     button.disabled = true;
     showError("");
     try {
-      state.classItem = state.classes.find((c) => String(c.id) === el("class-select").value) || state.classes[0];
-      const result = await api("/api/session/start", {
-        method: "POST",
-        body: { class: state.classItem, user: state.user, uiLocale: hostUiLocale() },
-      });
-      state.roomId = result.roomId || result.sessionId;
+      if (PUBLIC) {
+        const result = await api(PUBLIC_ROOM_URL, { method: "POST", body: { lessonId: LESSON } });
+        state.roomId = result.roomId;
+        state.hostKey = result.hostKey;
+      } else {
+        state.classItem = state.classes.find((c) => String(c.id) === el("class-select").value) || state.classes[0];
+        const result = await api("/api/session/start", {
+          method: "POST",
+          body: { class: state.classItem, user: state.user, uiLocale: hostUiLocale() },
+        });
+        state.roomId = result.roomId || result.sessionId;
+      }
       await connectRoom(state.roomId);
       // Turn on the emoji bar on the students' join page for this room.
       await emit("set_reactions", { enabled: true }).catch((err) => console.warn("autoclass: reactions", err));
@@ -2308,6 +2334,7 @@
 
   // Links this room to the others with the same code. Failing is allowed: the class goes on by itself.
   async function joinGroup() {
+    if (PUBLIC) return; // a room with no teacher is never linked to other places
     const tutor = tutorConfig();
     const plan = groupPlan();
     if (!plan.codes.length || !tutor || !state.socket || !state.roomId) return;
@@ -3319,7 +3346,8 @@
     notifyLiveDone(null);
     video.pause();
     try {
-      await api("/api/session/end", { method: "POST", body: { roomId: state.roomId, class: state.classItem, user: state.user } });
+      if (PUBLIC) await api(PUBLIC_ROOM_URL, { method: "DELETE", body: { roomId: state.roomId, hostKey: state.hostKey } });
+      else await api("/api/session/end", { method: "POST", body: { roomId: state.roomId, class: state.classItem, user: state.user } });
     } catch {
       /* the room may already be gone */
     }
