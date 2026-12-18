@@ -174,6 +174,7 @@ const messages: Record<string, string> = {
  "join.askSending": "質問を送っています…",
  "join.askSteps": "左下の丸いボタンを押して、マイクを押して話してね。",
  "join.askTitle": "トミーおじさんに質問",
+ "join.askUncleTommy": "Uncle Tommy に質問",
  "join.askTooShort": "短すぎました。マイクを押して、もう一度質問してね。",
  "join.askVivana": "VIVANA に質問",
  "join.askVivanaAnswering": "VIVANA が答えます。大きな画面を見てね！",

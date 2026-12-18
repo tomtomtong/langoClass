@@ -333,6 +333,7 @@ const messages: Record<string, string> = {
  "join.askRecording": "聽緊… 講完再撳一次。",
  "join.askSending": "送緊你條問題…",
  "join.askTitle": "問 Tommy 叔叔",
+ "join.askUncleTommy": "問 Uncle Tommy",
  "join.askTooShort": "太短喇。撳咪再問一次。",
  "join.askWait": "Tommy 叔叔收到喇！望返大螢幕啦。",
  "join.askVivanaWait": "VIVANA收到喇！望返大螢幕啦。",
