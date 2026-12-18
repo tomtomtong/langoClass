@@ -18,6 +18,7 @@ import { saveAnswers } from "./answer-store.js";
 import { savePractice } from "./practice-store.js";
 import { saveScoreBatch } from "./score-store.js";
 import { recordBatchRewards, rewardsShown, sendPendingGrants } from "./reward-grants.js";
+import { reportTicketFrames } from "./report-whatsapp.js";
 import { reportFrames } from "./room-report.js";
 import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-log.js";
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
@@ -141,8 +142,10 @@ export class RoomDurableObject extends DurableObject {
       this.#write(state);
       // Scores first, so the phones hear about the last exercise's corn before the class ends.
       await this.#flushScores();
-      // Each phone gets its own class report just before it hears the class ended.
-      this.#broadcast([...reportFrames(state), { event: "session_ended", data: { reason } }]);
+      // Each phone gets its own class report (and, in a demo-page class, its ticket to have it sent by
+      // WhatsApp: report-whatsapp.js) just before it hears the class ended.
+      const tickets = await reportTicketFrames(this.env, state).catch(() => []);
+      this.#broadcast([...reportFrames(state), ...tickets, { event: "session_ended", data: { reason } }]);
     }
     return { ok: true, scoresPending: await this.#finishClose() };
   }

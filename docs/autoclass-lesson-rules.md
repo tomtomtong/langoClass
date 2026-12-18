@@ -234,6 +234,15 @@ in `job.mjs`):
   (each sentence and the average, with Suntone's dimensions: accuracy, fluency, completeness, rhythm and tone where the core returns them, and the words to practise again, with a kind level word); during class "say it with me" still shows
   only a kind word. The comparison with the class (`worker/room-report.js`) is sent only when at least
   half the class is behind them and 4 or more students were scored, never with a name.
+  It downloads straight away (no RedNote or Instagram follow first, since 2026-12-18).
+- **Report by WhatsApp (demo page classes only)**: classes opened from `autoclass-demo.html` (`&whatsapp=1`)
+  end their room when the final board is up, so the phones reach the class-ended screen. Each phone then
+  gets a one-time ticket, and the report card asks for a phone number (8 digits is a Hong Kong mobile)
+  and a consent tick. The site sends a fixed Cantonese message with a link to the PDF from Lango's WhatsApp
+  line (`worker/report-whatsapp.js`, secret `WHATSAPP_VERIFY_API_KEY`; without it nothing is sent). The
+  number is not kept, the link works for 30 days, and each ticket sends once. When the line is busy the
+  phone tries again by itself for about two minutes. These phones show only the WhatsApp card, not the
+  "download report" card: the WhatsApp link is how they get the PDF.
 
 - Elderly theme: targets at least 64px, one-column answers, big type, Cantonese by default.
 - Nothing may sit under the "You: name" strip or run off the bottom of the screen; check every

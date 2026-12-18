@@ -21,6 +21,7 @@ import { useAppliance, usePoll, useReactions, useSpell, useTutor } from "./activ
 import { useMicCard } from "./activities/useMicCard.ts";
 import { useReward } from "./activities/useReward.ts";
 import { useClassReport } from "./report/useClassReport.ts";
+import { useReportTicket } from "./report/useReportTicket.ts";
 import { ReportCard } from "./screens/ReportCard.tsx";
 import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
 // No extension: Metro picks useKeepAwake.native.ts on iOS and Android.
@@ -76,6 +77,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   const mic = useMicCard(recorder, state);
   const reward = useReward(room.session, state);
   const classReport = useClassReport(room.session, state, openAnswer);
+  const reportTicket = useReportTicket(room.session, state.seat?.roomId || "");
   const store = useMemo(() => seatStore || defaultSeatStore(), [seatStore]);
   useKeepAwake(!!state.seat && state.screen.name !== "ended");
   const look = state.look;
@@ -289,7 +291,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
         <>
           <StatusScreen titleKey="join.endedTitle" statusKey={screen.statusKey} action={{ labelKey: "join.rejoin", onPress: () => { room.leave(); if (findsRoom) findAgain(true); } }} />
           <RewardTotalCard room={reward} />
-          <ReportCard data={classReport} name={state.seat?.displayName || ""} corn={reward.total} />
+          <ReportCard data={classReport} name={state.seat?.displayName || ""} corn={reward.total} ticket={reportTicket} origin={origin} />
           {!studentId && !!look.signUp && <SignUpCard url={look.signUp} />}
           {!studentId && !!appDownloadUrl && <GetAppCard url={appDownloadUrl} />}
         </>
