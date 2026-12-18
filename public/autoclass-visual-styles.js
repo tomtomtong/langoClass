@@ -5,7 +5,7 @@
 //                                  one set of rules that reads them, so a new style is a new block, not new rules.
 // lib/autoclass-script.mjs (VISUAL_STYLES) keeps the same ids for the Worker's check; a test compares them.
 (function (root) {
-  const KIT = ["chalkboard", "storybook-watercolor", "retro-pixel", "editorial-news"];
+  const KIT = ["chalkboard", "storybook-watercolor", "retro-pixel", "editorial-news", "christmas"];
   const api = { ids: ["paper-collage", "poster-vector", ...KIT], kit: KIT };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.LangoVisualStyles = api;
