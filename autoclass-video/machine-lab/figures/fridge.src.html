@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雪櫃</title></head><body>
+<script src="core.js"></script>
+<script>
+/* A single-door fridge with the ice box at the top, for 日常機械研究所 lesson 3.
+   How it really works (each button is one real step; where the heat is afterwards):
+   1. Open the door: the door switch turns the inside light on; warm room air gets in.
+   2. Put the warm soup in: its heat is now inside the cabinet. The thermometer on the door climbs.
+   3. Close the door: the gasket seals it, the light goes off.
+   4. Cool: the thermostat feels the inside is too warm and switches the compressor on. The compressor squeezes the
+      refrigerant into a hot gas -> it runs through the condenser coil on the back, which gives that heat to the room
+      (the back of a fridge is warm) and turns it to liquid -> the thin capillary tube lets the pressure drop -> in the
+      evaporator (the ice box at the top inside) it boils and takes heat out of the cabinet -> back to the compressor
+      as a cold gas. When the inside is down to 4 C the thermostat switches the compressor off.
+   So a fridge does not make cold: it carries heat from the inside to the back.
+
+   Parts (case . structure . cooling loop . controls):
+   CASE       cabinet, door with handle, door gasket, door shelves with bottles, thermometer display, feet,
+              back with the condenser on its wire frame, compressor recess, power cord
+   STRUCTURE  inner liner, 2 glass shelves, vegetable drawer, light, food (soup pot, milk, eggs, apples)
+   COOLING    compressor on its rubber feet, discharge pipe, condenser coil, filter drier, capillary tube,
+              evaporator (ice box) with its drip tray, suction pipe, heat leaving the back
+   CONTROLS   thermostat dial, door switch, wiring from the thermostat to the compressor */
+
+const W = 62, D = 58, H = 146;                 // depth (x), width (y), height (z)
+const OUT = rrUV(0, 0, D, H, 5);
+const DT = 5;                                    // door thickness
+const OPEN = [3.5, 24, D - 3.5, H - 5];           // the front opening: y0, z0, y1, z1
+const IN = { x0:7, x1:W, y0:4, y1:D - 4, z0:26, z1:H - 6 };   // the liner sits on the base, which holds the compressor
+const SHELF_Z = [58, 88];
+const EVAP = { x0:10, x1:W - 10, y0:8, y1:D - 8, z0:H - 30, z1:H - 9 };
+const POT = { x:W - 20, y:D / 2 + 6, z:SHELF_Z[0] + .6, r:9, h:9 };
+const COMP = { x:12, y:D / 2, z0:4, z1:20, r:7.5 };
+const LINER = { l:'#fbfaf4', m:'#e9e6dc', d:'#c9c4b6' };
+const POTM = matOf('#e2483d'), MILKM = { l:'#fbf7ea', m:'#e5ddc9', d:'#b9ae95' };
+
+/* ---------- state ---------- */
+const st = { pal:'mint', door:0, doorT:0, potIn:0, pot:null, temp:4, comp:false, flow:0, t:0, phase:'idle', busy:false };
+
+/* ---------- helpers ---------- */
+const ellZ = (x, y, z, r, n = 20) => on(PZ(z), ellUV(x, y, r, r, n));
+const bnd = pts => [[0,1,2].map(i => Math.min(...pts.map(p => p[i]))), [0,1,2].map(i => Math.max(...pts.map(p => p[i])))];
+function potSvg(x, y, z, warm){
+  let s = cyl(x, y, z, z + POT.h, POT.r, POTM, toneI, 1.1, 24);
+  s += cyl(x, y, z + POT.h, z + POT.h + 1, POT.r + .6, POTM, toneI, .9, 24);             // the lid
+  s += cyl(x, y, z + POT.h + 1, z + POT.h + 2.6, 1.6, DARK, toneI, .8, 12);              // its knob
+  for (const sg of [-1, 1]) s += rod([x, y + sg * POT.r, z + POT.h - 2], [x, y + sg * (POT.r + 3), z + POT.h - 2], .9, DARK, toneI, .7);
+  if (warm > .05) for (let i = 0; i < 3; i++){                                              // steam: it is warm
+    const t = (st.t * .7 + i / 3) % 1, y0 = y - 4 + i * 4, z0 = z + POT.h + 4 + t * 10;
+    s += `<path d="${pd([[x, y0, z0], [x, y0 + 1.5, z0 + 2.5], [x, y0 - 1, z0 + 5], [x, y0 + 1, z0 + 7.5]], false)}" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="${f(warm * (1 - t) * .9)}"/>`;
+  }
+  return s;
+}
+function milk(x, y, z){
+  let s = box(x - 3.5, y - 3.5, z, x + 3.5, y + 3.5, z + 13, MILKM, toneI, .9);
+  s += shape([[x - 3.5, y - 3.5, z + 13], [x + 3.5, y - 3.5, z + 13], [x, y - 3.5, z + 16.5]].map(p => p), MILKM.m, .8);
+  s += shape([[x - 3.5, y + 3.5, z + 13], [x + 3.5, y + 3.5, z + 13], [x, y + 3.5, z + 16.5]], MILKM.l, .8);
+  if (facing([1,0,0])) s += shape(on(PX(x + 3.55), rectUV(y - 2.6, z + 4, y + 2.6, z + 8)), '#5cc0e8', .5);
+  return s;
+}
+function apple(x, y, z, c = '#e2483d'){
+  const [X, Y] = P(x, y, z + 3.2), r = 3.2 * 1.2247;
+  return `<circle cx="${f(X)}" cy="${f(Y)}" r="${f(r)}" fill="${c}" stroke="${INK}" stroke-width=".9"/><circle cx="${f(X + r * .3)}" cy="${f(Y - r * .3)}" r="${f(r * .25)}" fill="#ffffff" opacity=".35"/>`
+    + `<path d="M${f(X)} ${f(Y - r)}l${f(r * .25)} ${f(-r * .5)}" stroke="${INK}" stroke-width=".9"/>`;
+}
+
+/* ---------- the inside (seen through the opening) ---------- */
+function insideParts(xr = false){
+  const parts = [], put = (b, svg) => parts.push({ box:b, svg });
+  const lit = st.door > .05;
+  // shelves: glass on a white rim
+  for (const z of SHELF_Z){
+    put([[IN.x0, IN.y0, z - 1], [IN.x1 - 2, IN.y1, z]], fill(pd(on(PZ(z), rectUV(IN.x0, IN.y0, IN.x1 - 2, IN.y1))), '#cfe9f0', 'opacity=".55"') + ink(pd(on(PZ(z), rectUV(IN.x0, IN.y0, IN.x1 - 2, IN.y1))), .9)
+      + box(IN.x1 - 3.5, IN.y0, z - 1.6, IN.x1 - 2, IN.y1, z, LINER, toneI, .7));
+  }
+  // vegetable drawer at the bottom, with apples
+  put([[IN.x0 + 1, IN.y0 + 1, IN.z0], [IN.x1 - 3, IN.y1 - 1, IN.z0 + 16]], (xr ? '<g opacity=".45">' : '<g>') + box(IN.x0 + 1, IN.y0 + 1, IN.z0, IN.x1 - 3, IN.y1 - 1, IN.z0 + 16, { l:'#e4f2f4', m:'#c4dfe4', d:'#97b9c0' }, toneI, .9)
+    + '</g>' + apple(IN.x1 - 9, 20, IN.z0 + 16) + apple(IN.x1 - 9, 30, IN.z0 + 16, '#7cc46a') + apple(IN.x1 - 9, 40, IN.z0 + 16));
+  // the upper shelf: milk and a box of eggs
+  put([[IN.x1 - 16, 9, SHELF_Z[1]], [IN.x1 - 9, 16, SHELF_Z[1] + 16.5]], milk(IN.x1 - 12.5, 12.5, SHELF_Z[1]));
+  put([[IN.x1 - 22, 28, SHELF_Z[1]], [IN.x1 - 6, 48, SHELF_Z[1] + 5]], box(IN.x1 - 22, 28, SHELF_Z[1], IN.x1 - 6, 48, SHELF_Z[1] + 5, matOf('#e8d6b4'), toneI, .9));
+  // the ice box (evaporator) at the top, frosty, with its drip tray under it
+  const coldK = st.comp ? 1 : 0;
+  let ev = box(EVAP.x0, EVAP.y0, EVAP.z0, EVAP.x1, EVAP.y1, EVAP.z1, { l:'#eef6fb', m:'#cfe3ef', d:'#9fbfd2' }, toneI, 1);
+  if (facing([1,0,0])) ev += shape(on(PX(EVAP.x1 + .1), rrUV(EVAP.y0 + 2, EVAP.z0 + 2, EVAP.y1 - 2, EVAP.z1 - 2, 1.5)), coldK ? '#bfe3f7' : '#e3eef4', .8)
+    + tx(EVAP.x1 + .2, D / 2, EVAP.z0 + 8, 'ICE', 4.5, '#6a8fa6', 800);
+  if (!xr) put([[EVAP.x0, EVAP.y0, EVAP.z0], [EVAP.x1, EVAP.y1, EVAP.z1]], ev);
+  put([[EVAP.x0, EVAP.y0, EVAP.z0 - 2.4], [EVAP.x1 + 1, EVAP.y1, EVAP.z0 - 1]], box(EVAP.x0, EVAP.y0, EVAP.z0 - 2.4, EVAP.x1 + 1, EVAP.y1, EVAP.z0 - 1, METAL, toneI, .7));
+  // thermostat dial and light, on the ceiling at the front
+  put([[IN.x1 - 9, D - 16, IN.z1 - 5], [IN.x1 - 3, D - 7, IN.z1]], box(IN.x1 - 9, D - 16, IN.z1 - 5, IN.x1 - 3, D - 7, IN.z1, LINER, toneI, .8)
+    + (facing([1,0,0]) ? shape(on(PX(IN.x1 - 2.9), ellUV(D - 11.5, IN.z1 - 2.5, 2, 2, 14)), '#fbf7ea', .7) + line([[IN.x1 - 2.8, D - 11.5, IN.z1 - 2.5], [IN.x1 - 2.8, D - 10.5, IN.z1 - 1]], .6) : ''));
+  put([[IN.x1 - 9, 8, IN.z1 - 3], [IN.x1 - 3, 15, IN.z1]], box(IN.x1 - 9, 8, IN.z1 - 3, IN.x1 - 3, 15, IN.z1, lit ? { l:'#fff6c2', m:'#ffe98a', d:'#e8c95a' } : LINER, toneI, .7));
+  // the soup pot
+  if (st.potIn > 0 && !st.pot) put([[POT.x - POT.r - 3, POT.y - POT.r - 3, POT.z], [POT.x + POT.r + 3, POT.y + POT.r + 3, POT.z + POT.h + 3]], potSvg(POT.x, POT.y, POT.z, warmth()));
+  return parts;
+}
+const warmth = () => Math.max(0, Math.min(1, (st.temp - 5) / 7));
+function liner(){
+  const c = IN, LM = LINER;
+  let s = shape([[c.x0, c.y0, c.z0], [c.x0, c.y1, c.z0], [c.x0, c.y1, c.z1], [c.x0, c.y0, c.z1]], LM.m, .8);
+  if (vis([0,1,0])) s += shape([[c.x0, c.y0, c.z0], [c.x1, c.y0, c.z0], [c.x1, c.y0, c.z1], [c.x0, c.y0, c.z1]], LM.d, .8);
+  if (vis([0,-1,0])) s += shape([[c.x0, c.y1, c.z0], [c.x1, c.y1, c.z0], [c.x1, c.y1, c.z1], [c.x0, c.y1, c.z1]], LM.d, .8);
+  s += shape([[c.x0, c.y0, c.z0], [c.x1, c.y0, c.z0], [c.x1, c.y1, c.z0], [c.x0, c.y1, c.z0]], LM.l, .8);
+  if (st.door > .05) s += fill(pd(on(PX(c.x0 + .2), rectUV(c.y0, c.z0, c.y1, c.z1))), '#fff6c2', `opacity="${f(.25 * Math.min(1, st.door * 3))}"`);
+  return s;
+}
+
+/* ---------- the door: hinged at the viewer's right (y = 0), swings out toward the viewer ---------- */
+function doorGeom(){
+  const th = ease(st.door) * 100 * Math.PI / 180, e1 = [Math.sin(th), Math.cos(th), 0], e2 = [Math.cos(th), -Math.sin(th), 0];
+  const Q = (u, v, z) => [W + u * e1[0] + v * e2[0], u * e1[1] + v * e2[1], z];
+  return { th, e1, e2, Q };
+}
+function doorSvg(m){
+  const { e1, e2, Q } = doorGeom(), z0 = 22, z1 = H - 1.5, w = D;
+  const nOut = e2, nIn = e2.map(v => -v), nFar = e1, nNear = e1.map(v => -v);
+  let s = '';
+  const faces = [
+    { n:nIn,  p:[Q(0, 0, z0), Q(w, 0, z0), Q(w, 0, z1), Q(0, 0, z1)], inner:true },
+    { n:nOut, p:[Q(0, DT, z0), Q(w, DT, z0), Q(w, DT, z1), Q(0, DT, z1)] },
+    { n:nFar, p:[Q(w, 0, z0), Q(w, DT, z0), Q(w, DT, z1), Q(w, 0, z1)] },
+    { n:nNear,p:[Q(0, 0, z0), Q(0, DT, z0), Q(0, DT, z1), Q(0, 0, z1)] },
+    { n:[0,0,1], p:[Q(0, 0, z1), Q(w, 0, z1), Q(w, DT, z1), Q(0, DT, z1)] },
+  ];
+  for (const fc of faces) if (vis(fc.n)){
+    s += shape(fc.p, fc.inner ? LINER.m : tone(fc.n, m), 1.1);
+    if (fc.inner){
+      // the gasket round the inside, and door shelves with bottles
+      s += ink(pd([Q(2, -.1, z0 + 2), Q(w - 2, -.1, z0 + 2), Q(w - 2, -.1, z1 - 2), Q(2, -.1, z1 - 2)]), 1.6);
+      for (const z of [30, 66, 100]){
+        s += shape([Q(6, -.2, z), Q(w - 6, -.2, z), Q(w - 6, -5, z), Q(6, -5, z)], LINER.l, .8);
+        s += shape([Q(6, -5, z), Q(w - 6, -5, z), Q(w - 6, -5, z + 6), Q(6, -5, z + 6)], mix(LINER.m, '#cfe9f0', .4), .8);
+      }
+      for (const [u, c] of [[14, '#38a565'], [22, '#f2c230'], [30, '#e2483d']]){
+        const b = Q(u, -2.6, 31); s += rod([b[0], b[1], 31], [b[0], b[1], 45], 2.2, matOf(c), toneI, .8);
+      }
+    }
+    if (fc.n === nOut){
+      // handle on the far edge, and the thermometer display
+      const hb = [Q(w - 5, DT, 70), Q(w - 5, DT, 100)], hd = [Q(w - 5, DT + 3, 70), Q(w - 5, DT + 3, 100)];
+      s += shape([hb[0], hd[0], hd[1], hb[1]], DARK.m, 1) + line([Q(w - 5, DT, 70), Q(w - 5, DT + 3, 70)], .8) + line([Q(w - 5, DT, 100), Q(w - 5, DT + 3, 100)], .8);
+      const scr = [Q(w / 2 - 9, DT + .1, 104), Q(w / 2 + 9, DT + .1, 104), Q(w / 2 + 9, DT + .1, 116), Q(w / 2 - 9, DT + .1, 116)];
+      s += shape(scr, '#1d2a26', 1.1);
+      const hot = st.temp > 6;
+      s += txDoor(Q, w / 2, DT + .2, 107, Math.round(st.temp) + ' C', 6, hot ? '#ffb38a' : '#8af0ae');
+      s += `<circle cx="${f(P(...Q(w / 2 + 5.4, DT + .2, 113))[0])}" cy="${f(P(...Q(w / 2 + 5.4, DT + .2, 113))[1])}" r="1" fill="none" stroke="${hot ? '#ffb38a' : '#8af0ae'}" stroke-width=".6"/>`;
+    }
+  }
+  s += hullInk([Q(0, 0, z0), Q(w, 0, z0), Q(w, DT + 3, z0), Q(0, DT, z0), Q(0, 0, z1), Q(w, 0, z1), Q(w, DT + 3, z1), Q(0, DT, z1)], 2.4);
+  return s;
+}
+// text on the door's outside face, which turns with the door
+function txDoor(Q, u, v, z, str, size, col){
+  const o = P(...Q(u, v, z)), a = P(...Q(u + 1, v, z)), b = P(...Q(u, v, z - 1));
+  return `<text transform="${txM(o, [a[0] - o[0], a[1] - o[1]], [b[0] - o[0], b[1] - o[1]])}" font-size="${size}" fill="${col}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="800">${str}</text>`;
+}
+
+/* ---------- the back: condenser coil on its wire frame, compressor in its recess ---------- */
+function condPts(){
+  const out = [], rows = 11, y0 = 9, y1 = D - 9, z0 = 30, z1 = H - 16;
+  for (let i = 0; i <= rows; i++){ const z = z1 - i * (z1 - z0) / rows; out.push(i % 2 ? [-2.4, y0, z] : [-2.4, y1, z], i % 2 ? [-2.4, y1, z] : [-2.4, y0, z]); }
+  return out;
+}
+function backSvg(){
+  if (!vis([-1,0,0])) return '';
+  let s = '';
+  // the wire frame and the black coil on it
+  for (let y = 12; y < D - 9; y += 6) s += line([[-2.1, y, 30], [-2.1, y, H - 16]], .5);
+  const cp = condPts(), d = pd(cp, false), hot = st.comp;
+  s += `<path d="${d}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${hot ? '#c2300a' : '#3a3632'}" stroke-width="1.3" stroke-linejoin="round"/>`;
+  for (const z of [32, H - 18]) s += line([[-1.2, 6, z], [-2.6, 6, z]], 1) + line([[-1.2, D - 6, z], [-2.6, D - 6, z]], 1);
+  // heat leaving the back while the compressor runs
+  if (hot) for (let i = 0; i < 4; i++){ const t = (st.t * .5 + i / 4) % 1, y = 14 + i * 10;
+    s += `<path d="${pd([[-4 - t * 10, y, 70 + t * 30], [-6 - t * 10, y + 2, 76 + t * 30], [-4 - t * 10, y, 82 + t * 30]], false)}" fill="none" stroke="#ff7a4a" stroke-width="1.4" stroke-linecap="round" opacity="${f(1 - t)}"/>`; }
+  // the compressor recess at the bottom
+  s += shape(on(PX(-.1), rrUV(10, 3, D - 10, 24, 2)), '#2a2622', 1);
+  s += line([[-.2, 12, 6], [-6, 12, 3], [-12, 18, .4], [-20, 26, .4]], 1.3);                      // power cord
+  return s;
+}
+
+/* ---------- the scene ---------- */
+function frontRim(m){
+  const grille = [0, 1, 2, 3].map(i => shape(on(PX(W + .1), rrUV(12, 6 + i * 3.6, D - 12, 7.6 + i * 3.6, .7)), mix(tone([1,0,0], m), '#000000', .45), .5)).join('');
+  return `<path d="${pd(on(PX(W), OUT))}${pd(on(PX(W), rectUV(OPEN[0], OPEN[1], OPEN[2], OPEN[3])))}" fill="${tone([1,0,0], m)}" fill-rule="evenodd"/>` + ink(pd(on(PX(W), rectUV(OPEN[0], OPEN[1], OPEN[2], OPEN[3]))), 1.4) + grille;
+}
+function fScene(st, m){
+  const g = doorGeom(), front = vis([1,0,0]);
+  let s = castShadow([...on(PX(0), OUT), ...on(PX(W + DT), OUT), g.Q(D, 0, 0), g.Q(D, DT, H)]);
+  // feet
+  for (const [x, y] of [[6, 6], [6, D - 6], [W - 6, 6], [W - 6, D - 6]]) s += cyl(x, y, 0, 1.8, 2.2, DARK, toneI, .8, 12);
+  const doorAfter = front || (g.th > .5 && vis([0,-1,0]));
+  const door = st.pot ? '' : '';
+  if (!doorAfter) s += doorSvg(m);
+  s += extrude(OUT, 0, W, m);
+  if (vis([-1,0,0])) s += shape(on(PX(0), OUT), tone([-1,0,0], m), 0);
+  s += backSvg();
+  if (vis([0,1,0])) s += shape(on(PY(D + .2), rrUV(14, 112, W - 14, 128, 4)), mix(tone([0,1,0], m), '#ffffff', .18), 1) + txY(W / 2, D + .3, 117, 'LANGO', 7, mix(tone([0,1,0], m), '#000000', .3), 800);
+  if (front){
+    s += clipTo(on(PX(W), rectUV(OPEN[0], OPEN[1], OPEN[2], OPEN[3])), liner() + byDepth(insideParts()));
+    s += frontRim(m);
+  }
+  s += hullInk([...on(PX(0), OUT), ...on(PX(W), OUT)], 2.8);
+  if (doorAfter) s += act('door', doorSvg(m));
+  // the pot on its way in (from in front of the fridge)
+  if (st.pot){ const k = ease(st.pot.t), x = W + 26 - (W + 26 - POT.x) * k, z = POT.z + 30 * (1 - k) + 6 * Math.sin(Math.PI * k);
+    s += potSvg(x, POT.y, z, warmth()); }
+  return s;
+}
+
+/* ---------- see-through: the cooling loop ---------- */
+const COPPER = { l:'#f0b07a', m:'#d08a52', d:'#9a5a2c' };
+const pipe = (pts, col, w = .8, flow = 0) => { const d = pd(pts, false);
+  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${f(2 * w + 1.1)}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${f(2 * w)}" stroke-linecap="round" stroke-linejoin="round"/>`
+    + (flow ? `<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${f(w)}" stroke-dasharray="1.5 4" stroke-dashoffset="${f(-st.t * 14)}" stroke-linecap="round" opacity=".85"/>` : ''); };
+const pipeParts = (pts, col, w, flow) => { const out = [];
+  for (let i = 0; i < pts.length - 1; i++){ const seg = [pts[i], pts[i + 1]]; out.push({ box: bnd(seg).map((b, j) => b.map(v => v + (j ? .8 : -.8))), svg: pipe(seg, col, w, flow) }); }
+  return out; };
+function fMech(st){
+  const parts = insideParts(true), put = (b, svg) => parts.push({ box:b, svg }), on_ = st.comp, fl = on_ ? 1 : 0;
+  const HOT = '#e2483d', WARM = '#f08a2b', COLD = '#3e86d9';
+  // compressor on its rubber feet, in the recess
+  put([[COMP.x - COMP.r, COMP.y - COMP.r, COMP.z0], [COMP.x + COMP.r, COMP.y + COMP.r, COMP.z1]], cyl(COMP.x, COMP.y, COMP.z0, COMP.z1, COMP.r, on_ ? matOf('#ff9a3a') : matOf('#2f3a44'), toneI, 1.1, 24)
+    + `<ellipse cx="${f(P(COMP.x, COMP.y, COMP.z1)[0])}" cy="${f(P(COMP.x, COMP.y, COMP.z1)[1])}" rx="0" ry="0"/>`);
+  for (const dy of [-5, 5]) put([[COMP.x - 1.5, COMP.y + dy - 1.5, 1], [COMP.x + 1.5, COMP.y + dy + 1.5, COMP.z0]], cyl(COMP.x, COMP.y + dy, 1, COMP.z0, 1.5, DARK, toneI, .6, 10));
+  // discharge: compressor -> up the back -> condenser coil (hot)
+  const cp = condPts();
+  parts.push(...pipeParts([[COMP.x, COMP.y + 3, COMP.z1], [COMP.x, COMP.y + 3, 26], [-1.2, D - 5, 26], [-1.2, D - 5, cp[0][2]], cp[0]], HOT, .7, fl));
+  // the condenser itself, piece by piece (hot at the top, cooling as it goes down)
+  for (let i = 0; i < cp.length - 1; i++){ const k = i / (cp.length - 1); parts.push(...pipeParts([cp[i], cp[i + 1]], mix(HOT, WARM, k), .65, fl)); }
+  // filter drier and capillary tube up to the ice box
+  const last = cp[cp.length - 1];
+  put([[-3.4, last[1] - 1, 24], [-1.4, last[1] + 1, 29]], cyl(-2.4, last[1], 24, 29, 1, COPPER, toneI, .6, 10));
+  parts.push(...pipeParts([last, [-2.4, last[1], 29]], WARM, .6, fl));
+  parts.push(...pipeParts([[-2.4, last[1], 24], [3.5, 6, 22], [3.5, 6, EVAP.z0 + 4], [EVAP.x0, EVAP.y0 + 2, EVAP.z0 + 4]], '#b87a3c', .35, fl));
+  // the evaporator (ice box) with its coil showing, the suction pipe back down to the compressor (cold)
+  const ev = [];
+  for (let i = 0; i < 6; i++){ const z = EVAP.z0 + 3 + i * 3, a = [EVAP.x1 - 1.5, EVAP.y0 + 2, z], b = [EVAP.x1 - 1.5, EVAP.y1 - 2, z]; ev.push(...(i % 2 ? [b, a] : [a, b])); }
+  put([[EVAP.x0, EVAP.y0, EVAP.z0], [EVAP.x1, EVAP.y1, EVAP.z1]], `<g opacity=".55">${box(EVAP.x0, EVAP.y0, EVAP.z0, EVAP.x1, EVAP.y1, EVAP.z1, { l:'#eef6fb', m:'#cfe3ef', d:'#9fbfd2' }, toneI, .8)}</g>` + pipe(ev, COLD, .5, fl));
+  parts.push(...pipeParts([[EVAP.x0, EVAP.y1 - 2, EVAP.z0 + 18], [4, D - 5, EVAP.z0 + 18], [4, D - 5, 24], [COMP.x, COMP.y - 3, 24], [COMP.x, COMP.y - 3, COMP.z1]], mix(COLD, '#7fc6ee', .3), .8, fl));
+  // thermostat: a capillary bulb on the ice box, wires to the compressor; the door switch
+  const Wc = on_ ? '#ffb347' : '#3a3632';
+  parts.push(...pipeParts([[IN.x1 - 6, D - 11.5, IN.z1 - 1], [IN.x1 - 6, D - 3, H - 3], [3, D - 3, H - 3], [3, D - 3, 22], [COMP.x - 3, COMP.y + 6, COMP.z1 - 2]], Wc, .4, 0));
+  put([[W - 1.5, D - 3, 60], [W, D - 1, 66]], box(W - 1.5, D - 3, 60, W, D - 1, 66, st.door > .05 ? matOf('#ff9a3a') : matOf('#d8d2c2'), toneI, .6));
+  // the heat: red arrows out of the soup into the ice box, out of the back while it runs
+  let heat = '';
+  if (on_ && st.potIn) for (let i = 0; i < 3; i++){ const t = (st.t * .6 + i / 3) % 1, y = POT.y - 5 + i * 5;
+    const a = [POT.x - 2, y, POT.z + POT.h + 3 + t * (EVAP.z0 - POT.z - POT.h - 8)];
+    heat += `<path d="${pd([a, [a[0], a[1] + 1.5, a[2] + 2], [a[0], a[1], a[2] + 4]], false)}" fill="none" stroke="#ff7a4a" stroke-width="1.6" stroke-linecap="round" opacity="${f(1 - t)}"/>`; }
+  put([[POT.x - 3, POT.y - 6, POT.z + POT.h], [POT.x - 1, POT.y + 6, EVAP.z0]], heat);
+  return byDepth(parts) + (on_ ? backHeat() : '');
+}
+function backHeat(){ let s = '';
+  for (let i = 0; i < 4; i++){ const t = (st.t * .5 + i / 4) % 1, y = 14 + i * 10;
+    s += `<path d="${pd([[-4 - t * 10, y, 70 + t * 30], [-6 - t * 10, y + 2, 76 + t * 30], [-4 - t * 10, y, 82 + t * 30]], false)}" fill="none" stroke="#ff7a4a" stroke-width="1.4" stroke-linecap="round" opacity="${f(1 - t)}"/>`; }
+  return s; }
+const XR = { getSt: () => st, B:[0, W + DT, 0, D, 0, H], under:true, mech: () => '',
+  over: (st, k) => `<g opacity="${f(k)}">${fMech(st)}</g>`,
+  inside: st => [
+    { at:[COMP.x, COMP.y + COMP.r, COMP.z1 - 4], text:'壓縮機', on: st.comp },
+    { at:[-2.4, D - 9, 90], text:'冷凝器（散熱）', on: st.comp },
+    { at:[3.5, 6, 70], text:'毛細管', on: st.comp },
+    { at:[EVAP.x1, EVAP.y0 + 4, EVAP.z1 - 3], text:'蒸發器（冰格）', on: st.comp },
+    { at:[IN.x1 - 6, D - 11.5, IN.z1 - 2], text:'溫控器', on: st.temp > 5 },
+    { at:[W - .5, D - 2, 63], text:'門燈開關', on: st.door > .05 },
+    { at:[POT.x, POT.y + POT.r, POT.z + 5], text:'暖湯', on: st.potIn > 0 && st.temp > 5 } ].filter(it => it.text !== '暖湯' || st.potIn > 0),
+  surface: () => [] };
+
+/* ---------- behaviour ---------- */
+let ui, looping = false;
+function kick(){ if (looping) return; looping = true; ui.animate(dt => { fUpdate(dt); const more = fActive(); if (!more) looping = false; return more; }); }
+const fActive = () => st.door !== st.doorT || st.pot || st.comp || (st.potIn && st.temp > 5);
+function fUpdate(dt){
+  st.t += dt;
+  if (st.door !== st.doorT){ const g = Math.sign(st.doorT - st.door); st.door = Math.max(0, Math.min(1, st.door + g * dt / .6)); }
+  if (st.pot){ st.pot.t += dt / 1.1; if (st.pot.t >= 1){ st.pot = null; st.potIn = 1; st.temp = 12; } }
+  if (st.door > .3 && !st.potIn) st.temp = Math.min(8, st.temp + dt * .6);       // warm room air gets in
+  if (st.comp){ st.temp = Math.max(4, st.temp - dt * 1.25); if (st.temp <= 4){ st.comp = false; st.phase = 'cold'; } }
+}
+const wait = test => cfUntil(test, 12000);
+async function openDoor(){ if (st.comp) return ui.flash('等佢凍完先開'); st.doorT = 1; kick(); await wait(() => st.door >= 1); }
+async function closeDoor(){ st.doorT = 0; kick(); await wait(() => st.door <= 0); }
+async function loadPot(){
+  if (st.potIn || st.pot) return ui.flash('湯已經喺入面');
+  if (st.door < 1){ await openDoor(); }
+  st.pot = { t:0 }; kick(); await wait(() => !st.pot);
+}
+async function cool(){
+  if (st.door > 0) await closeDoor();
+  if (st.temp <= 4.05) return ui.flash('已經好凍：4 度');
+  st.comp = true; st.phase = 'cooling'; kick(); await wait(() => !st.comp);
+}
+function toggleDoor(){ if (st.door > .5 || st.doorT) closeDoor(); else openDoor(); }
+function startOver(){ Object.assign(st, { door:0, doorT:0, potIn:0, pot:null, temp:4, comp:false, phase:'idle' }); ui.render(); }
+
+const scene = xrWrap(fScene, XR);
+ui = mountFigure({
+  fig:'03', turn:'full', title:'雪櫃', palette:'mint', size:[W + 34, D + 10, H], center:[W / 2 + 10, D / 2 - 6], state:st,
+  scene,
+  readout: st => st.phase,
+  stats: st => [ { label:'Inside', value: Math.round(st.temp) + '°C' } ],
+  buttons:[
+    { label:'開門', onClick: () => openDoor() },
+    { label:'放暖湯入去', onClick: () => loadPot() },
+    { label:'閂門', onClick: () => closeDoor() },
+    { label:'等佢凍', onClick: () => cool() },
+    { label:'重新開始', onClick: startOver },
+  ],
+  acts:{ door: () => toggleDoor() },
+  params:(st, q) => {
+    if (q.has('door')) st.door = st.doorT = +q.get('door');
+    if (q.get('pot') === '1'){ st.potIn = 1; st.temp = 12; }
+    if (q.get('cool') === '1'){ st.potIn = 1; st.temp = 9; st.comp = true; }
+  },
+});
+if (fActive()) kick();
+
+/* ---------- lesson steps (?embed=view) ---------- */
+cfEmbed('fridge', { open: openDoor, load: loadPot, close: closeDoor, cool });
+xrMount(() => ui, () => '');
+</script>
+</body>
+</html>

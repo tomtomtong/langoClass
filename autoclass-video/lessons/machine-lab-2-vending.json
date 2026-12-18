@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "id": "machine-lab-2-vending",
+  "title": "汽水機｜撳咗掣，點解只跌一罐？",
+  "theme": "mist",
+  "eyebrow": "日常機械研究所 · 第 2 堂",
+  "voice": {
+    "language": "yue-HK",
+    "speakingRate": 1
+  },
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/machine-lab-motif.mp3",
+        "trim": 0.68
+      },
+      "lab-quiz": {
+        "src": "/uploads/autoclass/_media/machine-lab-quiz.mp3",
+        "trim": 0.4
+      }
+    },
+    "sfx": {
+      "enter": {
+        "src": "/uploads/autoclass/_media/machine-lab-enter.mp3",
+        "volume": 0.3
+      },
+      "reveal": {
+        "src": "/uploads/autoclass/_media/machine-lab-reveal.mp3",
+        "volume": 0.52
+      },
+      "done": {
+        "src": "/uploads/autoclass/_media/machine-lab-done.mp3",
+        "volume": 0.5
+      }
+    },
+    "credit": [
+      {
+        "file": "machine-lab-motif.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-quiz.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-enter.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-reveal.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-done.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      }
+    ]
+  },
+  "intro": {
+    "title": [
+      "汽水機",
+      "點解只跌一罐？"
+    ],
+    "hl": 1,
+    "sub": "投錢、揀嘢、出貨、找錢，一步步拆開睇！",
+    "emojis": [
+      "🥤",
+      "🪙",
+      "🔢",
+      "🌀",
+      "📦"
+    ],
+    "say": [
+      "大家好，我係 Tommy！日常機械研究所，第二堂開工！",
+      "今日拆汽水機。點解你撳一個掣，佢只會跌一罐俾你？"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "tommy": "side",
+      "bgm": "silent",
+      "emoji": "🥤",
+      "q": "同 Tommy 講聲你好，再講你最鍾意飲咩！",
+      "ask": "大家撳咪高峰，講聲你好，講埋你個名，同最鍾意飲咩！",
+      "reveal": "好多種飲品呀！我都口渴喇，開工！",
+      "seconds": 18
+    },
+    {
+      "kind": "fact",
+      "tommy": "bust",
+      "hook": "點解每次只跌一罐？",
+      "hookSay": "第一部分！呢個係汽水機入面嘅一格。睇住啲汽水，佢哋排晒隊。",
+      "art": {
+        "scene": "ml-vend-one"
+      },
+      "bubble": "下一位，到你！",
+      "say": "條彈弓轉一個圈，最前嗰罐就跌落去。後面嗰罐，啱啱好停喺邊！",
+      "why": "每罐汽水夾喺螺旋彈弓兩圈之間。",
+      "whySay": "秘密係呢條螺旋彈弓。每罐汽水夾喺兩圈之間，轉一圈，就郁一格。",
+      "doIt": "隻手指喺空中畫個圈！",
+      "doSay": "大家伸隻手指出嚟，喺空中畫一個圈。一圈，一罐！畫多個圈，又一罐！",
+      "card": "只跌一罐之謎"
+    },
+    {
+      "kind": "teach",
+      "tommy": "bust",
+      "title": [
+        "第一部分：",
+        "錢",
+        "去咗邊？"
+      ],
+      "hl": 1,
+      "say": "首先，你啲錢去咗邊？",
+      "pairs": [
+        {
+          "emoji": "🪙",
+          "home": "收錢器",
+          "sentence": "收錢器量硬幣大細同重量，認出係幾多錢。",
+          "say": "硬幣一入去，收錢器就量佢有幾大、幾重。認得係十蚊，熒幕就顯示十蚊！",
+          "repeat": "大家跟我講：收錢器，識認錢！",
+          "big": "$10",
+          "stage": {
+            "scene": "ml-vend-coin"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "tommy": "side",
+      "bgm": "lab-quiz",
+      "q": "收錢器點樣知道你投咗十蚊？",
+      "options": [
+        "量硬幣大細同重量",
+        "聞下個硬幣",
+        "問你投咗幾多"
+      ],
+      "correct": 0,
+      "line": "收錢器量硬幣大細同重量。",
+      "ask": "問題嚟喇！收錢器點樣知道你投咗十蚊？A，量硬幣大細同重量。B，聞下個硬幣。C，問你投咗幾多。用手機揀！",
+      "reveal": "答案係 A！收錢器量硬幣大細同重量，就認得係幾多錢。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "聞下個硬幣": [
+          "部機冇鼻㗎！佢係量大細同重量。"
+        ],
+        "問你投咗幾多": [
+          "佢唔會問你㗎，自己量就知！"
+        ]
+      }
+    },
+    {
+      "kind": "appliance",
+      "figure": "vending",
+      "inside": true,
+      "tommy": "off",
+      "bgm": "playful",
+      "seconds": 120,
+      "title": "一齊玩：拆開汽水機",
+      "ask": "而家大家親手試！汽水機已經拆開咗，入面全部睇得見。",
+      "tour": [
+        "右邊係收錢器，負責認錢，再將錢送去錢箱。",
+        "每格貨架都有條螺旋彈弓，後面有個馬達。",
+        "下面有道光，貨跌過就遮住佢，部機就知道出咗貨。",
+        "最底有壓縮機，負責令啲汽水凍冰冰。"
+      ],
+      "steps": [
+        {
+          "id": "coin",
+          "text": "投幣",
+          "say": "先投十蚊！熒幕顯示有錢，先可以揀嘢。"
+        },
+        {
+          "id": "pick",
+          "text": "揀嘢",
+          "say": "撳 B2！主機板就叫 B2 嗰個馬達轉一個圈。"
+        },
+        {
+          "id": "take",
+          "text": "攞嘢",
+          "say": "汽水跌落出貨口，推開個門就攞到！"
+        },
+        {
+          "id": "change",
+          "text": "找錢",
+          "say": "汽水七蚊，你俾十蚊，部機找返三蚊俾你。"
+        }
+      ],
+      "reveal": "投幣、揀嘢、攞嘢、找錢，全部搞掂！飲杯汽水先！"
+    },
+    {
+      "kind": "qa",
+      "tommy": "bust",
+      "title": "問答時間",
+      "say": "第一部分拆完喇！對汽水機有冇嘢想問？用電話撳「問 Tommy」，慢慢講。",
+      "close": "好，繼續拆！",
+      "seconds": 60
+    },
+    {
+      "kind": "teach",
+      "tommy": "bust",
+      "title": [
+        "第二部分：",
+        "點知",
+        "出咗貨？"
+      ],
+      "hl": 1,
+      "say": "部機點知你揀咗邊罐？又點知真係跌咗落嚟？",
+      "pairs": [
+        {
+          "emoji": "🌀",
+          "home": "螺旋彈弓",
+          "sentence": "馬達轉一圈，彈弓推每罐向前一格。",
+          "say": "你撳 B2，淨係 B2 嗰個馬達會轉。轉一圈，每罐汽水都向前行一格。",
+          "repeat": "大家跟我講：轉一圈，跌一罐！",
+          "big": "一圈",
+          "stage": {
+            "scene": "ml-vend-coil"
+          }
+        },
+        {
+          "emoji": "🔦",
+          "home": "出貨感應器",
+          "sentence": "汽水跌過光束，部機就知道出咗貨。",
+          "say": "出貨口上面有一道光。汽水一跌過，遮住道光，部機就知道真係出咗貨！",
+          "repeat": "大家跟我講：遮住道光，就係出咗貨！",
+          "big": "光束",
+          "stage": {
+            "scene": "ml-vend-sensor"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "tommy": "side",
+      "bgm": "lab-quiz",
+      "q": "汽水卡住冇跌，部機點知？",
+      "options": [
+        "道光冇俾遮住",
+        "汽水打電話話佢知",
+        "部機唔會知"
+      ],
+      "correct": 0,
+      "line": "冇嘢遮住道光，即係未出貨。",
+      "ask": "考下你！如果汽水卡住冇跌，部機點知？A，道光冇俾遮住。B，汽水打電話話佢知。C，部機唔會知。用手機揀！",
+      "reveal": "答案係 A！冇嘢遮住道光，部機就知未出貨，會再轉多次。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "汽水打電話話佢知": [
+          "汽水冇電話㗎！係靠道光。"
+        ],
+        "部機唔會知": [
+          "其實佢知㗎！道光冇俾遮住，就知未出貨。"
+        ]
+      }
+    },
+    {
+      "kind": "poll",
+      "tommy": "bust",
+      "bgm": "lab-quiz",
+      "seconds": 20,
+      "q": "你最想售賣機賣咩？",
+      "options": [
+        "凍飲",
+        "熱飲",
+        "雪糕"
+      ],
+      "ask": "投下票！你最想售賣機賣咩？A，凍飲。B，熱飲。C，雪糕。",
+      "thanks": "多謝大家投票！",
+      "explain": [
+        {
+          "emoji": "🧊",
+          "say": [
+            "凍飲最常見。",
+            "汽水機底有壓縮機，好似雪櫃咁，令啲飲品凍冰冰。"
+          ]
+        },
+        {
+          "emoji": "🍵",
+          "say": [
+            "日本有好多機賣熱飲！",
+            "入面有發熱器，同一部機可以有凍又有熱。"
+          ]
+        },
+        {
+          "emoji": "🍦",
+          "say": [
+            "雪糕機要更凍，大約零下十八度。",
+            "好多部唔用彈弓，用吸盤臂攞雪糕俾你！"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "tommy": "off",
+      "bgm": "silent",
+      "emoji": "🌀",
+      "sentence": "轉一圈，跌一罐。",
+      "ask": "輪到你！撳咪高峰，大聲講：轉一圈，跌一罐。",
+      "again": "再嚟一次：轉一圈，跌一罐！講得好似部汽水機咁準！",
+      "seconds": 15,
+      "language": "yue"
+    },
+    {
+      "kind": "ask",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent",
+      "emoji": "💡",
+      "q": "如果可以發明一部新售賣機，你想佢賣咩？",
+      "ask": "最後一條！如果你可以發明一部新售賣機，你想佢賣咩？撳咪高峰講，慢慢諗。",
+      "reveal": "嘩，好多古靈精怪嘅發明！研究所要請你哋做工程師喇！",
+      "seconds": 30
+    },
+    {
+      "kind": "qa",
+      "tommy": "bust",
+      "title": "問答時間",
+      "say": "汽水機拆完喇！仲有冇嘢想問我？用電話撳「問 Tommy」，慢慢講。",
+      "close": "多謝大家嘅問題！",
+      "seconds": 90
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🪙",
+        "收錢器",
+        "識認",
+        "錢"
+      ],
+      [
+        "🌀",
+        "彈弓轉一圈",
+        "跌",
+        "一罐"
+      ],
+      [
+        "🔦",
+        "遮住道光",
+        "就係",
+        "出咗貨"
+      ]
+    ],
+    "say": "今日拆咗汽水機：收錢器認錢，彈弓轉一圈跌一罐，道光確認出貨。下次買汽水，記得睇下！",
+    "bye": "下堂見！下次拆雪櫃！",
+    "badge": "機械研究員卡 第 2 張"
+  },
+  "analysis": {
+    "leadIn": [
+      "好，睇下大家答成點！",
+      "結果出爐喇，一齊睇下！",
+      "研究員們，對答案時間！",
+      "等我睇下部機記低咗咩！"
+    ],
+    "allRight": [
+      "嘩！全部答啱！個個都係工程師！",
+      "完美！一個錯都冇，部機都要拍手！",
+      "人人答啱！研究所要同你哋加人工喇！",
+      "全中！你哋個腦好似部精密機器！"
+    ],
+    "mostRight": [
+      "好嘢！大部分人都答啱！",
+      "做得好！好多人都睇穿咗部機。",
+      "幾好呀！成班大部分都掌握到。",
+      "勁！大部分研究員都搵到答案。"
+    ],
+    "mixed": [
+      "有人啱，有人未肯定，冇問題！",
+      "今次答案有啲唔同，拆多次就清楚。",
+      "呢題有少少難，咁先好玩嘛！",
+      "一半半，好正常，我哋再睇清楚。"
+    ],
+    "mostWrong": [
+      "呢題好刁鑽！我哋一齊記住佢。",
+      "唔緊要，拆錯先學得識，而家知道喇。",
+      "今次唔多人答啱，部機都有啲古怪嘅。",
+      "好難呀呢題！記住答案，下次就識。"
+    ],
+    "noneRight": [
+      "呢題真係好難！而家我哋知道答案喇。",
+      "冇問題！呢條係機械界嘅難題。",
+      "今次冇人答啱，但大家都試咗，好嘢！",
+      "全部估錯？咁先知部機幾聰明！"
+    ],
+    "noAnswers": [
+      "今次冇人撳喎，下一題記得撳答案呀！",
+      "部機等緊大家答案呀，下一題試下！",
+      "唔使怕醜，撳錯都冇問題！",
+      "下一題用手機撳一個答案啦！"
+    ],
+    "singleRight": [
+      "好嘢！你答啱喇！",
+      "做得好！你睇穿咗部機！",
+      "你識呀！好叻！",
+      "啱晒！工程師就係你！"
+    ],
+    "singleWrong": [
+      "幾好嘅嘗試！而家你知道答案喇。",
+      "今次唔啱，冇問題，一齊記住佢。",
+      "好嘅嘗試！部機都有啲古怪嘅。",
+      "差少少！下一題一定得。"
+    ],
+    "someSilent": [
+      "有啲研究員未答到，下次快啲撳呀！",
+      "有幾位未撳到，下次記得喺時間完之前撳。",
+      "唔好忘記用手機撳答案呀！",
+      "仲有人未撳，下一題要快手啲喎！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "多謝大家開口！一齊聽下。",
+      "好多把聲！睇下講成點。",
+      "講完喇！等我聽下。"
+    ],
+    "allRight": [
+      "嘩！大家講得好清楚！",
+      "人人講得好正，好似機械專家咁！",
+      "清楚晒！部機都聽得明！"
+    ],
+    "mostRight": [
+      "講得好呀！大部分人都好清楚。",
+      "好嘢！好多人講得好準。",
+      "好正！再多講幾次就更順。"
+    ],
+    "mixed": [
+      "講得唔錯，繼續努力！",
+      "有啲字難少少，多講幾次就得。",
+      "好勇敢！再嚟就更好。"
+    ],
+    "mostWrong": [
+      "呢句有啲長，大家已經好勇敢喇！",
+      "冇問題，慢慢講，多練幾次。",
+      "難句嚟㗎，講出口已經好叻！"
+    ],
+    "noneRight": [
+      "冇問題，講嘢要多啲練習，你哋好勇敢！",
+      "呢句好拗口，下次一定順啲！",
+      "肯開口就係好開始！"
+    ],
+    "noAnswers": [
+      "今次我聽唔到聲，下次撳咪高峰講嘢啦！",
+      "部機聽唔到聲喎，下次大聲啲！",
+      "撳咪高峰講就得，唔使驚！"
+    ],
+    "singleRight": [
+      "好嘢！你講得好清楚！",
+      "正！好似工程師咁講！",
+      "清楚晒，好叻！"
+    ],
+    "singleWrong": [
+      "好嘅嘗試！你好勇敢開口。",
+      "差少少！再講一次就得。",
+      "講得幾好，繼續加油！"
+    ],
+    "someSilent": [
+      "有啲同學未開口，下次撳咪高峰試下啦！",
+      "仲有人未講，下次一齊講！",
+      "唔使怕，下次撳咪高峰講啦！"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "yue",
+    "sttLanguage": "yue",
+    "outline": "日常機械研究所第 2 堂：汽水機。收錢器量硬幣大細同重量認錢，錢入錢箱，找錢由找錢筒出。每格貨架有條螺旋彈弓，後面有馬達；撳 B2，主機板只叫 B2 馬達轉一圈，每罐向前一格，最前一罐跌落出貨口。出貨口有道光（出貨感應器），汽水跌過遮住道光，部機就知出咗貨；冇遮住即係卡住，會再轉。機底有壓縮機令飲品凍。汽水七蚊，俾十蚊找三蚊。",
+    "audience": "Hong Kong learners of every age, from school kids to grandparents; speak plain, warm, playful Cantonese in short sentences, and never call them children",
+    "leadIns": [
+      "哦，有研究員舉手！等我聽下你嘅問題。",
+      "等等！有人想問我嘢。",
+      "噢，有問題！等我諗諗。"
+    ],
+    "leadOuts": [
+      "好問題！好，我哋繼續拆。",
+      "多謝你！繼續開工。",
+      "希望答到你！好，我哋繼續。"
+    ]
+  }
+}

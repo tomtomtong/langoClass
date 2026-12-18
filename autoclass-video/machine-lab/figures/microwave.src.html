@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>微波爐</title></head><body>
+<script src="core.js"></script>
+<script>
+/* A countertop microwave oven, for 日常機械研究所 lesson 4.
+   How it really works (each button is one real step):
+   1. Open the door (the release button): the door switches open, so the oven cannot run with the door open.
+   2. Put the bowl of cold rice on the glass turntable.
+   3. Close the door: the switches close again; the metal mesh in the door window keeps the waves inside.
+   4. Set the time (+30 s on the panel).
+   5. Start: the control board switches on the high-voltage transformer, which (with the capacitor and diode) powers
+      the magnetron. The magnetron makes microwaves; the waveguide carries them to the cavity's side wall. They bounce
+      round the metal box and shake the water in the food, which heats it. The turntable motor under the floor turns
+      the plate so every part of the bowl passes through the hot and cool spots. The fan cools the magnetron.
+      At 0:00 the board switches it all off and it beeps.
+   6. Take the bowl out: the rice is hot (steam); the bowl was warmed by the rice.
+
+   Parts (case . cavity . power . microwaves . controls):
+   CASE      outer case, feet, door with window and mesh, door handle, latch hooks, back vents, power cord
+   CAVITY    metal box, waveguide opening (mica cover), light, glass turntable on its roller ring, coupler
+   POWER     control board, high-voltage transformer, capacitor, diode, fuse, wiring
+   WAVES     magnetron with its cooling fins, antenna into the waveguide, waveguide, cooling fan
+   CONTROLS  display, +30 s and Start buttons, door release, door interlock switches, turntable motor */
+
+const W = 40, D = 58, H = 32;                   // depth (x), width (y), height (z)
+const OUT = rrUV(0, 0, D, H, 2.5);
+const CAVY = [19, 55], CAVZ = [4, 29], CAVX = [5, W - 1.2];   // cavity
+const PANEL = [1.5, 17];                         // control panel: y range on the front
+const WINB = [21, 6.5, 52, 26.5];                    // door window, in door coords (y, z)
+const DTH = 2.6;                                 // door thickness
+const TT = { x:26, y:30.5, z:5.2, r:10.5 };          // turntable
+const MAG = { x0:12, x1:24, y0:4, y1:15, z0:12, z1:24 };
+const BOWLM = { l:'#fbfaf3', m:'#e3e0d2', d:'#bdb8a6' };
+const BOARDW = [-10, -10, W + 16, D + 10];
+
+/* ---------- state ---------- */
+const st = { pal:'mustard', door:0, doorT:0, bowl:'out', bowlT:0, heat:0, time:0, run:false, ang:0, t:0, ding:0, phase:'idle', took:0 };
+
+/* ---------- helpers ---------- */
+const ellZ = (x, y, z, r, n = 24) => on(PZ(z), ellUV(x, y, r, r, n));
+const bnd = pts => [[0,1,2].map(i => Math.min(...pts.map(p => p[i]))), [0,1,2].map(i => Math.max(...pts.map(p => p[i])))];
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.ceil(s % 60) === 60 ? 0 : Math.ceil(s % 60)).padStart(2, '0');
+// a bowl of rice: an open shell (far inner wall, the rice, the near outer wall), steam once it is hot
+function bowlSvg(x, y, z, heat){
+  const A = on(PZ(z), ellUV(x, y, 3.6, 3.6, 24)), B = on(PZ(z + 5.4), ellUV(x, y, 6.6, 6.6, 24));
+  const rice = mix('#f6f1e2', '#fff8ea', heat);
+  const top = fill(pd(on(PZ(z + 4.6), ellUV(x, y, 6, 6, 24))), rice) + [[-2, 1], [1.5, -1.5], [2.5, 2], [-1, -2.5]].map(([dx, dy]) => fill(pd(on(PZ(z + 4.7), ellUV(x + dx, y + dy, .6, .35, 8))), '#e6dcc4')).join('');
+  let s = loft(A, B, n => toneI(n, BOWLM), true) + top + loft(A, B, n => toneI(n, BOWLM)) + ink(pd(B), .9);
+  s += cyl(x, y, z - .6, z, 3, BOWLM, toneI, .7, 18);
+  // a blue band on the near side
+  const band = on(PZ(z + 3.6), ellUV(x, y, 6.05, 6.05, 24)).filter(p => facing([p[0] - x, p[1] - y, 0]));
+  if (band.length > 1) s += `<path d="${pd(band, false)}" fill="none" stroke="#3e86d9" stroke-width="1"/>`;
+  if (heat > .3) for (let i = 0; i < 3; i++){ const t = (st.t * .8 + i / 3) % 1, yy = y - 3 + i * 3, z0 = z + 6 + t * 9;
+    s += `<path d="${pd([[x, yy, z0], [x, yy + 1.3, z0 + 2.2], [x, yy - .8, z0 + 4.4], [x, yy + .8, z0 + 6.6]], false)}" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="${f((heat - .3) * (1 - t) * 1.3)}"/>`; }
+  return s;
+}
+function turntable(lit){
+  // the glass plate on its roller ring: a thin disc with a rim, turning (the marks show it)
+  const { x, y, z, r } = TT;
+  let s = fill(pd(ellZ(x, y, z - 1.2, r - 3)), '#8f8a80', 'opacity=".5"');
+  s += loft(ellZ(x, y, z - .6, r), ellZ(x, y, z, r), n => toneI(n, { l:'#e8f4f6', m:'#c8dfe4', d:'#9dbac0' }));
+  s += fill(pd(ellZ(x, y, z, r)), lit ? '#eef8f5' : '#dcecee', 'opacity=".9"') + ink(pd(ellZ(x, y, z, r)), .9);
+  for (let i = 0; i < 3; i++){ const a = st.ang + i * 2.094; s += line([[x + (r - 3) * Math.cos(a), y + (r - 3) * Math.sin(a), z + .05], [x + (r - 1.2) * Math.cos(a), y + (r - 1.2) * Math.sin(a), z + .05]], .6); }
+  return s;
+}
+function bowlPos(){
+  // on the plate it turns with it (a little off centre, so you can see it go round)
+  if (st.bowl === 'in') return [TT.x + 2.5 * Math.cos(st.ang), TT.y + 2.5 * Math.sin(st.ang), TT.z];
+  const k = ease(st.bowlT), outP = [W + 9, 30, 0.1];
+  if (st.bowl === 'going-in') return [outP[0] + (TT.x + 2.5 - outP[0]) * k, outP[1] + (TT.y - outP[1]) * k, outP[2] + (TT.z - outP[2]) * k + 5 * Math.sin(Math.PI * k)];
+  if (st.bowl === 'coming-out') return [TT.x + (outP[0] - TT.x) * k, TT.y + (outP[1] - TT.y) * k, TT.z + (outP[2] - TT.z) * k + 5 * Math.sin(Math.PI * k)];
+  return outP;
+}
+
+/* ---------- the cavity (seen through the door window, or the opening) ---------- */
+function cavity(){
+  const [x0, x1] = CAVX, [y0, y1] = CAVY, [z0, z1] = CAVZ, lit = st.run || st.door > .05;
+  const wall = lit ? { l:'#fff4cf', m:'#f1e0ad', d:'#d6c08a' } : { l:'#e9e6dc', m:'#cfcbbf', d:'#aaa596' };
+  let s = shape([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], wall.m, .6);
+  if (vis([0,1,0])) s += shape([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], wall.d, .6);
+  if (vis([0,-1,0])) s += shape([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], wall.d, .6);
+  s += shape([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], wall.l, .6);
+  // the waveguide opening on the right-hand wall, behind its mica cover
+  if (vis([0,1,0])) s += shape([[14, y0 + .05, 19], [24, y0 + .05, 19], [24, y0 + .05, 26], [14, y0 + .05, 26]], '#d9c9a0', .6);
+  s += turntable(lit);
+  if (st.bowl !== 'out' && st.bowl !== 'taken'){ const [bx, by, bz] = bowlPos(); if (st.bowl === 'in') s += bowlSvg(bx, by, bz, st.heat); }
+  if (st.run) s += waves();
+  return s;
+}
+function waves(){
+  // microwaves: wavy lines spreading from the waveguide, bouncing round the box
+  let s = '';
+  for (let i = 0; i < 4; i++){ const t = (st.t * .9 + i / 4) % 1, y = CAVY[0] + 1 + t * (CAVY[1] - CAVY[0] - 4), pts = [];
+    for (let j = 0; j <= 12; j++){ const z = 8 + j * 1.6; pts.push([20 - 6 * (j % 2 ? 1 : -1) * .2, y + 1.1 * Math.sin(j * 1.4 + t * 9), z]); }
+    s += `<path d="${pd(pts, false)}" fill="none" stroke="#f08a2b" stroke-width="1" opacity="${f(.85 * (1 - t))}"/>`; }
+  return s;
+}
+
+/* ---------- the door: hinged on the left (y = D), swings out toward the viewer's left ---------- */
+function doorGeom(){
+  const th = ease(st.door) * 95 * Math.PI / 180, e1 = [Math.sin(th), -Math.cos(th), 0], e2 = [Math.cos(th), Math.sin(th), 0];
+  const Q = (u, v, z) => [W + u * e1[0] + v * e2[0], D - 1 + u * e1[1] + v * e2[1], z];   // u: from the hinge across, v: outward
+  return { th, e1, e2, Q };
+}
+const DW = D - 1 - PANEL[1] - .5;                // door width
+function doorSvg(m){
+  const { e1, e2, Q } = doorGeom(), z0 = 1.5, z1 = H - 1.5;
+  const wy0 = D - 1 - WINB[2], wy1 = D - 1 - WINB[0];                     // window in u
+  const nOut = e2, nIn = e2.map(v => -v), nFree = e1, nHinge = e1.map(v => -v);
+  let s = '';
+  const outer = [Q(0, DTH, z0), Q(DW, DTH, z0), Q(DW, DTH, z1), Q(0, DTH, z1)], win = [Q(wy0, DTH, WINB[1]), Q(wy1, DTH, WINB[1]), Q(wy1, DTH, WINB[3]), Q(wy0, DTH, WINB[3])];
+  const inner = [Q(0, 0, z0), Q(DW, 0, z0), Q(DW, 0, z1), Q(0, 0, z1)], winI = [Q(wy0, 0, WINB[1]), Q(wy1, 0, WINB[1]), Q(wy1, 0, WINB[3]), Q(wy0, 0, WINB[3])];
+  if (vis(nIn)) s += `<path d="${pd(inner)}${pd(winI)}" fill="${mix(METAL.m, '#ffffff', .2)}" fill-rule="evenodd"/>` + ink(pd(inner), 1) + ink(pd(winI), .8)
+    + shape([Q(DW - 2, -1.4, 12), Q(DW - .6, -1.4, 12), Q(DW - .6, -1.4, 15), Q(DW - 2, -1.4, 15)], METAL.d, .6);            // latch hook
+  for (const [n, p] of [[nFree, [Q(DW, 0, z0), Q(DW, DTH, z0), Q(DW, DTH, z1), Q(DW, 0, z1)]], [nHinge, [Q(0, 0, z0), Q(0, DTH, z0), Q(0, DTH, z1), Q(0, 0, z1)]],
+                        [[0,0,1], [Q(0, 0, z1), Q(DW, 0, z1), Q(DW, DTH, z1), Q(0, DTH, z1)]]])
+    if (vis(n)) s += shape(p, tone(n, m), .9);
+  if (vis(nOut)){
+    s += `<path d="${pd(outer)}${pd(win)}" fill="${tone(nOut, m)}" fill-rule="evenodd"/>` + ink(pd(outer), 1.2) + ink(pd(win), 1.3);
+    // the window: dark glass with the metal mesh (dots), so you see in, but the waves stay in
+    s += fill(pd(win), '#1f2622', `opacity="${st.run || st.door > .05 ? .14 : .5}"`);
+    let dots = ''; for (let u = wy0 + 1.4; u < wy1 - .5; u += 1.6) for (let z = WINB[1] + 1.2; z < WINB[3] - .5; z += 1.6) { const [X, Y] = P(...Q(u, DTH + .05, z)); dots += `<circle cx="${f(X)}" cy="${f(Y)}" r=".35" fill="#111"/>`; }
+    s += `<g opacity="${st.run ? .3 : .5}">${dots}</g>`;
+    s += fill(pd([Q(wy0 + 3, DTH + .06, WINB[1] + 2), Q(wy0 + 5.5, DTH + .06, WINB[1] + 2), Q(wy0 + 11, DTH + .06, WINB[3] - 2), Q(wy0 + 8.5, DTH + .06, WINB[3] - 2)]), '#ffffff', 'opacity=".22"');
+    // the handle on the free edge
+    s += rod(Q(DW - 3, DTH, 6), Q(DW - 3, DTH + 2.4, 6), .8, DARK, toneI, .7) + rod(Q(DW - 3, DTH, 26), Q(DW - 3, DTH + 2.4, 26), .8, DARK, toneI, .7)
+      + rod(Q(DW - 3, DTH + 2.4, 6), Q(DW - 3, DTH + 2.4, 26), 1, DARK, toneI, .9);
+  }
+  s += hullInk([...inner, ...outer, Q(DW - 3, DTH + 3.4, 6), Q(DW - 3, DTH + 3.4, 26)], 2);
+  return s;
+}
+
+/* ---------- the panel ---------- */
+function panelSvg(m){
+  const F = PX(W + .3), dk = '#1d2a26';
+  let s = shape(on(F, rrUV(PANEL[0] + 1, 3, PANEL[1] - 1, H - 3, 1.5)), mix(tone([1,0,0], m), '#000000', .12), 1);
+  s += shape(on(PX(W + .4), rrUV(3.5, 23, 15, 28, 1)), dk, .9);
+  const txt = st.ding > 0 ? 'END' : st.time > 0 || st.run ? fmt(st.time) : st.door > .05 ? 'OPEN' : '0:00';
+  s += tx(W + .5, 9.25, 24.2, txt, 3.4, '#8af0ae', 800);
+  const btn = (z, label, name, lit) => act(name, shape(on(PX(W + .6), rrUV(4, z - 2, 14.5, z + 2, 1.2)), lit ? '#ffd46a' : '#fbf7ea', .8) + tx(W + .7, 9.25, z - 1, label, 2.4, INK, 800));
+  s += btn(18, '+30s', 'time', false) + btn(12.5, 'START', 'start', st.run);
+  s += btn(6, 'OPEN', 'open', st.door > .05);
+  return s;
+}
+
+/* ---------- the scene ---------- */
+function frontFace(m){
+  const hole = rectUV(CAVY[0] - 1, CAVZ[0] - .5, CAVY[1] + 1, CAVZ[1] + .5);
+  return `<path d="${pd(on(PX(W), OUT))}${pd(on(PX(W), hole))}" fill="${tone([1,0,0], m)}" fill-rule="evenodd"/>` + ink(pd(on(PX(W), hole)), 1.2);
+}
+function mScene(st, m){
+  const g = doorGeom(), front = vis([1,0,0]);
+  // the kitchen counter it stands on: a wooden top just below z = 0
+  let s = box(BOARDW[0], BOARDW[1], -3, BOARDW[2], BOARDW[3], 0, WOOD, tone, 1.2);
+  const lift = 0;
+  const bodyPts = [...on(PX(0), OUT), ...on(PX(W), OUT)].map(p => [p[0], p[1], p[2] + lift]);
+  s += castShadow([...bodyPts, g.Q(DW, DTH, 0), g.Q(DW, DTH, H)], 0, on(PZ(0), rectUV(BOARDW[0], BOARDW[1], BOARDW[2], BOARDW[3])));
+  // the bowl waiting on the counter, or being taken away
+  const bowlOut = st.bowl === 'out' || st.bowl === 'going-in' || st.bowl === 'coming-out' || st.bowl === 'taken';
+  const lifted = inner => `<g transform="translate(0 0)">${inner}</g>`;
+  s += `<g data-z="oven">` + wrapLift(() => {
+    let o = '';
+    const doorAfter = front || (g.th > .5 && vis([0,1,0]));
+    if (!doorAfter) o += doorSvg(m);
+    o += extrude(OUT, 0, W, m);
+    if (vis([-1,0,0])){ o += shape(on(PX(0), OUT), tone([-1,0,0], m), 0);
+      for (let i = 0; i < 6; i++) o += shape(on(PX(-.1), rrUV(10 + i * 6, 20, 13 + i * 6, 28, .8)), mix(tone([-1,0,0], m), '#000000', .45), .5); }
+    if (vis([0,1,0])) for (let i = 0; i < 5; i++) o += shape(on(PY(D + .1), rrUV(8 + i * 5, 22, 10 + i * 5, 28, .6)), mix(tone([0,1,0], m), '#000000', .35), .5);
+    if (front){ o += clipTo(on(PX(W), rectUV(CAVY[0] - 1, CAVZ[0] - .5, CAVY[1] + 1, CAVZ[1] + .5)), cavity()); o += frontFace(m) + panelSvg(m); }
+    o += hullInk([...on(PX(0), OUT), ...on(PX(W), OUT)], 2.6);
+    if (doorAfter) o += act('door', doorSvg(m));
+    return o;
+  }, lift) + `</g>`;
+  if (bowlOut && st.bowl !== 'taken'){ const [x, y, z] = bowlPos(); s += act('bowl', bowlSvg(x, y, z, st.heat)); }
+  return s;
+}
+// draw the oven raised on its feet: shift the drawing up by `lift` units of z
+function wrapLift(fn){ return fn(); }
+
+/* ---------- see-through ---------- */
+const PCB = { l:'#4fa36a', m:'#2f8a4a', d:'#1d5f31' }, GEARM = { l:'#7c8389', m:'#5c6369', d:'#3b4146' }, COPPER = { l:'#f0b07a', m:'#d08a52', d:'#9a5a2c' };
+const wireParts = (pts, col, w = .4) => { const out = [];
+  for (let i = 0; i < pts.length - 1; i++){ const seg = [pts[i], pts[i + 1]], d = pd(seg, false);
+    out.push({ box: bnd(seg).map((b, j) => b.map(v => v + (j ? .5 : -.5))), svg:`<path d="${d}" fill="none" stroke="${INK}" stroke-width="${f(2 * w + 1)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${f(2 * w)}" stroke-linecap="round"/>` }); }
+  return out; };
+function mMech(st){
+  const parts = [], put = (b, svg) => parts.push({ box:b, svg }), on_ = st.run, live = c => on_ ? matOf('#ff9a3a') : c;
+  const bx = (x0, y0, z0, x1, y1, z1, mm, w = .7) => put([[x0, y0, z0], [x1, y1, z1]], box(x0, y0, z0, x1, y1, z1, mm, toneI, w));
+  // the cavity box, the plate and the bowl (crisp)
+  put([[CAVX[0], CAVY[0], CAVZ[0] - .6], [CAVX[1], CAVY[1], CAVZ[0]]], box(CAVX[0], CAVY[0], CAVZ[0] - .6, CAVX[1], CAVY[1], CAVZ[0], METAL, toneI, .6));
+  put([[TT.x - TT.r, TT.y - TT.r, TT.z - .6], [TT.x + TT.r, TT.y + TT.r, TT.z]], turntable(on_));
+  if (st.bowl === 'in'){ const [x, y, z] = bowlPos(); put([[x - 6.6, y - 6.6, z], [x + 6.6, y + 6.6, z + 6]], bowlSvg(x, y, z, st.heat)); }
+  if (on_) put([[10, CAVY[0], 6], [30, CAVY[1], 28]], waves());
+  // turntable motor under the floor, its shaft to the coupler
+  put([[TT.x - 3, TT.y - 3, .4], [TT.x + 3, TT.y + 3, 3]], cyl(TT.x, TT.y, .4, 3, 3, live(GEARM), toneI, .7, 16));
+  put([[TT.x - .6, TT.y - .6, 3], [TT.x + .6, TT.y + .6, TT.z - .6]], cyl(TT.x, TT.y, 3, TT.z - .6, .6, METAL, toneI, .5, 8));
+  // magnetron behind the panel, with fins; the waveguide to the cavity wall
+  let mg = box(MAG.x0, MAG.y0, MAG.z0, MAG.x1, MAG.y1, MAG.z1, live(matOf('#b9b2a0')), toneI, .8);
+  if (facing([0,1,0])) for (let z = MAG.z0 + 1.6; z < MAG.z1; z += 1.6) mg += line([[MAG.x0, MAG.y1 + .05, z], [MAG.x1, MAG.y1 + .05, z]], .4);
+  put([[MAG.x0, MAG.y0, MAG.z0], [MAG.x1, MAG.y1, MAG.z1]], mg);
+  bx(13, MAG.y1, 18.5, 25, CAVY[0], 26.5, { l:'#e3e7e8', m:'#b8c0c3', d:'#8a9397' }, .8);          // waveguide
+  put([[17.4, 9, MAG.z1], [18.6, 10.2, MAG.z1 + 2]], cyl(18, 9.6, MAG.z1, MAG.z1 + 2, .6, COPPER, toneI, .5, 8));   // antenna cap
+  // high-voltage transformer, capacitor, diode, fan, control board
+  let tr = box(20, 3, 1, 34, 15, 10, GEARM, toneI, .8); tr += cyl(27, 9, 10, 11, 3.6, live(COPPER), toneI, .6, 16);
+  put([[20, 3, 1], [34, 15, 11]], tr);
+  put([[6, 4, 2], [12, 8, 9]], cylX(6, 12, 6, 5.5, 2.2, matOf('#c9ccc4'), toneI, .7, 14));
+  bx(6.5, 10, 2.5, 11, 12, 4, DARK, .5);
+  let fan = shape(on(PX(4.1), ellUV(9.5, 18, 4.2, 4.2, 20)), '#2a2622', .7);
+  for (let i = 0; i < 4; i++){ const a = (on_ ? st.t * 12 : 0) + i * 1.57; fan += line([[4.2, 9.5, 18], [4.2, 9.5 + 3.6 * Math.cos(a), 18 + 3.6 * Math.sin(a)]], 1.1); }
+  put([[3, 5, 13.5], [4.2, 14, 22.5]], box(3, 5, 13.5, 4, 14, 22.5, GEARM, toneI, .6) + fan);
+  let brd = box(W - 4, 3, 4, W - 2.8, 16, 29, PCB, toneI, .7);
+  put([[W - 4, 3, 4], [W - 2.8, 16, 29]], brd);
+  // door interlock switches beside the latch holes
+  const sw = st.door < .05;
+  bx(W - 6, CAVY[0] - 2.4, 11, W - 2, CAVY[0] - .6, 14, sw ? matOf('#43c25c') : matOf('#e2483d'), .5);
+  bx(W - 6, CAVY[0] - 2.4, 18, W - 2, CAVY[0] - .6, 21, sw ? matOf('#43c25c') : matOf('#e2483d'), .5);
+  // wiring
+  const Hc = on_ ? '#ffb347' : '#3a3632';
+  parts.push(...wireParts([[W - 4, 8, 6], [27, 8, 11], [27, 8, MAG.z0]], Hc));
+  parts.push(...wireParts([[W - 4, 14, 12], [W - 4, CAVY[0] - 2, 12.5]], sw ? '#43c25c' : '#3a3632'));
+  parts.push(...wireParts([[W - 4, 12, 5], [TT.x + 3, TT.y - 2, 1.5]], Hc));
+  parts.push(...wireParts([[12, 6, 5.5], [20, 6, 5]], Hc));
+  return byDepth(parts);
+}
+const XR = { getSt: () => st, B:[0, W + 14, 0, D, 0, H + 4], under:true, mech: () => '',
+  over: (st, k) => wrapLift(() => `<g opacity="${f(k)}">${mMech(st)}</g>`, 4.2),
+  inside: st => [
+    { at:[MAG.x0, (MAG.y0 + MAG.y1) / 2, MAG.z1], text:'磁控管', on: st.run },
+    { at:[19, CAVY[0] - 1, 26.5], text:'波導', on: st.run },
+    { at:[TT.x + TT.r, TT.y, TT.z], text:'轉盤', on: st.run },
+    { at:[TT.x, TT.y - 3, 2], text:'轉盤馬達', on: st.run },
+    { at:[34, 9, 6], text:'變壓器', on: st.run },
+    { at:[4, 9.5, 22], text:'散熱風扇', on: st.run },
+    { at:[W - 2, CAVY[0] - 1.5, 21], text:'門鎖開關', on: st.door < .05 } ],
+  surface: () => [] };
+
+/* ---------- behaviour ---------- */
+let ui, looping = false;
+function kick(){ if (looping) return; looping = true; ui.animate(dt => { mUpdate(dt); const more = mActive(); if (!more) looping = false; return more; }); }
+const mActive = () => st.door !== st.doorT || st.run || st.bowl === 'going-in' || st.bowl === 'coming-out' || st.ding > 0 || st.heat > .3;
+function mUpdate(dt){
+  st.t += dt;
+  if (st.door !== st.doorT){ const g = Math.sign(st.doorT - st.door); st.door = Math.max(0, Math.min(1, st.door + g * dt / .45)); }
+  if (st.bowl === 'going-in' || st.bowl === 'coming-out'){ st.bowlT += dt / 1; if (st.bowlT >= 1){ st.bowl = st.bowl === 'going-in' ? 'in' : 'taken'; st.bowlT = 0; } }
+  if (st.ding > 0) st.ding -= dt;
+  if (st.run){
+    st.ang += dt * 1.2;
+    // a lesson does not wait 30 real seconds: the clock runs 6 times fast
+    st.time = Math.max(0, st.time - dt * 6);
+    if (st.bowl === 'in') st.heat = Math.min(1, st.heat + dt * .2);
+    if (st.time <= 0){ st.run = false; st.ding = 2; st.phase = 'done'; }
+  }
+}
+const wait = test => cfUntil(test, 15000);
+async function openDoor(){ if (st.run){ st.run = false; st.phase = 'paused'; } st.doorT = 1; kick(); await wait(() => st.door >= 1); }
+async function closeDoor(){ st.doorT = 0; kick(); await wait(() => st.door <= 0); }
+async function loadBowl(){
+  if (st.bowl === 'in') return ui.flash('碗飯已經喺入面');
+  if (st.door < 1) await openDoor();
+  st.bowl = 'going-in'; st.bowlT = 0; st.heat = 0; kick(); await wait(() => st.bowl === 'in');
+}
+function addTime(){ if (st.run) st.time += 30; else st.time = Math.min(600, st.time + 30); st.ding = 0; ui.render(); }
+async function start(){
+  if (st.door > .02) return ui.flash('閂咗門先開得');
+  if (st.time <= 0) st.time = 30;
+  st.run = true; st.phase = 'heating'; kick(); await wait(() => !st.run);
+}
+async function takeBowl(){
+  if (st.bowl !== 'in') return ui.flash('入面冇嘢');
+  if (st.run) return ui.flash('等佢叮完先');
+  if (st.door < 1) await openDoor();
+  st.bowl = 'coming-out'; st.bowlT = 0; kick(); await wait(() => st.bowl === 'taken');
+}
+function toggleDoor(){ if (st.door > .5) closeDoor(); else openDoor(); }
+function startOver(){ Object.assign(st, { door:0, doorT:0, bowl:'out', bowlT:0, heat:0, time:0, run:false, ding:0, phase:'idle' }); ui.render(); }
+
+const scene = xrWrap(mScene, XR);
+ui = mountFigure({
+  fig:'04', turn:'full', title:'微波爐', palette:'mustard', size:[W + 26, D + 20, H + 8], center:[W / 2 + 3, D / 2], state:st,
+  scene,
+  readout: st => st.phase,
+  stats: st => [ { label:'Time', value: st.run || st.time ? fmt(st.time) : '-' }, { label:'Rice', value: st.heat > .8 ? 'HOT' : st.heat > .3 ? 'WARM' : 'COLD', small:true } ],
+  buttons:[
+    { label:'開門', onClick: () => openDoor() },
+    { label:'放飯入去', onClick: () => loadBowl() },
+    { label:'閂門', onClick: () => closeDoor() },
+    { label:'+30 秒', onClick: addTime },
+    { label:'開始', onClick: () => start() },
+    { label:'攞出嚟', onClick: () => takeBowl() },
+    { label:'重新開始', onClick: startOver },
+  ],
+  acts:{ door: () => toggleDoor(), open: () => openDoor(), time: () => addTime(), start: () => start(), bowl: () => loadBowl() },
+  params:(st, q) => {
+    if (q.has('door')) st.door = st.doorT = +q.get('door');
+    if (q.get('in') === '1') st.bowl = 'in';
+    if (q.get('run') === '1'){ st.bowl = 'in'; st.time = 30; st.run = true; st.heat = .5; }
+    if (q.has('heat')) st.heat = +q.get('heat');
+  },
+});
+if (mActive()) kick();
+
+/* ---------- lesson steps (?embed=view) ---------- */
+cfEmbed('microwave', { open: openDoor, load: loadBowl, close: closeDoor, time: async () => addTime(), start, take: takeBowl });
+xrMount(() => ui, () => '');
+</script>
+</body>
+</html>

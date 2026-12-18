@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日常機械研究所｜AutoClass 試版</title>
+  <link rel="stylesheet" href="/autoclass.css">
+  <link rel="stylesheet" href="/autoclass-live.css">
+  <style>
+    body { margin: 0; padding: 1.25rem; background: #092636; color: #fff6df; font: 1rem system-ui, sans-serif; overflow: auto; min-height: 100dvh; }
+    main { max-width: 1340px; margin: auto; }
+    header { margin-bottom: 1rem; }
+    h1 { margin: 0 0 .4rem; }
+    p { margin: .4rem 0 .65rem; }
+    nav { display: flex; flex-wrap: wrap; gap: .6rem; padding: .4rem 0; }
+    button, input { font: inherit; }
+    button { background: #ffe099; border: 2px solid transparent; border-radius: .5rem; padding: .65rem .85rem; min-height: 44px; color: #112e45; cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #70dfd7; outline-offset: 2px; }
+    button[aria-pressed="true"] { outline: 2px solid #70dfd7; outline-offset: 2px; }
+    .preview-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 3fr) minmax(265px, 1fr); }
+    .projection .frame { width: 100%; }
+    .projection { overflow: hidden; border-radius: .75rem; background: #e6eef0; aspect-ratio: 16 / 9; }
+    .phone { background: #163b4e; padding: 1rem; border-radius: .75rem; }
+    .phone h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+    .phone iframe { width: 100%; border: 0; height: 240px; border-radius: .5rem; }
+    .phone input { width: 100%; padding: .5rem; }
+    #activity { display: grid; gap: .55rem; }
+    #bookend { color: #112e45; width: 100%; text-align: center; padding: 10%; }
+    @media (max-width: 820px) { .preview-grid { grid-template-columns: 1fr; } }
+  </style>
+  <script defer src="/autoclass-live.js"></script>
+  <script defer src="/preview.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>日常機械研究所</h1>
+      <p>四堂廣東話 AutoClass · 本地試版</p>
+      <nav id="lessons" aria-label="四堂課"></nav>
+      <nav aria-label="播放控制">
+        <button id="start" type="button" disabled>開始上堂</button>
+        <button id="music" type="button" aria-pressed="true">音樂</button>
+      </nav>
+      <p>試堂用 Mac 廣東話旁白；發問同口頭回答喺正式課堂先會連接全班房間。</p>
+    </header>
+    <div class="preview-grid">
+      <div class="projection">
+        <div class="frame">
+          <div id="bookend"><h2 id="title"></h2><p id="sub"></p></div>
+          <div class="live-stage" id="live-stage" hidden></div>
+        </div>
+      </div>
+      <section class="phone" aria-label="學生手機試玩">
+        <h2>學生手機</h2>
+        <div id="activity"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

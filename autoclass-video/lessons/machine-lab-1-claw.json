@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "id": "machine-lab-1-claw",
+  "title": "夾公仔機｜點解夾到又跌？",
+  "theme": "mist",
+  "eyebrow": "日常機械研究所 · 第 1 堂",
+  "voice": {
+    "language": "yue-HK",
+    "speakingRate": 1
+  },
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/machine-lab-motif.mp3",
+        "trim": 0.68
+      },
+      "lab-quiz": {
+        "src": "/uploads/autoclass/_media/machine-lab-quiz.mp3",
+        "trim": 0.4
+      }
+    },
+    "sfx": {
+      "enter": {
+        "src": "/uploads/autoclass/_media/machine-lab-enter.mp3",
+        "volume": 0.3
+      },
+      "reveal": {
+        "src": "/uploads/autoclass/_media/machine-lab-reveal.mp3",
+        "volume": 0.52
+      },
+      "done": {
+        "src": "/uploads/autoclass/_media/machine-lab-done.mp3",
+        "volume": 0.5
+      }
+    },
+    "credit": [
+      {
+        "file": "machine-lab-motif.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-quiz.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-enter.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-reveal.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-done.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      }
+    ]
+  },
+  "intro": {
+    "title": [
+      "夾公仔機",
+      "點解夾到又跌？"
+    ],
+    "hl": 1,
+    "sub": "拆開部機，睇下爪點郁、點夾、點放手！",
+    "emojis": [
+      "🧸",
+      "🕹️",
+      "🪙",
+      "🧲",
+      "🎁"
+    ],
+    "say": [
+      "大家好，我係 Tommy！歡迎嚟到日常機械研究所。",
+      "今日我哋拆一部夾公仔機。睇下佢點郁，點解夾到又會跌！"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "tommy": "side",
+      "bgm": "silent",
+      "emoji": "👋",
+      "q": "同 Tommy 打個招呼，講你個名！",
+      "ask": "大家撳咪高峰，同我講聲你好，再講埋你個名！",
+      "reveal": "好多把聲呀！研究員全部到齊，開工！",
+      "seconds": 18
+    },
+    {
+      "kind": "fact",
+      "tommy": "bust",
+      "hook": "夾到喇！點解又跌返落去？",
+      "hookSay": "第一部分！睇下呢部夾公仔機。爪落去，夾住隻公仔，升呀升……",
+      "art": {
+        "scene": "ml-claw-slip"
+      },
+      "bubble": "哎呀，跌咗！",
+      "say": "隻公仔滑走咗！好多人以為係自己手瘸。其實，部機入面有好多機關。",
+      "why": "爪靠馬達郁、靠線圈夾，幾大力由部機決定。",
+      "whySay": "爪點郁？點夾？幾大力？全部由部機入面嘅零件決定。我哋一件件睇！",
+      "doIt": "伸隻手出嚟，扮爪夾一下！",
+      "doSay": "大家伸隻手出嚟，五隻手指扮爪。張開……夾！好叻，你已經係一部夾公仔機！",
+      "card": "夾到又跌之謎"
+    },
+    {
+      "kind": "teach",
+      "tommy": "bust",
+      "title": [
+        "第一部分：",
+        "爪",
+        "點樣郁？"
+      ],
+      "hl": 1,
+      "say": "爪點樣喺箱入面周圍走？睇住！",
+      "pairs": [
+        {
+          "emoji": "🛤️",
+          "home": "路軌",
+          "sentence": "爪掛喺路軌上面，前後左右咁行。",
+          "say": "頂部有兩組路軌。搖桿推前，成條橫樑行前。推左，小車就行左。",
+          "repeat": "大家跟我講：前後左右，靠路軌！",
+          "big": "路軌",
+          "stage": {
+            "scene": "ml-claw-rails"
+          }
+        },
+        {
+          "emoji": "🧵",
+          "home": "捲線器",
+          "sentence": "捲線器放線，爪就落；收線，爪就升。",
+          "say": "爪係吊住嘅！小車入面有個捲線器。放線，爪落去。收線，爪升返上嚟。",
+          "repeat": "大家跟我講：放線落，收線升！",
+          "big": "捲線器",
+          "stage": {
+            "scene": "ml-claw-winch"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "tommy": "side",
+      "bgm": "lab-quiz",
+      "q": "爪點解會落去夾公仔？",
+      "options": [
+        "捲線器放線",
+        "爪自己跳落去",
+        "公仔吸住個爪"
+      ],
+      "correct": 0,
+      "line": "捲線器放線，爪就落去。",
+      "ask": "問題嚟喇！爪點解會落去夾公仔？A，捲線器放線。B，爪自己跳落去。C，公仔吸住個爪。用手機揀一個！",
+      "reveal": "答案係 A，捲線器放線！爪係吊住嘅，線一放就落去。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "爪自己跳落去": [
+          "爪冇腳㗎，跳唔到！係捲線器放線。"
+        ],
+        "公仔吸住個爪": [
+          "公仔冇磁石㗎！係捲線器放線，爪先落去。"
+        ]
+      }
+    },
+    {
+      "kind": "appliance",
+      "figure": "claw",
+      "inside": true,
+      "tommy": "off",
+      "bgm": "playful",
+      "seconds": 120,
+      "title": "一齊玩：拆開夾公仔機",
+      "ask": "而家玩真嘅！部機已經拆開咗，入面嘅零件全部睇得見。",
+      "tour": [
+        "睇頂部，兩個馬達拉住爪，前後左右咁行。",
+        "爪頂有個捲線器，負責放線同收線。",
+        "爪入面有個電磁線圈，一通電就合爪。",
+        "下面有收錢器同獎品感應器，記住你有冇贏。"
+      ],
+      "steps": [
+        {
+          "id": "coin",
+          "text": "投幣",
+          "say": "先投錢！收錢器數啱錢，部機先肯開工。"
+        },
+        {
+          "id": "move",
+          "text": "移爪",
+          "say": "搖桿一推，馬達就拉住爪，行到公仔上面。"
+        },
+        {
+          "id": "drop",
+          "text": "落爪",
+          "say": "撳掣！放線，合爪，收線。睇下夾唔夾到！"
+        },
+        {
+          "id": "prize",
+          "text": "出獎",
+          "say": "公仔跌入出獎口，感應器見到，就記低你贏咗！"
+        }
+      ],
+      "reveal": "好嘢！投幣、移爪、落爪、出獎，四步全部做齊！"
+    },
+    {
+      "kind": "qa",
+      "tommy": "bust",
+      "title": "問答時間",
+      "say": "第一部分拆完喇！對夾公仔機有冇嘢想問？用電話撳「問 Tommy」，慢慢講。",
+      "close": "好，繼續拆！",
+      "seconds": 60
+    },
+    {
+      "kind": "teach",
+      "tommy": "bust",
+      "title": [
+        "第二部分：",
+        "爪",
+        "幾大力？"
+      ],
+      "hl": 1,
+      "say": "爪點樣合埋？又係邊個決定幾大力？",
+      "pairs": [
+        {
+          "emoji": "🧲",
+          "home": "電磁線圈",
+          "sentence": "線圈通電變磁石，扯住爪合埋。",
+          "say": "爪入面有個電磁線圈。一通電，佢就變成磁石，扯實啲爪，合埋！",
+          "repeat": "大家跟我講：通電，合爪！",
+          "big": "通電",
+          "stage": {
+            "scene": "ml-claw-coil"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "tommy": "side",
+      "bgm": "lab-quiz",
+      "q": "電磁線圈斷咗電，爪會點？",
+      "options": [
+        "合得更實",
+        "鬆開",
+        "變成磁石"
+      ],
+      "correct": 1,
+      "line": "冇電，線圈冇磁力，爪就鬆開。",
+      "ask": "考下你！電磁線圈斷咗電，爪會點？A，合得更實。B，鬆開。C，變成磁石。用手機揀！",
+      "reveal": "答案係 B，鬆開！冇電就冇磁力，啲爪就放手。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "合得更實": [
+          "冇電點會更實呀？冇磁力，爪就鬆開。"
+        ],
+        "變成磁石": [
+          "有電先係磁石！斷電就冇磁力喇。"
+        ]
+      }
+    },
+    {
+      "kind": "poll",
+      "tommy": "bust",
+      "bgm": "lab-quiz",
+      "seconds": 20,
+      "q": "如果你係老闆，爪力會調幾大？",
+      "options": [
+        "好大力",
+        "中中哋",
+        "好細力"
+      ],
+      "ask": "扮下老闆！如果你係老闆，爪力會調幾大？A，好大力。B，中中哋。C，好細力。",
+      "thanks": "多謝大家投票！",
+      "explain": [
+        {
+          "emoji": "💪",
+          "say": [
+            "好大力，次次都夾到。",
+            "但係公仔好快送晒，老闆就要蝕本喇！"
+          ]
+        },
+        {
+          "emoji": "⚖️",
+          "say": [
+            "中中哋，有時夾到，有時跌。",
+            "好多部機都係咁設定，等你想再玩多次！"
+          ]
+        },
+        {
+          "emoji": "🪶",
+          "say": [
+            "好細力，爪一升公仔就跌。",
+            "客人次次失望，以後就唔嚟玩喇！"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "tommy": "off",
+      "bgm": "silent",
+      "emoji": "🧲",
+      "sentence": "通電合爪，斷電放手。",
+      "ask": "輪到你喇！撳咪高峰，大聲講：通電合爪，斷電放手。",
+      "again": "再一齊講一次：通電合爪，斷電放手！好似個工程師咁！",
+      "seconds": 15,
+      "language": "yue"
+    },
+    {
+      "kind": "ask",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent",
+      "emoji": "🧸",
+      "q": "你最想夾邊隻公仔？點解？",
+      "ask": "最後問下大家：你最想夾邊隻公仔？撳咪高峰講，慢慢諗。",
+      "reveal": "嘩，好多心水公仔！下次夾之前，記住部機入面嘅機關呀！",
+      "seconds": 30
+    },
+    {
+      "kind": "qa",
+      "tommy": "bust",
+      "title": "問答時間",
+      "say": "夾公仔機拆完喇！仲有冇嘢想問我？用電話撳「問 Tommy」，慢慢講。",
+      "close": "多謝大家嘅問題！",
+      "seconds": 90
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🛤️",
+        "爪行",
+        "靠",
+        "路軌"
+      ],
+      [
+        "🧵",
+        "爪升降",
+        "靠",
+        "捲線器"
+      ],
+      [
+        "🧲",
+        "爪合埋",
+        "靠",
+        "電磁線圈"
+      ]
+    ],
+    "say": "今日拆咗夾公仔機：路軌帶爪行，捲線器放線收線，線圈通電合爪。下次夾公仔，你就識睇喇！",
+    "bye": "下堂見！下次拆汽水機！",
+    "badge": "機械研究員卡 第 1 張"
+  },
+  "analysis": {
+    "leadIn": [
+      "好，睇下大家答成點！",
+      "結果出爐喇，一齊睇下！",
+      "研究員們，對答案時間！",
+      "等我睇下部機記低咗咩！"
+    ],
+    "allRight": [
+      "嘩！全部答啱！個個都係工程師！",
+      "完美！一個錯都冇，部機都要拍手！",
+      "人人答啱！研究所要同你哋加人工喇！",
+      "全中！你哋個腦好似部精密機器！"
+    ],
+    "mostRight": [
+      "好嘢！大部分人都答啱！",
+      "做得好！好多人都睇穿咗部機。",
+      "幾好呀！成班大部分都掌握到。",
+      "勁！大部分研究員都搵到答案。"
+    ],
+    "mixed": [
+      "有人啱，有人未肯定，冇問題！",
+      "今次答案有啲唔同，拆多次就清楚。",
+      "呢題有少少難，咁先好玩嘛！",
+      "一半半，好正常，我哋再睇清楚。"
+    ],
+    "mostWrong": [
+      "呢題好刁鑽！我哋一齊記住佢。",
+      "唔緊要，拆錯先學得識，而家知道喇。",
+      "今次唔多人答啱，部機都有啲古怪嘅。",
+      "好難呀呢題！記住答案，下次就識。"
+    ],
+    "noneRight": [
+      "呢題真係好難！而家我哋知道答案喇。",
+      "冇問題！呢條係機械界嘅難題。",
+      "今次冇人答啱，但大家都試咗，好嘢！",
+      "全部估錯？咁先知部機幾聰明！"
+    ],
+    "noAnswers": [
+      "今次冇人撳喎，下一題記得撳答案呀！",
+      "部機等緊大家答案呀，下一題試下！",
+      "唔使怕醜，撳錯都冇問題！",
+      "下一題用手機撳一個答案啦！"
+    ],
+    "singleRight": [
+      "好嘢！你答啱喇！",
+      "做得好！你睇穿咗部機！",
+      "你識呀！好叻！",
+      "啱晒！工程師就係你！"
+    ],
+    "singleWrong": [
+      "幾好嘅嘗試！而家你知道答案喇。",
+      "今次唔啱，冇問題，一齊記住佢。",
+      "好嘅嘗試！部機都有啲古怪嘅。",
+      "差少少！下一題一定得。"
+    ],
+    "someSilent": [
+      "有啲研究員未答到，下次快啲撳呀！",
+      "有幾位未撳到，下次記得喺時間完之前撳。",
+      "唔好忘記用手機撳答案呀！",
+      "仲有人未撳，下一題要快手啲喎！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "多謝大家開口！一齊聽下。",
+      "好多把聲！睇下講成點。",
+      "講完喇！等我聽下。"
+    ],
+    "allRight": [
+      "嘩！大家講得好清楚！",
+      "人人講得好正，好似機械專家咁！",
+      "清楚晒！部機都聽得明！"
+    ],
+    "mostRight": [
+      "講得好呀！大部分人都好清楚。",
+      "好嘢！好多人講得好準。",
+      "好正！再多講幾次就更順。"
+    ],
+    "mixed": [
+      "講得唔錯，繼續努力！",
+      "有啲字難少少，多講幾次就得。",
+      "好勇敢！再嚟就更好。"
+    ],
+    "mostWrong": [
+      "呢句有啲長，大家已經好勇敢喇！",
+      "冇問題，慢慢講，多練幾次。",
+      "難句嚟㗎，講出口已經好叻！"
+    ],
+    "noneRight": [
+      "冇問題，講嘢要多啲練習，你哋好勇敢！",
+      "呢句好拗口，下次一定順啲！",
+      "肯開口就係好開始！"
+    ],
+    "noAnswers": [
+      "今次我聽唔到聲，下次撳咪高峰講嘢啦！",
+      "部機聽唔到聲喎，下次大聲啲！",
+      "撳咪高峰講就得，唔使驚！"
+    ],
+    "singleRight": [
+      "好嘢！你講得好清楚！",
+      "正！好似工程師咁講！",
+      "清楚晒，好叻！"
+    ],
+    "singleWrong": [
+      "好嘅嘗試！你好勇敢開口。",
+      "差少少！再講一次就得。",
+      "講得幾好，繼續加油！"
+    ],
+    "someSilent": [
+      "有啲同學未開口，下次撳咪高峰試下啦！",
+      "仲有人未講，下次一齊講！",
+      "唔使怕，下次撳咪高峰講啦！"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "yue",
+    "sttLanguage": "yue",
+    "outline": "日常機械研究所第 1 堂：夾公仔機。爪掛喺頂部兩組路軌上，前後馬達同左右馬達帶佢行；小車入面嘅捲線器放線令爪落、收線令爪升；爪入面嘅電磁線圈通電變磁石令爪合埋，斷電就鬆開。爪力由部機設定，太大力老闆蝕本，太細力客人唔玩。投幣由收錢器數錢，獎品感應器記低贏咗。",
+    "audience": "Hong Kong learners of every age, from school kids to grandparents; speak plain, warm, playful Cantonese in short sentences, and never call them children",
+    "leadIns": [
+      "哦，有研究員舉手！等我聽下你嘅問題。",
+      "等等！有人想問我嘢。",
+      "噢，有問題！等我諗諗。"
+    ],
+    "leadOuts": [
+      "好問題！好，我哋繼續拆。",
+      "多謝你！繼續開工。",
+      "希望答到你！好，我哋繼續。"
+    ]
+  }
+}

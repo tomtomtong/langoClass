@@ -1,0 +1,11 @@
+<!doctype html><html><body style="margin:0;background:#ece8e0">
+<iframe id="f" style="width:100vw;height:100vh;border:0"></iframe>
+<div id="log" style="position:fixed;left:4px;top:4px;font:12px monospace;background:#fff8"></div>
+<script>
+const q = new URLSearchParams(location.search), steps = (q.get('steps') || '').split(',').filter(Boolean);
+const fr = document.getElementById('f'), log = document.getElementById('log');
+fr.src = '/figures/' + q.get('fig') + '.html?embed=view' + (q.get('xr') ? '&xr=1&labels=1' : '') + (q.get('yaw') ? '&free=1&yaw=' + q.get('yaw') : '');
+let i = 0;
+addEventListener('message', e => { const d = e.data; log.textContent += ' ' + d.cf + (d.step ? ':' + d.step : '');
+  if (d.cf === 'ready' || d.cf === 'step') { const s = steps[i++]; if (s) setTimeout(() => fr.contentWindow.postMessage({ cf:'do', step:s }, '*'), 300); } });
+</script></body></html>
