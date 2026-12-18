@@ -13,7 +13,7 @@ import type { RecordPhase } from "../activities/common.ts";
 import { Body, Button, Title, css, useFooterHeight, useStyles } from "./kit.tsx";
 
 // A card over a dimmed screen: for short things that interrupt (a vote, a mic request). `plain` is
-// for a task the student works at for minutes (the writing pad): a page of its own, no dimming, no
+// for a task the student works at for minutes (the writing pad, the play-along machine): a page of its own, no dimming, no
 // floating card, so it does not read as a pop-up.
 function Sheet({ children, label, plain }: { children: ReactNode; label: string; plain?: boolean }) {
   const { tokens } = useStyles();
@@ -104,13 +104,16 @@ export function AppliancePanel({ room }: { room: ApplianceRoom }) {
       </Sheet>
     );
   }
+  // A page of its own like the writing pad, not a card over a dimmed screen: the student plays with
+  // the machine for a minute or two, so it should not read as a pop-up.
   return (
-    <Sheet label={run.title || t("join.applianceTitle")}>
+    <Sheet plain label={run.title || t("join.applianceTitle")}>
+      <Title>{run.title || t("join.applianceTitle")}</Title>
       <Text style={s.small}>{t("join.applianceCount", { n: run.done, total })}</Text>
       <View style={s.track}>
         <View style={[s.fill, { width: `${Math.min(100, Math.round((run.done / total) * 100))}%` }]} />
       </View>
-      <View style={{ height: 230, borderRadius: tokens.radius.md, overflow: "hidden", backgroundColor: "#ECE8E0" }}>
+      <View style={{ height: 280, borderRadius: tokens.radius.md, overflow: "hidden", backgroundColor: "#ECE8E0" }}>
         {createElement("iframe", { key: `${run.id}@${run.startedAt}`, ref: room.setFrame, src: `/figures/${run.figure}.html?embed=view`, title: run.title, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any)}
       </View>
       {run.steps.map((step, index) => {

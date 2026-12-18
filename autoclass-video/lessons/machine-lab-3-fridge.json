@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "id": "machine-lab-3-fridge",
+  "title": "雪櫃｜入面嘅熱去咗邊？",
+  "theme": "mist",
+  "eyebrow": "日常機械研究所 · 第 3 堂",
+  "voice": {
+    "language": "yue-HK",
+    "speakingRate": 1
+  },
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/machine-lab-motif.mp3",
+        "trim": 0.68
+      },
+      "lab-quiz": {
+        "src": "/uploads/autoclass/_media/machine-lab-quiz.mp3",
+        "trim": 0.4
+      }
+    },
+    "sfx": {
+      "enter": {
+        "src": "/uploads/autoclass/_media/machine-lab-enter.mp3",
+        "volume": 0.3
+      },
+      "reveal": {
+        "src": "/uploads/autoclass/_media/machine-lab-reveal.mp3",
+        "volume": 0.52
+      },
+      "done": {
+        "src": "/uploads/autoclass/_media/machine-lab-done.mp3",
+        "volume": 0.5
+      }
+    },
+    "credit": [
+      {
+        "file": "machine-lab-motif.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-quiz.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-enter.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-reveal.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-done.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      }
+    ]
+  },
+  "intro": {
+    "title": [
+      "雪櫃",
+      "入面嘅熱去咗邊？"
+    ],
+    "hl": 1,
+    "sub": "跟住冷媒行一圈，睇下熱點樣搬出雪櫃！",
+    "emojis": [
+      "🧊",
+      "🍲",
+      "🔁",
+      "🌡️",
+      "❄️"
+    ],
+    "say": [
+      "大家好，我係 Tommy！日常機械研究所，第三堂！",
+      "今日拆雪櫃。雪櫃唔係變出凍，佢係將熱搬走！搬去邊？睇落去！"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "tommy": "side",
+      "bgm": "silent",
+      "emoji": "🧊",
+      "q": "同 Tommy 講聲你好，再講你雪櫃最多係咩！",
+      "ask": "大家撳咪高峰，講聲你好，講埋你個名，同你雪櫃入面最多係咩！",
+      "reveal": "好多好嘢食呀！我個肚都餓喇，開工！",
+      "seconds": 18
+    },
+    {
+      "kind": "fact",
+      "tommy": "bust",
+      "hook": "雪櫃背脊點解暖暖哋？",
+      "hookSay": "第一部分！大家有冇摸過雪櫃背脊或者兩邊？睇下呢度。",
+      "art": {
+        "scene": "ml-fridge-warm"
+      },
+      "bubble": "好暖呀！",
+      "say": "雪櫃背脊有條彎彎曲曲嘅管，摸落暖暖哋。雪櫃入面凍，出面反而暖！",
+      "why": "雪櫃將入面嘅熱，搬咗出嚟外面。",
+      "whySay": "點解？因為雪櫃唔係變出凍。佢係將入面嘅熱，搬出嚟外面散走。",
+      "doIt": "雙手搓熱，再放喺塊面度！",
+      "doSay": "大家雙手搓搓搓，搓熱佢，放喺塊面度。暖唔暖？熱由手搬咗去塊面！",
+      "card": "雪櫃背脊之謎"
+    },
+    {
+      "kind": "teach",
+      "tommy": "bust",
+      "title": [
+        "第一部分：",
+        "熱",
+        "點樣搬？"
+      ],
+      "hl": 1,
+      "say": "搬熱要靠一種特別嘅氣體，叫冷媒。睇住佢行！",
+      "pairs": [
+        {
+          "emoji": "🫀",
+          "home": "壓縮機",
+          "sentence": "壓縮機將冷媒擠實，冷媒就變得好熱。",
+          "say": "雪櫃底有個壓縮機，好似個心臟。佢將冷媒擠到好實，一擠實就變熱！",
+          "repeat": "大家跟我講：擠實，變熱！",
+          "big": "擠實",
+          "stage": {
+            "scene": "ml-fridge-comp"
+          }
+        },
+        {
+          "emoji": "♨️",
+          "home": "冷凝器",
+          "sentence": "熱冷媒行過背脊條管，將熱散去房入面。",
+          "say": "熱辣辣嘅冷媒，去到背脊條彎管，即係冷凝器。熱就喺度散出去房入面。",
+          "repeat": "大家跟我講：冷凝器，散熱！",
+          "big": "散熱",
+          "stage": {
+            "scene": "ml-fridge-cond"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "tommy": "side",
+      "bgm": "lab-quiz",
+      "q": "雪櫃背脊點解暖？",
+      "options": [
+        "冷凝器喺度散熱",
+        "雪櫃壞咗",
+        "有人喺後面煮飯"
+      ],
+      "correct": 0,
+      "line": "冷凝器將熱散走，所以背脊暖。",
+      "ask": "問題嚟喇！雪櫃背脊點解暖？A，冷凝器喺度散熱。B，雪櫃壞咗。C，有人喺後面煮飯。用手機揀！",
+      "reveal": "答案係 A！冷凝器將雪櫃入面搬出嚟嘅熱，喺度散走。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "雪櫃壞咗": [
+          "唔係壞咗呀！暖暖哋先係正常。"
+        ],
+        "有人喺後面煮飯": [
+          "哈哈，冇人煮飯！係冷凝器散熱。"
+        ]
+      }
+    },
+    {
+      "kind": "appliance",
+      "figure": "fridge",
+      "inside": true,
+      "tommy": "off",
+      "bgm": "playful",
+      "seconds": 120,
+      "title": "一齊玩：拆開雪櫃",
+      "ask": "而家大家親手試！雪櫃已經拆開咗，冷媒點樣行一圈，全部睇得見。",
+      "tour": [
+        "底部嘅壓縮機，係成部雪櫃嘅心臟。",
+        "紅色管係熱冷媒，行上背脊嘅冷凝器散熱。",
+        "跟住冷媒經過一條好幼嘅毛細管，變返凍。",
+        "藍色管去到冰格嘅蒸發器，喺雪櫃入面吸熱。"
+      ],
+      "steps": [
+        {
+          "id": "open",
+          "text": "開門",
+          "say": "打開雪櫃門！門燈開關一鬆，燈就著。"
+        },
+        {
+          "id": "load",
+          "text": "放湯",
+          "say": "放一煲暖湯入去。湯嘅熱，散咗入雪櫃入面。"
+        },
+        {
+          "id": "close",
+          "text": "閂門",
+          "say": "閂返門，燈熄，凍氣就唔會走出嚟。"
+        },
+        {
+          "id": "cool",
+          "text": "製冷",
+          "say": "壓縮機開工！冷媒行一圈，將熱搬去背脊。"
+        }
+      ],
+      "reveal": "睇下溫度，十二度跌到四度！熱已經搬晒出去喇！"
+    },
+    {
+      "kind": "qa",
+      "tommy": "bust",
+      "title": "問答時間",
+      "say": "第一部分拆完喇！對雪櫃有冇嘢想問？用電話撳「問 Tommy」，慢慢講。",
+      "close": "好，繼續拆！",
+      "seconds": 60
+    },
+    {
+      "kind": "teach",
+      "tommy": "bust",
+      "title": [
+        "第二部分：",
+        "凍",
+        "係點嚟？"
+      ],
+      "hl": 1,
+      "say": "咁雪櫃入面點樣變凍？秘密喺冰格。",
+      "pairs": [
+        {
+          "emoji": "❄️",
+          "home": "蒸發器",
+          "sentence": "凍冷媒喺冰格吸走食物嘅熱。",
+          "say": "冷媒經過毛細管，變得好凍。佢去到冰格嘅蒸發器，就將食物嘅熱吸走。",
+          "repeat": "大家跟我講：蒸發器，吸熱！",
+          "big": "吸熱",
+          "stage": {
+            "scene": "ml-fridge-evap"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "tommy": "side",
+      "bgm": "lab-quiz",
+      "q": "雪櫃入面嘅熱，最後去咗邊？",
+      "options": [
+        "消失咗",
+        "搬咗去雪櫃外面",
+        "變咗做雪"
+      ],
+      "correct": 1,
+      "line": "熱由裏面搬咗去外面。",
+      "ask": "考下你！雪櫃入面嘅熱，最後去咗邊？A，消失咗。B，搬咗去雪櫃外面。C，變咗做雪。用手機揀！",
+      "reveal": "答案係 B！熱由蒸發器吸走，再由冷凝器喺外面散走。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "消失咗": [
+          "熱唔會消失㗎！佢係搬咗出去。"
+        ],
+        "變咗做雪": [
+          "雪係水結冰嚟㗎！熱係搬咗出去。"
+        ]
+      }
+    },
+    {
+      "kind": "poll",
+      "tommy": "bust",
+      "bgm": "lab-quiz",
+      "seconds": 20,
+      "q": "煲完一煲熱湯，你會點放入雪櫃？",
+      "options": [
+        "即刻放入去",
+        "攤到暖暖哋先放",
+        "擺出面一晚"
+      ],
+      "ask": "講真話！煲完熱湯，你會點放入雪櫃？A，即刻放入去。B，攤到暖暖哋先放。C，擺出面一晚。",
+      "thanks": "多謝大家投票！",
+      "explain": [
+        {
+          "emoji": "🔥",
+          "say": [
+            "熱湯即刻放，雪櫃要搬好多熱。",
+            "壓縮機要做多好多工，仲會整暖隔籬啲食物。"
+          ]
+        },
+        {
+          "emoji": "👍",
+          "say": [
+            "攤到暖暖哋先放，最好。",
+            "不過唔好擺太耐，大約兩個鐘內就要放入去。"
+          ]
+        },
+        {
+          "emoji": "🦠",
+          "say": [
+            "擺出面一晚，細菌會生得好快。",
+            "湯可能會壞，食咗肚痛就唔抵喇！"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "speak",
+      "tommy": "off",
+      "bgm": "silent",
+      "emoji": "❄️",
+      "sentence": "入面吸熱，出面散熱。",
+      "ask": "輪到你！撳咪高峰，大聲講：入面吸熱，出面散熱。",
+      "again": "再一齊講：入面吸熱，出面散熱！你哋好似雪櫃師傅咁！",
+      "seconds": 15,
+      "language": "yue"
+    },
+    {
+      "kind": "ask",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent",
+      "emoji": "🧊",
+      "q": "如果冇雪櫃，你最掛住邊樣嘢？",
+      "ask": "最後一條！如果冇咗雪櫃，你最掛住邊樣嘢？撳咪高峰講，慢慢諗。",
+      "reveal": "雪糕、凍水、生果……雪櫃真係好重要！多謝你哋分享！",
+      "seconds": 30
+    },
+    {
+      "kind": "qa",
+      "tommy": "bust",
+      "title": "問答時間",
+      "say": "雪櫃拆完喇！仲有冇嘢想問我？用電話撳「問 Tommy」，慢慢講。",
+      "close": "多謝大家嘅問題！",
+      "seconds": 90
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🫀",
+        "壓縮機",
+        "將冷媒",
+        "擠實變熱"
+      ],
+      [
+        "♨️",
+        "冷凝器",
+        "喺外面",
+        "散熱"
+      ],
+      [
+        "❄️",
+        "蒸發器",
+        "喺入面",
+        "吸熱"
+      ]
+    ],
+    "say": "今日跟住冷媒行咗一圈：壓縮機擠實，冷凝器散熱，蒸發器吸熱。雪櫃係搬熱高手！",
+    "bye": "下堂見！最後一堂拆微波爐！",
+    "badge": "機械研究員卡 第 3 張"
+  },
+  "analysis": {
+    "leadIn": [
+      "好，睇下大家答成點！",
+      "結果出爐喇，一齊睇下！",
+      "研究員們，對答案時間！",
+      "等我睇下部機記低咗咩！"
+    ],
+    "allRight": [
+      "嘩！全部答啱！個個都係工程師！",
+      "完美！一個錯都冇，部機都要拍手！",
+      "人人答啱！研究所要同你哋加人工喇！",
+      "全中！你哋個腦好似部精密機器！"
+    ],
+    "mostRight": [
+      "好嘢！大部分人都答啱！",
+      "做得好！好多人都睇穿咗部機。",
+      "幾好呀！成班大部分都掌握到。",
+      "勁！大部分研究員都搵到答案。"
+    ],
+    "mixed": [
+      "有人啱，有人未肯定，冇問題！",
+      "今次答案有啲唔同，拆多次就清楚。",
+      "呢題有少少難，咁先好玩嘛！",
+      "一半半，好正常，我哋再睇清楚。"
+    ],
+    "mostWrong": [
+      "呢題好刁鑽！我哋一齊記住佢。",
+      "唔緊要，拆錯先學得識，而家知道喇。",
+      "今次唔多人答啱，部機都有啲古怪嘅。",
+      "好難呀呢題！記住答案，下次就識。"
+    ],
+    "noneRight": [
+      "呢題真係好難！而家我哋知道答案喇。",
+      "冇問題！呢條係機械界嘅難題。",
+      "今次冇人答啱，但大家都試咗，好嘢！",
+      "全部估錯？咁先知部機幾聰明！"
+    ],
+    "noAnswers": [
+      "今次冇人撳喎，下一題記得撳答案呀！",
+      "部機等緊大家答案呀，下一題試下！",
+      "唔使怕醜，撳錯都冇問題！",
+      "下一題用手機撳一個答案啦！"
+    ],
+    "singleRight": [
+      "好嘢！你答啱喇！",
+      "做得好！你睇穿咗部機！",
+      "你識呀！好叻！",
+      "啱晒！工程師就係你！"
+    ],
+    "singleWrong": [
+      "幾好嘅嘗試！而家你知道答案喇。",
+      "今次唔啱，冇問題，一齊記住佢。",
+      "好嘅嘗試！部機都有啲古怪嘅。",
+      "差少少！下一題一定得。"
+    ],
+    "someSilent": [
+      "有啲研究員未答到，下次快啲撳呀！",
+      "有幾位未撳到，下次記得喺時間完之前撳。",
+      "唔好忘記用手機撳答案呀！",
+      "仲有人未撳，下一題要快手啲喎！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "多謝大家開口！一齊聽下。",
+      "好多把聲！睇下講成點。",
+      "講完喇！等我聽下。"
+    ],
+    "allRight": [
+      "嘩！大家講得好清楚！",
+      "人人講得好正，好似機械專家咁！",
+      "清楚晒！部機都聽得明！"
+    ],
+    "mostRight": [
+      "講得好呀！大部分人都好清楚。",
+      "好嘢！好多人講得好準。",
+      "好正！再多講幾次就更順。"
+    ],
+    "mixed": [
+      "講得唔錯，繼續努力！",
+      "有啲字難少少，多講幾次就得。",
+      "好勇敢！再嚟就更好。"
+    ],
+    "mostWrong": [
+      "呢句有啲長，大家已經好勇敢喇！",
+      "冇問題，慢慢講，多練幾次。",
+      "難句嚟㗎，講出口已經好叻！"
+    ],
+    "noneRight": [
+      "冇問題，講嘢要多啲練習，你哋好勇敢！",
+      "呢句好拗口，下次一定順啲！",
+      "肯開口就係好開始！"
+    ],
+    "noAnswers": [
+      "今次我聽唔到聲，下次撳咪高峰講嘢啦！",
+      "部機聽唔到聲喎，下次大聲啲！",
+      "撳咪高峰講就得，唔使驚！"
+    ],
+    "singleRight": [
+      "好嘢！你講得好清楚！",
+      "正！好似工程師咁講！",
+      "清楚晒，好叻！"
+    ],
+    "singleWrong": [
+      "好嘅嘗試！你好勇敢開口。",
+      "差少少！再講一次就得。",
+      "講得幾好，繼續加油！"
+    ],
+    "someSilent": [
+      "有啲同學未開口，下次撳咪高峰試下啦！",
+      "仲有人未講，下次一齊講！",
+      "唔使怕，下次撳咪高峰講啦！"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "yue",
+    "sttLanguage": "yue",
+    "outline": "日常機械研究所第 3 堂：雪櫃。雪櫃唔係製造凍，係將熱搬走。冷媒喺一條封閉嘅管入面行一圈：機底嘅壓縮機將冷媒蒸氣壓實，冷媒變熱；熱冷媒去背脊或兩邊嘅冷凝器向房間散熱，變返液體；經過幼細嘅毛細管降壓變凍；去到冰格嘅蒸發器，吸走櫃內食物嘅熱，再返壓縮機。所以櫃內凍、背脊暖。門燈開關、溫控器。熱湯攤到暖暖哋，兩個鐘內放入雪櫃。",
+    "audience": "Hong Kong learners of every age, from school kids to grandparents; speak plain, warm, playful Cantonese in short sentences, and never call them children",
+    "leadIns": [
+      "哦，有研究員舉手！等我聽下你嘅問題。",
+      "等等！有人想問我嘢。",
+      "噢，有問題！等我諗諗。"
+    ],
+    "leadOuts": [
+      "好問題！好，我哋繼續拆。",
+      "多謝你！繼續開工。",
+      "希望答到你！好，我哋繼續。"
+    ]
+  }
+}

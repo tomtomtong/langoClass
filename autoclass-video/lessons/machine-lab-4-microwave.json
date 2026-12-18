@@ -1,0 +1,528 @@
+{
+  "version": 1,
+  "id": "machine-lab-4-microwave",
+  "title": "微波爐｜點解要轉個碟？",
+  "theme": "mist",
+  "eyebrow": "日常機械研究所 · 第 4 堂",
+  "voice": {
+    "language": "yue-HK",
+    "speakingRate": 1
+  },
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/machine-lab-motif.mp3",
+        "trim": 0.68
+      },
+      "lab-quiz": {
+        "src": "/uploads/autoclass/_media/machine-lab-quiz.mp3",
+        "trim": 0.4
+      }
+    },
+    "sfx": {
+      "enter": {
+        "src": "/uploads/autoclass/_media/machine-lab-enter.mp3",
+        "volume": 0.3
+      },
+      "reveal": {
+        "src": "/uploads/autoclass/_media/machine-lab-reveal.mp3",
+        "volume": 0.52
+      },
+      "done": {
+        "src": "/uploads/autoclass/_media/machine-lab-done.mp3",
+        "volume": 0.5
+      }
+    },
+    "credit": [
+      {
+        "file": "machine-lab-motif.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-quiz.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-enter.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-reveal.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      },
+      {
+        "file": "machine-lab-done.mp3",
+        "source": "Original synthesized audio for Lango AutoClass",
+        "creator": "Lango AutoClass",
+        "license": "Original course audio (Lango recording)"
+      }
+    ]
+  },
+  "intro": {
+    "title": [
+      "微波爐",
+      "點解要轉個碟？"
+    ],
+    "hl": 1,
+    "sub": "微波點樣整熱飯？轉盤又幫到咩手？",
+    "emojis": [
+      "🍚",
+      "📡",
+      "💧",
+      "🔄",
+      "⏱️"
+    ],
+    "say": [
+      "大家好，我係 Tommy！日常機械研究所，最後一堂！",
+      "今日拆微波爐。冇火又冇爐頭，點解碗飯會熱？個碟又點解要轉？"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "tommy": "side",
+      "bgm": "silent",
+      "emoji": "🍚",
+      "q": "同 Tommy 講聲你好，再講你最鍾意叮咩食！",
+      "ask": "大家撳咪高峰，講聲你好，講埋你個名，同你最鍾意用微波爐叮咩！",
+      "reveal": "叮叮叮！好多好嘢食，開工！",
+      "seconds": 18
+    },
+    {
+      "kind": "fact",
+      "tommy": "bust",
+      "hook": "點解碗飯有啲位熱，有啲位凍？",
+      "hookSay": "第一部分！大家有冇試過，翻熱碗飯，邊度熱辣辣，中間仲係凍？",
+      "art": {
+        "scene": "ml-micro-spots"
+      },
+      "bubble": "中間仲係凍嘅！",
+      "say": "微波爐入面，有啲位微波強，有啲位弱。所以個碟要轉，等每個位輪流加熱！",
+      "why": "轉盤帶住食物，輪流行過強弱唔同嘅位。",
+      "whySay": "轉盤好似旋轉木馬，帶住碗飯行過強嘅位、弱嘅位，熱得平均啲。",
+      "doIt": "坐住扭下身，扮個轉盤！",
+      "doSay": "大家坐住，慢慢左右扭下身，扮轉盤！好嘢，你哋轉得好平均！",
+      "card": "冷熱飯之謎"
+    },
+    {
+      "kind": "teach",
+      "tommy": "bust",
+      "title": [
+        "第一部分：",
+        "微波",
+        "點整熱？"
+      ],
+      "hl": 1,
+      "say": "微波爐點樣整熱食物？跟住微波行！",
+      "pairs": [
+        {
+          "emoji": "📡",
+          "home": "磁控管",
+          "sentence": "磁控管發出微波，經波導射入爐入面。",
+          "say": "微波爐側邊藏住個磁控管。佢發出微波，經過一條波導，射入爐腔。",
+          "repeat": "大家跟我講：磁控管，發微波！",
+          "big": "微波",
+          "stage": {
+            "scene": "ml-micro-mag"
+          }
+        },
+        {
+          "emoji": "💧",
+          "home": "水分子",
+          "sentence": "微波搖動食物入面嘅水，水一郁就變熱。",
+          "say": "食物入面有好多水。微波一嚟，啲水分子就左搖右擺，越搖越熱！",
+          "repeat": "大家跟我講：水搖搖，就變熱！",
+          "big": "搖搖",
+          "stage": {
+            "scene": "ml-micro-water"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "tommy": "side",
+      "bgm": "lab-quiz",
+      "q": "微波主要搖動食物入面嘅咩？",
+      "options": [
+        "水",
+        "鹽",
+        "隻碗"
+      ],
+      "correct": 0,
+      "line": "微波搖動食物入面嘅水。",
+      "ask": "問題嚟喇！微波主要搖動食物入面嘅咩？A，水。B，鹽。C，隻碗。用手機揀！",
+      "reveal": "答案係 A，水！水分子左搖右擺，食物就熱起嚟。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "鹽": [
+          "鹽唔係主角，主角係水！"
+        ],
+        "隻碗": [
+          "好多碗本身唔熱，熱嘅係入面有水嘅食物！"
+        ]
+      }
+    },
+    {
+      "kind": "appliance",
+      "figure": "microwave",
+      "inside": true,
+      "tommy": "off",
+      "bgm": "playful",
+      "seconds": 150,
+      "title": "一齊玩：拆開微波爐",
+      "ask": "最後一部機！微波爐已經拆開咗，入面全部睇得見。",
+      "tour": [
+        "右邊係磁控管，有好多散熱片，負責發微波。",
+        "變壓器將電壓升到好高，俾磁控管用。",
+        "風扇吹走磁控管嘅熱，唔俾佢過熱。",
+        "門有門鎖開關，門一開，微波即刻停。"
+      ],
+      "steps": [
+        {
+          "id": "open",
+          "text": "開門",
+          "say": "撳 OPEN 開門。門鎖開關一鬆，微波就開唔到。"
+        },
+        {
+          "id": "load",
+          "text": "放飯",
+          "say": "將碗飯放喺轉盤中間。"
+        },
+        {
+          "id": "close",
+          "text": "閂門",
+          "say": "閂門！門鎖開關合埋，先可以開微波。"
+        },
+        {
+          "id": "time",
+          "text": "加時間",
+          "say": "撳加三十秒，熒幕顯示時間。"
+        },
+        {
+          "id": "start",
+          "text": "開始",
+          "say": "撳 START！磁控管發微波，轉盤轉，碗飯熱辣辣！"
+        },
+        {
+          "id": "take",
+          "text": "攞飯",
+          "say": "叮！時間到。開門攞飯，小心熱呀！"
+        }
+      ],
+      "reveal": "開門、放飯、閂門、加時、開始、攞飯，六步做齊！食得喇！"
+    },
+    {
+      "kind": "qa",
+      "tommy": "bust",
+      "title": "問答時間",
+      "say": "第一部分拆完喇！對微波爐有冇嘢想問？用電話撳「問 Tommy」，慢慢講。",
+      "close": "好，繼續拆！",
+      "seconds": 60
+    },
+    {
+      "kind": "teach",
+      "tommy": "bust",
+      "title": [
+        "第二部分：",
+        "個碟",
+        "點解要轉？"
+      ],
+      "hl": 1,
+      "say": "最後一個秘密：個碟點解要轉？",
+      "pairs": [
+        {
+          "emoji": "🔄",
+          "home": "轉盤",
+          "sentence": "轉盤帶食物行過熱點同凍點，熱得平均。",
+          "say": "爐腔入面有熱點，又有凍點，位置唔會郁。轉盤帶住碗飯，輪流行過晒每個位。",
+          "repeat": "大家跟我講：轉一轉，熱得匀！",
+          "big": "轉盤",
+          "stage": {
+            "scene": "ml-micro-turn"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "tommy": "side",
+      "bgm": "lab-quiz",
+      "q": "如果轉盤唔轉，碗飯會點？",
+      "options": [
+        "熱得唔平均",
+        "即刻爆炸",
+        "完全唔熱"
+      ],
+      "correct": 0,
+      "line": "唔轉就熱得唔平均。",
+      "ask": "考下你！如果轉盤壞咗唔轉，碗飯會點？A，熱得唔平均。B，即刻爆炸。C，完全唔熱。用手機揀！",
+      "reveal": "答案係 A！碗飯停喺度，熱點嗰邊好熱，凍點嗰邊仲係凍。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "即刻爆炸": [
+          "唔會爆炸㗎，放心！只係熱得唔平均。"
+        ],
+        "完全唔熱": [
+          "都會熱嘅，只係有啲位熱，有啲位凍。"
+        ]
+      }
+    },
+    {
+      "kind": "poll",
+      "tommy": "bust",
+      "bgm": "lab-quiz",
+      "seconds": 20,
+      "q": "你最常用微波爐翻熱咩？",
+      "options": [
+        "飯",
+        "湯",
+        "麵包"
+      ],
+      "ask": "投下票！你最常用微波爐翻熱咩？A，飯。B，湯。C，麵包。",
+      "thanks": "多謝大家投票！",
+      "explain": [
+        {
+          "emoji": "🍚",
+          "say": [
+            "叮飯之前，灑少少水落去。",
+            "水會變蒸氣，啲飯就唔會乾爭爭！"
+          ]
+        },
+        {
+          "emoji": "🍲",
+          "say": [
+            "叮湯叮到一半，攞出嚟攪一攪。",
+            "熱嘅凍嘅撈勻，就唔會一啖熱一啖凍。"
+          ]
+        },
+        {
+          "emoji": "🍞",
+          "say": [
+            "麵包叮十幾秒就夠。",
+            "叮太耐，啲水走晒，就會硬到好似石頭！"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "tommy": "side",
+      "bgm": "lab-quiz",
+      "q": "邊樣嘢唔可以放入微波爐？",
+      "options": [
+        "金屬碗",
+        "陶瓷碗",
+        "耐熱玻璃碗"
+      ],
+      "correct": 0,
+      "line": "金屬碗唔可以入微波爐。",
+      "ask": "安全問題！邊樣嘢唔可以放入微波爐？A，金屬碗。B，陶瓷碗。C，耐熱玻璃碗。用手機揀！",
+      "reveal": "答案係 A，金屬碗！金屬會反射微波，仲可能整出火花。",
+      "timeLimit": 20,
+      "wrongLines": {
+        "陶瓷碗": [
+          "陶瓷碗一般可以用，不過唔好有金邊！"
+        ],
+        "耐熱玻璃碗": [
+          "耐熱玻璃碗可以用。危險嘅係金屬碗！"
+        ]
+      }
+    },
+    {
+      "kind": "speak",
+      "tommy": "off",
+      "bgm": "silent",
+      "emoji": "🔄",
+      "sentence": "轉一轉，熱得匀。",
+      "ask": "輪到你！撳咪高峰，大聲講：轉一轉，熱得匀。",
+      "again": "再嚟一次：轉一轉，熱得匀！講得好似部微波爐咁叮噹！",
+      "seconds": 15,
+      "language": "yue"
+    },
+    {
+      "kind": "ask",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent",
+      "emoji": "🏅",
+      "q": "四部機入面，你最鍾意拆邊部？點解？",
+      "ask": "最後一條！四部機入面，你最鍾意拆邊部？點解？撳咪高峰講，慢慢諗。",
+      "reveal": "多謝大家！四部機都拆晒，你哋已經係真正嘅機械研究員！",
+      "seconds": 30
+    },
+    {
+      "kind": "qa",
+      "tommy": "bust",
+      "title": "問答時間",
+      "say": "微波爐拆完，研究所都完喇！仲有冇嘢想問我？用電話撳「問 Tommy」，慢慢講。",
+      "close": "多謝大家嘅問題！",
+      "seconds": 90
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "📡",
+        "磁控管",
+        "發出",
+        "微波"
+      ],
+      [
+        "💧",
+        "水分子",
+        "搖搖就",
+        "變熱"
+      ],
+      [
+        "🔄",
+        "轉盤",
+        "令食物",
+        "熱得匀"
+      ]
+    ],
+    "say": "四部機全部拆晒！夾公仔機、汽水機、雪櫃同微波爐，你而家知道佢哋入面點郁喇！",
+    "bye": "多謝大家！研究員，下次再見！",
+    "badge": "機械研究員卡 第 4 張"
+  },
+  "analysis": {
+    "leadIn": [
+      "好，睇下大家答成點！",
+      "結果出爐喇，一齊睇下！",
+      "研究員們，對答案時間！",
+      "等我睇下部機記低咗咩！"
+    ],
+    "allRight": [
+      "嘩！全部答啱！個個都係工程師！",
+      "完美！一個錯都冇，部機都要拍手！",
+      "人人答啱！研究所要同你哋加人工喇！",
+      "全中！你哋個腦好似部精密機器！"
+    ],
+    "mostRight": [
+      "好嘢！大部分人都答啱！",
+      "做得好！好多人都睇穿咗部機。",
+      "幾好呀！成班大部分都掌握到。",
+      "勁！大部分研究員都搵到答案。"
+    ],
+    "mixed": [
+      "有人啱，有人未肯定，冇問題！",
+      "今次答案有啲唔同，拆多次就清楚。",
+      "呢題有少少難，咁先好玩嘛！",
+      "一半半，好正常，我哋再睇清楚。"
+    ],
+    "mostWrong": [
+      "呢題好刁鑽！我哋一齊記住佢。",
+      "唔緊要，拆錯先學得識，而家知道喇。",
+      "今次唔多人答啱，部機都有啲古怪嘅。",
+      "好難呀呢題！記住答案，下次就識。"
+    ],
+    "noneRight": [
+      "呢題真係好難！而家我哋知道答案喇。",
+      "冇問題！呢條係機械界嘅難題。",
+      "今次冇人答啱，但大家都試咗，好嘢！",
+      "全部估錯？咁先知部機幾聰明！"
+    ],
+    "noAnswers": [
+      "今次冇人撳喎，下一題記得撳答案呀！",
+      "部機等緊大家答案呀，下一題試下！",
+      "唔使怕醜，撳錯都冇問題！",
+      "下一題用手機撳一個答案啦！"
+    ],
+    "singleRight": [
+      "好嘢！你答啱喇！",
+      "做得好！你睇穿咗部機！",
+      "你識呀！好叻！",
+      "啱晒！工程師就係你！"
+    ],
+    "singleWrong": [
+      "幾好嘅嘗試！而家你知道答案喇。",
+      "今次唔啱，冇問題，一齊記住佢。",
+      "好嘅嘗試！部機都有啲古怪嘅。",
+      "差少少！下一題一定得。"
+    ],
+    "someSilent": [
+      "有啲研究員未答到，下次快啲撳呀！",
+      "有幾位未撳到，下次記得喺時間完之前撳。",
+      "唔好忘記用手機撳答案呀！",
+      "仲有人未撳，下一題要快手啲喎！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "多謝大家開口！一齊聽下。",
+      "好多把聲！睇下講成點。",
+      "講完喇！等我聽下。"
+    ],
+    "allRight": [
+      "嘩！大家講得好清楚！",
+      "人人講得好正，好似機械專家咁！",
+      "清楚晒！部機都聽得明！"
+    ],
+    "mostRight": [
+      "講得好呀！大部分人都好清楚。",
+      "好嘢！好多人講得好準。",
+      "好正！再多講幾次就更順。"
+    ],
+    "mixed": [
+      "講得唔錯，繼續努力！",
+      "有啲字難少少，多講幾次就得。",
+      "好勇敢！再嚟就更好。"
+    ],
+    "mostWrong": [
+      "呢句有啲長，大家已經好勇敢喇！",
+      "冇問題，慢慢講，多練幾次。",
+      "難句嚟㗎，講出口已經好叻！"
+    ],
+    "noneRight": [
+      "冇問題，講嘢要多啲練習，你哋好勇敢！",
+      "呢句好拗口，下次一定順啲！",
+      "肯開口就係好開始！"
+    ],
+    "noAnswers": [
+      "今次我聽唔到聲，下次撳咪高峰講嘢啦！",
+      "部機聽唔到聲喎，下次大聲啲！",
+      "撳咪高峰講就得，唔使驚！"
+    ],
+    "singleRight": [
+      "好嘢！你講得好清楚！",
+      "正！好似工程師咁講！",
+      "清楚晒，好叻！"
+    ],
+    "singleWrong": [
+      "好嘅嘗試！你好勇敢開口。",
+      "差少少！再講一次就得。",
+      "講得幾好，繼續加油！"
+    ],
+    "someSilent": [
+      "有啲同學未開口，下次撳咪高峰試下啦！",
+      "仲有人未講，下次一齊講！",
+      "唔使怕，下次撳咪高峰講啦！"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "yue",
+    "sttLanguage": "yue",
+    "outline": "日常機械研究所第 4 堂：微波爐。磁控管（有散熱片，由高壓變壓器、電容同二極管供電）發出微波，經波導射入金屬爐腔，喺入面反射。微波令食物入面嘅水分子左搖右擺而變熱。爐腔有固定嘅熱點同凍點，轉盤（由轉盤馬達帶動）帶食物輪流經過，熱得較平均。門有門鎖開關，門一開微波即停。風扇散熱。金屬碗會反射微波、可能有火花，唔好放入去；叮飯灑少少水，叮湯中途攪一攪。",
+    "audience": "Hong Kong learners of every age, from school kids to grandparents; speak plain, warm, playful Cantonese in short sentences, and never call them children",
+    "leadIns": [
+      "哦，有研究員舉手！等我聽下你嘅問題。",
+      "等等！有人想問我嘢。",
+      "噢，有問題！等我諗諗。"
+    ],
+    "leadOuts": [
+      "好問題！好，我哋繼續拆。",
+      "多謝你！繼續開工。",
+      "希望答到你！好，我哋繼續。"
+    ]
+  }
+}
