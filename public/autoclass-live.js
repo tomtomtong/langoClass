@@ -1646,6 +1646,7 @@
               language: scene.language,
               voice: scene.voice,
               last,
+              playerId: picked[picked.length - 1] || "", // the picked student keeps the exchange in their report
             })
           )
           .then((got) => (got?.reply && got.url ? got : null))

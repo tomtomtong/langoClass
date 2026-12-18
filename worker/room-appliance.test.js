@@ -114,3 +114,11 @@ test("starting the next exercise or ending the exercise closes the play-along", 
   assert.ok(ended.broadcasts.some((b) => b.event === "appliance_state" && b.data.open === false));
   assert.equal(ended.state.session.appliance, undefined);
 });
+
+test("ending a play-along tells each student how far they got, for their report", () => {
+  let state = started();
+  state = step(state, ada, RUN.steps[0].id).state;
+  const ended = applyRoomEvent(state, { event: "end_appliance", data: {} }, host);
+  const mine = ended.broadcasts.filter((b) => b.event === "appliance_mine");
+  assert.deepEqual(mine.map((b) => [b.toPlayer, b.data.done, b.data.steps.length]), [["ada", 1, RUN.steps.length]]);
+});

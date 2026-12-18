@@ -72,6 +72,15 @@ export type ReportClass = {
   endedAt: number | null;
 };
 
+// A poll: what the student chose, and how many in the class chose each option (worker/room-poll.js).
+export type ReportPoll = { key: string; question: string; options: string[]; index: number; counts: number[] };
+// A role-play turn the student spoke in: the character's line, what the student said and the reply.
+export type ReportRoleplay = { key: string; cue: string; said: string; reply: string };
+// A play-along machine or a writing scene: its steps and how many the student did (worker/room-appliance.js).
+export type ReportMachine = { key: string; title: string; write: boolean; steps: string[]; done: number };
+// Where corn came from: one entry per exercise that gave some (worker/room.js reward_earned).
+export type ReportCorn = { key: string; type: string; corn: number };
+
 export type ClassReportData = {
   quiz: ReportQuiz[];
   say: ReportSay[];
@@ -80,9 +89,25 @@ export type ClassReportData = {
   spells: ReportSpell[];
   opens: ReportOpen[];
   lesson: ReportClass | null;
+  polls: ReportPoll[];
+  roleplays: ReportRoleplay[];
+  machines: ReportMachine[];
+  corn: ReportCorn[];
 };
 
-export const EMPTY_REPORT: ClassReportData = { quiz: [], say: [], pronunciation: null, asks: [], spells: [], opens: [], lesson: null };
+export const EMPTY_REPORT: ClassReportData = {
+  quiz: [],
+  say: [],
+  pronunciation: null,
+  asks: [],
+  spells: [],
+  opens: [],
+  lesson: null,
+  polls: [],
+  roleplays: [],
+  machines: [],
+  corn: [],
+};
 
 const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
 
@@ -130,6 +155,46 @@ export function lessonFrom(data: any): ReportClass | null {
   };
 }
 
+export function pollEntry(data: any): ReportPoll | null {
+  const options = Array.isArray(data?.options) ? data.options.map((o: unknown) => text(o, 60)) : [];
+  const index = Number(data?.index);
+  const question = text(data?.question, 200);
+  if (data?.id == null || !question || !Number.isInteger(index) || index < 0 || index >= options.length) return null;
+  const counts = options.map((_: string, i: number) => Math.max(0, Number(data?.counts?.[i]) || 0));
+  return { key: String(data.id), question, options, index, counts };
+}
+
+export function roleplayEntry(data: any): ReportRoleplay | null {
+  const said = text(data?.said, 300);
+  const reply = text(data?.reply, 300);
+  if (!said || !reply) return null;
+  const cue = text(data?.cue, 120);
+  return { key: `${cue}|${said}`, cue, said, reply };
+}
+
+export function machineEntry(data: any): ReportMachine | null {
+  const steps = Array.isArray(data?.steps) ? data.steps.map((s: unknown) => text(s, 40)).filter(Boolean) : [];
+  if (data?.id == null || !steps.length) return null;
+  const done = Math.max(0, Math.min(steps.length, Math.round(Number(data?.done) || 0)));
+  return { key: String(data.id), title: text(data?.title, 120), write: data?.figure === "write", steps, done };
+}
+
+export function cornEntry(data: any): ReportCorn | null {
+  const corn = Math.round(Number(data?.corn) || 0);
+  if (corn <= 0 || data?.exerciseId == null) return null;
+  return { key: String(data.exerciseId), type: text(data?.exerciseType, 30), corn };
+}
+
+// The kind of activity an exercise type is, for the corn table's wording (report.cornKind.*).
+export function cornKind(type: string): string {
+  if (type === "mcquiz") return "quiz";
+  if (type === "buzzin") return "buzz";
+  if (type === "openanswer") return "speak";
+  if (type === "spellrace") return "spell";
+  if (type === "video") return "watch";
+  return "other";
+}
+
 // A report saved by an older version lacks the newer lists.
 export function reportOf(kept: any): ClassReportData {
   return {
@@ -140,6 +205,10 @@ export function reportOf(kept: any): ClassReportData {
     spells: Array.isArray(kept?.spells) ? kept.spells : [],
     opens: Array.isArray(kept?.opens) ? kept.opens : [],
     lesson: kept?.lesson || null,
+    polls: Array.isArray(kept?.polls) ? kept.polls : [],
+    roleplays: Array.isArray(kept?.roleplays) ? kept.roleplays : [],
+    machines: Array.isArray(kept?.machines) ? kept.machines : [],
+    corn: Array.isArray(kept?.corn) ? kept.corn : [],
   };
 }
 
@@ -196,7 +265,8 @@ export function pronunciationFrom(data: any): ReportPronunciation | null {
 }
 
 export function hasReport(data: ClassReportData): boolean {
-  return data.quiz.length > 0 || data.say.length > 0 || !!data.pronunciation || data.asks.length > 0 || data.spells.length > 0 || data.opens.length > 0;
+  return data.quiz.length > 0 || data.say.length > 0 || !!data.pronunciation || data.asks.length > 0 || data.spells.length > 0 || data.opens.length > 0 ||
+    data.polls.length > 0 || data.roleplays.length > 0 || data.machines.length > 0;
 }
 
 export function quizTally(data: ClassReportData): { right: number; total: number } {
