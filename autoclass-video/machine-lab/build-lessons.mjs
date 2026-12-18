@@ -31,18 +31,6 @@ const analysis = {
   singleWrong: ["幾好嘅嘗試！而家你知道答案喇。", "今次唔啱，冇問題，一齊記住佢。", "好嘅嘗試！部機都有啲古怪嘅。", "差少少！下一題一定得。"],
   someSilent: ["有啲研究員未答到，下次快啲撳呀！", "有幾位未撳到，下次記得喺時間完之前撳。", "唔好忘記用手機撳答案呀！", "仲有人未撳，下一題要快手啲喎！"],
 };
-const speakAnalysis = {
-  leadIn: ["多謝大家開口！一齊聽下。", "好多把聲！睇下講成點。", "講完喇！等我聽下。"],
-  allRight: ["嘩！大家講得好清楚！", "人人講得好正，好似機械專家咁！", "清楚晒！部機都聽得明！"],
-  mostRight: ["講得好呀！大部分人都好清楚。", "好嘢！好多人講得好準。", "好正！再多講幾次就更順。"],
-  mixed: ["講得唔錯，繼續努力！", "有啲字難少少，多講幾次就得。", "好勇敢！再嚟就更好。"],
-  mostWrong: ["呢句有啲長，大家已經好勇敢喇！", "冇問題，慢慢講，多練幾次。", "難句嚟㗎，講出口已經好叻！"],
-  noneRight: ["冇問題，講嘢要多啲練習，你哋好勇敢！", "呢句好拗口，下次一定順啲！", "肯開口就係好開始！"],
-  noAnswers: ["今次我聽唔到聲，下次撳咪高峰講嘢啦！", "部機聽唔到聲喎，下次大聲啲！", "撳咪高峰講就得，唔使驚！"],
-  singleRight: ["好嘢！你講得好清楚！", "正！好似工程師咁講！", "清楚晒，好叻！"],
-  singleWrong: ["好嘅嘗試！你好勇敢開口。", "差少少！再講一次就得。", "講得幾好，繼續加油！"],
-  someSilent: ["有啲同學未開口，下次撳咪高峰試下啦！", "仲有人未講，下次一齊講！", "唔使怕，下次撳咪高峰講啦！"],
-};
 const tutor = (outline) => ({
   maxAnswers: 3,
   language: "yue",
@@ -56,7 +44,6 @@ const tutor = (outline) => ({
 const warmup = (q, ask, reveal, emoji) => ({ kind: "ask", warmup: true, tommy: "side", bgm: "silent", emoji, q, ask, reveal, seconds: 18 });
 const qa = (say, close, seconds) => ({ kind: "qa", tommy: "bust", title: "問答時間", say, close, seconds });
 const quiz = (q, options, correct, ask, reveal, line, wrongLines) => ({ kind: "quiz", tommy: "side", bgm: "lab-quiz", q, options, correct, line, ask, reveal, timeLimit: 20, wrongLines });
-const speak = (emoji, sentence, ask, again) => ({ kind: "speak", tommy: "off", bgm: "silent", emoji, sentence, ask, again, seconds: 15, language: "yue" });
 const share = (emoji, q, ask, reveal) => ({ kind: "ask", open: true, tommy: "side", bgm: "silent", emoji, q, ask, reveal, seconds: 30 });
 const lesson = (n, id, title, intro, scenes, outro, outline) => ({
   version: 1,
@@ -71,7 +58,6 @@ const lesson = (n, id, title, intro, scenes, outro, outline) => ({
   scenes,
   outro,
   analysis,
-  speakAnalysis,
   tutor: tutor(outline),
 });
 const qa1 = (machine) => qa(`第一部分拆完喇！對${machine}有冇嘢想問？用電話撳「問 Uncle Tommy」，慢慢講。`, "好，繼續拆！", 60);
@@ -103,8 +89,8 @@ const claw = lesson(1, "machine-lab-1-claw", "夾公仔機｜點解夾到又跌�
     title: ["第一部分：", "爪", "點樣郁？"], hl: 1,
     say: "爪點樣喺箱入面周圍走？睇住！",
     pairs: [
-      { emoji: "🛤️", home: "路軌", sentence: "爪掛喺路軌上面，前後左右咁行。", say: "頂部有兩組路軌。搖桿推前，成條橫樑行前。推左，小車就行左。", repeat: "大家跟我講：前後左右，靠路軌！", big: "路軌", stage: { scene: "ml-claw-rails" } },
-      { emoji: "🧵", home: "捲線器", sentence: "捲線器放線，爪就落；收線，爪就升。", say: "爪係吊住嘅！小車入面有個捲線器。放線，爪落去。收線，爪升返上嚟。", repeat: "大家跟我講：放線落，收線升！", big: "捲線器", stage: { scene: "ml-claw-winch" } },
+      { emoji: "🛤️", home: "路軌", sentence: "爪掛喺路軌上面，前後左右咁行。", say: "頂部有兩組路軌。搖桿推前，成條橫樑行前。推左，小車就行左。", big: "路軌", stage: { scene: "ml-claw-rails" } },
+      { emoji: "🧵", home: "捲線器", sentence: "捲線器放線，爪就落；收線，爪就升。", say: "爪係吊住嘅！小車入面有個捲線器。放線，爪落去。收線，爪升返上嚟。", big: "捲線器", stage: { scene: "ml-claw-winch" } },
     ],
   },
   quiz("爪點解會落去夾公仔？", ["捲線器放線", "爪自己跳落去", "公仔吸住個爪"], 0,
@@ -131,7 +117,7 @@ const claw = lesson(1, "machine-lab-1-claw", "夾公仔機｜點解夾到又跌�
     title: ["第二部分：", "爪", "幾大力？"], hl: 1,
     say: "爪點樣合埋？又係邊個決定幾大力？",
     pairs: [
-      { emoji: "🧲", home: "電磁線圈", sentence: "線圈通電變磁石，扯住爪合埋。", say: "爪入面有個電磁線圈。一通電，佢就變成磁石，扯實啲爪，合埋！", repeat: "大家跟我講：通電，合爪！", big: "通電", stage: { scene: "ml-claw-coil" } },
+      { emoji: "🧲", home: "電磁線圈", sentence: "線圈通電變磁石，扯住爪合埋。", say: "爪入面有個電磁線圈。一通電，佢就變成磁石，扯實啲爪，合埋！", big: "通電", stage: { scene: "ml-claw-coil" } },
     ],
   },
   quiz("電磁線圈斷咗電，爪會點？", ["合得更實", "鬆開", "變成磁石"], 1,
@@ -150,7 +136,6 @@ const claw = lesson(1, "machine-lab-1-claw", "夾公仔機｜點解夾到又跌�
       { emoji: "🪶", say: ["好細力，爪一升公仔就跌。", "客人次次失望，以後就唔嚟玩喇！"] },
     ],
   },
-  speak("🧲", "通電合爪，斷電放手。", "輪到你喇！撳咪高峰，大聲講：通電合爪，斷電放手。", "再一齊講一次：通電合爪，斷電放手！好似個工程師咁！"),
   share("🧸", "你最想夾邊隻公仔？點解？", "最後問下大家：你最想夾邊隻公仔？撳咪高峰講，慢慢諗。", "嘩，好多心水公仔！下次夾之前，記住部機入面嘅機關呀！"),
   qa("夾公仔機拆完喇！仲有冇嘢想問我？用電話撳「問 Uncle Tommy」，慢慢講。", "多謝大家嘅問題！", 90),
 ], {
@@ -187,7 +172,7 @@ const vending = lesson(2, "machine-lab-2-vending", "汽水機｜撳咗掣，點�
     title: ["第一部分：", "錢", "去咗邊？"], hl: 1,
     say: "首先，你啲錢去咗邊？",
     pairs: [
-      { emoji: "🪙", home: "收錢器", sentence: "收錢器量硬幣大細同重量，認出係幾多錢。", say: "硬幣一入去，收錢器就量佢有幾大、幾重。認得係十蚊，熒幕就顯示十蚊！", repeat: "大家跟我講：收錢器，識認錢！", big: "$10", stage: { scene: "ml-vend-coin" } },
+      { emoji: "🪙", home: "收錢器", sentence: "收錢器量硬幣大細同重量，認出係幾多錢。", say: "硬幣一入去，收錢器就量佢有幾大、幾重。認得係十蚊，熒幕就顯示十蚊！", big: "$10", stage: { scene: "ml-vend-coin" } },
     ],
   },
   quiz("收錢器點樣知道你投咗十蚊？", ["量硬幣大細同重量", "聞下個硬幣", "問你投咗幾多"], 0,
@@ -214,8 +199,8 @@ const vending = lesson(2, "machine-lab-2-vending", "汽水機｜撳咗掣，點�
     title: ["第二部分：", "點知", "出咗貨？"], hl: 1,
     say: "部機點知你揀咗邊罐？又點知真係跌咗落嚟？",
     pairs: [
-      { emoji: "🌀", home: "螺旋彈弓", sentence: "馬達轉一圈，彈弓推每罐向前一格。", say: "你撳 B2，淨係 B2 嗰個馬達會轉。轉一圈，每罐汽水都向前行一格。", repeat: "大家跟我講：轉一圈，跌一罐！", big: "一圈", stage: { scene: "ml-vend-coil" } },
-      { emoji: "🔦", home: "出貨感應器", sentence: "汽水跌過光束，部機就知道出咗貨。", say: "出貨口上面有一道光。汽水一跌過，遮住道光，部機就知道真係出咗貨！", repeat: "大家跟我講：遮住道光，就係出咗貨！", big: "光束", stage: { scene: "ml-vend-sensor" } },
+      { emoji: "🌀", home: "螺旋彈弓", sentence: "馬達轉一圈，彈弓推每罐向前一格。", say: "你撳 B2，淨係 B2 嗰個馬達會轉。轉一圈，每罐汽水都向前行一格。", big: "一圈", stage: { scene: "ml-vend-coil" } },
+      { emoji: "🔦", home: "出貨感應器", sentence: "汽水跌過光束，部機就知道出咗貨。", say: "出貨口上面有一道光。汽水一跌過，遮住道光，部機就知道真係出咗貨！", big: "光束", stage: { scene: "ml-vend-sensor" } },
     ],
   },
   quiz("汽水卡住冇跌，部機點知？", ["道光冇俾遮住", "汽水打電話話佢知", "部機唔會知"], 0,
@@ -234,7 +219,6 @@ const vending = lesson(2, "machine-lab-2-vending", "汽水機｜撳咗掣，點�
       { emoji: "🍦", say: ["雪糕機要更凍，大約零下十八度。", "好多部唔用彈弓，用吸盤臂攞雪糕俾你！"] },
     ],
   },
-  speak("🌀", "轉一圈，跌一罐。", "輪到你！撳咪高峰，大聲講：轉一圈，跌一罐。", "再嚟一次：轉一圈，跌一罐！講得好似部汽水機咁準！"),
   share("💡", "如果可以發明一部新售賣機，你想佢賣咩？", "最後一條！如果你可以發明一部新售賣機，你想佢賣咩？撳咪高峰講，慢慢諗。", "嘩，好多古靈精怪嘅發明！研究所要請你哋做工程師喇！"),
   qa("汽水機拆完喇！仲有冇嘢想問我？用電話撳「問 Uncle Tommy」，慢慢講。", "多謝大家嘅問題！", 90),
 ], {
@@ -271,8 +255,8 @@ const fridge = lesson(3, "machine-lab-3-fridge", "雪櫃｜入面嘅熱去咗邊
     title: ["第一部分：", "熱", "點樣搬？"], hl: 1,
     say: "搬熱要靠一種特別嘅氣體，叫冷媒。睇住佢行！",
     pairs: [
-      { emoji: "🫀", home: "壓縮機", sentence: "壓縮機將冷媒擠實，冷媒就變得好熱。", say: "雪櫃底有個壓縮機，好似個心臟。佢將冷媒擠到好實，一擠實就變熱！", repeat: "大家跟我講：擠實，變熱！", big: "擠實", stage: { scene: "ml-fridge-comp" } },
-      { emoji: "♨️", home: "冷凝器", sentence: "熱冷媒行過背脊條管，將熱散去房入面。", say: "熱辣辣嘅冷媒，去到背脊條彎管，即係冷凝器。熱就喺度散出去房入面。", repeat: "大家跟我講：冷凝器，散熱！", big: "散熱", stage: { scene: "ml-fridge-cond" } },
+      { emoji: "🫀", home: "壓縮機", sentence: "壓縮機將冷媒擠實，冷媒就變得好熱。", say: "雪櫃底有個壓縮機，好似個心臟。佢將冷媒擠到好實，一擠實就變熱！", big: "擠實", stage: { scene: "ml-fridge-comp" } },
+      { emoji: "♨️", home: "冷凝器", sentence: "熱冷媒行過背脊條管，將熱散去房入面。", say: "熱辣辣嘅冷媒，去到背脊條彎管，即係冷凝器。熱就喺度散出去房入面。", big: "散熱", stage: { scene: "ml-fridge-cond" } },
     ],
   },
   quiz("雪櫃背脊點解暖？", ["冷凝器喺度散熱", "雪櫃壞咗", "有人喺後面煮飯"], 0,
@@ -299,7 +283,7 @@ const fridge = lesson(3, "machine-lab-3-fridge", "雪櫃｜入面嘅熱去咗邊
     title: ["第二部分：", "凍", "係點嚟？"], hl: 1,
     say: "咁雪櫃入面點樣變凍？秘密喺冰格。",
     pairs: [
-      { emoji: "❄️", home: "蒸發器", sentence: "凍冷媒喺冰格吸走食物嘅熱。", say: "冷媒經過毛細管，變得好凍。佢去到冰格嘅蒸發器，就將食物嘅熱吸走。", repeat: "大家跟我講：蒸發器，吸熱！", big: "吸熱", stage: { scene: "ml-fridge-evap" } },
+      { emoji: "❄️", home: "蒸發器", sentence: "凍冷媒喺冰格吸走食物嘅熱。", say: "冷媒經過毛細管，變得好凍。佢去到冰格嘅蒸發器，就將食物嘅熱吸走。", big: "吸熱", stage: { scene: "ml-fridge-evap" } },
     ],
   },
   quiz("雪櫃入面嘅熱，最後去咗邊？", ["消失咗", "搬咗去雪櫃外面", "變咗做雪"], 1,
@@ -318,7 +302,6 @@ const fridge = lesson(3, "machine-lab-3-fridge", "雪櫃｜入面嘅熱去咗邊
       { emoji: "🦠", say: ["擺出面一晚，細菌會生得好快。", "湯可能會壞，食咗肚痛就唔抵喇！"] },
     ],
   },
-  speak("❄️", "入面吸熱，出面散熱。", "輪到你！撳咪高峰，大聲講：入面吸熱，出面散熱。", "再一齊講：入面吸熱，出面散熱！你哋好似雪櫃師傅咁！"),
   share("🧊", "如果冇雪櫃，你最掛住邊樣嘢？", "最後一條！如果冇咗雪櫃，你最掛住邊樣嘢？撳咪高峰講，慢慢諗。", "雪糕、凍水、生果……雪櫃真係好重要！多謝你哋分享！"),
   qa("雪櫃拆完喇！仲有冇嘢想問我？用電話撳「問 Uncle Tommy」，慢慢講。", "多謝大家嘅問題！", 90),
 ], {
@@ -355,8 +338,8 @@ const microwave = lesson(4, "machine-lab-4-microwave", "微波爐｜點解要轉
     title: ["第一部分：", "微波", "點整熱？"], hl: 1,
     say: "微波爐點樣整熱食物？跟住微波行！",
     pairs: [
-      { emoji: "📡", home: "磁控管", sentence: "磁控管發出微波，經波導射入爐入面。", say: "微波爐側邊藏住個磁控管。佢發出微波，經過一條波導，射入爐腔。", repeat: "大家跟我講：磁控管，發微波！", big: "微波", stage: { scene: "ml-micro-mag" } },
-      { emoji: "💧", home: "水分子", sentence: "微波搖動食物入面嘅水，水一郁就變熱。", say: "食物入面有好多水。微波一嚟，啲水分子就左搖右擺，越搖越熱！", repeat: "大家跟我講：水搖搖，就變熱！", big: "搖搖", stage: { scene: "ml-micro-water" } },
+      { emoji: "📡", home: "磁控管", sentence: "磁控管發出微波，經波導射入爐入面。", say: "微波爐側邊藏住個磁控管。佢發出微波，經過一條波導，射入爐腔。", big: "微波", stage: { scene: "ml-micro-mag" } },
+      { emoji: "💧", home: "水分子", sentence: "微波搖動食物入面嘅水，水一郁就變熱。", say: "食物入面有好多水。微波一嚟，啲水分子就左搖右擺，越搖越熱！", big: "搖搖", stage: { scene: "ml-micro-water" } },
     ],
   },
   quiz("微波主要搖動食物入面嘅咩？", ["水", "鹽", "隻碗"], 0,
@@ -385,7 +368,7 @@ const microwave = lesson(4, "machine-lab-4-microwave", "微波爐｜點解要轉
     title: ["第二部分：", "個碟", "點解要轉？"], hl: 1,
     say: "最後一個秘密：個碟點解要轉？",
     pairs: [
-      { emoji: "🔄", home: "轉盤", sentence: "轉盤帶食物行過熱點同凍點，熱得平均。", say: "爐腔入面有熱點，又有凍點，位置唔會郁。轉盤帶住碗飯，輪流行過晒每個位。", repeat: "大家跟我講：轉一轉，熱得匀！", big: "轉盤", stage: { scene: "ml-micro-turn" } },
+      { emoji: "🔄", home: "轉盤", sentence: "轉盤帶食物行過熱點同凍點，熱得平均。", say: "爐腔入面有熱點，又有凍點，位置唔會郁。轉盤帶住碗飯，輪流行過晒每個位。", big: "轉盤", stage: { scene: "ml-micro-turn" } },
     ],
   },
   quiz("如果轉盤唔轉，碗飯會點？", ["熱得唔平均", "即刻爆炸", "完全唔熱"], 0,
@@ -408,7 +391,6 @@ const microwave = lesson(4, "machine-lab-4-microwave", "微波爐｜點解要轉
     "安全問題！邊樣嘢唔可以放入微波爐？A，金屬碗。B，陶瓷碗。C，耐熱玻璃碗。用手機揀！",
     "答案係 A，金屬碗！金屬會反射微波，仲可能整出火花。", "金屬碗唔可以入微波爐。",
     { 陶瓷碗: ["陶瓷碗一般可以用，不過唔好有金邊！"], 耐熱玻璃碗: ["耐熱玻璃碗可以用。危險嘅係金屬碗！"] }),
-  speak("🔄", "轉一轉，熱得匀。", "輪到你！撳咪高峰，大聲講：轉一轉，熱得匀。", "再嚟一次：轉一轉，熱得匀！講得好似部微波爐咁叮噹！"),
   share("🏅", "四部機入面，你最鍾意拆邊部？點解？", "最後一條！四部機入面，你最鍾意拆邊部？點解？撳咪高峰講，慢慢諗。", "多謝大家！四部機都拆晒，你哋已經係真正嘅機械研究員！"),
   qa("微波爐拆完，研究所都完喇！仲有冇嘢想問我？用電話撳「問 Uncle Tommy」，慢慢講。", "多謝大家嘅問題！", 90),
 ], {

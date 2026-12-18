@@ -7,13 +7,13 @@ the fridge and the microwave. They are for learners of every age (school kids to
 ## Course brief
 
 - **Goal**: in each lesson, learners can name three working parts of the machine and say what each does, in one
-  short Cantonese line ("通電合爪，斷電放手").
+  Cantonese explanation in their own words.
 - **Look**: Colorfigures, the hand-inked isometric style: flat three-band shading, a heavy ink outline, a flat blue
   cast shadow on warm paper, and a light boiling wobble. One body colour per machine: pink claw, cobalt vending
   machine, mint fridge, mustard microwave. Mist theme.
 - **Music**: the course's own motif (`machine-lab-motif.mp3`) in the lobby and on story and teaching cards, and a
   lighter loop (`machine-lab-quiz.mp3`) under quizzes and polls. The play-along uses the shared `playful` mood.
-  Warm-up, say-it, sharing and listening turns are silent.
+  Warm-up, sharing and listening turns are silent.
 - **Cues**: `enter` (a soft lab blip) opens each activity, `reveal` (a click and chime) answers, `done` (a little
   machine fanfare) at the end.
 - **Voice**: playful and a little cheeky (調皮); grown-ups are never called 小朋友; sentences of at most 40 characters;
@@ -33,12 +33,11 @@ the fridge and the microwave. They are for learners of every age (school kids to
 | 7 | Teach, part 2 | 1–2 drawn teaching cards | bust | lobby |
 | 8 | Quiz | Part 2 check (lesson 4 adds a safety quiz after the poll) | side | lab-quiz |
 | 9 | Poll with `explain` | A choice with a real lesson behind every option | bust | lab-quiz |
-| 10 | Say it (`speak`) | The lesson's key line | off | silent |
-| 11 | Share (`ask open`) | An opinion, names pop up | side | silent |
-| 12 | Q&A (90 s) | End | bust | lobby |
+| 10 | Share (`ask open`) | A learner gives an answer in their own words | side | silent |
+| 11 | Q&A (90 s) | End | bust | lobby |
 | outro | Recap | Three rows: part → what it does; badge 機械研究員卡 第 N 張 | full | done cue |
 
-No shot runs for more than two scenes in a row.
+No shot runs for more than two scenes in a row. The narration explains what each part does. Learners practise through models, quiz answers and optional discussion.
 
 ## Assets
 
