@@ -6,10 +6,10 @@
 // number and the student's consent, and the site sends the report to that number by WhatsApp
 // (worker/report-whatsapp.js). The number is not kept on the phone or the server.
 import { useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { hasReport, type ClassReportData } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { Body, Button, Card, Field, Title } from "./kit.tsx";
+import { Body, Button, Card, Field, Title, useGlass, useStyles } from "./kit.tsx";
 import { canMakeReportPdf, downloadReportPdf, makeReportPdf } from "../report/pdf.ts";
 
 type ReportProps = { data: ClassReportData; name: string; corn: number; ticket?: string; origin?: string };
@@ -143,13 +143,7 @@ function WhatsAppReport({ ticket, origin, makePdf }: { ticket: string; origin: s
             invalid={state === "phone" || (phone.replace(/\D/g, "").length >= 8 && !valid)}
             testID="report-wa-phone"
           />
-          <Button
-            label={`${consent ? "☑" : "☐"} ${t("report.waConsent")}`}
-            quiet={!consent}
-            onPress={() => setConsent((c) => !c)}
-            disabled={busy}
-            testID="report-wa-consent"
-          />
+          <Check label={t("report.waConsent")} checked={consent} onPress={() => setConsent((c) => !c)} disabled={busy} testID="report-wa-consent" />
           <Body tone="muted">{t("report.waPrivacy")}</Body>
           <Button label={`💬 ${t("report.waSend")}`} onPress={send} disabled={!valid || !consent || busy} prominent testID="report-wa-send" />
         </>
@@ -160,5 +154,54 @@ function WhatsAppReport({ ticket, origin, makePdf }: { ticket: string; origin: s
         </Body>
       )}
     </Card>
+  );
+}
+
+// The consent tick: a big square box with the words beside it, the whole row one target (at least 64px for the
+// elderly look), white on the standard look's glass card.
+function Check({ label, checked, onPress, disabled, testID }: { label: string; checked: boolean; onPress: () => void; disabled?: boolean; testID?: string }) {
+  const { tokens } = useStyles();
+  const glass = useGlass();
+  const ink = tokens.color.ink;
+  const accent = tokens.color.primary;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked, disabled: !!disabled }}
+      aria-checked={checked}
+      accessibilityLabel={label}
+      testID={testID}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 14,
+        minHeight: Math.max(64, tokens.minTouch),
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+        borderRadius: 18,
+        borderWidth: 3,
+        borderColor: checked ? accent : glass ? "rgba(255,255,255,0.7)" : tokens.color.line,
+        backgroundColor: glass ? "rgba(255,255,255,0.94)" : "#FFFFFF",
+        opacity: disabled ? 0.6 : 1,
+      }}
+    >
+      <View
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 9,
+          borderWidth: 3,
+          borderColor: accent,
+          backgroundColor: checked ? accent : "#FFFFFF",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {checked && <Text style={{ color: "#FFFFFF", fontSize: 24, fontWeight: "900", lineHeight: 28 }}>✓</Text>}
+      </View>
+      <Text style={{ flex: 1, color: ink, fontSize: Math.max(tokens.font.body, 17), fontWeight: "800", lineHeight: Math.round(Math.max(tokens.font.body, 17) * 1.35) }}>{label}</Text>
+    </Pressable>
   );
 }

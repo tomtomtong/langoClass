@@ -408,7 +408,7 @@ const messages: Record<string, string> = {
  "report.waPhoneBad": "Please type an 8-digit Hong Kong mobile number, or a full number with its country code.",
  "report.waConsent": "I agree Lango may WhatsApp me today's report at this number",
  "report.waPrivacy": "Your number is only used to send this report and is not kept afterwards. The report link works for 30 days.",
- "report.waSend": "WhatsApp me my report",
+ "report.waSend": "WhatsApp my report",
  "report.waSending": "Sending, one moment…",
  "report.waWaiting": "WhatsApp is busy right now. We will try again by ourselves, no need to tap.",
  "report.waSent": "Sent! Have a look at your WhatsApp.",

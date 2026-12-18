@@ -156,10 +156,11 @@ export function Button({ label, onPress, disabled, testID, quiet, prominent }: {
 
 export function Field({ label, inputRef, invalid, ...input }: TextInputProps & { label: string; inputRef?: Ref<TextInput>; invalid?: boolean }) {
   const { s, tokens } = useStyles();
+  const glass = useGlass();
   const [focused, setFocused] = useState(false);
   return (
     <View style={s.field}>
-      <Text style={s.label}>{label}</Text>
+      <Text style={[s.label, glass && { color: GLASS_INK }]}>{label}</Text>
       <TextInput
         {...input}
         ref={inputRef}
