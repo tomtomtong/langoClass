@@ -6,6 +6,7 @@
 
   // The classes opened here offer each student their report by WhatsApp at the end (&whatsapp=1,
   // worker/report-whatsapp.js). The autoclass lessons (autoclass-video/lessons/<id>.json), run in turn.
+  // weight: how many times a lesson comes up in one round of the day's order (default 1).
   const LESSONS = [
     { lesson: "hk-nostalgia", title: "香港老友記：估估佢係乜", sub: "Hong Kong nostalgia" },
     { lesson: "dont-get-fooled-by-ai", title: "唔好俾 AI 呃到你", sub: "Don't get fooled by AI" },
@@ -13,9 +14,9 @@
     { lesson: "japanese-1-hello", title: "日文（一）：打招呼同漢字", sub: "Japanese in Cantonese" },
     { lesson: "japanese-3-animals-colors", title: "日文（三）：動物同顏色", sub: "Japanese in Cantonese" },
     { lesson: "japanese-6-anime-classics", title: "日文（六）：估動畫同經典", sub: "Japanese in Cantonese" },
-    { lesson: "kids-trivia-1-animals", title: "冷知識小學堂（一）：動物", sub: "Trivia for kids" },
-    { lesson: "kids-trivia-2-body", title: "冷知識小學堂（二）：身體", sub: "Trivia for kids" },
-    { lesson: "kids-trivia-3-space-earth", title: "冷知識小學堂（三）：地球同太空", sub: "Trivia for kids" },
+    { lesson: "kids-trivia-1-animals", title: "冷知識小學堂（一）：動物", sub: "Trivia for kids", weight: 2 },
+    { lesson: "kids-trivia-2-body", title: "冷知識小學堂（二）：身體", sub: "Trivia for kids", weight: 2 },
+    { lesson: "kids-trivia-3-space-earth", title: "冷知識小學堂（三）：地球同太空", sub: "Trivia for kids", weight: 2 },
   ];
   // The timetable: from START every LENGTH minutes with a GAP between, until a lesson would end after END.
   const LOBBY_LEAD = 180; // seconds before a lesson starts that its waiting room (QR code, who has joined) goes up
@@ -29,8 +30,9 @@
   const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
   // The order is shuffled, and is a different one every (Hong Kong) day. It comes from the date, not
   // from Math.random, so every screen and every reload shows the same lesson at the same time.
-  // Every lesson comes up once before any comes round again, and the same one never runs twice in a row.
-  function dayOrder(count, slots) {
+  // In each round every lesson comes up `weight` times (in random places) before any comes round
+  // again, and the same one never runs twice in a row (so booth 2, one slot along, never clashes).
+  function dayOrder(weights, slots) {
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hong_Kong" }).format(new Date()); // "2026-11-29"
     let seed = 0;
     for (const ch of day) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
@@ -41,17 +43,20 @@
       x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
       return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     };
+    const pool = weights.flatMap((w, i) => Array(Math.max(1, w | 0)).fill(i));
     const order = [];
+    let left = [];
     while (order.length < slots) {
-      const round = Array.from({ length: count }, (_, i) => i);
-      for (let i = round.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [round[i], round[j]] = [round[j], round[i]];
+      if (!left.length) left = pool.slice();
+      const prev = order[order.length - 1];
+      const can = left.map((v, k) => k).filter((k) => left[k] !== prev);
+      if (!can.length) {
+        left.push(...pool); // only repeats of the last lesson are left in this round: start the next one early
+        continue;
       }
-      if (count > 1 && round[0] === order[order.length - 1]) round.push(round.shift());
-      order.push(...round);
+      order.push(left.splice(can[Math.floor(random() * can.length)], 1)[0]);
     }
-    return order.slice(0, slots);
+    return order;
   }
   const SCHEDULE = [];
   {
@@ -59,8 +64,9 @@
     const [eh, em] = END.split(":").map(Number);
     const times = [];
     for (let t = sh * 60 + sm; t + LENGTH <= eh * 60 + em; t += LENGTH + GAP) times.push(t);
-    const order = dayOrder(LESSONS.length, times.length);
-    times.forEach((t, i) => SCHEDULE.push({ ...LESSONS[(order[i] + BOOTH - 1) % LESSONS.length], from: hhmm(t), to: hhmm(t + LENGTH) }));
+    // Booth n shows the lesson booth 1 shows n-1 slots later, so booth 2 never runs the lesson booth 1 runs.
+    const order = dayOrder(LESSONS.map((l) => l.weight || 1), times.length + BOOTH - 1);
+    times.forEach((t, i) => SCHEDULE.push({ ...LESSONS[order[i + BOOTH - 1]], from: hhmm(t), to: hhmm(t + LENGTH) }));
   }
   // Files in public/demo-media/, played in order and then round again.
   const PROMOS = [
