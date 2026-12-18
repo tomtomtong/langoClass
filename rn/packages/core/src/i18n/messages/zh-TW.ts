@@ -411,7 +411,7 @@ const messages: Record<string, string> = {
  "report.waSend": "用 WhatsApp 傳報告給我",
  "report.waSending": "傳送中，請稍等…",
  "report.waWaiting": "WhatsApp 現在很忙，我們會自動再試，不用再按。",
- "report.waSent": "已傳送！請看看你的 WhatsApp。",
+ "report.waSent": "已傳送！打開 WhatsApp 回覆任何一個字，連結就能點開。",
  "report.waDry": "（測試中）報告已準備好，但未真正傳送。",
  "report.waRefused": "這個號碼收不到訊息，請試另一個號碼。",
  "report.waExpired": "這份報告已經不能傳送了。",

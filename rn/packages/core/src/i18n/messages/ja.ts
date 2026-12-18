@@ -422,7 +422,7 @@ const messages: Record<string, string> = {
  "report.waSend": "WhatsApp でレポートを送って",
  "report.waSending": "送信中…少し待ってね",
  "report.waWaiting": "WhatsApp が混んでいます。自動でもう一度送るので、押さなくて大丈夫。",
- "report.waSent": "送りました！WhatsApp を見てね。",
+ "report.waSent": "送りました！WhatsApp で何か一文字返信すると、リンクが開けます。",
  "report.waDry": "（テスト中）レポートはできましたが、まだ送っていません。",
  "report.waRefused": "この番号にはメッセージが届きません。別の番号を試してね。",
  "report.waExpired": "このレポートはもう送れません。",

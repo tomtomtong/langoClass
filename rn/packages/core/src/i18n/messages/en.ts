@@ -411,7 +411,7 @@ const messages: Record<string, string> = {
  "report.waSend": "WhatsApp my report",
  "report.waSending": "Sending, one moment…",
  "report.waWaiting": "WhatsApp is busy right now. We will try again by ourselves, no need to tap.",
- "report.waSent": "Sent! Have a look at your WhatsApp.",
+ "report.waSent": "Sent! Open WhatsApp and reply with any letter, then the link opens.",
  "report.waDry": "(Test) Your report is ready, but nothing was sent yet.",
  "report.waRefused": "This number cannot get messages. Please try another number.",
  "report.waExpired": "This report can no longer be sent.",
