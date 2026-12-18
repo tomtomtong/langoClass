@@ -4,7 +4,8 @@
 //
 // A demo-page class also gives the phone a ticket (report/useReportTicket.ts): then the card asks for a phone
 // number and the student's consent, and the site sends the report to that number by WhatsApp
-// (worker/report-whatsapp.js). The number is not kept on the phone or the server.
+// (worker/report-whatsapp.js), as a link to download the PDF. The download card is then left out: the
+// WhatsApp link is how they get it. The number is not kept on the phone or the server.
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { hasReport, type ClassReportData } from "@lango/core";
@@ -27,16 +28,14 @@ export function ReportCard({ data, name, corn, ticket = "", origin = "" }: Repor
       setFailed(true);
     }
   };
+  if (ticket) return <WhatsAppReport ticket={ticket} origin={origin} makePdf={() => makeReportPdf(data, info())} />;
   return (
-    <>
-      {!!ticket && <WhatsAppReport ticket={ticket} origin={origin} makePdf={() => makeReportPdf(data, info())} />}
-      <Card>
-        <Title>{t("report.cardTitle")}</Title>
-        <Body>{t("report.cardBody")}</Body>
-        <Button label={`📄 ${t("report.button")}`} onPress={make} testID="report-download" />
-        {failed && <Body live>{t("report.failed")}</Body>}
-      </Card>
-    </>
+    <Card>
+      <Title>{t("report.cardTitle")}</Title>
+      <Body>{t("report.cardBody")}</Body>
+      <Button label={`📄 ${t("report.button")}`} onPress={make} testID="report-download" />
+      {failed && <Body live>{t("report.failed")}</Body>}
+    </Card>
   );
 }
 

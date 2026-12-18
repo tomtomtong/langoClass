@@ -241,7 +241,8 @@ in `job.mjs`):
   and a consent tick. The site sends a fixed Cantonese message with a link to the PDF from Lango's WhatsApp
   line (`worker/report-whatsapp.js`, secret `WHATSAPP_VERIFY_API_KEY`; without it nothing is sent). The
   number is not kept, the link works for 30 days, and each ticket sends once. When the line is busy the
-  phone tries again by itself for about two minutes.
+  phone tries again by itself for about two minutes. These phones show only the WhatsApp card, not the
+  "download report" card: the WhatsApp link is how they get the PDF.
 
 - Elderly theme: targets at least 64px, one-column answers, big type, Cantonese by default.
 - Nothing may sit under the "You: name" strip or run off the bottom of the screen; check every
