@@ -1,5 +1,6 @@
 /* Autoclass demo page. Lango tokens from DESIGN.md; sizes in rem so the page scales up on a projector. */
 :root {
+  --side-width: min(34rem, calc(100vw - 5rem)); /* room left for the arrow beside it */
   --page: #eaf1ff;
   --page-deep: #dde9ff;
   --cream: #fffdf8;
@@ -90,7 +91,7 @@ body {
 .cd-hint { margin-top: 1.2rem !important; padding: 0.6rem 1.2rem; font-size: 1.15rem; font-weight: 800; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 999px; box-shadow: 0 6px 18px rgba(52, 67, 86, 0.1); }
 @media (max-width: 700px) { .cd-tommy { display: none; } }
 
-/* ---- The dock: open the side panel, full screen. Bottom left, quiet until the pointer is on it. ---- */
+/* ---- The dock: full screen. Bottom left, quiet until the pointer is on it. ---- */
 .dock {
   position: absolute;
   left: 1rem;
@@ -121,6 +122,33 @@ body {
 .dock-btn:hover { background: var(--stage); }
 .dock-btn svg { width: 1.4rem; height: 1.4rem; fill: currentColor; }
 .dock-btn--icon { width: 3rem; padding: 0; justify-content: center; }
+
+/* ---- The arrow that opens and closes the side panel: a tab on the right edge, halfway down. Closed it sits
+   on the screen's edge pointing left (pull the panel in); open it rides on the panel's left edge pointing right. ---- */
+.side-toggle {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 6rem;
+  padding: 0;
+  color: #fff;
+  background: rgba(20, 28, 43, 0.82);
+  border: 0;
+  border-radius: 16px 0 0 16px;
+  box-shadow: 0 6px 18px rgba(20, 28, 43, 0.25);
+  cursor: pointer;
+  opacity: 0.6;
+  transform: translateY(-50%);
+  transition: right 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease-out;
+}
+.side-toggle:hover, .side-toggle:focus-visible, .side-toggle[aria-expanded="true"] { opacity: 1; background: var(--stage); }
+.side-toggle[aria-expanded="true"] { right: calc(var(--side-width) + 1rem); }
+.side-toggle svg { width: 2rem; height: 2rem; fill: currentColor; transition: transform 0.28s ease-out; }
+.side-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 #page-full .i-exit, #page-full.is-full .i-enter { display: none; }
 #page-full.is-full .i-exit { display: block; }
 
@@ -131,7 +159,7 @@ body {
   right: 1rem;
   bottom: 1rem;
   z-index: 10;
-  width: min(34rem, calc(100vw - 2rem));
+  width: var(--side-width);
   display: grid;
   grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr);
   gap: 1rem;
@@ -141,21 +169,6 @@ body {
 }
 .side.is-open { transform: none; visibility: visible; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .side .pane { box-shadow: 0 2px 6px rgba(20, 28, 43, 0.18), 0 18px 48px rgba(20, 28, 43, 0.35); }
-.side-close {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  color: var(--ink);
-  background: var(--page);
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-.side-close:hover { background: var(--page-deep); }
-.side-close svg { width: 1.3rem; height: 1.3rem; fill: currentColor; }
 
 /* ---- The timetable ---- */
 .pane-head {
@@ -242,7 +255,7 @@ body {
 #promo-sound.is-on .i-sound { display: block; }
 
 /* Keyboard focus, drawn for both the light and the dark panes. */
-.slot:focus-visible, .auto:has(input:focus-visible), .promo-btn:focus-visible, .dock-btn:focus-visible, .side-close:focus-visible {
+.slot:focus-visible, .auto:has(input:focus-visible), .promo-btn:focus-visible, .dock-btn:focus-visible, .side-toggle:focus-visible {
   outline: 3px solid var(--gold-soft);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--selection);
@@ -250,15 +263,15 @@ body {
 .auto:has(input:focus-visible) { border-radius: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .slot, .promo-btn, .promo-bar, .side, .side.is-open, .dock { transition: none; }
+  .slot, .promo-btn, .promo-bar, .side, .side.is-open, .dock, .side-toggle, .side-toggle svg { transition: none; }
   .cd-tommy { animation: none; }
 }
 
 /* A phone or a narrow window: the panel covers the screen. */
 @media (max-width: 900px) {
-  .side { top: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: calc(100vw - 1rem); }
-  .dock-btn span { display: none; }
-  #side-toggle { width: 3rem; padding: 0; justify-content: center; }
+  :root { --side-width: calc(100vw - 4rem); }
+  .side { top: 0.5rem; right: 0.5rem; bottom: 0.5rem; }
+  .side-toggle[aria-expanded="true"] { right: calc(var(--side-width) + 0.5rem); }
   /* Time and badge on one line, the lesson name under them, so a Cantonese title never wraps in a sliver. */
   .slot { grid-template-columns: 1fr auto; gap: 0.35rem 0.75rem; }
   .slot .name { grid-column: 1 / -1; grid-row: 2; }

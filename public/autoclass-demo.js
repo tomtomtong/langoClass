@@ -284,7 +284,9 @@
     side.classList.toggle("is-open", open);
     side.inert = !open;
     sideToggle.setAttribute("aria-expanded", String(open));
-    sideToggle.querySelector("span").textContent = open ? "收埋" : "時間表 · 影片";
+    const label = open ? "收埋時間表同影片" : "打開時間表同影片";
+    sideToggle.setAttribute("aria-label", label);
+    sideToggle.title = label;
     if (open && promoWanted) promo.play().catch(() => {}); // muted, so the browser allows it; the lesson keeps the sound
     if (!open) promo.pause();
     if (save) {
@@ -298,10 +300,6 @@
     render();
   }
   sideToggle.addEventListener("click", () => setSide(!side.classList.contains("is-open")));
-  el("side-close").addEventListener("click", () => {
-    setSide(false);
-    sideToggle.focus();
-  });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && side.classList.contains("is-open") && !document.fullscreenElement) setSide(false);
   });
