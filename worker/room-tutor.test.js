@@ -58,6 +58,24 @@ test("only Little Gita identifies VIVANA to current and late-joining students", 
   assert.deepEqual(other.broadcasts, [{ event: "tutor_state", data: { enabled: true } }]);
 });
 
+test("a new STEAM Q&A accepts a question from the same student and keeps question IDs distinct", () => {
+  const steam = { ...lesson, id: "machine-lab-2-vending" };
+  const setRound = (state, enabled) => applyRoomEvent(state, { event: "set_tutor", data: { enabled, lesson: steam } }, host);
+  const first = setRound(room(), true);
+  assert.deepEqual(first.broadcasts[0].data, { enabled: true, presenter: "uncle-tommy" });
+  const question = { event: "ask_question", data: { text: "How does the coil work?" } };
+  const asked = applyRoomEvent(first.state, question, ada());
+  assert.equal(asked.ack.id, "ask-1");
+  assert.equal(tutorAskCheck(asked.state, ada(4000)).ok, false);
+
+  const between = setRound(asked.state, false);
+  assert.equal(tutorAskCheck(between.state, ada(4000)).ok, false);
+  const second = setRound(between.state, true);
+  const again = applyRoomEvent(second.state, question, ada(5000));
+  assert.equal(again.ack.ok, true);
+  assert.equal(again.ack.id, "ask-2");
+});
+
 test("questions are refused while off, from non-students, and too soon", () => {
   const off = room();
   assert.equal(tutorAskCheck(off, ada()).ok, false);

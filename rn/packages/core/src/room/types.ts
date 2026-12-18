@@ -54,7 +54,7 @@ export type GameFinishedPayload = {
 
 export type RoomTutorState = {
   enabled?: boolean;
-  presenter?: "vivana";
+  presenter?: "vivana" | "uncle-tommy";
   full?: boolean;
   waitMs?: number;
 };

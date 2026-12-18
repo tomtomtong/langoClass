@@ -353,3 +353,27 @@
 @media (prefers-reduced-motion: reduce) {
   #stage.theme-colorfigures .cf-wipe { display: none; }
 }
+
+/* Let the cutaway use the projection frame. Keep directions above the drawing and room controls. */
+#stage.theme-colorfigures .ls-machine-lab {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+}
+#stage.theme-colorfigures .ls-machine-lab .ls-machine-frame {
+  position: absolute;
+  inset: 1.15cqw;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+#stage.theme-colorfigures .ls-machine-lab .ls-eyebrow,
+#stage.theme-colorfigures .ls-machine-lab .ls-hint {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+}
+#stage.theme-colorfigures .ls-machine-lab .ls-eyebrow { top: 2cqw; left: 2.6cqw; }
+#stage.theme-colorfigures .ls-machine-lab .ls-hint { bottom: 2cqw; left: 2.6cqw; }
+
+#stage.theme-colorfigures .frame:has(.live-stage:not([hidden]) .ls-machine-lab) .roomcard-qr { display: none; }

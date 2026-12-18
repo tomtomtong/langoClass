@@ -333,6 +333,7 @@ const vivanaStatus = {
 export function useTutor(session: RoomSocket, state: PlayerState, recorder: Recorder) {
   const enabled = !!state.tutor?.enabled;
   const vivana = state.tutor?.presenter === "vivana";
+  const uncleTommy = state.tutor?.presenter === "uncle-tommy";
   const [lockedUntil, setLockedUntil] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
   const [status, setStatus] = useState<TutorStatus>("join.askIdle");
@@ -364,7 +365,10 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
   }, [session, onStatus]);
   useEffect(() => {
     const tutor = state.tutor;
-    if (tutor?.enabled) lockFor(tutor.full ? 1e12 : Number(tutor.waitMs) || 0);
+    if (tutor?.enabled) {
+      lockFor(tutor.full ? 1e12 : Number(tutor.waitMs) || 0);
+      if (tutor.presenter === "uncle-tommy") setNow(Date.now());
+    }
   }, [state.tutor]);
 
   const locked = lockedUntil > now;
@@ -427,18 +431,19 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
       await sendRef.current();
       return;
     }
-    if (rec.phase !== "idle") return;
+    if (rec.phase !== "idle" || (uncleTommy && lockedUntil > Date.now())) return;
     setHeard("");
     const failed = await rec.start(() => void sendRef.current());
     if (failed && !failed.ok) setStatus("join.askMic");
     else setStatus("join.askRecording");
-  }, [rec.phase, rec.start]);
+  }, [rec.phase, rec.start, uncleTommy, lockedUntil]);
 
   return {
     shown, locked, panelOpen, status, heard, record: rec, openPanel, close, toggleMic,
-    askButtonKey: vivana ? "join.askVivana" : "join.askButton",
+    askButtonKey: vivana ? "join.askVivana" : uncleTommy ? "join.askTitle" : "join.askButton",
     askTitleKey: vivana ? "join.askVivana" : "join.askTitle",
-    statusKey: vivana ? vivanaStatus[status] || status : status,
+    recordLocked: uncleTommy && locked && rec.phase !== "recording",
+    statusKey: vivana ? vivanaStatus[status] || status : uncleTommy && !locked && status === "join.askAgainLater" ? "join.askIdle" : status,
   };
 }
 export type TutorRoom = ReturnType<typeof useTutor>;

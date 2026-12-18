@@ -2252,12 +2252,13 @@
   async function syncAsking() {
     const tutor = tutorConfig();
     if (!tutor || !state.socket) return;
-    const want = !state.finishing && askedSoFar(tutor) < tutor.maxAnswers;
+    const machineLab = /^machine-lab-[1-4]-/.test(LESSON);
+    const want = !state.finishing && (!machineLab || state.qaOpen) && askedSoFar(tutor) < tutor.maxAnswers;
     if (want === state.asking) return;
     state.asking = want;
     await emit("set_tutor", {
       enabled: want,
-      lesson: { id: state.lesson.customVoice || LESSON === "little-gita-1-courage-to-try" ? LESSON : undefined, title: state.lesson.title, outline: tutor.outline, audience: tutor.audience || "", language: tutor.language, sttLanguage: tutor.sttLanguage },
+      lesson: { id: state.lesson.customVoice || machineLab || LESSON === "little-gita-1-courage-to-try" ? LESSON : undefined, title: state.lesson.title, outline: tutor.outline, audience: tutor.audience || "", language: tutor.language, sttLanguage: tutor.sttLanguage },
     }).catch((err) => {
       state.asking = !want;
       console.warn("autoclass: questions", err);

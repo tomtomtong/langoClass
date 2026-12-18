@@ -28,8 +28,12 @@ export const TUTOR_INFLIGHT_MS = 3 * 60 * 1000;
 const QUESTION_MAX = 300;
 const ANSWER_MAX = 420;
 
+const machineLabLesson = (lesson) => /^machine-lab-[1-4]-/.test(lesson?.id || "");
+
 function studentPresenter(lesson) {
-  return lesson?.id === "little-gita-1-courage-to-try" ? { presenter: "vivana" } : {};
+  if (lesson?.id === "little-gita-1-courage-to-try") return { presenter: "vivana" };
+  if (machineLabLesson(lesson)) return { presenter: "uncle-tommy" };
+  return {};
 }
 
 export function setTutor(state, data, ctx) {
@@ -52,6 +56,7 @@ export function setTutor(state, data, ctx) {
     },
     asked: {},
     total: 0,
+    ...(machineLabLesson(lesson) && { sequence: line.lesson?.id === lesson.id ? (line.sequence ?? line.total ?? 0) : 0 }),
   };
   return done(state, {
     ack: { ok: true, enabled: state.session.tutor.enabled },
@@ -87,7 +92,8 @@ export function askQuestion(state, data, ctx) {
   const busy = busyAnswering(tutor, ctx.now);
   tutor.asked[ctx.playerId] = ctx.now;
   tutor.total += 1;
-  const id = `ask-${tutor.total}`;
+  const sequence = tutor.sequence == null ? tutor.total : ++tutor.sequence;
+  const id = `ask-${sequence}`;
   const student = (state.session.participants || []).find((item) => item.userId === ctx.playerId);
   const name = student?.displayName || "";
   const ack = { ok: true, id, text: question, waitMs: TUTOR_ASK_GAP_MS };

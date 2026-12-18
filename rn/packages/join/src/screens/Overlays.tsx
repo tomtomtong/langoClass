@@ -325,7 +325,7 @@ export function TutorPanel({ room }: { room: TutorRoom }) {
       <Title>{t(room.askTitleKey)}</Title>
       <Body live>{t(room.statusKey)}</Body>
       {!!room.heard && <Text style={s.answer}>“{room.heard}”</Text>}
-      {!done && <RecordButton {...room.record} idleKey={room.askButtonKey} onPress={room.toggleMic} testID="ask-mic" />}
+      {!done && !room.recordLocked && <RecordButton {...room.record} idleKey={room.askButtonKey} onPress={room.toggleMic} testID="ask-mic" />}
       <Button label={t("join.askClose")} onPress={room.close} testID="ask-close" />
     </Sheet>
   );
