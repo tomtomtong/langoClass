@@ -38,13 +38,15 @@
     const tl = gsap.timeline({ paused: true });
     new Function("tl", drawn.lines)(tl);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      tl.time(drawn.stillAt ?? 0.6);
-    } else if (hold) {
+    if (hold && (!reduced || drawn.revealStillAt != null)) {
       tl.time(0.6);
       addEventListener("message", (e) => {
-        if (e.data?.cf === "scene" && e.data.go && e.source === parent) tl.play();
+        if (e.data?.cf !== "scene" || !e.data.go || e.source !== parent) return;
+        if (reduced) tl.time(drawn.revealStillAt);
+        else tl.play();
       });
+    } else if (reduced) {
+      tl.time(drawn.stillAt ?? drawn.revealStillAt ?? 0.6);
     } else {
       tl.play(0);
     }

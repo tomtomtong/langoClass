@@ -267,14 +267,14 @@ function venusScene(p, t) {
   ${[[90, 60], [200, 420], [320, 90], [760, 60], [980, 130], [1030, 430], [140, 260], [880, 470], [600, 40], [460, 470]].map(([x, y], i) => `<circle id="${p}-tw${i}" cx="${x}" cy="${y}" r="${2 + (i % 3)}" fill="#fff"/>`).join("")}
   <g filter="url(#${p}-rough)">
     <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" ${ink("none", 4, "#8f96d6")}/>
-    <path id="${p}-trail" d="M${cx + rx} ${cy} A${rx} ${ry} 0 1 1 ${cx + rx - 0.1} ${cy - 0.5}" fill="none" stroke="#ffd54a" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <path id="${p}-trail" d="M${cx + rx} ${cy} A${rx} ${ry} 0 0 0 ${cx - rx} ${cy} A${rx} ${ry} 0 0 0 ${cx + rx} ${cy}" fill="none" stroke="#ffd54a" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
     ${sun(`${p}-sun`, cx, cy, 70)}
     <g id="${p}-venus"><g transform="translate(${cx + rx} ${cy})"><g id="${p}-spin">
       <circle cx="0" cy="0" r="46" ${ink("#f0c27a")}/>
       <path d="M-40 -14 Q0 -24 40 -14 M-44 8 Q0 -2 44 8 M-36 28 Q0 20 36 28" ${ink("none", 4, "#d99a52")}/>
       <path d="M0 -46 L0 -86" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M0 -86 L30 -76 L0 -66Z" fill="#e63b3b" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
     </g></g></g>
-    <g id="${p}-turn" opacity="0" transform="translate(${cx + rx} ${cy})"><path d="M66 -30 A70 70 0 1 0 66 30" fill="none" stroke="#ff9fb8" stroke-width="6" stroke-linecap="round"/><path d="M66 30 L48 34 L64 16Z" fill="#ff9fb8"/></g>
+    <g id="${p}-turn" opacity="0" transform="translate(${cx + rx} ${cy})"><path d="M66 30 A70 70 0 1 1 66 -30" fill="none" stroke="#ff9fb8" stroke-width="6" stroke-linecap="round"/><path d="M66 -30 L47 -39 L63 -51Z" fill="#ff9fb8"/></g>
   </g>
 </svg>`;
   drawOn(L, p, t);
@@ -293,13 +293,13 @@ function venusScene(p, t) {
   }
   L.push(`      tl.to("#${p}-trail", { attr: { "stroke-dashoffset": 0 }, duration: ${orbit}, ease: "none" }, ${r2(g + 1.2)});`);
   // ...while it turns clockwise (backwards) only 225/243 of a turn: its flag has not come back round yet
-  L.push(`      tl.to("#${p}-spin", { rotation: ${r2(-360 * 225 / 243)}, transformOrigin: "50% 65.2%", duration: ${orbit}, ease: "none" }, ${r2(g + 1.2)});`);
+  L.push(`      tl.to("#${p}-spin", { rotation: ${r2(360 * 225 / 243)}, transformOrigin: "50% 65.2%", duration: ${orbit}, ease: "none" }, ${r2(g + 1.2)});`);
   // year done, day not done: Venus bounces, and then finishes its turn
   L.push(`      tl.to("#${p}-venus", { scale: 1.2, transformOrigin: "50% 50%", duration: 0.25, yoyo: true, repeat: 3 }, ${r2(g + 1.2 + orbit)});`);
-  L.push(`      tl.to("#${p}-spin", { rotation: -360, duration: 1.2, ease: "power1.inOut" }, ${r2(g + 2.4 + orbit)});`);
+  L.push(`      tl.to("#${p}-spin", { rotation: 360, duration: 1.2, ease: "power1.inOut" }, ${r2(g + 2.4 + orbit)});`);
   const idle = g + 3.8 + orbit;
   L.push(`      tl.to("#${p}-trail", { opacity: 0.5, duration: 0.8, yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - idle), 1.6)} }, ${r2(idle)});`);
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), revealStillAt: g + 1.2 + orbit };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -368,7 +368,7 @@ function tallScene(p, t) {
   [0, 1].forEach((i) => L.push(`      tl.fromTo("#${p}-st${i}", { opacity: 1, scale: 0.3, transformOrigin: "50% 50%" }, { immediateRender: false, opacity: 0, scale: 1.5, rotation: 90, duration: 0.8 }, ${r2(g + 8.9 + i * 0.15)});`));
   const idle = g + 9.6;
   L.push(`      tl.to("#${p}-mark", { x: 6, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - idle), 1)} }, ${r2(idle)});`);
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), revealStillAt: g + 7.2 };
 }
 
 export const SCIENCE_SCENES = {
