@@ -20,6 +20,11 @@
   const LOBBY_LEAD = 300; // seconds before a lesson starts that its waiting room (QR code, who has joined) goes up
   const LOBBY_MIN = 120; // the shortest wait, when the page is opened late or in the middle of a lesson
   const START = "10:00", END = "17:00", LENGTH = 30, GAP = 10;
+  // ?booth=2, 3, ...: another screen at the same event. Booth n runs the day's order moved n-1 lessons
+  // along, so two booths never show the same lesson at the same time, and its classes are not linked
+  // into a group with other places running that lesson (?group=off), so one booth's answers are never
+  // read out at another. No ?booth (or booth=1): the usual order, linked as before.
+  const BOOTH = Math.max(1, parseInt(new URLSearchParams(location.search).get("booth"), 10) || 1);
   const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
   // The order is shuffled, and is a different one every (Hong Kong) day. It comes from the date, not
   // from Math.random, so every screen and every reload shows the same lesson at the same time.
@@ -54,7 +59,7 @@
     const times = [];
     for (let t = sh * 60 + sm; t + LENGTH <= eh * 60 + em; t += LENGTH + GAP) times.push(t);
     const order = dayOrder(LESSONS.length, times.length);
-    times.forEach((t, i) => SCHEDULE.push({ ...LESSONS[order[i]], from: hhmm(t), to: hhmm(t + LENGTH) }));
+    times.forEach((t, i) => SCHEDULE.push({ ...LESSONS[(order[i] + BOOTH - 1) % LESSONS.length], from: hhmm(t), to: hhmm(t + LENGTH) }));
   }
   // Files in public/demo-media/, played in order and then round again.
   const PROMOS = [
@@ -107,7 +112,7 @@
     clearTimeout(endedTimer);
     selected = index;
     countdown.hidden = true;
-    frame.src = `/autoclass.html?autostart=1&lobby=${Math.round(lobbySeconds)}&lesson=${encodeURIComponent(SCHEDULE[index].lesson)}`;
+    frame.src = `/autoclass.html?autostart=1&lobby=${Math.round(lobbySeconds)}&lesson=${encodeURIComponent(SCHEDULE[index].lesson)}${BOOTH > 1 ? "&group=off" : ""}`;
     render();
   }
 
