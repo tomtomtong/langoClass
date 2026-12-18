@@ -243,6 +243,8 @@ in `job.mjs`):
   number is not kept, the link works for 30 days, and each ticket sends once. When the line is busy the
   phone tries again by itself for about two minutes. These phones show only the WhatsApp card, not the
   "download report" card: the WhatsApp link is how they get the PDF.
+  WhatsApp keeps a link from a number the student never wrote to unclickable until they reply, so the
+  message and the "sent" note ask them to reply with any one character first.
 
 - Elderly theme: targets at least 64px, one-column answers, big type, Cantonese by default.
 - Nothing may sit under the "You: name" strip or run off the bottom of the screen; check every

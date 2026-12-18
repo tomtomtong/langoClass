@@ -86,9 +86,11 @@ export function whatsAppNumber(value) {
   return full;
 }
 
+// WhatsApp keeps links from a number the student has never written to unclickable until they reply, so the
+// message asks for a one-character reply first (checked on a phone 2026-12-18).
 export function reportMessage(title, link) {
   const what = title ? `「${title}」` : "今日嘅課堂";
-  return `多謝你今日嚟 Lango 上${what}！🎉\n\n你嘅課堂報告喺度，㩒入去就睇到：\n${link}\n\n（連結 ${REPORT_KEEP_DAYS} 日內有效）`;
+  return `多謝你今日嚟 Lango 上${what}！🎉\n\n👉 請先回覆任何一個字（例如「1」），下面條連結先㩒得。\n\n你嘅課堂報告喺度：\n${link}\n\n（連結 ${REPORT_KEEP_DAYS} 日內有效）`;
 }
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
