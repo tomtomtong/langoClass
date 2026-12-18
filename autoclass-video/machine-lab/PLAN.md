@@ -29,12 +29,11 @@ the fridge and the microwave. They are for learners of every age (school kids to
 | 3 | Teach, part 1 | 1–2 drawn teaching cards (`stage.scene`) | bust | lobby |
 | 4 | Quiz | Part 1 check | side | lab-quiz |
 | 5 | Play-along `appliance` | The 3D figure in see-through, the tour, then a step button per stage on the phones | off | playful |
-| 6 | Q&A (60 s) | After part 1 | bust | lobby |
-| 7 | Teach, part 2 | 1–2 drawn teaching cards | bust | lobby |
-| 8 | Quiz | Part 2 check (lesson 4 adds a safety quiz after the poll) | side | lab-quiz |
-| 9 | Poll with `explain` | A choice with a real lesson behind every option | bust | lab-quiz |
-| 10 | Share (`ask open`) | A learner gives an answer in their own words | side | silent |
-| 11 | Q&A (90 s) | End | bust | lobby |
+| 6 | Teach, part 2 | 1–2 drawn teaching cards | bust | lobby |
+| 7 | Quiz | Part 2 check (lesson 4 adds a safety quiz after the poll) | side | lab-quiz |
+| 8 | Poll with `explain` | A choice with a real lesson behind every option | bust | lab-quiz |
+| 9 | Share (`ask open`) | A learner gives an answer in their own words | side | silent |
+| 10 | Q&A (90 s) | Students can ask Uncle Tommy before the recap | bust | lobby |
 | outro | Recap | Three rows: part → what it does; badge 機械研究員卡 第 N 張 | full | done cue |
 
 No shot runs for more than two scenes in a row. The narration explains what each part does. Learners practise through models, quiz answers and optional discussion.

@@ -60,7 +60,6 @@ const lesson = (n, id, title, intro, scenes, outro, outline) => ({
   analysis,
   tutor: tutor(outline),
 });
-const qa1 = (machine) => qa(`第一部分拆完喇！對${machine}有冇嘢想問？用電話撳「問 Uncle Tommy」，慢慢講。`, "好，繼續拆！", 60);
 
 /* ---------------- 1. 夾公仔機 ---------------- */
 const claw = lesson(1, "machine-lab-1-claw", "夾公仔機｜點解夾到又跌？", {
@@ -111,7 +110,6 @@ const claw = lesson(1, "machine-lab-1-claw", "夾公仔機｜點解夾到又跌�
     ],
     reveal: "好嘢！投幣、移爪、落爪、出獎，四步全部做齊！",
   },
-  qa1("夾公仔機"),
   {
     kind: "teach", tommy: "bust",
     title: ["第二部分：", "爪", "幾大力？"], hl: 1,
@@ -193,7 +191,6 @@ const vending = lesson(2, "machine-lab-2-vending", "汽水機｜撳咗掣，點�
     ],
     reveal: "投幣、揀嘢、攞嘢、找錢，全部搞掂！飲杯汽水先！",
   },
-  qa1("汽水機"),
   {
     kind: "teach", tommy: "bust",
     title: ["第二部分：", "點知", "出咗貨？"], hl: 1,
@@ -277,7 +274,6 @@ const fridge = lesson(3, "machine-lab-3-fridge", "雪櫃｜入面嘅熱去咗邊
     ],
     reveal: "睇下溫度，十二度跌到四度！熱已經搬晒出去喇！",
   },
-  qa1("雪櫃"),
   {
     kind: "teach", tommy: "bust",
     title: ["第二部分：", "凍", "係點嚟？"], hl: 1,
@@ -362,7 +358,6 @@ const microwave = lesson(4, "machine-lab-4-microwave", "微波爐｜點解要轉
     ],
     reveal: "開門、放飯、閂門、加時、開始、攞飯，六步做齊！食得喇！",
   },
-  qa1("微波爐"),
   {
     kind: "teach", tommy: "bust",
     title: ["第二部分：", "個碟", "點解要轉？"], hl: 1,

@@ -235,14 +235,6 @@
       "reveal": "開門、放飯、閂門、加時、開始、攞飯，六步做齊！食得喇！"
     },
     {
-      "kind": "qa",
-      "tommy": "bust",
-      "title": "問答時間",
-      "say": "第一部分拆完喇！對微波爐有冇嘢想問？用電話撳「問 Uncle Tommy」，慢慢講。",
-      "close": "好，繼續拆！",
-      "seconds": 60
-    },
-    {
       "kind": "teach",
       "tommy": "bust",
       "title": [
