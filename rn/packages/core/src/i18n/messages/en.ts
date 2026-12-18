@@ -333,6 +333,7 @@ const messages: Record<string, string> = {
  "join.askRecording": "Listening… tap again when you are done.",
  "join.askSending": "Sending your question…",
  "join.askTitle": "Ask Uncle Tommy",
+ "join.askUncleTommy": "Ask Uncle Tommy",
  "join.askTooShort": "That was too short. Tap the microphone and ask again.",
  "join.askWait": "Uncle Tommy got it! Look at the big screen.",
  "join.askVivanaWait": "VIVANA got it! Look at the big screen.",

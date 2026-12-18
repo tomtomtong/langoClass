@@ -1957,7 +1957,7 @@
       setSceneHtml(`
         <div class="ls-scene ls-qa">
           <span class="ls-eyebrow is-gold">${esc(scene.title || L.qaTag)}</span>
-          <p class="ls-qa-hint">${esc(vivana ? "✋ Got a question? Use the question button on your phone." : machineLab ? "✋ 有問題？用手機撳「問 Tommy 叔叔」" : L.qaHint)}</p>
+          <p class="ls-qa-hint">${esc(vivana ? "✋ Got a question? Use the question button on your phone." : machineLab ? "✋ 有問題？用手機撳「問 Uncle Tommy」" : L.qaHint)}</p>
           <div class="ls-qa-clock" role="timer" aria-label="${esc(scene.title || L.qaTag)}"><span class="ls-qa-time"></span></div>
         </div>
       `);

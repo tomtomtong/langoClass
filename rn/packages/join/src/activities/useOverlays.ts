@@ -440,8 +440,8 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
 
   return {
     shown, locked, panelOpen, status, heard, record: rec, openPanel, close, toggleMic,
-    askButtonKey: vivana ? "join.askVivana" : uncleTommy ? "join.askTitle" : "join.askButton",
-    askTitleKey: vivana ? "join.askVivana" : "join.askTitle",
+    askButtonKey: vivana ? "join.askVivana" : uncleTommy ? "join.askUncleTommy" : "join.askButton",
+    askTitleKey: vivana ? "join.askVivana" : uncleTommy ? "join.askUncleTommy" : "join.askTitle",
     recordLocked: uncleTommy && locked && rec.phase !== "recording",
     statusKey: vivana ? vivanaStatus[status] || status : uncleTommy && !locked && status === "join.askAgainLater" ? "join.askIdle" : status,
   };
