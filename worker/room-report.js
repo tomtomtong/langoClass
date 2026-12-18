@@ -107,3 +107,25 @@ function mean(list) {
   if (!Array.isArray(list) || !list.length) return 0;
   return list.reduce((sum, value) => sum + (Number(value) || 0), 0) / list.length;
 }
+
+// One "class_summary" frame for each student in the class, addressed to that student alone: the lesson's
+// name and recap (sent by the host page: room-events.js hostSession), how many students took part and how
+// long this student stayed. The phone puts it at the top of the report (useClassReport).
+export function summaryFrames(state, now = Date.now()) {
+  const session = state?.session;
+  const students = Array.isArray(session?.participants) ? session.participants.filter((p) => p?.userId) : [];
+  if (!students.length) return [];
+  const title = String(session.lessonTitle || "");
+  const summary = Array.isArray(session.lessonSummary) ? session.lessonSummary : [];
+  return students.map((p) => ({
+    event: "class_summary",
+    toPlayer: p.userId,
+    data: {
+      title,
+      summary,
+      students: students.length,
+      minutes: Number.isFinite(p.joinedAt) ? Math.max(1, Math.round((now - p.joinedAt) / 60000)) : null,
+      endedAt: now,
+    },
+  }));
+}

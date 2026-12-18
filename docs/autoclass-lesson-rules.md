@@ -235,6 +235,11 @@ in `job.mjs`):
   only a kind word. The comparison with the class (`worker/room-report.js`) is sent only when at least
   half the class is behind them and 4 or more students were scored, never with a name.
   It downloads straight away (no RedNote or Instagram follow first, since 2026-12-18).
+  Since 2026-12-19 it also records the rest of the class: what the lesson taught (the outro's recap rows,
+  sent by the host page as `lessonSummary`), how long the student stayed and the class size
+  (`class_summary`, `summaryFrames`), each Ask Tommy question as heard with Tommy's answer, each open
+  answer in the student's own words with its feedback, and each spelling race word by word (`spell_mine`).
+  Still not in it: polls, role-play turns, tracing, machine steps, and where each piece of corn came from.
 - **Report by WhatsApp (demo page classes only)**: classes opened from `autoclass-demo.html` (`&whatsapp=1`)
   end their room when the final board is up, so the phones reach the class-ended screen. Each phone then
   gets a one-time ticket, and the report card asks for a phone number (8 digits is a Hong Kong mobile)

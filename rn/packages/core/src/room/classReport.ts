@@ -57,13 +57,91 @@ export type ReportPronunciation = {
   beatPercent?: number;
 };
 
+// A question the student asked Tommy out loud (as it was heard) and Tommy's answer (worker/room-tutor.js).
+export type ReportAsk = { key: string; question: string; answer: string };
+// One spelling race: every word, whether this student spelled it, and the points (worker/room-spell.js).
+export type ReportSpell = { key: string; words: { word: string; emoji?: string; solved: boolean }[]; points: number };
+// A spoken answer to an open question, in the student's own words, with the marking if it came back.
+export type ReportOpen = { key: string; question: string; text: string; verdict: "correct" | "partial" | "incorrect" | null; feedback: string };
+// The lesson and this student's time in it (worker/room-report.js summaryFrames).
+export type ReportClass = {
+  title: string;
+  summary: { emoji: string; label: string; text: string }[];
+  students: number;
+  minutes: number | null;
+  endedAt: number | null;
+};
+
 export type ClassReportData = {
   quiz: ReportQuiz[];
   say: ReportSay[];
   pronunciation: ReportPronunciation | null;
+  asks: ReportAsk[];
+  spells: ReportSpell[];
+  opens: ReportOpen[];
+  lesson: ReportClass | null;
 };
 
-export const EMPTY_REPORT: ClassReportData = { quiz: [], say: [], pronunciation: null };
+export const EMPTY_REPORT: ClassReportData = { quiz: [], say: [], pronunciation: null, asks: [], spells: [], opens: [], lesson: null };
+
+const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
+
+// ask_status "answering" to the asker carries the question and Tommy's answer.
+export function askEntry(data: any): ReportAsk | null {
+  if (data?.state !== "answering" || data.id == null) return null;
+  const question = text(data.question, 300);
+  const answer = text(data.answer, 1200);
+  return question && answer ? { key: String(data.id), question, answer } : null;
+}
+
+// The closing spell_state (every word) with this student's spell_mine (the indexes they spelled).
+export function spellEntry(words: unknown, mine: any): ReportSpell | null {
+  if (!Array.isArray(words) || !words.length || mine?.id == null) return null;
+  const solved = new Set(Array.isArray(mine.solved) ? mine.solved.map(Number) : []);
+  return {
+    key: String(mine.id),
+    words: words.map((w: any, i: number) => ({ word: text(w?.word, 40), ...(w?.emoji ? { emoji: text(w.emoji, 8) } : {}), solved: solved.has(i) })),
+    points: Math.max(0, Number(mine.points) || 0),
+  };
+}
+
+export function openEntry(key: string, question: unknown, mine: any): ReportOpen | null {
+  const said = text(mine?.text, 600);
+  const asked = text(question, 300);
+  if (!said || !asked || mine?.practiceVerdict || mine?.warmup) return null;
+  const verdict = mine?.answerVerdict === "correct" || mine?.answerVerdict === "partial" || mine?.answerVerdict === "incorrect" ? mine.answerVerdict : null;
+  return { key, question: asked, text: said, verdict, feedback: text(mine?.analysis || mine?.spokenFeedback, 600) };
+}
+
+export function lessonFrom(data: any): ReportClass | null {
+  if (!data || typeof data !== "object") return null;
+  const summary = (Array.isArray(data.summary) ? data.summary : [])
+    .slice(0, 8)
+    .map((row: any) => ({ emoji: text(row?.emoji, 8), label: text(row?.label, 40), text: text(row?.text, 120) }))
+    .filter((row: { label: string; text: string }) => row.label || row.text);
+  const minutes = Number(data.minutes);
+  const endedAt = Number(data.endedAt);
+  return {
+    title: text(data.title, 80),
+    summary,
+    students: Math.max(0, Number(data.students) || 0),
+    minutes: data.minutes != null && Number.isFinite(minutes) ? minutes : null,
+    endedAt: Number.isFinite(endedAt) && endedAt > 0 ? endedAt : null,
+  };
+}
+
+// A report saved by an older version lacks the newer lists.
+export function reportOf(kept: any): ClassReportData {
+  return {
+    quiz: Array.isArray(kept?.quiz) ? kept.quiz : [],
+    say: Array.isArray(kept?.say) ? kept.say : [],
+    pronunciation: kept?.pronunciation || null,
+    asks: Array.isArray(kept?.asks) ? kept.asks : [],
+    spells: Array.isArray(kept?.spells) ? kept.spells : [],
+    opens: Array.isArray(kept?.opens) ? kept.opens : [],
+    lesson: kept?.lesson || null,
+  };
+}
 
 // The same key again replaces the earlier entry (a reconnect brings the same result twice).
 export function upsert<T extends { key: string }>(list: T[], entry: T): T[] {
@@ -118,7 +196,7 @@ export function pronunciationFrom(data: any): ReportPronunciation | null {
 }
 
 export function hasReport(data: ClassReportData): boolean {
-  return data.quiz.length > 0 || data.say.length > 0 || !!data.pronunciation;
+  return data.quiz.length > 0 || data.say.length > 0 || !!data.pronunciation || data.asks.length > 0 || data.spells.length > 0 || data.opens.length > 0;
 }
 
 export function quizTally(data: ClassReportData): { right: number; total: number } {
