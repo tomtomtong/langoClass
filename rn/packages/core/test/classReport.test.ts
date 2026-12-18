@@ -85,3 +85,17 @@ test("the lesson summary and an older saved report both read safely", () => {
   assert.deepEqual(old, EMPTY_REPORT);
   assert.equal(hasReport({ ...EMPTY_REPORT, asks: [{ key: "a", question: "q", answer: "a" }] }), true);
 });
+
+import { cornEntry, cornKind, machineEntry, pollEntry, roleplayEntry } from "../src/room/classReport.ts";
+
+test("round two: a vote, a role-play turn, a machine and corn each read safely", () => {
+  assert.deepEqual(pollEntry({ id: "p1", question: "Best?", options: ["a", "b"], index: 1, counts: [3, 2] }), { key: "p1", question: "Best?", options: ["a", "b"], index: 1, counts: [3, 2] });
+  assert.equal(pollEntry({ id: "p1", question: "Best?", options: ["a"], index: 4 }), null);
+  assert.deepEqual(roleplayEntry({ cue: "嚟啦", said: "幾錢？", reply: "廿蚊" }), { key: "嚟啦|幾錢？", cue: "嚟啦", said: "幾錢？", reply: "廿蚊" });
+  assert.equal(roleplayEntry({ said: "x" }), null);
+  assert.deepEqual(machineEntry({ id: "w1", figure: "write", title: "", steps: ["人", "口"], done: 9 }), { key: "w1", title: "", write: true, steps: ["人", "口"], done: 2 });
+  assert.deepEqual(cornEntry({ exerciseId: "e1", exerciseType: "spellrace", corn: 30 }), { key: "e1", type: "spellrace", corn: 30 });
+  assert.equal(cornEntry({ exerciseId: "e1", corn: 0 }), null);
+  assert.equal(cornKind("buzzin"), "buzz");
+  assert.equal(cornKind("weird"), "other");
+});

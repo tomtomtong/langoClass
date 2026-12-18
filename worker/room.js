@@ -733,7 +733,7 @@ export class RoomDurableObject extends DurableObject {
           // Scores save again on every flush (nothing changes); the rewards wait for their retry.
           if ((batch.rewardRetryAt || 0) > Date.now()) continue;
           const rewards = await this.#recordRewards(batch);
-          for (const item of rewards.earned) earned.push({ ...item, exerciseId: batch.exerciseId });
+          for (const item of rewards.earned) earned.push({ ...item, exerciseId: batch.exerciseId, exerciseType: batch.exerciseType || "" });
           if (!rewards.finished) {
             rewardTries.add(batch.id);
             continue;
@@ -789,7 +789,7 @@ export class RoomDurableObject extends DurableObject {
       return {
         event: "reward_earned",
         toPlayer: item.studentId,
-        data: { exerciseId: item.exerciseId, corn: item.corn, sessionCorn: totals[item.studentId] },
+        data: { exerciseId: item.exerciseId, exerciseType: item.exerciseType || "", corn: item.corn, sessionCorn: totals[item.studentId] },
       };
     });
   }

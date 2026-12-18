@@ -5,7 +5,7 @@
 // Each A4 page is drawn on a canvas with the phone's own Chinese font (a PDF font for Chinese would be
 // megabytes) and stored as a JPEG inside a small hand-written PDF, so there is no library to ship.
 import type { ClassReportData, SayVerdict } from "@lango/core";
-import { DIMENSION_KEYS, quizTally, type DimensionKey } from "@lango/core";
+import { cornKind, DIMENSION_KEYS, quizTally, type DimensionKey } from "@lango/core";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 export type ReportImages = { wordmark?: HTMLImageElement | null; tommy?: HTMLImageElement | null };
@@ -370,6 +370,10 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
   if (data.asks.length) goodPoints.push(t("report.goodAsk", { n: data.asks.length }));
   if (spelled > 0) goodPoints.push(t("report.goodSpell", { n: spelled }));
   if (data.opens.length) goodPoints.push(t("report.goodOpen", { n: data.opens.length }));
+  if (data.roleplays.length) goodPoints.push(t("report.goodRoleplay", { n: data.roleplays.length }));
+  const finished = data.machines.filter((m) => m.done >= m.steps.length).length;
+  if (finished) goodPoints.push(t("report.goodMachine", { n: finished }));
+  if (data.polls.length) goodPoints.push(t("report.goodPoll", { n: data.polls.length }));
   if (info.corn > 0) goodPoints.push(t("report.goodCorn", { n: info.corn }));
   if (!goodPoints.length) goodPoints.push(t("report.goodAny"));
   const nextPoints: string[] = [];
@@ -461,6 +465,84 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
         { text: `${w.emoji ? `${w.emoji} ` : ""}${w.word}`, weight: "700" },
         w.solved ? { text: `✓ ${t("report.spelled")}`, color: C.teal, weight: "800" } : { text: t("report.notSpelled"), color: C.amberText, weight: "800" },
       ])
+    );
+  }
+
+  if (data.roleplays.length) {
+    heading(sheet, t("report.roleplayTitle"));
+    table(
+      sheet,
+      [
+        { head: t("report.colCue"), share: 0.32 },
+        { head: t("report.colSaid"), share: 0.34 },
+        { head: t("report.colReply"), share: 0.34 },
+      ],
+      data.roleplays.map((item) => [
+        { text: item.cue || "—", weight: "600", color: C.muted },
+        { text: `「${item.said}」`, weight: "700", color: C.primaryDeep },
+        { text: item.reply, weight: "500" },
+      ])
+    );
+  }
+
+  if (data.polls.length) {
+    heading(sheet, t("report.pollTitle"));
+    table(
+      sheet,
+      [
+        { head: t("report.colPoll"), share: 0.44 },
+        { head: t("report.colYourVote"), share: 0.28 },
+        { head: t("report.colClass"), share: 0.28, align: "right" },
+      ],
+      data.polls.map((item) => {
+        const total = item.counts.reduce((sum, n) => sum + n, 0);
+        return [
+          { text: item.question, weight: "700" },
+          { text: `${LABELS[item.index] || "?"}. ${item.options[item.index] ?? ""}`, color: C.primaryDeep, weight: "700" },
+          { text: total ? t("report.pollSame", { n: item.counts[item.index] || 0, total }) : "—", color: C.muted, weight: "600" },
+        ];
+      })
+    );
+  }
+
+  if (data.machines.length) {
+    const writing = data.machines.every((m) => m.write);
+    heading(sheet, t(writing ? "report.writeTitle" : "report.machineTitle"));
+    table(
+      sheet,
+      [
+        { head: t("report.colActivity"), share: 0.64 },
+        { head: t("report.colDone"), share: 0.36, align: "right" },
+      ],
+      data.machines.map((m) => {
+        const all = m.done >= m.steps.length;
+        const label = m.write ? `✍️ ${m.steps.join(" ")}` : m.title || m.steps.join(" → ");
+        const count = m.write ? t("report.writeChars", { done: m.done, total: m.steps.length }) : t("report.machineSteps", { done: m.done, total: m.steps.length });
+        return [
+          { text: label, weight: "700" },
+          { text: all ? `✓ ${t("report.machineAll")}` : count, color: all ? C.teal : C.amberText, weight: "800" },
+        ];
+      })
+    );
+  }
+
+  if (data.corn.length) {
+    heading(sheet, t("report.cornTitle"));
+    // One row per kind of activity, most corn first.
+    const byKind = new Map<string, number>();
+    for (const c of data.corn) byKind.set(cornKind(c.type), (byKind.get(cornKind(c.type)) || 0) + c.corn);
+    table(
+      sheet,
+      [
+        { head: t("report.colActivity"), share: 0.7 },
+        { head: t("report.colCorn"), share: 0.3, align: "right" },
+      ],
+      [...byKind.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([kind, corn]) => [
+          { text: `🌽 ${t(`report.cornKind.${kind}`)}`, weight: "700" },
+          { text: `+${corn}`, color: C.sel, weight: "800" },
+        ])
     );
   }
 

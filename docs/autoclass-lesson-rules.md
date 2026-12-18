@@ -239,7 +239,10 @@ in `job.mjs`):
   sent by the host page as `lessonSummary`), how long the student stayed and the class size
   (`class_summary`, `summaryFrames`), each Ask Tommy question as heard with Tommy's answer, each open
   answer in the student's own words with its feedback, and each spelling race word by word (`spell_mine`).
-  Still not in it: polls, role-play turns, tracing, machine steps, and where each piece of corn came from.
+  It also keeps each vote with how the class voted (`poll_mine`, counts only, never who chose what),
+  each role-play turn the student spoke in with the character's reply (`roleplay_mine`; the host page
+  names the picked student), how far they got in each machine or writing scene (`appliance_mine`), and
+  where their corn came from, by kind of activity (`reward_earned` now carries `exerciseType`).
 - **Report by WhatsApp (demo page classes only)**: classes opened from `autoclass-demo.html` (`&whatsapp=1`)
   end their room when the final board is up, so the phones reach the class-ended screen. Each phone then
   gets a one-time ticket, and the report card asks for a phone number (8 digits is a Hong Kong mobile)

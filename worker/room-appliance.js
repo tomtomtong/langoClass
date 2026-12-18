@@ -89,7 +89,14 @@ export function closeAppliance(state) {
   const run = state.session.appliance;
   if (!run) return [];
   delete state.session.appliance;
-  return [{ event: "appliance_state", data: { id: run.id, open: false } }];
+  // Each student who took part hears how far they got (a machine's steps, or a writing scene's
+  // characters), for their own class report (useClassReport).
+  const mine = Object.entries(run.players || {}).map(([playerId, player]) => ({
+    event: "appliance_mine",
+    toPlayer: playerId,
+    data: { id: run.id, figure: run.figure, title: run.title, steps: run.steps.map((step) => step.text), done: player.done || 0 },
+  }));
+  return [{ event: "appliance_state", data: { id: run.id, open: false } }, ...mine];
 }
 
 // What a student who joins (or reloads) during a play-along needs to carry on where they were.
