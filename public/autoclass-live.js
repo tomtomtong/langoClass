@@ -303,6 +303,7 @@
     const vivana = script.presenter === "vivana";
     const paperTrial = Boolean(stageEl.closest(".paper-layout-trial"));
     const posterVector = script.visualStyle === "poster-vector";
+    const machineLab = /^machine-lab-[1-4]-/.test(lessonId);
     const bookendMood = posterVector && script.audio?.bgm?.lobby ? "lobby" : "warm";
     // A style's own chapter transition: a sheet that sweeps across the stage after the opening, at each new
     // part (after a Q&A) and before the ending. Its look is the class's CSS; other changes keep the fade.
@@ -573,6 +574,7 @@
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ text: clean }),
+            ...(machineLab ? { signal: AbortSignal.timeout(12000) } : {}),
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok && urlsOf(data).length) {
@@ -693,12 +695,30 @@
               fireUpTo(from + (span * (k + (d ? audio.currentTime / d : 1))) / urls.length);
             };
             const timer = pending.length ? setInterval(fire, 80) : 0;
+            let watchdog;
             const done = () => {
               clearInterval(timer);
+              clearInterval(watchdog);
+              audio.removeEventListener("ended", done);
+              audio.removeEventListener("error", done);
               fire();
               if (currentAudio === audio) setCurrentAudio(null);
               resolve();
             };
+            if (machineLab) {
+              let position = audio.currentTime;
+              let stalledFor = 0;
+              watchdog = setInterval(() => {
+                if (paused) return;
+                if (audio.currentTime !== position) {
+                  position = audio.currentTime;
+                  stalledFor = 0;
+                } else if (stopped || (stalledFor += 500) >= 8000) {
+                  audio.pause();
+                  done();
+                }
+              }, 500);
+            }
             audio.addEventListener("ended", done, { once: true });
             audio.addEventListener("error", done, { once: true });
             audio.play().catch(done);
@@ -1787,8 +1807,8 @@
     // this one forward as the class gets through the steps. Then Tommy says `reveal`.
     async function playAppliance(scene, cue) {
       setSceneHtml(`
-        <div class="ls-scene ls-appliance">
-          <span class="ls-eyebrow is-gold">${esc(scene.write ? L.writeTag : L.machineTag)}</span>
+        <div class="ls-scene ls-appliance${machineLab && !scene.write ? " ls-machine-lab" : ""}">
+          <span class="ls-eyebrow is-gold">${esc(scene.write ? L.writeTag : machineLab ? scene.title : L.machineTag)}</span>
           <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view${scene.inside ? "&xr=1&labels=1" : ""}${scene.query ? `&${scene.query}` : ""}"></iframe></div>
           <p class="ls-hint">${esc(scene.write ? L.writeHint : L.machineHint)}</p>
         </div>
@@ -1937,7 +1957,7 @@
       setSceneHtml(`
         <div class="ls-scene ls-qa">
           <span class="ls-eyebrow is-gold">${esc(scene.title || L.qaTag)}</span>
-          <p class="ls-qa-hint">${esc(vivana ? "✋ Got a question? Use the question button on your phone." : L.qaHint)}</p>
+          <p class="ls-qa-hint">${esc(vivana ? "✋ Got a question? Use the question button on your phone." : machineLab ? "✋ 有問題？用手機撳「問 Tommy 叔叔」" : L.qaHint)}</p>
           <div class="ls-qa-clock" role="timer" aria-label="${esc(scene.title || L.qaTag)}"><span class="ls-qa-time"></span></div>
         </div>
       `);

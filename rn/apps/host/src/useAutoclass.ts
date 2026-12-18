@@ -1031,13 +1031,14 @@ export function useAutoclass({
     async (off = false) => {
       const tutor = Autoclass.tutorOf(lesson);
       if (!tutor || !lesson) return;
-      const want = !off && Autoclass.wantAsking(tutor, answeredNow(tutor), s.hands.size);
+      const machineLab = /^machine-lab-[1-4]-/.test(lesson.lessonId || "");
+      const want = !off && (!machineLab || s.qaOpen) && Autoclass.wantAsking(tutor, answeredNow(tutor), s.hands.size);
       if (want === s.asking) return;
       s.asking = want;
       await emit("set_tutor", {
         enabled: want,
         lesson: {
-          ...(lesson.lessonId === "little-gita-1-courage-to-try" ? { id: lesson.lessonId } : {}),
+          ...(machineLab || lesson.lessonId === "little-gita-1-courage-to-try" ? { id: lesson.lessonId } : {}),
           title: lesson.title,
           outline: tutor.outline,
           audience: tutor.audience || "",
