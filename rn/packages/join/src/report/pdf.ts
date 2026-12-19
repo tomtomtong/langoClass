@@ -5,7 +5,7 @@
 // Each A4 page is drawn on a canvas with the phone's own Chinese font (a PDF font for Chinese would be
 // megabytes) and stored as a JPEG inside a small hand-written PDF, so there is no library to ship.
 import type { ClassReportData, SayVerdict } from "@lango/core";
-import { cornKind, DIMENSION_KEYS, quizTally, type DimensionKey } from "@lango/core";
+import { appTipKey, cornKind, DIMENSION_KEYS, quizTally, type DimensionKey } from "@lango/core";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 export type ReportImages = { wordmark?: HTMLImageElement | null; tommy?: HTMLImageElement | null };
@@ -361,7 +361,7 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
     }
   }
 
-  // Highlights are always something kind; "next steps" always ends with the free eight lessons.
+  // Highlights are always something kind; "next steps" always ends with a way to keep going (appTipKey).
   const goodPoints: string[] = [];
   if (tally.right > 0) goodPoints.push(t("report.goodQuiz", { right: tally.right }));
   const greats = data.say.filter((s) => s.verdict === "great").length;
@@ -383,7 +383,7 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
   if (more > 0) nextPoints.push(t("report.nextSay", { n: more }));
   const weakWords = [...new Set(data.say.flatMap((item) => item.detail?.weak || []))].slice(0, 8);
   if (weakWords.length) nextPoints.push(t("report.nextWords", { words: weakWords.join("、") }));
-  nextPoints.push(t("report.nextApp"));
+  nextPoints.push(t(appTipKey(data)));
   twoCards(sheet, { title: t("report.goodTitle"), points: goodPoints }, { title: t("report.nextTitle"), points: nextPoints });
 
   const dims = p?.dimensions;

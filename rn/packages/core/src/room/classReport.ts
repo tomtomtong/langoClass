@@ -66,6 +66,8 @@ export type ReportOpen = { key: string; question: string; text: string; verdict:
 // The lesson and this student's time in it (worker/room-report.js summaryFrames).
 export type ReportClass = {
   title: string;
+  // The language the lesson teaches ("yue", "en"…), "" when the host page did not say.
+  language: string;
   summary: { emoji: string; label: string; text: string }[];
   students: number;
   minutes: number | null;
@@ -148,6 +150,7 @@ export function lessonFrom(data: any): ReportClass | null {
   const endedAt = Number(data.endedAt);
   return {
     title: text(data.title, 80),
+    language: /^[a-z]{2,3}$/.test(String(data.language || "")) ? String(data.language) : "",
     summary,
     students: Math.max(0, Number(data.students) || 0),
     minutes: data.minutes != null && Number.isFinite(minutes) ? minutes : null,
@@ -193,6 +196,13 @@ export function cornKind(type: string): string {
   if (type === "spellrace") return "spell";
   if (type === "video") return "watch";
   return "other";
+}
+
+// The last "next steps" tip: the free Cantonese lessons in Lango 3.0 suit a Cantonese lesson (or one
+// that did not say); any other lesson gets an invitation to come back to class.
+export function appTipKey(data: ClassReportData): string {
+  const language = data.lesson?.language || "";
+  return !language || language === "yue" ? "report.nextApp" : "report.nextAppOther";
 }
 
 // A report saved by an older version lacks the newer lists.

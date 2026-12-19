@@ -248,6 +248,9 @@ test("each student gets the lesson summary with their own time in the class", ()
   assert.deepEqual(frames.map((f) => [f.event, f.toPlayer, f.data.minutes, f.data.students]), [["class_summary", "ada", 30, 2], ["class_summary", "bo", 10, 2]]);
   assert.deepEqual(frames[0].data.summary, [{ emoji: "🐦", label: "Bird", text: "lives in a nest" }]);
   assert.equal(frames[0].data.title, "Animal homes");
+  assert.equal(frames[0].data.language, "", "the host page did not say");
+  state.session.lessonLanguage = "en";
+  assert.equal(summaryFrames(state, 30 * 60000)[0].data.language, "en");
   state.session.participants = [];
   assert.deepEqual(summaryFrames(state, 1), [], "no students, no frames");
 });

@@ -395,12 +395,24 @@
     })).filter((row) => row.label || row.text);
   }
 
+  // The language the lesson teaches: the one most of its "say it with me" scenes use (a Cantonese lesson
+  // can teach English), else Tommy's voice. The report's last tip follows it (rn/.../report/pdf.ts).
+  function lessonLanguage() {
+    const script = state.livePayload?.script;
+    const code = (v) => String(v || "").toLowerCase().match(/^[a-z]{2,3}/)?.[0] || "";
+    const counts = {};
+    for (const s of script?.scenes || []) if (s?.kind === "speak") counts[code(s.language || "en")] = (counts[code(s.language || "en")] || 0) + 1;
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+    return top || code(script?.voice?.language);
+  }
+
   function hostSessionData() {
     const data = { uiLocale: hostUiLocale(), theme: chosenTheme(), signUp: state.lesson?.signUpUrl || "" };
     if (state.hostKey) data.hostKey = state.hostKey;
     // The lesson's name and recap card go into each student's report at the end (worker/room-report.js summaryFrames).
     data.lessonTitle = state.lesson?.title || "";
     data.lessonSummary = lessonSummary();
+    data.lessonLanguage = lessonLanguage();
     // ?whatsapp=1 (the demo page): at the end each phone may have its report sent by WhatsApp.
     if (params.get("whatsapp") === "1") data.whatsAppReport = true;
     return data;
