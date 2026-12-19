@@ -110,3 +110,8 @@ test("the last tip offers the Cantonese app lessons only for a Cantonese lesson,
   assert.equal(appTipKey(lesson("en")), "report.nextAppOther");
   assert.equal(lessonFrom({ language: "English!!" })?.language, "", "only a language code is kept");
 });
+
+test("a go's weak sounds come through, at most three, and junk is dropped", () => {
+  const d = sayDetail({ sounds: [{ word: "一", sound: "yi1", score: 30, tone: true }, { word: "", sound: "x", score: 1 }, { word: "coffee", sound: "ɑ", score: 42.4 }] });
+  assert.deepEqual(d?.sounds, [{ word: "一", sound: "yi1", score: 30, tone: true }, { word: "coffee", sound: "ɑ", score: 42 }]);
+});

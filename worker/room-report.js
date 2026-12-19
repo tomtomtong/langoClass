@@ -22,6 +22,8 @@ export const DIMENSIONS = ["pronunciation", "fluency", "integrity", "rhythm", "t
 // A word under this score is one to practise again.
 export const WEAK_WORD = 60;
 const MAX_WEAK = 3;
+// A sound or a tone under this score is one to practise again (the weakest few of each go).
+export const WEAK_SOUND = 60;
 
 function clamp(value) {
   return Math.max(0, Math.min(100, Math.round(Number(value))));
@@ -38,7 +40,35 @@ export function practiceDetail(detail) {
     .map((w) => w.word.slice(0, 40));
   const unique = [...new Set(weak)].slice(0, MAX_WEAK);
   if (unique.length) out.weak = unique;
+  const sounds = weakSounds(detail.words);
+  if (sounds.length) out.sounds = sounds;
   return Object.keys(out).length ? out : null;
+}
+
+// The few weakest sounds and tones of one go: { word, sound, score }, with tone: true and sound = the
+// syllable's romanisation (zoek3) for a tone. Each word and sound once, lowest score first.
+function weakSounds(words) {
+  const found = [];
+  for (const w of Array.isArray(words) ? words : []) {
+    const word = typeof w?.word === "string" ? w.word.replace(/[.,!?。，！？、]+$/u, "").slice(0, 40) : "";
+    if (!word) continue;
+    for (const s of Array.isArray(w.sounds) ? w.sounds : []) {
+      const score = Number(s?.score);
+      if (typeof s?.sound === "string" && s.sound && Number.isFinite(score) && score < WEAK_SOUND) found.push({ word, sound: s.sound.slice(0, 12), score: clamp(score) });
+    }
+    const tone = Number(w.tone);
+    if (w.tone != null && Number.isFinite(tone) && tone < WEAK_SOUND) found.push({ word, sound: String(w.pinyin || "").slice(0, 12), score: clamp(tone), tone: true });
+  }
+  const seen = new Set();
+  return found
+    .sort((a, b) => a.score - b.score)
+    .filter((s) => {
+      const key = `${s.word}|${s.sound}|${s.tone ? 1 : 0}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, MAX_WEAK);
 }
 
 export function recordPronunciation(state, playerId, score, detail) {
@@ -53,7 +83,7 @@ export function recordPronunciation(state, playerId, score, detail) {
   if (!dims) return;
   const store = state.session.pronDims && typeof state.session.pronDims === "object" ? state.session.pronDims : {};
   state.session.pronDims = store;
-  const { weak, ...numbers } = dims;
+  const { weak, sounds, ...numbers } = dims;
   store[playerId] = [...(Array.isArray(store[playerId]) ? store[playerId] : []), numbers].slice(-MAX_GOES);
 }
 

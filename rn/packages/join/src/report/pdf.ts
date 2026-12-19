@@ -4,7 +4,7 @@
 // steps" card, purple-barred headings, tables with a purple header, and a footer with the page number.
 // Each A4 page is drawn on a canvas with the phone's own Chinese font (a PDF font for Chinese would be
 // megabytes) and stored as a JPEG inside a small hand-written PDF, so there is no library to ship.
-import type { ClassReportData, SayVerdict } from "@lango/core";
+import type { ClassReportData, ReportSound, SayVerdict } from "@lango/core";
 import { appTipKey, cornKind, DIMENSION_KEYS, quizTally, type DimensionKey } from "@lango/core";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
@@ -78,17 +78,38 @@ class Sheet {
   font(size: number, weight: string) {
     this.ctx.font = `${weight} ${size}px ${FONT}`;
   }
-  // Wraps by character, which is right for Chinese and good enough for English words.
+  // Wraps Chinese and Japanese by character and keeps a Latin word (with its digits and IPA, "caau4", "Tommy")
+  // whole; a word wider than the line is still broken by character.
   lines(text: string, size: number, weight: string, maxWidth: number): string[] {
     this.font(size, weight);
     const out: string[] = [];
+    const fits = (value: string) => this.ctx.measureText(value).width <= maxWidth;
     for (const paragraph of String(text).split("\n")) {
       let line = "";
-      for (const ch of paragraph) {
-        if (line && this.ctx.measureText(line + ch).width > maxWidth) {
+      // An opening bracket stays with what follows it, closing punctuation with what comes before.
+      const tokens = paragraph.match(/[「『（(“]*(?:[\p{Script=Latin}\p{N}\u0250-\u02AF\u0370-\u03FF'’-]+|\S)[」』）)”、。，！？：；.,!?]*|\s+/gsu) || [];
+      for (const token of tokens) {
+        if (fits(line + token)) {
+          line += token;
+          continue;
+        }
+        if (/^\s+$/.test(token)) {
           out.push(line);
-          line = ch === " " ? "" : ch;
-        } else line += ch;
+          line = "";
+          continue;
+        }
+        if (line) out.push(line);
+        line = "";
+        if (fits(token)) {
+          line = token;
+          continue;
+        }
+        for (const ch of token) {
+          if (line && !fits(line + ch)) {
+            out.push(line);
+            line = ch;
+          } else line += ch;
+        }
       }
       out.push(line);
     }
@@ -383,6 +404,10 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
   if (more > 0) nextPoints.push(t("report.nextSay", { n: more }));
   const weakWords = [...new Set(data.say.flatMap((item) => item.detail?.weak || []))].slice(0, 8);
   if (weakWords.length) nextPoints.push(t("report.nextWords", { words: weakWords.join("、") }));
+  // The weakest sounds and tones across the class (each once), lowest first.
+  const soundText = (s: ReportSound) => t(s.tone ? "report.toneOf" : "report.soundOf", { word: s.word, sound: s.sound });
+  const allSounds = [...new Map(data.say.flatMap((item) => item.detail?.sounds || []).sort((a, b) => a.score - b.score).map((s) => [soundText(s), s])).values()].slice(0, 4);
+  if (allSounds.length) nextPoints.push(t("report.nextSounds", { sounds: allSounds.map(soundText).join("、") }));
   nextPoints.push(t(appTipKey(data)));
   twoCards(sheet, { title: t("report.goodTitle"), points: goodPoints }, { title: t("report.nextTitle"), points: nextPoints });
 
@@ -408,7 +433,8 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
         ...present.map((key) => ({ head: t(`report.dimShort.${key}`), share, align: "right" as CanvasTextAlign })),
       ],
       data.say.map((item) => [
-        { text: item.sentence, weight: "700" },
+        // The go's weakest sounds go under the sentence.
+        { text: item.detail?.sounds?.length ? `${item.sentence}\n${t("report.sayHint", { sounds: item.detail.sounds.map(soundText).join("、") })}` : item.sentence, weight: "700" },
         { text: item.score == null ? "—" : String(item.score), color: LEVEL_COLOR[item.verdict], weight: "800" },
         ...present.map((key) => ({ text: item.detail?.[key] == null ? "—" : String(item.detail[key]), color: C.ink, weight: "600" })),
       ])

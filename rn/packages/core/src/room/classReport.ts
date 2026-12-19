@@ -19,8 +19,10 @@ export type ReportQuiz = {
 export const DIMENSION_KEYS = ["pronunciation", "fluency", "integrity", "rhythm", "tone"] as const;
 export type DimensionKey = (typeof DIMENSION_KEYS)[number];
 export type ReportDimensions = Partial<Record<DimensionKey, number>>;
-// One go's dimensions and the few weakest words to practise again.
-export type ReportDetail = ReportDimensions & { weak?: string[] };
+// A sound (or, with tone, a syllable's tone) to practise again: the word it is in and its score.
+export type ReportSound = { word: string; sound: string; score: number; tone?: boolean };
+// One go's dimensions, the few weakest words and the few weakest sounds to practise again.
+export type ReportDetail = ReportDimensions & { weak?: string[]; sounds?: ReportSound[] };
 
 // score: 0 to 100 from the room, or null when the marking did not come back.
 export type ReportSay = { key: string; sentence: string; verdict: SayVerdict; score: number | null; detail: ReportDetail | null };
@@ -38,6 +40,12 @@ export function sayDetail(value: unknown): ReportDetail | null {
   const out: ReportDetail = dimensionsOf(value);
   const weak = Array.isArray((value as any)?.weak) ? (value as any).weak.map((w: unknown) => String(w).slice(0, 40)).filter(Boolean).slice(0, 3) : [];
   if (weak.length) out.weak = weak;
+  const sounds: ReportSound[] = (Array.isArray((value as any)?.sounds) ? (value as any).sounds : [])
+    .map((s: any) => ({ word: String(s?.word ?? "").slice(0, 40), sound: String(s?.sound ?? "").slice(0, 12), score: Number(s?.score), tone: s?.tone === true }))
+    .filter((s: ReportSound) => s.word && (s.sound || s.tone) && Number.isFinite(s.score))
+    .slice(0, 3)
+    .map((s: ReportSound) => ({ word: s.word, sound: s.sound, score: Math.max(0, Math.min(100, Math.round(s.score))), ...(s.tone ? { tone: true } : {}) }));
+  if (sounds.length) out.sounds = sounds;
   return Object.keys(out).length ? out : null;
 }
 
