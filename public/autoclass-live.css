@@ -1410,6 +1410,37 @@
   animation: ls-explain-pop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both 0.15s;
 }
 
+.ls-speak.has-drawing {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  padding: 0;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.ls-speak-drawing {
+  position: absolute;
+  inset: 0;
+}
+
+.ls-speak-copy {
+  position: relative;
+  margin-left: 6.8cqw;
+  margin-bottom: 3cqw;
+  padding: 1.4cqw 2cqw;
+  border-radius: 1.6cqw;
+  background: var(--cream, #fff7e8);
+}
+
+.ls-speak-copy .ls-done { display: none; }
+.ls-speak.is-done .ls-speak-copy .ls-done { display: block; }
+.ls-speak.is-answering .ls-speak-copy > .ls-hint {
+  opacity: 1;
+  transform: none;
+}
+
 .ls-speak-line {
   margin: 0;
   font-size: 5.4cqw;

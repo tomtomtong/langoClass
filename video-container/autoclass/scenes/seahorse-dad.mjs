@@ -52,5 +52,5 @@ export function seahorseDad(p, t) {
     L.push(`      tl.to("#${p}-pouch", { scale: 1.1, svgOrigin: "${POUCH[0]} ${POUCH[1]}", duration: 0.15, yoyo: true, repeat: 1 }, ${t0});`);
     L.push(`      tl.to("#${p}-baby${i}", { rotation: ${i % 2 ? 8 : -8}, duration: 0.8, ease: "sine.inOut", yoyo: true, repeat: ${2 * Math.floor(Math.max(1, t.leave - t0 - 1) / 1.6) + 1} }, ${Math.round((t0 + 0.9) * 100) / 100});`);
   });
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), revealStillAt: t.go + 3.4 };
 }

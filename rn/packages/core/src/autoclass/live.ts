@@ -26,7 +26,7 @@ export type LiveView =
   | { kind: "intro"; eyebrow: string; title: string[]; hl: number; sub: string; tiles: string[] }
   | { kind: "teach"; tag: string; title: string[]; hl: number; dots: number; active: number; pair: { media: string; scene?: string; big: string; home: string; sentence: string } | null; sayWith?: LiveSayWith }
   | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number; sayWith?: LiveSayWith }
-  | { kind: "speak"; tag: string; emoji: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
+  | { kind: "speak"; tag: string; emoji: string; scene?: string; image?: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
   | { kind: "spell"; tag: string; hint: string; words: { emoji: string; word: string }[]; answering: boolean; revealed: boolean }
   | { kind: "appliance"; tag: string; hint: string; figure: string; inside: boolean; title: string; query?: string; tourFocus?: string[]; answering: boolean; revealed: boolean }
   | {
@@ -305,6 +305,7 @@ export function liveLesson(payload: LivePayload): LiveLesson {
         kind: "speak",
         tag: L.speakTag,
         emoji: String(scene.emoji || "🎤"),
+        ...(scene.scene ? { scene: scene.scene, image: scene.image } : {}),
         words: untag(scene.sentence).split(" "),
         hint: L.speakHint,
         answering,
