@@ -845,6 +845,7 @@
         return;
       }
       tommyEl.classList.toggle("is-talking", Boolean(tommyTalking) && !full);
+      tommyEl.classList.toggle("is-quiet", !tommyTalking); // full length has no quiet clip: the CSS sways the still frame
       for (const v of tommyEl.querySelectorAll("video")) {
         const isFull = v.classList.contains("is-full");
         const shouldPlay = isFull ? full && tommyTalking : true;
