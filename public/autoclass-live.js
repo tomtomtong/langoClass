@@ -918,8 +918,8 @@
     }
 
     // The frame of a drawn scene. `hold`: it shows still and plays when `go()` is called (the story card's reveal).
-    const sceneFrame = (name, hold) =>
-      `<iframe class="ls-scene-frame" src="/autoclass-scene-frame.html?scene=${encodeURIComponent(name)}${hold ? "&hold=1" : ""}" title="" tabindex="-1" aria-hidden="true"></iframe>`;
+    const sceneFrame = (name, hold, revealed = false) =>
+      `<iframe class="ls-scene-frame" src="/autoclass-scene-frame.html?scene=${encodeURIComponent(name)}${hold ? "&hold=1" : ""}${revealed ? "&revealed=1" : ""}" title="" tabindex="-1" aria-hidden="true"></iframe>`;
     function sceneGo(root) {
       const frame = root?.querySelector(".ls-scene-frame");
       if (!frame) return;
@@ -1461,7 +1461,19 @@
       const replyAudioEl = isMediaUrl(scene.replyAudio) ? new Audio(scene.replyAudio) : null;
       if (cueAudioEl) cueAudioEl.preload = "auto";
       if (replyAudioEl) replyAudioEl.preload = "auto";
-      if (isMediaUrl(scene.image)) {
+      if (scene.scene) {
+        setSceneHtml(`
+          <div class="ls-scene ls-speak has-drawing">
+            <div class="ls-speak-drawing">${sceneFrame(scene.scene, false, true)}</div>
+            <div class="ls-speak-copy">
+              <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
+              <h2 class="ls-speak-line">${wordsHtml}</h2>
+              <p class="ls-hint">${esc(L.speakHint)}</p>
+              <p class="ls-done">✨ ${esc(L.wellDone)}</p>
+            </div>
+          </div>
+        `);
+      } else if (isMediaUrl(scene.image)) {
         const roleLabel = scene.role || L.speakTag;
         setSceneHtml(`
           <div class="ls-scene ls-speak has-roleplay">

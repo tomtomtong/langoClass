@@ -133,5 +133,5 @@ export function elephantJump(p, t) {
   const e1 = e0 + 3 * 0.85 + 0.1;
   L.push(`      tl.to("#${p}-trunk", { rotation: 14, svgOrigin: "${EX - 262} ${EY - 238}", duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 3 }, ${e1});`);
   L.push(`      tl.to("#${p}-head", { rotation: -4, svgOrigin: "${EX - 160} ${EY - 200}", duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 3 }, ${e1});`);
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), revealStillAt: e1 + 1.2 };
 }

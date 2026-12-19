@@ -61,7 +61,7 @@ export function octopusHearts(p, t) {
     L.push(`      tl.fromTo("#${p}-heart${i}", { scale: 1, svgOrigin: "${x} ${y}" }, { scale: 1.4, svgOrigin: "${x} ${y}", duration: 0.18, ease: "power2.out", yoyo: true, repeat: ${beats} }, ${r2(t0)});`);
     L.push(`      tl.fromTo("#${p}-ring${i}", { scale: 0.7, opacity: 0.9, svgOrigin: "${x} ${y}" }, { scale: 1.9, opacity: 0, svgOrigin: "${x} ${y}", duration: 0.55, ease: "power1.out", repeat: ${Math.floor((beats - 1) / 2)}, repeatDelay: 0.25 }, ${r2(t0)});`);
   });
-  return { svg, lines: L.join("\n") };
+  return { svg, lines: L.join("\n"), revealStillAt: t.go + 1.2 };
 }
 
 function r2(n) {
