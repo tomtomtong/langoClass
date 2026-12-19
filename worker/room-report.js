@@ -122,6 +122,7 @@ export function summaryFrames(state, now = Date.now()) {
     toPlayer: p.userId,
     data: {
       title,
+      language: String(session.lessonLanguage || ""),
       summary,
       students: students.length,
       minutes: Number.isFinite(p.joinedAt) ? Math.max(1, Math.round((now - p.joinedAt) / 60000)) : null,

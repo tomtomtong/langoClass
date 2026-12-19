@@ -451,6 +451,7 @@ const messages: Record<string, string> = {
  "report.levelGreat": "すばらしい",
  "report.levelTried": "その調子",
  "report.nextApp": "もっと続けたい？Lango 3.0 には、初心者向けの広東語レッスンが 8 つ無料であります（iOS・Android・ウェブ）。",
+ "report.nextAppOther": "もっと続けたい？また Lango の授業で Tommy と一緒に学びましょう！",
  "report.nextQuiz": "もう一度見ておきたい問題が {n} 問あります。答えは下にあります。",
  "report.nextSay": "あと少し練習すると、{n} 文がもっと上手になります。",
  "report.nextTitle": "次のステップ",

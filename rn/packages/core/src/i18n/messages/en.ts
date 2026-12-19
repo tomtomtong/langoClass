@@ -454,6 +454,7 @@ const messages: Record<string, string> = {
  "report.nextQuiz": "{n} questions are worth another look. The answers are below.",
  "report.nextSay": "{n} sentences will improve with a little more practice.",
  "report.nextApp": "Want to keep going? Lango 3.0 has eight free beginner Cantonese lessons, on iOS, Android and the web.",
+ "report.nextAppOther": "Want to keep going? Come back to a Lango class and learn with Tommy again!",
  "report.pronTitle": "Speaking practice",
  "report.levelGreat": "Great",
  "report.levelAlmost": "Good",

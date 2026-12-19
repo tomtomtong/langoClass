@@ -454,6 +454,7 @@ const messages: Record<string, string> = {
  "report.nextQuiz": "有 {n} 题可以再看一看，答案在下面。",
  "report.nextSay": "有 {n} 句跟读再多练几次会更好。",
  "report.nextApp": "想继续练？Lango 3.0 有免费粤语入门八课，iOS、安卓和网页版都能用。",
+ "report.nextAppOther": "想继续练？欢迎再来 Lango 上课，和 Tommy 一起学！",
  "report.pronTitle": "跟读发音",
  "report.levelGreat": "很棒",
  "report.levelAlmost": "不错",

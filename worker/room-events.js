@@ -246,6 +246,8 @@ function hostSession(state, data, ctx) {
   if (data.lessonTitle !== undefined) state.session.lessonTitle = clip(String(data.lessonTitle || ""), 80);
   // What the lesson taught (its recap card), for each student's report at the end (room-report.js summaryFrames).
   if (data.lessonSummary !== undefined) state.session.lessonSummary = lessonSummaryOf(data.lessonSummary);
+  // The language the lesson teaches ("yue", "en"…), so the report's last tip suits the lesson.
+  if (data.lessonLanguage !== undefined) state.session.lessonLanguage = /^[a-z]{2,3}$/.test(String(data.lessonLanguage)) ? String(data.lessonLanguage) : "";
   rememberSocket(state, ctx.socketId, { role: "host", playerId: null });
   const ack = {
     ok: true,

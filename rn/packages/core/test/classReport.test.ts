@@ -80,7 +80,7 @@ test("an open answer keeps the student's own words, but not a repeat-after-me go
 
 test("the lesson summary and an older saved report both read safely", () => {
   const lesson = lessonFrom({ title: "Animal homes", summary: [{ emoji: "🐦", label: "Bird", text: "nest" }, {}], students: 5, minutes: 30, endedAt: 9 });
-  assert.deepEqual(lesson, { title: "Animal homes", summary: [{ emoji: "🐦", label: "Bird", text: "nest" }], students: 5, minutes: 30, endedAt: 9 });
+  assert.deepEqual(lesson, { title: "Animal homes", language: "", summary: [{ emoji: "🐦", label: "Bird", text: "nest" }], students: 5, minutes: 30, endedAt: 9 });
   const old = reportOf({ quiz: [], say: [], pronunciation: null });
   assert.deepEqual(old, EMPTY_REPORT);
   assert.equal(hasReport({ ...EMPTY_REPORT, asks: [{ key: "a", question: "q", answer: "a" }] }), true);
@@ -98,4 +98,15 @@ test("round two: a vote, a role-play turn, a machine and corn each read safely",
   assert.equal(cornEntry({ exerciseId: "e1", corn: 0 }), null);
   assert.equal(cornKind("buzzin"), "buzz");
   assert.equal(cornKind("weird"), "other");
+});
+
+import { appTipKey } from "../src/room/classReport.ts";
+
+test("the last tip offers the Cantonese app lessons only for a Cantonese lesson, or one that did not say", () => {
+  const lesson = (language: string) => ({ ...EMPTY_REPORT, lesson: lessonFrom({ title: "x", language, summary: [], students: 1 }) });
+  assert.equal(appTipKey(lesson("yue")), "report.nextApp");
+  assert.equal(appTipKey(lesson("")), "report.nextApp");
+  assert.equal(appTipKey(EMPTY_REPORT), "report.nextApp");
+  assert.equal(appTipKey(lesson("en")), "report.nextAppOther");
+  assert.equal(lessonFrom({ language: "English!!" })?.language, "", "only a language code is kept");
 });
