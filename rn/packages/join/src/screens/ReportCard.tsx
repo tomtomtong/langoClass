@@ -121,6 +121,8 @@ function WhatsAppReport({ ticket, origin, makePdf }: { ticket: string; origin: s
     failed: t("report.waFailed"),
   };
   const good = state === "sent" || state === "dry" || state === "already";
+  // Once it is sent: a big thank you, then the one thing left to do (reply once, so the link works).
+  if (state === "sent" || state === "already") return <ThankYou step={t("report.waReplyStep")} />;
   return (
     <Card>
       <Title>{t("report.waTitle")}</Title>
@@ -152,6 +154,44 @@ function WhatsAppReport({ ticket, origin, makePdf }: { ticket: string; origin: s
           {note[state]}
         </Body>
       )}
+    </Card>
+  );
+}
+
+function ThankYou({ step }: { step: string }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const glass = useGlass();
+  const ink = glass ? "#FFFFFF" : tokens.color.primary;
+  const body = glass ? "#FFFFFF" : tokens.color.ink;
+  return (
+    <Card>
+      <View style={{ alignItems: "center", gap: tokens.space.sm, paddingVertical: tokens.space.md }} testID="report-wa-thanks">
+        <Text style={{ fontSize: Math.round(tokens.font.display * 1.6), lineHeight: Math.round(tokens.font.display * 2) }} accessibilityElementsHidden importantForAccessibility="no">
+          🎉
+        </Text>
+        <Text style={{ fontSize: Math.round(tokens.font.display * 1.15), fontWeight: "900", color: ink, textAlign: "center" }} accessibilityRole="header" accessibilityLiveRegion="polite">
+          {t("report.waThanks")}
+        </Text>
+        <Text style={{ fontSize: Math.round(tokens.font.body * 1.15), lineHeight: Math.round(tokens.font.body * 1.6), fontWeight: "700", color: body, textAlign: "center" }}>
+          {t("report.waThanksBody")}
+        </Text>
+        <View
+          style={{
+            marginTop: tokens.space.sm,
+            borderRadius: tokens.radius.md,
+            paddingVertical: tokens.space.md,
+            paddingHorizontal: tokens.space.md,
+            backgroundColor: glass ? "rgba(255,255,255,0.18)" : "#E7F8EE",
+            borderWidth: 2,
+            borderColor: glass ? "rgba(255,255,255,0.6)" : "#25D366",
+          }}
+        >
+          <Text style={{ fontSize: tokens.font.body, lineHeight: Math.round(tokens.font.body * 1.5), fontWeight: "800", color: glass ? "#FFFFFF" : "#126C3A", textAlign: "center" }}>
+            👉 {step}
+          </Text>
+        </View>
+      </View>
     </Card>
   );
 }
