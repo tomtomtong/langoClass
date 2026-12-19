@@ -1001,6 +1001,20 @@
   opacity: 1;
 }
 
+/* Full length has only a talking clip, paused while he is quiet (Q&A time can be a minute or more of that).
+   A slow breath and sway keeps him alive instead of a frozen picture. */
+.ls-tommy.is-full.is-quiet .is-full {
+  transform-origin: 50% 100%;
+  animation: ls-tommy-breathe 3.6s ease-in-out infinite;
+}
+
+@keyframes ls-tommy-breathe {
+  0%, 100% { transform: rotate(-1.2deg) scale(1, 1); }
+  25% { transform: rotate(0deg) scale(1.012, 1.022) translateY(-0.6%); }
+  50% { transform: rotate(1.2deg) scale(1, 1); }
+  75% { transform: rotate(0deg) scale(1.012, 1.022) translateY(-0.6%); }
+}
+
 .stage:has(.live-stage.is-answering) .ls-tommy {
   opacity: 0;
   transform: translateY(8%);
