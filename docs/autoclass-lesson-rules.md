@@ -243,6 +243,9 @@ in `job.mjs`):
   each role-play turn the student spoke in with the character's reply (`roleplay_mine`; the host page
   names the picked student), how far they got in each machine or writing scene (`appliance_mine`), and
   where their corn came from, by kind of activity (`reward_earned` now carries `exerciseType`).
+  Each say-it-with-me go also keeps its few weakest sounds and tones (Suntone returns a score per sound for
+  English, Cantonese, Japanese and Mandarin, and per tone with the romanisation for the tone languages;
+  `weakSounds` in worker/room-report.js, under 60). The report names them under each sentence and in its tips.
 - **Report by WhatsApp (demo page classes only)**: classes opened from `autoclass-demo.html` (`&whatsapp=1`)
   end their room when the final board is up, so the phones reach the class-ended screen. Each phone then
   gets a one-time ticket, and the report card asks for a phone number (8 digits is a Hong Kong mobile)

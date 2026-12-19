@@ -173,7 +173,20 @@ function suntoneWords(result) {
     const scores = item.scores && typeof item.scores === "object" ? item.scores : {};
     const overall = Number(scores.overall ?? item.overall ?? scores.overall_pron ?? scores.pronunciation ?? item.pronunciation);
     if (!word || !Number.isFinite(overall)) continue;
-    out.push({ word: word.slice(0, 40), overall: clampScore(Math.round(overall)) });
+    const entry = { word: word.slice(0, 40), overall: clampScore(Math.round(overall)) };
+    // Each sound's own score (English IPA, Cantonese and Mandarin initials and finals, Japanese kana), and for
+    // tone languages the tone's score with the syllable's romanisation (zoek3, wo3), for the report's tips.
+    const sounds = (Array.isArray(item.phonemes) ? item.phonemes : [])
+      .map((p) => ({ sound: String(p?.phone || p?.phoneme || "").trim().slice(0, 12), score: Number(p?.pronunciation) }))
+      .filter((p) => p.sound && Number.isFinite(p.score))
+      .slice(0, 12)
+      .map((p) => ({ sound: p.sound, score: clampScore(Math.round(p.score)) }));
+    if (sounds.length) entry.sounds = sounds;
+    const tone = Number(scores.tone);
+    if (scores.tone != null && Number.isFinite(tone)) entry.tone = clampScore(Math.round(tone));
+    const pinyin = typeof item.rawpinyin === "string" ? item.rawpinyin.trim().slice(0, 12) : "";
+    if (pinyin) entry.pinyin = pinyin;
+    out.push(entry);
   }
   return out.slice(0, 40);
 }

@@ -261,3 +261,21 @@ test("the host's lesson summary is clipped to eight short rows", () => {
   assert.equal(rows[0].text.length <= 120, true);
   assert.deepEqual(lessonSummaryOf("nope"), []);
 });
+
+import { practiceDetail } from "./room-report.js";
+
+test("a go keeps its few weakest sounds and tones, lowest first, each once", () => {
+  const detail = practiceDetail({
+    words: [
+      { word: "coffee,", overall: 70, sounds: [{ sound: "k", score: 98 }, { sound: "ɑ", score: 42 }] },
+      { word: "一", overall: 90, sounds: [{ sound: "y", score: 100 }], tone: 30, pinyin: "yi1" },
+      { word: "please", overall: 50, sounds: [{ sound: "z", score: 55 }, { sound: "l", score: 59 }] },
+    ],
+  });
+  assert.deepEqual(detail.sounds, [
+    { word: "一", sound: "yi1", score: 30, tone: true },
+    { word: "coffee", sound: "ɑ", score: 42 },
+    { word: "please", sound: "z", score: 55 },
+  ]);
+  assert.equal(practiceDetail({ words: [{ word: "ok", overall: 99, sounds: [{ sound: "o", score: 99 }] }] }), null, "nothing weak, nothing kept");
+});
