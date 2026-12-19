@@ -381,6 +381,9 @@
   // big screen and the students' join page never end up in two languages.
   // The phones' language. A public lesson's phones follow the lesson (Japanese for the Japanese + English one).
   function hostUiLocale() {
+    // The demo page's booths (?whatsapp=1): the phones, and so each student's report, are always in
+    // Cantonese Chinese, whatever language the booth computer was last set to.
+    if (params.get("whatsapp") === "1") return "yue";
     return PUBLIC?.phoneLocale || window.acLocale || "yue";
   }
 
