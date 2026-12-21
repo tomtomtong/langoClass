@@ -20,9 +20,11 @@ Jessica 成績好，Ryan 好勝但學識合作，Uncle Tommy 風趣、有少少�
 
 ## 視覺同聲音
 
-- **畫風**：Kobe 揀咗 paper collage（12 月 21 日）。`visualStyle: "paper-collage"`，`theme: "mist"`。故事卡用 SVG 加 GSAP
-  （`public/autoclass-scenes/ai-scam.js`，15 個 `scam-*` 場景），同理財課 `money.js` 一樣嘅紙張拼貼：平面剪紙、淺色剪邊、
-  撕開嘅底紙、紙紋同細陰影，所有紙片 0.6 秒內鋪好，即係減少動態時嘅定格。
+- **畫風**：跟 lango30 Book A 課程片（Kobe 12 月 21 日要求）。`visualStyle: "paper-collage"`，`theme: "mist"`。故事卡用 SVG 加 GSAP
+  （`public/autoclass-scenes/ai-scam.js`，15 個 `scam-*` 場景）：用正式角色圖（`public/assets/characters` 四個學生，
+  Uncle Tommy 用 transitions 嘅三個姿勢），經 Book A 嘅 paperF 濾鏡變成剪紙公仔（輕微扭曲、紙紋、奶白剪邊、細陰影）；
+  背景係 Book A 嘅六張紙藝場景（屋企、課室、走廊、睡房、遊戲室、公園），慢慢推近；講解卡用 Book A 嘅米色紙頁。
+  對白用奶白對話框，重點字用白邊彩色膠囊，加 Book A 嘅星星同彩紙碎。素材放喺 `public/assets/autoclass/ai-scam/`（webp）。
   紫色聲波代表 AI 假聲，紅圈虛線代表破綻，綠剔代表核實咗，黃色三角代表危險訊號。
 - **固定元素**：波波每課都出現，最後一課飛過「停、查、問」三張卡。每課故事卡分三幕：出事、AI 點樣呃、點樣破案。
 - **音樂**：未有本課專屬音檔，用共用氣氛：故事卡 `playful`，教學卡 `warm`，計分題 `energy`，投票、開口同問答 `silent`。
