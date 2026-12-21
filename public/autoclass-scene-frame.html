@@ -54,6 +54,19 @@
     } else {
       tl.play(0);
     }
+    // Keep the speaker cue separate from the story's own animation.
+    const cast = new Map();
+    for (const pose of art.querySelectorAll('pattern[id^="sc-pose-"]')) {
+      const body = pose.parentElement.nextElementSibling;
+      if (body) cast.set(pose.id.slice("sc-pose-".length), body);
+    }
+    if (cast.size) {
+      addEventListener("message", (e) => {
+        if (e.source !== parent || e.origin !== location.origin || e.data?.cf !== "speaker") return;
+        const active = cast.get(String(e.data.speaker).toLowerCase());
+        for (const body of cast.values()) body.style.filter = body === active ? "drop-shadow(0 0 8px #ffbd27) brightness(1.08)" : "";
+      });
+    }
     tell("scene-ready");
   }
 </script>

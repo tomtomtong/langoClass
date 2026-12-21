@@ -53,7 +53,17 @@
       "doSay": "Stand tall and show me your bravest superhero pose! Great! That's the courage to try.",
       "card": "Scared? That's normal.",
       "detectives": false,
-      "bgm": "lobby"
+      "bgm": "lobby",
+      "dialogue": [
+        {
+          "speaker": "Ari",
+          "text": "I want to join the robot race on Saturday! But what if my robot loses?"
+        },
+        {
+          "speaker": "Ira",
+          "text": "Let's go on an adventure! I'll come with you."
+        }
+      ]
     },
     {
       "kind": "poll",
@@ -130,7 +140,17 @@
       "doSay": "Hold up your fingers and count with Ari. One, two, three! The third try worked!",
       "card": "Fall, learn, try again",
       "detectives": false,
-      "bgm": "reflection"
+      "bgm": "reflection",
+      "dialogue": [
+        {
+          "speaker": "Ira",
+          "text": "Oh no, the bridge fell! There it goes again! What if we try a new idea?"
+        },
+        {
+          "speaker": "Ira",
+          "text": "Look! It held on the third try!"
+        }
+      ]
     },
     {
       "kind": "poll",
@@ -175,7 +195,17 @@
       "doSay": "Breathe in slowly, and breathe out. Feel calmer? Now you're ready to choose again.",
       "card": "Pause, breathe, try a new way",
       "detectives": false,
-      "bgm": "reflection"
+      "bgm": "reflection",
+      "dialogue": [
+        {
+          "speaker": "Ari",
+          "text": "It won't budge. I'll stop and take a deep breath."
+        },
+        {
+          "speaker": "Ari",
+          "text": "Look, a key in VIVANA’s light! It fits! The gate is open!"
+        }
+      ]
     },
     {
       "kind": "qa",
@@ -340,7 +370,13 @@
       "doSay": "Make two strong fists and say it with me: I can do my best! Wonderful!",
       "card": "My effort is mine",
       "detectives": false,
-      "bgm": "reflection"
+      "bgm": "reflection",
+      "dialogue": [
+        {
+          "speaker": "Ari",
+          "text": "Can I decide who wins? No. But I can decide how hard I practise. I control my effort!"
+        }
+      ]
     },
     {
       "kind": "ask",
@@ -445,7 +481,17 @@
       "doSay": "Put your hand on your heart. Pause. Breathe. And choose to keep trying. Wonderful!",
       "card": "Lamp of Effort · Lamp 1",
       "detectives": false,
-      "bgm": "reflection"
+      "bgm": "reflection",
+      "dialogue": [
+        {
+          "speaker": "Ari",
+          "text": "I didn't finish first, but I gave it my best!"
+        },
+        {
+          "speaker": "Ira",
+          "text": "You earned the Lamp of Effort, Ari! The first of the Lamps of Wisdom!"
+        }
+      ]
     }
   ],
   "outro": {

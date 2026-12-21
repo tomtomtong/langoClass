@@ -687,7 +687,7 @@
         for (const [k, url] of urls.entries()) {
           if (stopped) return;
           saidAny = true;
-          setTommyTalking(true);
+          setTommyTalking(!chunk.speaker);
           await new Promise((resolve) => {
             const audio = takeAudio(url);
             setCurrentAudio(audio, "duck");
@@ -1960,8 +1960,18 @@
       on("is-revealed");
       sceneGo(scn);
       playTone([[523, 0], [659, 0.07], [784, 0.14], [1047, 0.21]], { decay: 0.48, level: 0.9 });
-      await speak(scene.say);
+      const frame = scene.dialogue && scn?.querySelector(".ls-scene-frame");
+      const highlight = (speaker) => frame?.contentWindow?.postMessage({ cf: "speaker", speaker }, location.origin);
+      const badge = scn?.querySelector(".ls-fact-badge");
+      const label = badge?.textContent;
+      await speak(scene.say, [], (chunk) => {
+        if (!chunk.speaker) return;
+        if (badge) badge.textContent = chunk.speaker;
+        highlight(chunk.speaker);
+      });
       if (stopped) return;
+      if (badge) badge.textContent = label;
+      if (frame) highlight("");
       on("is-why");
       await speak(scene.whySay);
       if (stopped) return;

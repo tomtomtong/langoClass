@@ -396,10 +396,30 @@ async function publishedCues(env, id) {
   });
 }
 
+const STORY_VOICES = {
+  Dan: { voice: "ShgCeIIeYNU2iTalVg6S" },
+  Ryan: { voice: "f2yUVfK5jdm78zlpcZ8C" },
+  Jessica: { voice: "cgSgspJ2msm6clMCkdW9" },
+  Chris: { voice: "oLPK5w3uE6D7LozxYWCE" },
+  Ari: {
+    voice: "default-zylgts2tamenvybeti3z0w__aryan",
+    reasoningContext: "Ari is a young inventor talking to his friend. Let his excitement, doubts, and growing confidence follow the line. Speak clearly in natural English. Keep the exact words.",
+  },
+  Ira: {
+    voice: "default-zylgts2tamenvybeti3z0w__myra",
+    reasoningContext: "Ira is a curious, encouraging friend. Express surprise and delight naturally, speaking clear English to Ari. Keep the exact words.",
+  },
+};
+
 // The pieces a spoken line is voiced in: one, or (with <zh>…</zh> / <yue>…</yue> tags) one per voice,
 // each cached on its own under the key the renderer uses (video-container/autoclass/job.mjs makeVoice),
 // so a Mandarin word in a Cantonese line is read by the Mandarin voice. The players say them in turn.
-function voicePieces(line, language, rate, settings) {
+function voicePieces(line, language, rate, settings, turn) {
+  if (turn) {
+    const options = { language, speakingRate: rate, ...STORY_VOICES[turn.speaker] };
+    const key = voiceKey(turn.text, language, rate, options.voice, options.reasoningContext);
+    return [{ text: turn.text, language, options, key, r2Key: `${VOICE_CACHE_PREFIX}/${key}.mp3`, url: `/${VOICE_CACHE_PREFIX}/${key}.mp3` }];
+  }
   // A whole line with ⏸ in it (a results page says it in one go): the mark is never read out.
   const text = line.includes(PAUSE_MARK) ? stripPauseMarks(line).replace(/\s+/g, " ").trim() : line;
   const parts = hasVoiceTags(text) ? splitVoiceSegments(text, language) : [{ language, text }];
@@ -425,13 +445,27 @@ function lessonSpeech(script) {
   const lines = [...new Set(spoken.map((s) => String(s || "").trim()).filter(Boolean))];
   const chunks = {};
   const texts = new Set(lines);
+  // Both players already consume chunks in order. Use a speaker-qualified
+  // lookup key for each turn, but only send its plain text to synthesis.
+  const turns = new Map();
+  for (const scene of script.scenes) {
+    if (!scene.dialogue) continue;
+    texts.delete(scene.say);
+    chunks[scene.say] = scene.dialogue.map((turn) => {
+      const key = `[${turn.speaker}] ${turn.text}`;
+      turns.set(key, turn);
+      texts.add(key);
+      return { text: key, speaker: turn.speaker, pause: 320 };
+    });
+  }
   for (const line of lines) {
+    if (Object.hasOwn(chunks, line)) continue;
     const cut = pauseChunks(line);
     if (cut.length === 1 && cut[0].text === line) continue;
     chunks[line] = cut;
     cut.forEach((chunk) => texts.add(chunk.text));
   }
-  return { lines, chunks, texts: [...texts] };
+  return { lines, chunks, texts: [...texts], turns };
 }
 
 // Live JSON playback payload: returns the validated lesson script + R2 voice cache map so the
@@ -447,7 +481,7 @@ async function liveLessonPayload(env, id) {
   const script = checked.script;
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
-  const { chunks, texts: lines } = lessonSpeech(script);
+  const { chunks, texts: lines, turns } = lessonSpeech(script);
   const voices = {};
   const batchSize = 16;
   for (let i = 0; i < lines.length; i += batchSize) {
@@ -455,7 +489,7 @@ async function liveLessonPayload(env, id) {
     await Promise.all(
       batch.map(async (text) => {
         const pieces = await Promise.all(
-          voicePieces(text, language, rate, script.voice).map(async (piece) => ({
+          voicePieces(text, language, rate, script.voice, turns.get(text)).map(async (piece) => ({
             key: piece.key,
             url: piece.url,
             cached: Boolean(env.UPLOADS ? await env.UPLOADS.head(piece.r2Key) : null),
@@ -510,7 +544,7 @@ export async function warmLessonVoices(env, id, { budgetMs = SAVE_WARM_MS, lanes
   const script = checked.script;
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
-  const { lines, chunks, texts } = lessonSpeech(script);
+  const { lines, chunks, texts, turns } = lessonSpeech(script);
   const order = [];
   const seen = new Set();
   const add = (t) => {
@@ -524,7 +558,7 @@ export async function warmLessonVoices(env, id, { budgetMs = SAVE_WARM_MS, lanes
   // Every piece of every text, once (a piece shared by two texts is voiced once).
   const pieces = new Map();
   for (const text of order) {
-    for (const piece of voicePieces(text, language, rate, script.voice)) {
+    for (const piece of voicePieces(text, language, rate, script.voice, turns.get(text))) {
       if (!pieces.has(piece.key)) pieces.set(piece.key, piece);
     }
   }
@@ -601,11 +635,12 @@ async function synthesizeLessonVoice(request, env, id) {
   const checked = validateLessonScript(lesson.script);
   if (!checked.ok) return json({ message: "The lesson script has problems." }, 400);
   const script = checked.script;
-  const allowed = new Set(lessonSpeech(script).texts);
+  const { texts, turns } = lessonSpeech(script);
+  const allowed = new Set(texts);
   if (!allowed.has(text)) return json({ message: "Line does not belong to this lesson." }, 403);
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
-  const parts = await Promise.all(voicePieces(text, language, rate, script.voice).map((piece) => voiceOnePiece(env, piece)));
+  const parts = await Promise.all(voicePieces(text, language, rate, script.voice, turns.get(text)).map((piece) => voiceOnePiece(env, piece)));
   if (parts.length === 1) return json({ ok: true, ...parts[0] });
   return json({ ok: true, parts, url: "", cached: parts.every((p) => p.cached) });
 }
