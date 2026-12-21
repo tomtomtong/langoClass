@@ -16,7 +16,9 @@ import { MONEY_SCENES } from "./money.js";
 // extras.js (a butterfly, and the confetti put over a quiz when the answer shows) is live-player only too.
 import { MACHINE_SCENES } from "./machines.js";
 import { EXTRA_SCENES, FX_SCENES } from "./extras.js";
+// ai-scam.js (the AI scam storytelling course) is live-player only too.
+import { AI_SCAM_SCENES } from "./ai-scam.js";
 
-export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...ICON_SCENES, ...XMAS_SCENES, ...SCIENCE_SCENES, ...KIDS_TRIVIA_SCENES, ...MONEY_SCENES, ...EXTRA_SCENES, ...FX_SCENES, ...MACHINE_SCENES };
+export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...ICON_SCENES, ...XMAS_SCENES, ...SCIENCE_SCENES, ...KIDS_TRIVIA_SCENES, ...MONEY_SCENES, ...EXTRA_SCENES, ...FX_SCENES, ...MACHINE_SCENES, ...AI_SCAM_SCENES };
 // A wide scene whose actors stand near the edges is shown whole (fitted to the bottom, the sky colour above it).
 export const SCENE_FIT = { "elephant-jump": { par: "xMidYMax meet", bg: "#d6ebe5" } };
