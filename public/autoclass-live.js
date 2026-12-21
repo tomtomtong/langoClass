@@ -294,7 +294,7 @@
     const avatar = document.createElement("span");
     avatar.className = "vivana-avatar";
     avatar.setAttribute("aria-hidden", "true");
-    avatar.innerHTML = '<span class="vivana-motion"><img src="/assets/little-gita/vivana.webp" alt="" draggable="false"><span class="vivana-speech"><i></i><i></i><i></i></span></span>';
+    avatar.innerHTML = '<span class="vivana-motion"><span class="vivana-face"></span><span class="vivana-speech"><i></i><i></i><i></i></span></span>';
     return avatar;
   }
 
@@ -2281,6 +2281,10 @@
     const leadFiles = new Set([START_SFX, CORRECT_SFX, PAGE_SFX, FANFARE_SFX, payload.tommyVideo || ""].filter(Boolean));
     const laterFiles = new Set(["/assets/soundeffect/applause-mid.mp3"]);
     const scenes = script.scenes || [];
+    // Fetch each cast once, before their story cards first appear.
+    const cast = lessonId === "hanzi-story-writing" ? ["jessica.webp", "ryan.webp", "tommy.webp", "chris.webp", "dan.webp"]
+      : lessonId === "little-gita-1-courage-to-try" ? ["ari.webp", "ira.webp", "vivana.svg"] : [];
+    cast.forEach(file => leadFiles.add("/assets/autoclass/story-poses/" + file));
     walkInto(leadFiles)(script.intro);
     walkInto(leadFiles)(scenes.slice(0, LEAD_SCENES));
     walkInto(laterFiles)(scenes.slice(LEAD_SCENES));
@@ -2289,7 +2293,7 @@
     walkInto(leadFiles)(script.audio?.sfx);
     // the drawn scenes' page, their drawing code and the animation library
     if (/"scene":\s*"|"scene:/.test(JSON.stringify([scenes, script.outro?.rows || []])) || scenes.some((sc) => sc?.kind === "quiz")) {
-      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/kids-trivia.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js", "/autoclass-scenes/machines.js", "/autoclass-scenes/ai-scam.js", "/autoclass-scenes/hanzi-story.js", "/autoclass-scenes/gita-story.js"]) leadFiles.add(f);
+      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/kids-trivia.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js", "/autoclass-scenes/machines.js", "/autoclass-scenes/ai-scam.js", "/autoclass-scenes/story-poses.js", "/autoclass-scenes/hanzi-story.js", "/autoclass-scenes/gita-story.js"]) leadFiles.add(f);
     }
     const fetched = new Set();
 

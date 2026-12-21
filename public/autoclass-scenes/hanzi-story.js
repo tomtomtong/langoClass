@@ -1,3 +1,4 @@
+import { sprite, pose } from "./story-poses.js";
 // The story cards of 「Jessica 學寫字」 (the Chinese-writing storytelling lesson, lessons/hanzi-story-writing.json),
 // in the Lango Book A look, drawn with the same kit as the AI scam course (ai-scam.js): the real cast as paper
 // cut-outs, the Book A paper rooms, cream bubbles, colour pills, sparkles and confetti. Live player only.
@@ -10,8 +11,23 @@
 //   hz-card-done       Jessica's finished card, 家 and 好, for everyone; confetti
 import { BOOK_A } from "./ai-scam.js";
 
-const { INK, CREAM, FONT, COLS, r2, yoyos, ink, drawOn, room, page, paper, who, q, breathe, hop, tilt, lean, talk, shake,
+const { INK, CREAM, FONT, COLS, r2, yoyos, ink, drawOn, room, page, paper, emotes, q, breathe, hop, tilt, lean, talk, shake,
   walkIn, emote, pop, fade, bob, bubble, pill, pillIn, burst, confetti, tick, redX, heart, parrot, flap, shell, start } = BOOK_A;
+
+function who(p, name, x, y, h, flip = false, initial = 0) {
+  const actor = name.startsWith("tommy") ? "tommy" : name;
+  const id = q(p, name).slice(1);
+  return `<g transform="translate(${x} ${y})"><g id="${id}">${paper(p, sprite(p, actor, h, flip, initial))}${emotes(id, h)}</g></g>`;
+}
+
+// Lower the pencil with each stroke and lift it in the gap.
+function pencil(L, p, at, strokes, duration) {
+  for (let i = 0; i < strokes; i++) {
+    const down = at + i * (duration + 0.15);
+    pose(L, p, "jessica", down, "write");
+    pose(L, p, "jessica", down + duration, "ready");
+  }
+}
 
 const HAN = `font-family="'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif" font-weight="900"`;
 // A big character glyph centred at (x, y).
@@ -75,11 +91,13 @@ function jessicaCardScene(p, t) {
     ${badge(`${p}-b1`, 620, 184, 1, "#e0393e")}${badge(`${p}-b2`, 556, 250, 2, "#e0393e")}
     ${bubble(p, `${p}-say`, 690, 40, 300, 74, 860, `<text x="840" y="89" text-anchor="middle" font-size="32" ${FONT} fill="${INK}">我寫得最快！</text>`)}
     ${pill(p, `${p}-pill`, 620, 450, "點寫先啱？", "#54ADF4")}`);
+  pencil(L, p, g + 0.2, 2, 0.6);
   drawOn(L, p, t);
   breathe(L, q(p, "jessica"), t.at, t);
   breathe(L, q(p, "ryan"), t.at + 0.4, t, 1.6);
   // go: Jessica writes 十 down-stroke first (the wrong way), then wonders; Ryan brags
   const end = write(L, `${p}-ten`, 2, g + 0.2, 0.6, [1, 0]);
+  pose(L, p, "jessica", end, "think");
   pop(L, `#${p}-b1`, g + 0.3);
   pop(L, `#${p}-b2`, g + 1.05);
   emote(L, q(p, "jessica"), "q", end + 0.1);
@@ -109,9 +127,11 @@ function strokeOrderScene(p, t) {
   // go: each character writes itself, stroke by stroke, with its number; then its rule
   let at = g + 0.2;
   [2, 2, 4].forEach((n, c) => {
+    pose(L, p, "tommy", at, "teach");
     for (let i = 0; i < n; i++) pop(L, `#${p}-b${c}${i}`, at + i * 0.6);
     at = write(L, `${p}-c${c}`, n, at, 0.45);
     pillIn(L, `#${p}-p${c}`, at);
+    pose(L, p, "tommy", at - 0.4, c === 2 ? "magic" : "present");
     talk(L, q(p, "tommyFinger"), at - 0.6, 0.8);
     at += 0.5;
   });
@@ -128,6 +148,9 @@ function ryanRaceScene(p, t) {
     ${strokes(`${p}-neat`, "日", 590, 150, 160)}
     ${redX(`${p}-x`, 500, 140)}${tick(`${p}-ok`, 740, 140)}
     ${pill(p, `${p}-pill`, 550, 420, "跟筆順，又快又靚", "#3FBFA5", 34)}`);
+  pose(L, p, "ryan", g, "rush");
+  pose(L, p, "ryan", g + 0.98, "boast");
+  pencil(L, p, g + 0.2, 4, 0.4);
   drawOn(L, p, t);
   breathe(L, q(p, "ryan"), t.at, t, 1.5);
   breathe(L, q(p, "jessica"), t.at + 0.3, t);
@@ -135,6 +158,9 @@ function ryanRaceScene(p, t) {
   shake(L, q(p, "ryan"), g, 13);
   L.push(`      tl.to("#${p}-mess-s0", { attr: { "stroke-dashoffset": 0 }, duration: 0.9, ease: "power1.in" }, ${r2(g)});`);
   const end = write(L, `${p}-neat`, 4, g + 0.2, 0.4);
+  pose(L, p, "ryan", end + 0.25, "oops");
+  pose(L, p, "jessica", end + 0.84, "show");
+  pose(L, p, "ryan", end + 3.1, "approve");
   pop(L, `#${p}-x`, end + 0.2);
   emote(L, q(p, "ryan"), "sad", end + 0.3);
   lean(L, q(p, "ryan"), end + 0.3, -4);
@@ -157,6 +183,10 @@ function xiuTreeScene(p, t) {
     ${tile(p, `${p}-xiu`, 320, 140, 160, "休", "#FFE7B0")}
     ${pill(p, `${p}-pill`, 320, 290, "人 + 木 = 休", "#F9B545", 34, INK)}
     ${burst(p, L, "sp", 320, 140, g + 2.6, 7, 120)}`);
+  pose(L, p, "dan", g + 0.55, "rest");
+  fade(L, `#${p}-z`, g + 4.1, 0);
+  lean(L, q(p, "dan"), g + 4.1, 0);
+  pose(L, p, "dan", g + 4.4, "stretch");
   drawOn(L, p, t);
   breathe(L, q(p, "dan"), t.at, t, 2);
   // go: Dan leans back on the tree and dozes; 人 and 木 come in and slide together into 休
@@ -183,6 +213,11 @@ function mingSunMoonScene(p, t) {
     ${tile(p, `${p}-ming`, 550, 230, 190, "明", "#FFF3C4")}
     ${pill(p, `${p}-pill`, 550, 410, "日 + 月 = 明", "#C294FF", 34)}
     ${burst(p, L, "sp", 550, 230, g + 2.3, 8, 150)}`);
+  pose(L, p, "chris", g, "look");
+  pose(L, p, "chris", g + 0.6, "point");
+  pose(L, p, "jessica", g + 0.6, "think");
+  pose(L, p, "chris", g + 2.4, "cheer");
+  pencil(L, p, g + 3.5, 2, 0.52);
   drawOn(L, p, t);
   breathe(L, q(p, "chris"), t.at, t);
   breathe(L, q(p, "jessica"), t.at + 0.3, t);
@@ -208,6 +243,9 @@ function jiaHomeScene(p, t) {
     <g transform="translate(930 470)">${parrot(p)}</g>
     ${tile(p, `${p}-jia`, 870, 130, 150, "家", "#FFE0EA")}
     ${pill(p, `${p}-pill`, 560, 450, "屋頂 + 豬 = 家", "#F57FA8", 34)}`);
+  pose(L, p, "jessica", g + 0.25, "think");
+  pencil(L, p, g + 2.85, 2, 0.48);
+  pose(L, p, "jessica", g + 4.2, "show");
   drawOn(L, p, t);
   breathe(L, q(p, "jessica"), t.at, t);
   bob(L, `#${p}-bobo`, t.at, t, -5, 1);
@@ -226,13 +264,20 @@ function jiaHomeScene(p, t) {
 function cardDoneScene(p, t) {
   const { L, g } = start(t);
   const svg = shell(p, `${room(p, "home")}
-    ${who(p, "chris", 110, 505, 230)}${who(p, "dan", 255, 505, 220)}${who(p, "jessica", 420, 505, 280)}
+    ${who(p, "chris", 110, 505, 230)}${who(p, "dan", 255, 505, 220, false, 2)}${who(p, "jessica", 420, 505, 280)}
     ${who(p, "ryan", 860, 505, 260, true)}${who(p, "tommyWave", 1010, 505, 270)}
     <g id="${p}-card" opacity="0">${paper(p, card(510, 90, 260, 300))}
       ${glyph(`${p}-g1`, 640, 175, 110, "家", "#e0393e", false)}${glyph(`${p}-g2`, 640, 300, 110, "好", "#54ADF4", false)}</g>
     ${heart(`${p}-h`, 760, 100, 1.2)}
     ${bubble(p, `${p}-say`, 440, 10, 300, 70, 470, `<text x="590" y="57" text-anchor="middle" font-size="32" ${FONT} fill="${INK}">多謝你哋！</text>`)}
     ${confetti(p, L, g + 2)}`);
+  pose(L, p, "jessica", g + 0.3, "show");
+  pose(L, p, "chris", g + 0.7, "point");
+  pose(L, p, "ryan", g + 1.45, "approve");
+  pose(L, p, "chris", g + 1.95, "cheer");
+  pose(L, p, "dan", g + 2.1, "clap");
+  pose(L, p, "tommy", g + 0.55, "present");
+  pose(L, p, "tommy", g + 2.3, "magic");
   drawOn(L, p, t);
   ["chris", "dan", "jessica", "ryan", "tommyWave"].forEach((w, i) => breathe(L, q(p, w), t.at + i * 0.2, t, 1.5 + i * 0.1));
   // go: Jessica holds up her card; everyone cheers; confetti falls
