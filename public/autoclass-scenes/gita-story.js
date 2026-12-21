@@ -1,3 +1,4 @@
+import { sprite, pose } from "./story-poses.js";
 // The story cards of Little Gita, Episode 1, The Courage to Try (lessons/little-gita-1-courage-to-try.json), animated
 // the way the AI scam course is (ai-scam.js): the course's own cast (Ari, Ira and VIVANA, cut out of its Poster Vector
 // art) as paper cut-outs on the course's own poster backgrounds, in its saffron, ivory, teal and navy. Live player only.
@@ -17,18 +18,13 @@ const NAVY = "#14304A", TEAL = "#0F6E6E", SAFFRON = "#F4A51C", IVORY = "#FFF6E3"
 const FONT = `font-family="Nunito, sans-serif" font-weight="900"`;
 const DEVA = `font-family="'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Mangal', sans-serif" font-weight="700"`;
 
-const CAST = {
-  ari: { img: "gita-ari.webp", ar: 258 / 620 },
-  ira: { img: "gita-ira.webp", ar: 260 / 620 },
-};
-// A cast cut-out standing with the middle of its feet at (x, y), h tall, with its emotes.
-function who(p, name, x, y, h, flip = false) {
-  const c = CAST[name], w = r2(h * c.ar), q = `${p}-${name}`;
-  return `<g transform="translate(${x} ${y})"><g id="${q}"><g filter="url(#${p}-paperF)"><image href="${ART}/${c.img}" x="${r2(-w / 2)}" y="${-h}" width="${w}" height="${h}"${flip ? ` transform="scale(-1 1)"` : ""}/></g>${emotes(q, h)}</g></g>`;
+function who(p, name, x, y, h, flip = false, initial = 0) {
+  const id = `${p}-${name}`;
+  return `<g transform="translate(${x} ${y})"><g id="${id}">${paper(p, sprite(p, name, h, flip, initial))}${emotes(id, h)}</g></g>`;
 }
 const q = (p, name) => `#${p}-${name}`;
 // VIVANA, the flying guide, centred at (x, y), s wide; -glow is the light around her.
-const vivana = (p, x, y, s = 150) => `<g transform="translate(${x} ${y})"><g id="${p}-viv"><circle id="${p}-viv-glow" r="${r2(s * 0.62)}" fill="#ffe7a0" opacity="0"/><image href="${ART}/gita-vivana.webp" x="${r2(-s / 2)}" y="${r2(-s * 0.48)}" width="${s}" height="${r2(s * 0.96)}"/></g></g>`;
+const vivana = (p, x, y, s = 150) => `<g transform="translate(${x} ${y})"><g id="${p}-viv"><circle id="${p}-viv-glow" r="${r2(s * 0.62)}" fill="#ffe7a0" opacity="0"/>${sprite(p, "vivana", s)}</g></g>`;
 // The course's own poster, filling the card.
 const poster = (p, name) => `<g id="${p}-bg"><image href="${ART}/bg-${name}.webp" x="-20" y="-96" width="1140" height="641" preserveAspectRatio="xMidYMid slice"/></g>`;
 // The ivory story page with saffron and teal paper shapes at the edges.
@@ -54,12 +50,20 @@ function raceNewsScene(p, t) {
   const svg = shell(p, `${poster(p, "valley")}
     ${who(p, "ari", 360, 510, 320)}
     ${paper(p, robot(`${p}-bot`, 520, 505, 0.95))}
-    ${who(p, "ira", 820, 510, 320)}
-    ${vivana(p, 980, 110, 130)}
+    ${who(p, "ira", 820, 510, 320, true, 1)}
+    ${vivana(p, 1010, 215, 132)}
     ${say(p, `${p}-s1`, 120, 30, 400, 330, "I want to join the race!")}
     ${say(p, `${p}-s2`, 150, 30, 330, 330, "What if I lose?")}
     ${say(p, `${p}-s3`, 560, 60, 390, 800, "Let's go on an adventure!")}
     ${pill(p, `${p}-pill`, 600, 160, "3 challenges ahead!", TEAL, 30)}`);
+  pose(L, p, "vivana", g + 0.2, "curious");
+  pose(L, p, "ari", g + 2.2, "worry");
+  pose(L, p, "vivana", g + 2.4, "worry");
+  pose(L, p, "ira", g + 5, "idea");
+  pose(L, p, "vivana", g + 5.15, "wink");
+  pose(L, p, "ari", g + 5.55, "ready");
+  pose(L, p, "ira", g + 6.1, "encourage");
+  pose(L, p, "vivana", g + 6.25, "smile");
   drawOn(L, p, t);
   bob(L, `#${p}-viv`, t.at, t, -10, 1.3);
   walkIn(L, q(p, "ari"), -500, t.at, 1.4);
@@ -71,9 +75,11 @@ function raceNewsScene(p, t) {
   pop(L, `#${p}-s1`, g + 0.2);
   hop(L, q(p, "ari"), g + 0.3, 30, 2);
   hop(L, `#${p}-bot`, g + 0.45, 18, 2);
+  L.push(`tl.set("${q(p, "ari")}", { y: 0 }, ${r2(g + 1.35)});`);
   fade(L, `#${p}-s1`, g + 2, 0, 0.2);
   pop(L, `#${p}-s2`, g + 2.2);
-  emote(L, q(p, "ari"), "sad", g + 2.3);
+  emote(L, q(p, "ari"), "sad", g + 2.3, g + 5.35);
+  fade(L, `#${p}-s2`, g + 4.9, 0, 0.25);
   lean(L, q(p, "ari"), g + 2.3, -4);
   L.push(`      tl.set("${q(p, "ira")}", { opacity: 1 }, ${r2(g + 3.6)});`);
   walkIn(L, q(p, "ira"), 500, g + 3.6, 1.3);
@@ -96,6 +102,11 @@ function bridgeScene(p, t) {
     ${tick(`${p}-ok`, 940, 290)}
     ${who(p, "ira", 1010, 515, 260, true)}
     ${pill(p, `${p}-pill`, 640, 470, "Try again with a new idea!", SAFFRON, 30, NAVY)}`);
+  pose(L, p, "ira", g + 2, "worry");
+  pose(L, p, "ira", g + 2.7, "read");
+  pose(L, p, "ira", g + 4.25, "worry");
+  pose(L, p, "ira", g + 4.72, "idea");
+  pose(L, p, "ira", g + 5.45, "encourage");
   drawOn(L, p, t);
   breathe(L, q(p, "ira"), t.at, t);
   // go: try 1 drops in, wobbles, falls with a splash; try 2 the same; try 3 stands
@@ -131,6 +142,15 @@ function gateScene(p, t) {
     ${key(`${p}-key`, 880, 150)}
     ${pill(p, `${p}-p1`, 250, 140, "Pause. Breathe.", TEAL, 30)}
     ${pill(p, `${p}-p2`, 550, 470, "Try a different way", SAFFRON, 32, NAVY)}`);
+  pose(L, p, "ari", g + 1.2, "worry");
+  pose(L, p, "vivana", g + 1.3, "worry");
+  pose(L, p, "ari", g + 2.25, "breathe");
+  pose(L, p, "vivana", g + 2.4, "calm");
+  pose(L, p, "vivana", g + 3.6, "wink");
+  pose(L, p, "ari", g + 4.15, "ready");
+  pose(L, p, "vivana", g + 4.45, "curious");
+  pose(L, p, "ari", g + 5.55, "cheer");
+  pose(L, p, "vivana", g + 5.65, "stars");
   drawOn(L, p, t);
   bob(L, `#${p}-viv`, t.at, t, -10, 1.3);
   breathe(L, q(p, "ari"), t.at, t);
@@ -167,6 +187,13 @@ function verseLightScene(p, t) {
     ${who(p, "ari", 120, 515, 250)}${who(p, "ira", 985, 515, 250, true)}
     ${pill(p, `${p}-pill`, 550, 460, "Bhagavad Gita 2.47", TEAL, 32)}
     ${burst(p, L, "sp", 550, 120, g + 0.6, 8, 160)}`);
+  pose(L, p, "vivana", g, "blink");
+  pose(L, p, "ira", g + 0.4, "read");
+  pose(L, p, "ari", g + 0.65, "breathe");
+  pose(L, p, "vivana", g + 1.2, "stars");
+  pose(L, p, "ari", g + 2.35, "ready");
+  pose(L, p, "ira", g + 2.6, "idea");
+  pose(L, p, "vivana", g + 3.5, "smile");
   drawOn(L, p, t);
   bob(L, `#${p}-viv`, t.at, t, -8, 1.3);
   breathe(L, q(p, "ari"), t.at, t);
@@ -194,6 +221,10 @@ function effortScene(p, t) {
     ${tick(`${p}-ok`, 470, 90)}
     ${who(p, "ari", 120, 515, 260)}
     ${pill(p, `${p}-pill`, 550, 460, "Do your best. Never stop trying.", MAROON, 30)}`);
+  pose(L, p, "ari", g + 1.9, "worry");
+  pose(L, p, "ari", g + 3, "breathe");
+  pose(L, p, "ari", g + 3.92, "cheer");
+  pose(L, p, "ari", g + 5.35, "ready");
   drawOn(L, p, t);
   breathe(L, q(p, "ari"), t.at, t);
   // go: the two cards come in; the result card wobbles (it might go either way); Ari picks his effort
@@ -219,6 +250,12 @@ function lampScene(p, t) {
     ${pill(p, `${p}-pill`, 556, 50, "Lamp of Effort", SAFFRON, 36, NAVY)}
     ${burst(p, L, "sp", 556, 185, g + 2.4, 8, 150)}
     ${confetti(p, L, g + 2.8)}`);
+  pose(L, p, "vivana", g + 0.4, "curious");
+  pose(L, p, "ira", g + 1.65, "read");
+  pose(L, p, "vivana", g + 2.35, "stars");
+  pose(L, p, "ari", g + 2.75, "cheer");
+  pose(L, p, "ira", g + 2.9, "encourage");
+  pose(L, p, "vivana", g + 3.85, "love");
   drawOn(L, p, t);
   bob(L, `#${p}-viv`, t.at, t, -10, 1.3);
   // go: Ari and Ira walk up to the lamp; it glows bright; sparkles, confetti, the Lamp of Effort

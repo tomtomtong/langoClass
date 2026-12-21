@@ -41,3 +41,40 @@ test("the live lesson scenes give every element they move an id, and ids are uni
     assert.doesNotMatch(art.svg, /stroke="[^"]*"[^>]*\sstroke="/, `${name}: an element has two strokes`);
   }
 });
+
+test("every Jessica and Gita card changes a real character pose within its sprite strip", () => {
+  const cast = new Set();
+  for (const scene of [...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES]) {
+    const { svg, lines } = SCENES[scene]("sc", { at: 0, go: 1, leave: 90 });
+    const actors = new Map();
+    for (const match of svg.matchAll(/id="sc-pose-([a-z]+)"[^>]*viewBox="(\d+) 0 1 1"><image href="([^"]+)" width="(\d+)"/g)) {
+      const [, name, initial, url, count] = match;
+      assert.ok(Number(initial) < Number(count));
+      assert.ok(readFileSync(new URL("../public" + url, import.meta.url)).length > 0);
+      cast.add(name);
+      actors.set(name, { initial, count: Number(count) });
+    }
+    let changed = false;
+    for (const match of lines.matchAll(/tl\.set\("#sc-pose-([a-z]+)", \{ attr: \{ viewBox: "(\d+) 0 1 1" \} \}, ([\d.]+)\)/g)) {
+      const [, name, index, time] = match;
+      const actor = actors.get(name);
+      assert.ok(actor && Number(index) < actor.count, scene + " " + name);
+      assert.ok(Number(time) >= 1 && Number(time) < 90);
+      if (index !== actor.initial) changed = true;
+    }
+    assert.ok(changed, scene);
+  }
+  assert.deepEqual([...cast].sort(), ["ari", "chris", "dan", "ira", "jessica", "ryan", "tommy", "vivana"]);
+});
+
+test("every character speaking on a story card has a sprite to highlight", () => {
+  for (const id of ["hanzi-story-writing", "little-gita-1-courage-to-try"]) {
+    const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
+    for (const card of script.scenes.filter((s) => s.dialogue)) {
+      const { svg } = SCENES[card.art.scene]("sc", { at: 0, go: 1, leave: 90 });
+      for (const { speaker } of card.dialogue) {
+        assert.ok(svg.includes('id="sc-pose-' + speaker.toLowerCase() + '"'), card.art.scene + " " + speaker);
+      }
+    }
+  }
+});

@@ -62,7 +62,21 @@
       "bgm": "playful",
       "detectives": false,
       "doIt": "用手指喺空中寫一個「十」！",
-      "doSay": "一齊用手指，喺空中寫個「十」字。先寫一橫，再寫一豎！"
+      "doSay": "一齊用手指，喺空中寫個「十」字。先寫一橫，再寫一豎！",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "我寫個十字先。一豎，再一橫……咦，好似有啲唔啱喎？"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "我寫得最快！睇我嘅！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "但係寫字要跟次序㗎。邊一筆先啱呢？"
+        }
+      ]
     },
     {
       "kind": "teach",
@@ -229,13 +243,27 @@
       "bubble": "跟筆順，又快又靚！",
       "say": "Ryan 亂咁畫，好快，但係個「日」字歪晒。Jessica 跟住筆順，一、二、三、四，寫得又快又靚！",
       "why": "跟筆順寫，反而更快更靚。",
-      "whySay": "Ryan 終於明白：唔使鬥快，跟住次序，自然就快。佢話下次都要跟筆順！",
+      "whySay": "寫「日」字，先外後內，最後封口。唔使鬥快，跟住次序，自然就快。",
       "card": "跟筆順，又快又靚",
       "tommy": "bust",
       "bgm": "playful",
       "detectives": false,
       "doIt": "坐直身，揸好枝筆！",
-      "doSay": "大家一齊坐直身，扮揸好枝筆。準備寫字喇！"
+      "doSay": "大家一齊坐直身，扮揸好枝筆。準備寫字喇！",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "我寫完喇！咦，個日字點解歪晒嘅？"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "一、二、三、四！跟住筆順寫，又快又靚！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "原來係咁！下次我都跟筆順寫。"
+        }
+      ]
     },
     {
       "kind": "write",
@@ -259,7 +287,7 @@
     {
       "kind": "fact",
       "hook": "Dan 喺公園做緊咩？",
-      "hookSay": "放學後，大家去公園。Dan 玩到好攰，靠住一棵樹，瞓著咗！Jessica 話：呢個樣好似一個中文字！",
+      "hookSay": "放學後，大家去公園。Dan 玩到好攰，喺樹邊停低咗。你估佢個樣似邊個中文字？",
       "art": {
         "scene": "hz-xiu-tree"
       },
@@ -272,7 +300,17 @@
       "bgm": "playful",
       "detectives": false,
       "doIt": "扮 Dan 靠住樹瞓覺！",
-      "doSay": "一齊扮 Dan，頭側埋一邊，靠住樹，瞓一陣！呼……好，醒喇！"
+      "doSay": "一齊扮 Dan，頭側埋一邊，靠住樹，瞓一陣！呼……好，醒喇！",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "好攰呀，等我挨住棵樹，休息吓先。"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "一個人靠住棵樹，人加木，就係休息嘅休！"
+        }
+      ]
     },
     {
       "kind": "teach",
@@ -348,7 +386,17 @@
       "bgm": "playful",
       "detectives": false,
       "doIt": "一隻手扮太陽，一隻手扮月亮！",
-      "doSay": "左手扮太陽，右手扮月亮，拍埋一齊！明！"
+      "doSay": "左手扮太陽，右手扮月亮，拍埋一齊！明！",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "你睇！太陽係日，月亮係月。日同月拼埋一齊……"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "我知喇！係明，光明嘅明！"
+        }
+      ]
     },
     {
       "kind": "fact",
@@ -360,13 +408,19 @@
       "bubble": "屋頂 + 豬 = 家",
       "say": "「家」字上面係屋頂，下面係一隻豬！古時候，人喺屋下面養豬，有屋住、有嘢食，就係一個家。",
       "why": "古時候屋下養豬，就係家。",
-      "whySay": "有屋頂遮風擋雨，又有豬仔，就係一個溫暖嘅家。波波都拍翼叫好！",
+      "whySay": "古時候，屋企人喺屋下面養豬。有屋住、有嘢食，就係一個溫暖嘅家。",
       "card": "屋頂下面有豬，就係家",
       "tommy": "bust",
       "bgm": "playful",
       "detectives": false,
       "doIt": "雙手喺頭頂砌個屋頂！",
-      "doSay": "大家一齊，雙手喺頭頂砌個三角形屋頂！好，你而家就係一個家！"
+      "doSay": "大家一齊，雙手喺頭頂砌個三角形屋頂！好，你而家就係一個家！",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "咦，屋頂下面有隻豬仔！原來呢個就係屋企嘅家字！"
+        }
+      ]
     },
     {
       "kind": "teach",
@@ -525,7 +579,17 @@
       "bgm": "playful",
       "detectives": false,
       "doIt": "一齊拍手！",
-      "doSay": "大家一齊拍手，恭喜 Jessica！啪啪啪！"
+      "doSay": "大家一齊拍手，恭喜 Jessica！啪啪啪！",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "我寫咗「家」同「好」！多謝你哋，俾咗我一個好好嘅家！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Jessica，你寫得好靚呀！"
+        }
+      ]
     },
     {
       "kind": "ask",

@@ -294,7 +294,7 @@
     const avatar = document.createElement("span");
     avatar.className = "vivana-avatar";
     avatar.setAttribute("aria-hidden", "true");
-    avatar.innerHTML = '<span class="vivana-motion"><img src="/assets/little-gita/vivana.webp" alt="" draggable="false"><span class="vivana-speech"><i></i><i></i><i></i></span></span>';
+    avatar.innerHTML = '<span class="vivana-motion"><span class="vivana-face"></span><span class="vivana-speech"><i></i><i></i><i></i></span></span>';
     return avatar;
   }
 
@@ -687,7 +687,7 @@
         for (const [k, url] of urls.entries()) {
           if (stopped) return;
           saidAny = true;
-          setTommyTalking(true);
+          setTommyTalking(!chunk.speaker);
           await new Promise((resolve) => {
             const audio = takeAudio(url);
             setCurrentAudio(audio, "duck");
@@ -1960,8 +1960,25 @@
       on("is-revealed");
       sceneGo(scn);
       playTone([[523, 0], [659, 0.07], [784, 0.14], [1047, 0.21]], { decay: 0.48, level: 0.9 });
-      await speak(scene.say);
+      const frame = scene.dialogue && scn?.querySelector(".ls-scene-frame");
+      const highlight = (speaker) => frame?.contentWindow?.postMessage({ cf: "speaker", speaker }, location.origin);
+      const badge = scn?.querySelector(".ls-fact-badge");
+      const label = badge?.textContent;
+      const caption = scn?.querySelector(".ls-fact-hook");
+      await speak(scene.say, [], (chunk, index) => {
+        if (!chunk.speaker) return;
+        const turn = scene.dialogue?.[index];
+        if (caption && turn?.speaker === chunk.speaker) {
+          caption.textContent = turn.text;
+          scn.classList.add("is-speaking");
+        }
+        if (badge) badge.textContent = chunk.speaker;
+        highlight(chunk.speaker);
+      });
       if (stopped) return;
+      scn?.classList.remove("is-speaking");
+      if (badge) badge.textContent = label;
+      if (frame) highlight("");
       on("is-why");
       await speak(scene.whySay);
       if (stopped) return;
@@ -2281,6 +2298,10 @@
     const leadFiles = new Set([START_SFX, CORRECT_SFX, PAGE_SFX, FANFARE_SFX, payload.tommyVideo || ""].filter(Boolean));
     const laterFiles = new Set(["/assets/soundeffect/applause-mid.mp3"]);
     const scenes = script.scenes || [];
+    // Fetch each cast once, before their story cards first appear.
+    const cast = lessonId === "hanzi-story-writing" ? ["jessica.webp", "ryan.webp", "tommy.webp", "chris.webp", "dan.webp"]
+      : lessonId === "little-gita-1-courage-to-try" ? ["ari.webp", "ira.webp", "vivana.svg"] : [];
+    cast.forEach(file => leadFiles.add("/assets/autoclass/story-poses/" + file));
     walkInto(leadFiles)(script.intro);
     walkInto(leadFiles)(scenes.slice(0, LEAD_SCENES));
     walkInto(laterFiles)(scenes.slice(LEAD_SCENES));
@@ -2289,7 +2310,7 @@
     walkInto(leadFiles)(script.audio?.sfx);
     // the drawn scenes' page, their drawing code and the animation library
     if (/"scene":\s*"|"scene:/.test(JSON.stringify([scenes, script.outro?.rows || []])) || scenes.some((sc) => sc?.kind === "quiz")) {
-      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/kids-trivia.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js", "/autoclass-scenes/machines.js", "/autoclass-scenes/ai-scam.js", "/autoclass-scenes/hanzi-story.js", "/autoclass-scenes/gita-story.js"]) leadFiles.add(f);
+      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/kids-trivia.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js", "/autoclass-scenes/machines.js", "/autoclass-scenes/ai-scam.js", "/autoclass-scenes/story-poses.js", "/autoclass-scenes/hanzi-story.js", "/autoclass-scenes/gita-story.js"]) leadFiles.add(f);
     }
     const fetched = new Set();
 

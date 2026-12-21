@@ -547,3 +547,49 @@ test("a line the voice service refused is tried again, and Cantonese lines use f
     globalThis.fetch = origFetch;
   }
 });
+
+test("story speakers use their own provider and recording, including when they say identical words", async () => {
+  const { call } = await setup();
+  const original = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url, init) => {
+    requests.push([String(url), JSON.parse(init.body)]);
+    return Response.json({ audio: "data:audio/mpeg;base64,SUQz" });
+  };
+  try {
+    for (const [id, cast] of Object.entries({
+      "hanzi-story-writing": { Dan: "ShgCeIIeYNU2iTalVg6S", Ryan: "f2yUVfK5jdm78zlpcZ8C", Jessica: "cgSgspJ2msm6clMCkdW9", Chris: "oLPK5w3uE6D7LozxYWCE" },
+      "little-gita-1-courage-to-try": { Ari: "default-zylgts2tamenvybeti3z0w__aryan", Ira: "default-zylgts2tamenvybeti3z0w__myra" },
+    })) {
+      const source = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
+      const path = "/api/autoclass/lessons/" + id;
+      const card = source.scenes.find(s => s.dialogue);
+      const text = source.intro.say[0];
+      card.dialogue = Object.keys(cast).map(speaker => ({ speaker, text }));
+      assert.equal((await call(path, { method: "PUT", json: source })).status, 201);
+      const live = (await call(path + "/live")).body;
+      const keys = new Set([live.voices[text].key]);
+      const chunks = live.chunks[card.say];
+      assert.deepEqual(chunks.map(c => c.speaker), Object.keys(cast));
+      for (const chunk of chunks) {
+        const req = { method: "POST", auth: false, json: { text: chunk.text, voice: "ignored" } };
+        const result = await call(path + "/voice", req);
+        assert.equal(result.status, 200);
+        assert.equal(result.body.key, live.voices[chunk.text].key);
+        assert.equal((await call(path + "/voice", req)).body.cached, true);
+        keys.add(result.body.key);
+        const [url, body] = requests.at(-1);
+        assert.equal(body.text, text);
+        assert.equal(body.voiceId || body.voice, cast[chunk.speaker]);
+        assert.ok(url.endsWith(id.startsWith("hanzi") ? "/elevenlabs-tts" : "/tts"));
+      }
+      assert.equal(keys.size, chunks.length + 1);
+      card.dialogue[0].speaker = "Unknown";
+      assert.equal((await call(path, { method: "PUT", json: source })).status, 400);
+      assert.equal((await call(path + "/voice", { method: "POST", json: { text: "[Unknown] " + text } })).status, 403);
+    }
+    assert.equal(requests.length, 6);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

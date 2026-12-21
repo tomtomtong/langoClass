@@ -29,11 +29,15 @@ const ELEVENLABS_STABILITY = 0.5;
 export const MANDARIN_VOICE = ELEVENLABS_MANDARIN_VOICE;
 export const isMandarin = (language) => /^zh(?:-|$)/i.test(String(language || ""));
 
+// Custom Cantonese role voices use their own recordings. Inworld voices
+// (including the default) never override the Cantonese narrator.
+const cantoneseVoice = (voice) => /^[A-Za-z0-9]{20,30}$/.test(voice) ? voice : ELEVENLABS_CANTONESE_VOICE;
+
 // The name a line is kept under in the autoclass voice cache (R2 uploads/autoclass/_voice/):
 // everything that changes how it sounds is in it, so a cached line is never the wrong one.
 export function voiceKey(text, language, speakingRate = SPEAKING_RATE, voice = VOICE, reasoningContext = reasoningContextFor(language)) {
   if (language === "yue-HK") {
-    return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_CANTONESE_VOICE}|${ELEVENLABS_MODEL}|${text}`).digest("hex").slice(0, 24);
+    return createHash("sha1").update(`v2|elevenlabs|${cantoneseVoice(voice)}|${ELEVENLABS_MODEL}|${text}`).digest("hex").slice(0, 24);
   }
   if (isMandarin(language) && (voice === MANDARIN_VOICE || voice === VOICE)) {
     return createHash("sha1").update(`v2|elevenlabs|${ELEVENLABS_MANDARIN_VOICE}|${ELEVENLABS_MODEL}|zh|${text}`).digest("hex").slice(0, 24);
@@ -64,7 +68,7 @@ export async function speak(routerBase, text, language, speakingRate = SPEAKING_
           useElevenLabs
             ? {
                 text,
-                voiceId: cantonese ? ELEVENLABS_CANTONESE_VOICE : ELEVENLABS_MANDARIN_VOICE,
+                voiceId: cantonese ? cantoneseVoice(voice) : ELEVENLABS_MANDARIN_VOICE,
                 modelId: ELEVENLABS_MODEL,
                 languageCode: cantonese ? "yue" : "zh",
                 stability: ELEVENLABS_STABILITY,

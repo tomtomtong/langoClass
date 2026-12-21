@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2560" height="320" viewBox="0 0 2560 320">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffdc59"/><stop offset=".25" stop-color="#fff5ac"/><stop offset=".47" stop-color="#ec9709"/><stop offset=".72" stop-color="#ffcd39"/><stop offset="1" stop-color="#ad4d02"/>
+    </linearGradient>
+    <radialGradient id="glass" cx=".62" cy=".72" r=".78">
+      <stop stop-color="#071b49"/><stop offset=".72" stop-color="#000c30"/><stop offset=".92" stop-color="#081d4a"/><stop offset="1" stop-color="#27497a"/>
+    </radialGradient>
+    <radialGradient id="opal" cx=".32" cy=".28" r=".72"><stop stop-color="white"/><stop offset=".3" stop-color="#5bfcff"/><stop offset="1" stop-color="#008293"/></radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <g id="leaf">
+      <path d="M0 0Q-33-21 0-54Q33-21 0 0Z" fill="url(#gold)" stroke="#c87809" stroke-width="2"/>
+      <path d="M0-5Q-18-20 0-44Q18-20 0-5Z" fill="#ffe290"/>
+      <path d="M0-5Q-18-20 0-44Q-5-22 0-5" fill="#eda210"/>
+    </g>
+    <g id="wings">
+      <use xlink:href="#leaf" transform="translate(65 160) rotate(-54) scale(1.15)"/>
+      <use xlink:href="#leaf" transform="translate(70 182) rotate(-128) scale(.94)"/>
+    </g>
+    <g id="up">
+      <use xlink:href="#wings" transform="rotate(14 65 166)"/>
+      <use xlink:href="#wings" transform="translate(320) scale(-1 1) rotate(14 65 166)"/>
+    </g>
+    <g id="down">
+      <use xlink:href="#wings" transform="rotate(-27 65 166)"/>
+      <use xlink:href="#wings" transform="translate(320) scale(-1 1) rotate(-27 65 166)"/>
+    </g>
+    <g id="head">
+      <ellipse cx="160" cy="166" rx="106" ry="88" fill="url(#gold)" stroke="#ae5906" stroke-width="3"/>
+      <ellipse cx="160" cy="164" rx="99" ry="79" fill="#fff1c9" stroke="#aa5901" stroke-width="2"/>
+      <ellipse cx="160" cy="167" rx="92" ry="71" fill="url(#gold)" stroke="#c57e0b" stroke-width="2"/>
+      <ellipse cx="160" cy="166" rx="85" ry="64" fill="url(#glass)" stroke="#854102" stroke-width="2"/>
+      <path d="M89 152Q100 119 143 113Q150 121 140 124Q115 128 101 149Q90 162 89 152" fill="#5f98d4" opacity=".55"/>
+      <path d="M104 136Q111 123 125 123Q128 128 104 136" fill="#d7f3ff"/>
+      <ellipse cx="64" cy="167" rx="10" ry="16" fill="url(#gold)" stroke="#ae5906" stroke-width="2"/>
+      <ellipse cx="256" cy="167" rx="10" ry="16" fill="url(#gold)" stroke="#ae5906" stroke-width="2"/>
+      <use xlink:href="#leaf" transform="translate(160 85) rotate(-52) scale(1.18 1.07)"/>
+      <use xlink:href="#leaf" transform="translate(160 85) rotate(52) scale(1.18 1.07)"/>
+      <use xlink:href="#leaf" transform="translate(160 85) scale(1.23 1.16)"/>
+      <path d="M132 81L160 113L188 81Q160 69 132 81Z" fill="url(#gold)" stroke="#c87b0a" stroke-width="2"/>
+      <circle cx="160" cy="82" r="13" fill="url(#gold)" stroke="#aa5707" stroke-width="2"/>
+      <circle cx="160" cy="82" r="8.5" fill="url(#opal)"/>
+      <use xlink:href="#leaf" transform="translate(160 227) rotate(136) scale(.86)"/>
+      <use xlink:href="#leaf" transform="translate(160 227) rotate(-136) scale(.86)"/>
+      <use xlink:href="#leaf" transform="translate(160 222) rotate(180) scale(1.02)"/>
+    </g>
+    <g id="bright"><use xlink:href="#up"/><use xlink:href="#head"/></g>
+    <g id="quiet"><use xlink:href="#down"/><use xlink:href="#head"/></g>
+    <path id="arc" d="M-17 6Q0-26 17 6" fill="none" stroke="#25ffff" stroke-width="8" stroke-linecap="round"/>
+    <path id="star" d="M0-22L6-7L22-6L10 5L13 21L0 12L-14 21L-10 5L-22-6L-6-7Z"/>
+    <path id="heart" d="M0 18Q-31-2-17-14Q-10-21 0-11Q11-21 18-13Q30-1 0 18Z"/>
+    <g id="open"><ellipse rx="9" ry="17"/><circle cx="-3" cy="-7" r="4" fill="white"/></g>
+  </defs>
+  <g fill="#25ffff">
+    <g><use xlink:href="#bright"/><g filter="url(#glow)"><use xlink:href="#arc" x="126" y="159"/><use xlink:href="#arc" x="194" y="159"/></g></g>
+    <g transform="translate(320)"><use xlink:href="#quiet"/><path d="M110 161q15 2 31 0m38 0q15 2 31 0" stroke="#25ffff" stroke-width="7" stroke-linecap="round" /></g>
+    <g transform="translate(640)"><use xlink:href="#bright"/><g filter="url(#glow)"><use xlink:href="#open" x="126" y="159"/><use xlink:href="#open" x="194" y="159"/></g></g>
+    <g transform="translate(960)"><use xlink:href="#bright"/><g filter="url(#glow)"><use xlink:href="#open" x="126" y="159"/><path d="M209 150L181 160L209 169" stroke="#25ffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="7" fill="none"/></g></g>
+    <g transform="translate(1280)"><use xlink:href="#quiet"/><g filter="url(#glow)"><path d="M110 156L139 145M181 145L210 156" stroke="#25ffff" stroke-width="7" stroke-linecap="round"/><ellipse cx="130" cy="165" rx="6" ry="9"/><ellipse cx="190" cy="165" rx="6" ry="9"/></g></g>
+    <g transform="translate(1600)"><use xlink:href="#quiet"/><g transform="translate(0 320) scale(1 -1)" filter="url(#glow)"><use xlink:href="#arc" x="126" y="159"/><use xlink:href="#arc" x="194" y="159"/></g></g>
+    <g transform="translate(1920)"><use xlink:href="#bright"/><g filter="url(#glow)"><use xlink:href="#star" x="125" y="158"/><use xlink:href="#star" x="195" y="158"/></g></g>
+    <g transform="translate(2240)"><use xlink:href="#bright"/><g filter="url(#glow)"><use xlink:href="#heart" x="125" y="158"/><use xlink:href="#heart" x="195" y="158"/></g></g>
+  </g>
+</svg>
