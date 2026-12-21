@@ -1964,12 +1964,19 @@
       const highlight = (speaker) => frame?.contentWindow?.postMessage({ cf: "speaker", speaker }, location.origin);
       const badge = scn?.querySelector(".ls-fact-badge");
       const label = badge?.textContent;
-      await speak(scene.say, [], (chunk) => {
+      const caption = scn?.querySelector(".ls-fact-hook");
+      await speak(scene.say, [], (chunk, index) => {
         if (!chunk.speaker) return;
+        const turn = scene.dialogue?.[index];
+        if (caption && turn?.speaker === chunk.speaker) {
+          caption.textContent = turn.text;
+          scn.classList.add("is-speaking");
+        }
         if (badge) badge.textContent = chunk.speaker;
         highlight(chunk.speaker);
       });
       if (stopped) return;
+      scn?.classList.remove("is-speaking");
       if (badge) badge.textContent = label;
       if (frame) highlight("");
       on("is-why");

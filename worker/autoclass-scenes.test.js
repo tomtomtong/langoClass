@@ -66,3 +66,15 @@ test("every Jessica and Gita card changes a real character pose within its sprit
   }
   assert.deepEqual([...cast].sort(), ["ari", "chris", "dan", "ira", "jessica", "ryan", "tommy", "vivana"]);
 });
+
+test("every character speaking on a story card has a sprite to highlight", () => {
+  for (const id of ["hanzi-story-writing", "little-gita-1-courage-to-try"]) {
+    const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
+    for (const card of script.scenes.filter((s) => s.dialogue)) {
+      const { svg } = SCENES[card.art.scene]("sc", { at: 0, go: 1, leave: 90 });
+      for (const { speaker } of card.dialogue) {
+        assert.ok(svg.includes('id="sc-pose-' + speaker.toLowerCase() + '"'), card.art.scene + " " + speaker);
+      }
+    }
+  }
+});

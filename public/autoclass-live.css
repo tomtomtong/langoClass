@@ -2850,6 +2850,28 @@
   display: none;
 }
 
+/* Keep the current speaker and words together, clear of the actors below. */
+.ls-fact.is-scene.is-speaking .ls-fact-head {
+  inset: 1.6cqw 4cqw auto;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+.ls-fact.is-scene.is-speaking .ls-fact-badge { flex: none; }
+.ls-fact.is-scene.is-speaking .ls-fact-hook {
+  opacity: 1;
+  transition: none;
+  max-width: 75cqw;
+  padding: 0.65cqw 1.4cqw;
+  border-radius: 1.2cqw;
+  background: rgba(255, 253, 245, 0.97);
+  color: #153d39;
+  text-shadow: none;
+  font-size: 2.05cqw;
+  line-height: 1.27;
+}
+.ls-fact.is-scene.is-speaking .ls-fact-bubble { display: none; }
+
 /* ---- Closing recap: the pictures move too. Each pops in as its row lands; an emoji then bobs gently, and a drawn animal
    (a row with "scene:<habitat>", public/autoclass-scenes/animal-homes.js) is a little animation of its own. ---- */
 @keyframes ls-outro-thumb-pop {

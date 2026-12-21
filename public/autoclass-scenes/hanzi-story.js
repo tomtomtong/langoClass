@@ -178,11 +178,14 @@ function xiuTreeScene(p, t) {
   const svg = shell(p, `${room(p, "park")}
     ${paper(p, tree(`${p}-tree`, 760, 505))}
     ${who(p, "dan", 640, 505, 250)}
+    ${who(p, "jessica", 140, 510, 215, false, 2)}
     ${zzz(`${p}-z`, 690, 230)}
     ${tile(p, `${p}-ren`, 110, 130, 110, "人", "#DFF1FF")}${tile(p, `${p}-mu`, 530, 130, 110, "木", "#DFF5E4")}
     ${tile(p, `${p}-xiu`, 320, 140, 160, "休", "#FFE7B0")}
     ${pill(p, `${p}-pill`, 320, 290, "人 + 木 = 休", "#F9B545", 34, INK)}
     ${burst(p, L, "sp", 320, 140, g + 2.6, 7, 120)}`);
+  breathe(L, q(p, "jessica"), t.at, t, 2);
+  pose(L, p, "jessica", g + 3.6, "show");
   pose(L, p, "dan", g + 0.55, "rest");
   fade(L, `#${p}-z`, g + 4.1, 0);
   lean(L, q(p, "dan"), g + 4.1, 0);
