@@ -741,3 +741,9 @@ export const AI_SCAM_SCENES = {
   "scam-kids-rescue": kidsRescueScene,
   "scam-stop-check-ask": stopCheckAskScene,
 };
+
+// The Book A drawing kit, shared with the other storytelling courses that use the same cast (hanzi-story.js).
+export const BOOK_A = {
+  INK, CREAM, FONT, COLS, SKIN, r2, yoyos, ink, tint, drawOn, room, page, paper, who, q, breathe, hop, tilt, lean, talk, shake,
+  walkIn, emote, pop, fade, bob, bubble, pill, pillIn, burst, confetti, tick, redX, sparkle, heart, parrot, flap, shell, start,
+};
