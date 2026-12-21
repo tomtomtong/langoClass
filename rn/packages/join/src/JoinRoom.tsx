@@ -26,9 +26,10 @@ import { ReportCard } from "./screens/ReportCard.tsx";
 import { defaultSeatStore, type SeatStore } from "./device/seatStore.ts";
 // No extension: Metro picks useKeepAwake.native.ts on iOS and Android.
 import { useKeepAwake } from "./device/useKeepAwake";
+import { useNoTextSelect } from "./device/useNoTextSelect.ts";
 import { BuzzInScreen } from "./screens/BuzzInScreen.tsx";
 import { OpenAnswerBar, OpenAnswerScreen, openAnswerCanRecord } from "./screens/OpenAnswerScreen.tsx";
-import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, DockButton, TutorPanel, type DockRecord } from "./screens/Overlays.tsx";
+import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, DockButton, type DockRecord } from "./screens/Overlays.tsx";
 import { UpNextCard } from "./screens/UpNextCard.tsx";
 import { RewardPop, RewardTotalCard } from "./screens/RewardPop.tsx";
 import { Button, Card, ListenBar, Page } from "./screens/kit.tsx";
@@ -66,6 +67,7 @@ export type JoinRoomProps = {
 export function JoinRoom({ initialPin = "", initialName = "", studentId = "", variant, origin = defaultOrigin(), locale, onJoined, onEnded, useRecorder = useDefaultRecorder, seatStore, appDownloadUrl }: JoinRoomProps) {
   const room = usePlayerRoom({ origin });
   const { state } = room;
+  useNoTextSelect();
   const recorder = useRecorder();
   const buzzIn = useBuzzIn(room.session, state, recorder);
   const openAnswer = useOpenAnswer(room.session, state, recorder, room.serverClock);
@@ -73,7 +75,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   const spell = useSpell(room.session, state);
   const appliance = useAppliance(room.session, state);
   const reactions = useReactions(room.session, state);
-  const tutor = useTutor(room.session, state, recorder);
+  const tutor = useTutor(room.session, state, recorder, { onAnswered: openAnswer.apply });
   const mic = useMicCard(recorder, state);
   const reward = useReward(room.session, state);
   const classReport = useClassReport(room.session, state, openAnswer);
@@ -312,7 +314,6 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           overlay={
             <>
               <DockButton room={tutor} record={dockRecord} />
-              <TutorPanel room={tutor} />
               <SpellPanel room={spell} />
               <AppliancePanel room={appliance} />
               <PollPanel room={poll} />

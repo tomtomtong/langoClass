@@ -32,6 +32,8 @@ const MAX_ANSWER_SECONDS = 120;
 // A recording that was running when the clock hit zero still has to be
 // transcribed and sent; it counts if it arrives this soon after the close.
 const LATE_GRACE_MS = 8000;
+// A question started this long before the answer window opened still counts as the answer (askIsLateAnswer).
+const ASK_AS_ANSWER_LEEWAY_MS = 3000;
 const RESPONSE_MAX = 500;
 // The pronunciation score (0 to 100) a practice go needs for each verdict.
 
@@ -230,6 +232,19 @@ export function openAnswerSubmitCheck(state, ctx) {
   if (responseOf(round, playerId)) return { ok: false, error: "You already submitted an answer." };
   // For a practice round `sttLanguage` is the language the sentence is in, and `sentence` is what the recording is marked against.
   return { ok: true, sttLanguage: round.sttLanguage || "", practice: !!round.practice, warmup: !!round.warmup, sentence: round.correctAnswer || round.topic || "" };
+}
+
+// A student's phone shows one round button that is Ask Tommy most of the time and Record an answer
+// while answers are open. A slow phone can still show Ask when the big screen already asks for
+// answers, so a "question" the student started speaking after this window opened (data.heldMs: how
+// long ago they started, at sending) is their answer, if they could still answer. room.js then
+// sends it on as submit_openanswer_response.
+export function askIsLateAnswer(state, data, ctx) {
+  const round = state?.open;
+  const heldMs = Number(data?.heldMs);
+  if (!round?.openedAt || !Number.isFinite(heldMs) || heldMs < 0) return false;
+  if (!openAnswerSubmitCheck(state, ctx).ok) return false;
+  return ctx.now - heldMs >= round.openedAt - ASK_AS_ANSWER_LEEWAY_MS;
 }
 
 // A student has stopped recording and the recording is on its way (it is written down before the host sees it): the

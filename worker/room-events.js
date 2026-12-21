@@ -35,7 +35,7 @@ import { applianceForStudent, closeAppliance, endAppliance, sendApplianceStep, s
 import { closeSpellRace, endSpellRace, resultsOf as spellResultsOf, sendSpell, spellForStudent, startSpellRace } from "./room-spell.js";
 import { signUpLink } from "../lib/signup-link.mjs";
 
-export { openAnswerSubmitCheck } from "./room-open-answer.js";
+export { askIsLateAnswer, openAnswerSubmitCheck } from "./room-open-answer.js";
 export { tutorAskCheck } from "./room-tutor.js";
 
 const PREVIEW_MS = 5000;

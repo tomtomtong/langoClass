@@ -1638,8 +1638,8 @@ select {
 .lw-error:empty { display: none; }
 /* The room card, dressed like the host's top bar chips (style.css .host-persistent-room-code and
    .host-online-count): an orange-edged pill for the room code, a teal-edged one for how many are in.
-   The QR code stays under them for the whole class so someone late can scan in. Tap the code to fold
-   the QR away; it folds by itself, and the pills sit side by side, while a vote or results use the top right. */
+   The QR code stays under them for the whole class so someone late can scan in. While a vote, a question
+   or results use the top right, the pills sit side by side and the QR gets smaller, but it never hides. */
 .roomcard {
   position: absolute;
   top: 4.2cqw;
@@ -1725,12 +1725,12 @@ button.rc-chip {
   box-shadow: 0 1cqw 2.6cqw rgba(80, 40, 120, 0.16);
 }
 
-.roomcard.is-collapsed .roomcard-qr,
 .frame:has(#poll:not([hidden]), #result:not([hidden]), .live-stage:not([hidden]) .ls-quiz, .live-stage:not([hidden]) .ls-ask, .live-stage:not([hidden]) .ls-speak.has-roleplay) .roomcard .roomcard-qr {
-  display: none;
+  width: 7.6cqw;
+  height: 7.6cqw;
+  padding: 0.4cqw;
 }
 
-.roomcard.is-collapsed .roomcard-chips,
 .frame:has(#poll:not([hidden]), #result:not([hidden]), .live-stage:not([hidden]) .ls-quiz, .live-stage:not([hidden]) .ls-ask, .live-stage:not([hidden]) .ls-speak.has-roleplay) .roomcard .roomcard-chips {
   flex-direction: row;
   gap: 0.8cqw;
