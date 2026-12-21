@@ -20,3 +20,13 @@ The two music files are ready for AutoClass media upload. Both are by Kevin MacL
 The Sanskrit listening scene plays Bhagavad Gita 2.47, recited by NehalDaveND. The 15.7-second [Wikimedia Commons recording](https://commons.wikimedia.org/wiki/File:कर्मण्येवाधिकारस्ते.wav) was converted from WAV to MP3 on 2026-12-17. The recording is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 The lesson serves this recording from the R2 object `uploads/autoclass/_media/gita-2-47-shloka.mp3`. This folder keeps the matching MP3 for restoration, and the saved lesson JSON includes the reciter and license in `audio.credit`.
+
+## Animated story cards (Dec 21)
+
+Six story cards now play as animated scenes (`public/autoclass-scenes/gita-story.js`): `gita-race-news`, `gita-bridge`,
+`gita-gate`, `gita-verse-light`, `gita-effort` and `gita-lamp`. They move the course's own cast the way the AI scam
+course moves its cast: Ari, Ira and VIVANA as paper cut-outs on the four posters above, with ivory bubbles, saffron and
+teal pills, sparkles and confetti. The scene assets are in `public/assets/autoclass/little-gita/`: Ari and Ira cut out of
+`poster-opening.webp`, VIVANA trimmed from `public/assets/little-gita/vivana.webp`, and the four posters
+(`bg-gate.webp` has the padlock painted out, so the scene's own padlock can drop away). The race teaching card became the
+first story card; the bridge, gate, verse, effort and lamp cards sit beside the challenges they tell.
