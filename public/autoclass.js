@@ -3339,32 +3339,9 @@
   // The host's own end-of-round leaderboard: podium for the top three, a sheet for the rest.
   // ---- Room card: the QR code and room code in the top right while the class runs. ----
 
-  const ROOMCARD_FOLD_KEY = "lango_autoclass_roomcard_folded";
-
-  function setRoomCardFolded(folded) {
-    el("roomcard").classList.toggle("is-collapsed", folded);
-    el("roomcard-toggle").setAttribute("aria-expanded", folded ? "false" : "true");
-  }
-
+  // The QR code never folds away or hides: someone who comes in late can always scan in.
   function showRoomCard() {
-    let folded = false;
-    try {
-      folded = localStorage.getItem(ROOMCARD_FOLD_KEY) === "1";
-    } catch {
-      /* private mode */
-    }
-    setRoomCardFolded(folded);
     el("roomcard").hidden = false;
-  }
-
-  function toggleRoomCard() {
-    const folded = !el("roomcard").classList.contains("is-collapsed");
-    setRoomCardFolded(folded);
-    try {
-      localStorage.setItem(ROOMCARD_FOLD_KEY, folded ? "1" : "0");
-    } catch {
-      /* private mode */
-    }
   }
 
   function showFinalBoard() {
@@ -3442,7 +3419,6 @@
   });
   el("btn-end").addEventListener("click", endClass);
   el("btn-music").addEventListener("click", toggleMusic);
-  el("roomcard-toggle").addEventListener("click", toggleRoomCard);
   el("lobby-music").addEventListener("click", toggleMusic);
   el("group-retry").addEventListener("click", () => void joinGroup());
   if (/^\d{4}$/.test(params.get("group") || "")) el("group-code").value = params.get("group");

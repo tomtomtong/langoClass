@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { applyRoomEvent, applyRoomJob, applyRoomTimer, buzzSubmitCheck, markSocketClosed, openAnswerSubmitCheck, tutorAskCheck } from "./room-events.js";
+import { applyRoomEvent, applyRoomJob, applyRoomTimer, askIsLateAnswer, buzzSubmitCheck, markSocketClosed, openAnswerSubmitCheck, tutorAskCheck } from "./room-events.js";
 import { parseRoleplayReply, roleplayPrompt } from "./room-roleplay.js";
 import { parseTutorReply, tutorDropped, tutorJobFor, tutorLanguage, tutorPrompt, tutorQuestionLine } from "./room-tutor.js";
 import { clearRoomGroup, hostCheck, joinCheck, roomGroupCode, setRoomGroup } from "./room-group.js";
@@ -205,6 +205,11 @@ export class RoomDurableObject extends DurableObject {
       return;
     }
 
+    // A question started after the answer window opened is the student's answer (room-open-answer.js
+    // askIsLateAnswer): their phone had not yet turned the round button from Ask into Record.
+    const askAsAnswer = incoming.event === "ask_question" && askIsLateAnswer(state, incoming.data, ctx());
+    if (askAsAnswer) incoming = { ...incoming, event: "submit_openanswer_response" };
+
     if (["submit_buzzin_response", "submit_openanswer_response", "ask_question"].includes(incoming.event)) {
       const checks = { submit_buzzin_response: buzzSubmitCheck, submit_openanswer_response: openAnswerSubmitCheck, ask_question: tutorAskCheck };
       const check = checks[incoming.event](state, ctx());
@@ -242,6 +247,7 @@ export class RoomDurableObject extends DurableObject {
     }
 
     const result = applyRoomEvent(state, incoming, ctx());
+    if (askAsAnswer && result.ack) result.ack = { ...result.ack, asAnswer: true };
     roomEventUsage(this.env, this.ctx, incoming.event, result.ack);
     if (result.state) this.#write(result.state);
     if (result.attachment) {

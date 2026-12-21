@@ -336,7 +336,8 @@ export type TutorStatus =
   | "join.askAnswering"
   | "join.askDeclined"
   | "join.askQueued"
-  | "join.askLater";
+  | "join.askLater"
+  | "join.askAsAnswer";
 
 const vivanaStatus = {
   "join.askAnswering": "join.askVivanaAnswering",
@@ -345,24 +346,36 @@ const vivanaStatus = {
   "join.askWait": "join.askVivanaWait",
 } as Partial<Record<TutorStatus, string>>;
 
-export function useTutor(session: RoomSocket, state: PlayerState, recorder: Recorder) {
+// How long the line beside the round button stays up after a question is sent or answered.
+const STATUS_SHOWN_MS = 7000;
+
+// Asking Tommy from the one round button at the bottom left (Overlays.tsx DockButton): tap it and
+// speak, tap again to send, with no pop-up in between, so it works the same way as recording an
+// answer. What happens next shows in a line beside the button. A question started after the big
+// screen opened answers is taken as the answer by the room (worker/room-open-answer.js
+// askIsLateAnswer); onAnswered then gets the answer's ack, as if it had been sent as one.
+export function useTutor(session: RoomSocket, state: PlayerState, recorder: Recorder, { onAnswered }: { onAnswered?: (ack: any) => void } = {}) {
   const enabled = !!state.tutor?.enabled;
   const vivana = state.tutor?.presenter === "vivana";
   const uncleTommy = state.tutor?.presenter === "uncle-tommy";
   const [lockedUntil, setLockedUntil] = useState(0);
-  const [panelOpen, setPanelOpen] = useState(false);
+  // The line beside the button is up (a question is being recorded, sent, or has news).
+  const [bubble, setBubble] = useState(false);
   const [status, setStatus] = useState<TutorStatus>("join.askIdle");
   const [heard, setHeard] = useState("");
   const [now, setNow] = useState(Date.now());
   const rec = useRecording(recorder, { minMs: 800, maxMs: 12000 });
-  const openRef = useRef(panelOpen);
-  openRef.current = panelOpen;
+  const bubbleRef = useRef(bubble);
+  bubbleRef.current = bubble;
+  const startedAt = useRef(0);
+  const answeredRef = useRef(onAnswered);
+  answeredRef.current = onAnswered;
 
   const lockFor = (ms: number) => setLockedUntil(ms > 0 ? Date.now() + ms : 0);
   const onStatus = useCallback((data: any) => {
     if (!data) return;
     if (data.state === "later") lockFor(0);
-    if (!openRef.current) return;
+    if (!bubbleRef.current) return;
     if (data.state === "answering") setStatus("join.askAnswering");
     else if (data.state === "declined") setStatus("join.askDeclined");
     else if (data.state === "failed") setStatus("join.askFailed");
@@ -393,24 +406,25 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
     return () => clearTimeout(timer);
   }, [lockedUntil]);
 
-  // Any time a student is in the class, so a question never has to wait for a screen change. The
-  // panel closes when the student leaves the room (or the teacher turns questions off).
+  // Any time a student is in the class, so a question never has to wait for a screen change. A
+  // question being recorded is dropped when the student leaves the room (or questions are turned off).
   const inClass = !["join", "joining", "ended"].includes(state.screen.name);
   const shown = enabled && inClass;
   const close = useCallback(() => {
     rec.cancel();
-    setPanelOpen(false);
+    setBubble(false);
   }, [rec.cancel]);
   useEffect(() => {
     if (!shown) close();
   }, [shown, close]);
 
-  const openPanel = useCallback(() => {
-    if (!shown || lockedUntil > Date.now()) return;
-    setStatus("join.askIdle");
-    setHeard("");
-    setPanelOpen(true);
-  }, [shown, lockedUntil]);
+  // The news goes away by itself; never while recording or sending.
+  const busy = rec.phase !== "idle";
+  useEffect(() => {
+    if (!bubble || busy) return;
+    const timer = setTimeout(() => setBubble(false), STATUS_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [bubble, busy, status, heard]);
 
   const send = useCallback(async () => {
     const result = await rec.finish();
@@ -424,9 +438,20 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
       return;
     }
     setStatus("join.askSending");
-    const res = await emitAck(session, "ask_question", { roomId: state.seat.roomId, audioBase64: result.recording.base64, format: result.recording.format }, 60000);
+    const res = await emitAck(
+      session,
+      "ask_question",
+      { roomId: state.seat.roomId, audioBase64: result.recording.base64, format: result.recording.format, heldMs: Math.max(0, Date.now() - startedAt.current) },
+      60000
+    );
     rec.sent();
-    if (!openRef.current) return;
+    setBubble(true);
+    if (res.ok && res.asAnswer) {
+      setHeard("");
+      setStatus("join.askAsAnswer");
+      answeredRef.current?.(res);
+      return;
+    }
     if (res.ok) {
       setHeard(String(res.text || ""));
       setStatus("join.askWait");
@@ -441,23 +466,25 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
   const sendRef = useRef(send);
   sendRef.current = send;
 
+  // The round button: tap to start asking, tap again to send.
   const toggleMic = useCallback(async () => {
     if (rec.phase === "recording") {
       await sendRef.current();
       return;
     }
-    if (rec.phase !== "idle" || (uncleTommy && lockedUntil > Date.now())) return;
+    if (!shown || rec.phase !== "idle" || lockedUntil > Date.now()) return;
     setHeard("");
+    setBubble(true);
     const failed = await rec.start(() => void sendRef.current());
+    startedAt.current = Date.now();
     if (failed && !failed.ok) setStatus("join.askMic");
     else setStatus("join.askRecording");
-  }, [rec.phase, rec.start, uncleTommy, lockedUntil]);
+  }, [rec.phase, rec.start, shown, lockedUntil]);
 
   return {
-    shown, locked, panelOpen, status, heard, record: rec, openPanel, close, toggleMic,
+    shown, locked, bubble, busy, status, heard, record: rec, close, toggleMic,
     askButtonKey: vivana ? "join.askVivana" : uncleTommy ? "join.askUncleTommy" : "join.askButton",
     askTitleKey: vivana ? "join.askVivana" : uncleTommy ? "join.askUncleTommy" : "join.askTitle",
-    recordLocked: uncleTommy && locked && rec.phase !== "recording",
     statusKey: vivana ? vivanaStatus[status] || status : uncleTommy && !locked && status === "join.askAgainLater" ? "join.askIdle" : status,
   };
 }
