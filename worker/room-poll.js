@@ -177,7 +177,15 @@ export function closePoll(state) {
   const poll = state.session.poll;
   if (!poll) return [];
   delete state.session.poll;
-  return [{ event: "poll_state", data: { id: poll.id, open: false } }];
+  // Each voter hears what they chose and how the class voted (counts only, never who chose what),
+  // for their own class report (useClassReport).
+  const { counts } = tally(poll);
+  const mine = Object.entries(poll.votes || {}).map(([playerId, index]) => ({
+    event: "poll_mine",
+    toPlayer: playerId,
+    data: { id: poll.id, question: poll.question, options: poll.options, index, counts },
+  }));
+  return [{ event: "poll_state", data: { id: poll.id, open: false } }, ...mine];
 }
 
 // What a student who joins (or reloads) during a poll needs to show it.

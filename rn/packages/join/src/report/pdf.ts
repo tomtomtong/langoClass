@@ -4,8 +4,8 @@
 // steps" card, purple-barred headings, tables with a purple header, and a footer with the page number.
 // Each A4 page is drawn on a canvas with the phone's own Chinese font (a PDF font for Chinese would be
 // megabytes) and stored as a JPEG inside a small hand-written PDF, so there is no library to ship.
-import type { ClassReportData, SayVerdict } from "@lango/core";
-import { DIMENSION_KEYS, quizTally, type DimensionKey } from "@lango/core";
+import type { ClassReportData, ReportSound, SayVerdict } from "@lango/core";
+import { appTipKey, cornKind, DIMENSION_KEYS, quizTally, type DimensionKey } from "@lango/core";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 export type ReportImages = { wordmark?: HTMLImageElement | null; tommy?: HTMLImageElement | null };
@@ -78,17 +78,38 @@ class Sheet {
   font(size: number, weight: string) {
     this.ctx.font = `${weight} ${size}px ${FONT}`;
   }
-  // Wraps by character, which is right for Chinese and good enough for English words.
+  // Wraps Chinese and Japanese by character and keeps a Latin word (with its digits and IPA, "caau4", "Tommy")
+  // whole; a word wider than the line is still broken by character.
   lines(text: string, size: number, weight: string, maxWidth: number): string[] {
     this.font(size, weight);
     const out: string[] = [];
+    const fits = (value: string) => this.ctx.measureText(value).width <= maxWidth;
     for (const paragraph of String(text).split("\n")) {
       let line = "";
-      for (const ch of paragraph) {
-        if (line && this.ctx.measureText(line + ch).width > maxWidth) {
+      // An opening bracket stays with what follows it, closing punctuation with what comes before.
+      const tokens = paragraph.match(/[「『（(“]*(?:[\p{Script=Latin}\p{N}\u0250-\u02AF\u0370-\u03FF'’-]+|\S)[」』）)”、。，！？：；.,!?]*|\s+/gsu) || [];
+      for (const token of tokens) {
+        if (fits(line + token)) {
+          line += token;
+          continue;
+        }
+        if (/^\s+$/.test(token)) {
           out.push(line);
-          line = ch === " " ? "" : ch;
-        } else line += ch;
+          line = "";
+          continue;
+        }
+        if (line) out.push(line);
+        line = "";
+        if (fits(token)) {
+          line = token;
+          continue;
+        }
+        for (const ch of token) {
+          if (line && !fits(line + ch)) {
+            out.push(line);
+            line = ch;
+          } else line += ch;
+        }
       }
       out.push(line);
     }
@@ -241,8 +262,11 @@ function table(sheet: Sheet, columns: Column[], rows: Cell[][]) {
   const headH = 24 + 2 * 1.8 * MM + 6;
   const rowH = (row: Cell[]) =>
     Math.max(...row.map((cell, i) => sheet.height(cell.text, 23, cell.weight || "500", widths[i] - 2 * pad))) + 2 * 1.6 * MM;
+  // A table with no column names (the lesson recap) has no header bar.
+  const headless = columns.every((c) => !c.head);
   const drawHead = () => {
     sheet.room(headH + 80);
+    if (headless) return;
     sheet.ctx.fillStyle = C.primaryDeep;
     round(sheet.ctx, M, sheet.y, CW, headH, 2 * MM);
     sheet.ctx.fill();
@@ -327,15 +351,50 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
   const cards: Kpi[] = [];
   if (tally.total) cards.push({ value: `${tally.right} / ${tally.total}`, label: t("report.kpiQuiz"), color: C.primary });
   if (p) cards.push({ value: String(p.progress), label: t("report.kpiPron", { n: p.goes, level: t(LEVEL_KEY[p.level]) }), color: LEVEL_COLOR[p.level] });
+  const spellWords = data.spells.flatMap((race) => race.words);
+  const spelled = spellWords.filter((w) => w.solved).length;
+  if (spellWords.length) cards.push({ value: `${spelled} / ${spellWords.length}`, label: t("report.kpiSpell"), color: C.teal });
   if (info.corn > 0) cards.push({ value: String(info.corn), label: t("report.kpiCorn"), color: C.sel });
-  kpis(sheet, cards);
+  kpis(sheet, cards.slice(0, 4));
 
-  // Highlights are always something kind; "next steps" always ends with the free eight lessons.
+  // What the lesson taught (its recap card) and the student's time in it.
+  const lesson = data.lesson;
+  if (lesson && (lesson.summary.length || lesson.title)) {
+    heading(sheet, t("report.lessonTitle"));
+    const title = lesson.title || "Lango";
+    const meta = lesson.minutes != null
+      ? t("report.lessonMeta", { title, minutes: lesson.minutes, students: lesson.students })
+      : t("report.lessonMetaShort", { title, students: lesson.students });
+    sheet.room(60);
+    sheet.y += sheet.put(meta, M, sheet.y, { size: 23, weight: "700", color: C.muted }) + 2 * MM;
+    if (lesson.summary.length) {
+      table(
+        sheet,
+        [
+          { head: "", share: 0.34 },
+          { head: "", share: 0.66 },
+        ],
+        lesson.summary.map((row) => [
+          { text: `${row.emoji ? `${row.emoji} ` : ""}${row.label}`, weight: "800", color: C.primaryDeep },
+          { text: row.text, weight: "600" },
+        ])
+      );
+    }
+  }
+
+  // Highlights are always something kind; "next steps" always ends with a way to keep going (appTipKey).
   const goodPoints: string[] = [];
   if (tally.right > 0) goodPoints.push(t("report.goodQuiz", { right: tally.right }));
   const greats = data.say.filter((s) => s.verdict === "great").length;
   if (greats > 0) goodPoints.push(t("report.goodSay", { n: greats }));
   if (p?.beatPercent != null) goodPoints.push(t("report.pronBeat", { n: p.beatPercent }));
+  if (data.asks.length) goodPoints.push(t("report.goodAsk", { n: data.asks.length }));
+  if (spelled > 0) goodPoints.push(t("report.goodSpell", { n: spelled }));
+  if (data.opens.length) goodPoints.push(t("report.goodOpen", { n: data.opens.length }));
+  if (data.roleplays.length) goodPoints.push(t("report.goodRoleplay", { n: data.roleplays.length }));
+  const finished = data.machines.filter((m) => m.done >= m.steps.length).length;
+  if (finished) goodPoints.push(t("report.goodMachine", { n: finished }));
+  if (data.polls.length) goodPoints.push(t("report.goodPoll", { n: data.polls.length }));
   if (info.corn > 0) goodPoints.push(t("report.goodCorn", { n: info.corn }));
   if (!goodPoints.length) goodPoints.push(t("report.goodAny"));
   const nextPoints: string[] = [];
@@ -345,13 +404,18 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
   if (more > 0) nextPoints.push(t("report.nextSay", { n: more }));
   const weakWords = [...new Set(data.say.flatMap((item) => item.detail?.weak || []))].slice(0, 8);
   if (weakWords.length) nextPoints.push(t("report.nextWords", { words: weakWords.join("、") }));
-  nextPoints.push(t("report.nextApp"));
+  // The weakest sounds and tones across the class (each once), lowest first.
+  const soundText = (s: ReportSound) => t(s.tone ? "report.toneOf" : "report.soundOf", { word: s.word, sound: s.sound });
+  const allSounds = [...new Map(data.say.flatMap((item) => item.detail?.sounds || []).sort((a, b) => a.score - b.score).map((s) => [soundText(s), s])).values()].slice(0, 4);
+  if (allSounds.length) nextPoints.push(t("report.nextSounds", { sounds: allSounds.map(soundText).join("、") }));
+  nextPoints.push(t(appTipKey(data)));
   twoCards(sheet, { title: t("report.goodTitle"), points: goodPoints }, { title: t("report.nextTitle"), points: nextPoints });
 
   const dims = p?.dimensions;
   const dimItems = DIMENSION_KEYS.filter((key) => dims?.[key] != null).map((key) => ({ label: t(`report.dim.${key}`), value: dims![key]! }));
   if (dimItems.length) {
-    heading(sheet, t("report.dimTitle"));
+    // Keep the heading with its whole card of bars.
+    heading(sheet, t("report.dimTitle"), dimItems.length * 11 * MM + 9 * MM + 120);
     dimensionBars(sheet, dimItems, t("report.dimNote"));
   }
 
@@ -369,7 +433,8 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
         ...present.map((key) => ({ head: t(`report.dimShort.${key}`), share, align: "right" as CanvasTextAlign })),
       ],
       data.say.map((item) => [
-        { text: item.sentence, weight: "700" },
+        // The go's weakest sounds go under the sentence.
+        { text: item.detail?.sounds?.length ? `${item.sentence}\n${t("report.sayHint", { sounds: item.detail.sounds.map(soundText).join("、") })}` : item.sentence, weight: "700" },
         { text: item.score == null ? "—" : String(item.score), color: LEVEL_COLOR[item.verdict], weight: "800" },
         ...present.map((key) => ({ text: item.detail?.[key] == null ? "—" : String(item.detail[key]), color: C.ink, weight: "600" })),
       ])
@@ -392,6 +457,132 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
         { text: q.answerIndex == null ? t("report.noAnswer") : option(q, q.answerIndex), color: q.correct ? C.teal : C.ink },
         { text: option(q, q.correctIndex), color: C.teal },
         q.correct ? { text: `✓ ${t("report.right")}`, color: C.teal, weight: "800" } : { text: t("report.review"), color: C.amberText, weight: "800" },
+      ])
+    );
+  }
+
+  if (data.opens.length) {
+    heading(sheet, t("report.openTitle"));
+    const verdictColor = { correct: C.teal, partial: C.sel, incorrect: C.amberText } as const;
+    table(
+      sheet,
+      [
+        { head: t("report.colQuestion"), share: 0.3 },
+        { head: t("report.colSaid"), share: 0.35 },
+        { head: t("report.colFeedback"), share: 0.35 },
+      ],
+      data.opens.map((item, i) => [
+        { text: `${i + 1}. ${item.question}`, weight: "700" },
+        { text: `「${item.text}」`, color: C.primaryDeep, weight: "600" },
+        { text: [item.verdict ? t(`report.verdict.${item.verdict}`) : "", item.feedback].filter(Boolean).join(" · ") || "—", color: item.verdict ? verdictColor[item.verdict] : C.ink },
+      ])
+    );
+  }
+
+  if (data.spells.length) {
+    heading(sheet, t("report.spellTitle"));
+    table(
+      sheet,
+      [
+        { head: t("report.colWord"), share: 0.7 },
+        { head: t("report.colResult"), share: 0.3, align: "right" },
+      ],
+      spellWords.map((w) => [
+        { text: `${w.emoji ? `${w.emoji} ` : ""}${w.word}`, weight: "700" },
+        w.solved ? { text: `✓ ${t("report.spelled")}`, color: C.teal, weight: "800" } : { text: t("report.notSpelled"), color: C.amberText, weight: "800" },
+      ])
+    );
+  }
+
+  if (data.roleplays.length) {
+    heading(sheet, t("report.roleplayTitle"));
+    table(
+      sheet,
+      [
+        { head: t("report.colCue"), share: 0.32 },
+        { head: t("report.colSaid"), share: 0.34 },
+        { head: t("report.colReply"), share: 0.34 },
+      ],
+      data.roleplays.map((item) => [
+        { text: item.cue || "—", weight: "600", color: C.muted },
+        { text: `「${item.said}」`, weight: "700", color: C.primaryDeep },
+        { text: item.reply, weight: "500" },
+      ])
+    );
+  }
+
+  if (data.polls.length) {
+    heading(sheet, t("report.pollTitle"));
+    table(
+      sheet,
+      [
+        { head: t("report.colPoll"), share: 0.44 },
+        { head: t("report.colYourVote"), share: 0.28 },
+        { head: t("report.colClass"), share: 0.28, align: "right" },
+      ],
+      data.polls.map((item) => {
+        const total = item.counts.reduce((sum, n) => sum + n, 0);
+        return [
+          { text: item.question, weight: "700" },
+          { text: `${LABELS[item.index] || "?"}. ${item.options[item.index] ?? ""}`, color: C.primaryDeep, weight: "700" },
+          { text: total ? t("report.pollSame", { n: item.counts[item.index] || 0, total }) : "—", color: C.muted, weight: "600" },
+        ];
+      })
+    );
+  }
+
+  if (data.machines.length) {
+    const writing = data.machines.every((m) => m.write);
+    heading(sheet, t(writing ? "report.writeTitle" : "report.machineTitle"));
+    table(
+      sheet,
+      [
+        { head: t("report.colActivity"), share: 0.64 },
+        { head: t("report.colDone"), share: 0.36, align: "right" },
+      ],
+      data.machines.map((m) => {
+        const all = m.done >= m.steps.length;
+        const label = m.write ? `✍️ ${m.steps.join(" ")}` : m.title || m.steps.join(" → ");
+        const count = m.write ? t("report.writeChars", { done: m.done, total: m.steps.length }) : t("report.machineSteps", { done: m.done, total: m.steps.length });
+        return [
+          { text: label, weight: "700" },
+          { text: all ? `✓ ${t("report.machineAll")}` : count, color: all ? C.teal : C.amberText, weight: "800" },
+        ];
+      })
+    );
+  }
+
+  if (data.corn.length) {
+    heading(sheet, t("report.cornTitle"));
+    // One row per kind of activity, most corn first.
+    const byKind = new Map<string, number>();
+    for (const c of data.corn) byKind.set(cornKind(c.type), (byKind.get(cornKind(c.type)) || 0) + c.corn);
+    table(
+      sheet,
+      [
+        { head: t("report.colActivity"), share: 0.7 },
+        { head: t("report.colCorn"), share: 0.3, align: "right" },
+      ],
+      [...byKind.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([kind, corn]) => [
+          { text: `🌽 ${t(`report.cornKind.${kind}`)}`, weight: "700" },
+          { text: `+${corn}`, color: C.sel, weight: "800" },
+        ])
+    );
+  }
+
+  if (data.asks.length) {
+    heading(sheet, t("report.askTitle"));
+    table(
+      sheet,
+      [
+        { head: t("report.colAsked"), share: 0.34 },
+        { head: t("report.colTommy"), share: 0.66 },
+      ],
+      data.asks.map((item) => [
+        { text: `「${item.question}」`, weight: "700", color: C.primaryDeep },
+        { text: item.answer, weight: "500" },
       ])
     );
   }

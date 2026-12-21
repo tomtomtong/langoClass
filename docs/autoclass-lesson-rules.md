@@ -235,6 +235,17 @@ in `job.mjs`):
   only a kind word. The comparison with the class (`worker/room-report.js`) is sent only when at least
   half the class is behind them and 4 or more students were scored, never with a name.
   It downloads straight away (no RedNote or Instagram follow first, since 2026-12-18).
+  Since 2026-12-19 it also records the rest of the class: what the lesson taught (the outro's recap rows,
+  sent by the host page as `lessonSummary`), how long the student stayed and the class size
+  (`class_summary`, `summaryFrames`), each Ask Tommy question as heard with Tommy's answer, each open
+  answer in the student's own words with its feedback, and each spelling race word by word (`spell_mine`).
+  It also keeps each vote with how the class voted (`poll_mine`, counts only, never who chose what),
+  each role-play turn the student spoke in with the character's reply (`roleplay_mine`; the host page
+  names the picked student), how far they got in each machine or writing scene (`appliance_mine`), and
+  where their corn came from, by kind of activity (`reward_earned` now carries `exerciseType`).
+  Each say-it-with-me go also keeps its few weakest sounds and tones (Suntone returns a score per sound for
+  English, Cantonese, Japanese and Mandarin, and per tone with the romanisation for the tone languages;
+  `weakSounds` in worker/room-report.js, under 60). The report names them under each sentence and in its tips.
 - **Report by WhatsApp (demo page classes only)**: classes opened from `autoclass-demo.html` (`&whatsapp=1`)
   end their room when the final board is up, so the phones reach the class-ended screen. Each phone then
   gets a one-time ticket, and the report card asks for a phone number (8 digits is a Hong Kong mobile)
@@ -245,6 +256,11 @@ in `job.mjs`):
   "download report" card: the WhatsApp link is how they get the PDF.
   WhatsApp keeps a link from a number the student never wrote to unclickable until they reply, so the
   message and the "sent" note ask them to reply with any one character first.
+  The big screen says so too: the waiting room has a line under the QR code, and after the goodbye
+  Tommy (side shot, beside a big phone with the three steps) tells the class to type their number and
+  reply once (`playReportCall` in `public/autoclass-live.js`, line in `REPORT_CALL_LINES`,
+  worker/report-whatsapp.js; every lesson's voice list includes it). The final board then shows a
+  green banner pointing to the phones.
 
 - Elderly theme: targets at least 64px, one-column answers, big type, Cantonese by default.
 - Nothing may sit under the "You: name" strip or run off the bottom of the screen; check every

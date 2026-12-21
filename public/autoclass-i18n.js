@@ -51,6 +51,8 @@
     // ---- The waiting room ----
     ["Waiting room", "等候室", "等候室", "等候室"],
     ["Scan with your phone to join", "用手機掃描加入", "用手機掃描加入", "用手机扫描加入"],
+    ["📱 At the end, get your class report on WhatsApp", "📱 堂尾可以用 WhatsApp 收學習報告", "📱 下課時可以用 WhatsApp 收學習報告", "📱 下课时可以用 WhatsApp 收学习报告"],
+    ["📱 Look at your phone: type your WhatsApp number to get today's report", "📱 睇下你部手機：入 WhatsApp 號碼，就收到今堂嘅學習報告", "📱 看看你的手機：輸入 WhatsApp 號碼，就能收到這堂課的學習報告", "📱 看看你的手机：输入 WhatsApp 号码，就能收到这堂课的学习报告"],
     ["Countdown starts", "開始倒數", "開始倒數", "开始倒数"],
     ["Getting ready…", "準備緊", "準備中", "准备中"],
     ["Students in", "已入場同學", "已入場同學", "已入场同学"],
@@ -215,6 +217,8 @@
     "Try again": "もう一度",
     "Waiting room": "待合室",
     "Scan with your phone to join": "スマホで読み取って参加",
+    "📱 At the end, get your class report on WhatsApp": "📱 授業のあと、WhatsApp でレポートを受け取れます",
+    "📱 Look at your phone: type your WhatsApp number to get today's report": "📱 スマホを見てね：WhatsApp の番号を入れると今日のレポートが届きます",
     "Countdown starts": "カウントダウン",
     "Getting ready…": "準備中…",
     "Students in": "参加している人",

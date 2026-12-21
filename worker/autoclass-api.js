@@ -38,6 +38,7 @@ import { json, readJson, requireAdmin, requireTeacher, sameId } from "./d1-store
 import { VOICE_CACHE_PREFIX, listLessons, publishRender, readLesson, renderFolder, scriptHash, writeLesson } from "./autoclass-lessons.js";
 import { MEDIA_FOLDER, MEDIA_NAME, isLessonId, lessonWarnings, spokenLines, validateLessonScript } from "../lib/autoclass-script.mjs";
 import { cleanLessonRenders } from "./autoclass-cleanup.js";
+import { reportCallLine } from "./report-whatsapp.js";
 import { storeUpload } from "./course-files.js";
 import { SAFE_NAME } from "./autoclass-job.js";
 import { putStream } from "./video-job.js";
@@ -419,7 +420,9 @@ function voicePieces(line, language, rate, settings) {
 // sentence, question and option). `chunks` holds only the lines that are cut; `texts` is every text
 // that gets a recording: whole lines (a results page's own player says a line in one go) and chunks.
 function lessonSpeech(script) {
-  const lines = [...new Set(spokenLines(script).map((s) => String(s || "").trim()).filter(Boolean))];
+  // The demo page's WhatsApp report scene says one more line after the goodbye (reportCallLine).
+  const spoken = [...spokenLines(script), reportCallLine(script.voice?.language || "en-US")];
+  const lines = [...new Set(spoken.map((s) => String(s || "").trim()).filter(Boolean))];
   const chunks = {};
   const texts = new Set(lines);
   for (const line of lines) {
@@ -465,7 +468,7 @@ async function liveLessonPayload(env, id) {
   const renderId = lesson?.published?.renderId;
   const tommyVideo = renderId ? `${renderFolder(id, renderId).url}/tommy-talking.webm` : null;
   return new Response(
-    JSON.stringify({ ok: true, id, script, voices, chunks, tommyVideo }),
+    JSON.stringify({ ok: true, id, script, voices, chunks, tommyVideo, reportCall: reportCallLine(language) }),
     { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" } }
   );
 }

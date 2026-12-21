@@ -130,6 +130,8 @@ test("ending the race reveals the words, ranks the class and queues the scores o
     event: "spell_state",
     data: { id: "r1", open: false, words: [{ word: "bird", emoji: "🐦" }, { word: "bee", emoji: "🐝" }, { word: "fish", emoji: "🐟" }] },
   });
+  // Then each student who played hears which words they spelled (for their own report), and only they do.
+  assert.deepEqual(ended.broadcasts.slice(1).filter((b) => b.event === "spell_mine").map((b) => [b.toPlayer, b.data.solved, b.data.points]), [["ada", [0, 1], 300], ["bo", [1], 150]]);
   state = ended.state;
   assert.equal(state.session.spell, undefined);
   assert.equal(state.pendingScores.length, 1);

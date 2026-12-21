@@ -73,3 +73,11 @@ test("the prompt keeps the student's words as data and the reply is only ever th
   assert.equal(parseRoleplayReply("Sure! Here is a reply").ok, false);
   assert.equal(parseRoleplayReply('{"ok": true, "reply": ""}').ok, false);
 });
+
+test("the picked student's phone keeps the exchange; with no student named, nobody is told", () => {
+  const asked = applyRoomEvent(room(), { event: "roleplay_reply", data: { ...ask, playerId: "ada" } }, host);
+  const played = applyRoomJob(asked.state, asked.jobs[0], { ok: true, reply: "廿蚊一斤！", audioId: 7, format: "mp3" }, 4000);
+  assert.deepEqual(played.broadcasts, [{ event: "roleplay_mine", toPlayer: "ada", data: { cue: "嚟啦嚟啦", said: "老闆，呢個幾錢呀？", reply: "廿蚊一斤！" } }]);
+  const anon = applyRoomEvent(room(), { event: "roleplay_reply", data: ask }, host);
+  assert.deepEqual(applyRoomJob(anon.state, anon.jobs[0], { ok: true, reply: "好", audioId: 7 }, 4000).broadcasts, []);
+});

@@ -244,6 +244,10 @@ function hostSession(state, data, ctx) {
   // ends (room.js close, report-whatsapp.js). The title goes into the message.
   if (data.whatsAppReport !== undefined) state.session.whatsAppReport = data.whatsAppReport === true;
   if (data.lessonTitle !== undefined) state.session.lessonTitle = clip(String(data.lessonTitle || ""), 80);
+  // What the lesson taught (its recap card), for each student's report at the end (room-report.js summaryFrames).
+  if (data.lessonSummary !== undefined) state.session.lessonSummary = lessonSummaryOf(data.lessonSummary);
+  // The language the lesson teaches ("yue", "en"…), so the report's last tip suits the lesson.
+  if (data.lessonLanguage !== undefined) state.session.lessonLanguage = /^[a-z]{2,3}$/.test(String(data.lessonLanguage)) ? String(data.lessonLanguage) : "";
   rememberSocket(state, ctx.socketId, { role: "host", playerId: null });
   const ack = {
     ok: true,
@@ -256,6 +260,15 @@ function hostSession(state, data, ctx) {
   const broadcasts = [lobby(state), localeEvent(state)];
   if (state.timer?.kind !== "host-grace") return done(state, { attachment, ack, broadcasts });
   return resumeAfterHostGrace(state, ctx.now, { attachment, ack, broadcasts });
+}
+
+// At most 8 recap rows of { emoji, label, text }, each clipped; anything else is dropped.
+export function lessonSummaryOf(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .slice(0, 8)
+    .map((row) => ({ emoji: clip(String(row?.emoji || ""), 8), label: clip(String(row?.label || ""), 40), text: clip(String(row?.text || ""), 120) }))
+    .filter((row) => row.label || row.text);
 }
 
 // The look of the students' join page for this room: "elderly" (big type and buttons, for older

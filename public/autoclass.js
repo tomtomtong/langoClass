@@ -17,6 +17,8 @@
   "use strict";
 
   const params = new URLSearchParams(location.search);
+  // The demo page's classes (?whatsapp=1) tell the waiting room the report comes by WhatsApp at the end.
+  if (params.get("whatsapp") === "1") document.getElementById("scene-wa")?.removeAttribute("hidden");
   const LESSON = params.get("lesson") || "animal-homes";
   // Lessons anyone can run from a big screen with no login (worker/public-autoclass-room.js): the page opens
   // a room of its own, people scan its QR code to join, and the phones show the lesson's language.
@@ -379,17 +381,43 @@
   // big screen and the students' join page never end up in two languages.
   // The phones' language. A public lesson's phones follow the lesson (Japanese for the Japanese + English one).
   function hostUiLocale() {
+    // The demo page's booths (?whatsapp=1): the phones, and so each student's report, are always in
+    // Cantonese Chinese, whatever language the booth computer was last set to.
+    if (params.get("whatsapp") === "1") return "yue";
     return PUBLIC?.phoneLocale || window.acLocale || "yue";
+  }
+
+  // The outro's recap rows as { emoji, label, text }: what this lesson taught, in the words on its last card.
+  function lessonSummary() {
+    const rows = state.livePayload?.script?.outro?.rows || [];
+    const plain = (v) => String(v ?? "").replace(/<\/?(zh|yue|en)>|⏸/g, "").trim();
+    return rows.slice(0, 8).map((r) => ({
+      emoji: /^(https?:|\/|scene:)/.test(String(r?.[0] || "")) ? "" : plain(r?.[0]),
+      label: plain(r?.[1]),
+      text: [plain(r?.[2]), plain(r?.[3])].filter(Boolean).join(" "),
+    })).filter((row) => row.label || row.text);
+  }
+
+  // The language the lesson teaches: the one most of its "say it with me" scenes use (a Cantonese lesson
+  // can teach English), else Tommy's voice. The report's last tip follows it (rn/.../report/pdf.ts).
+  function lessonLanguage() {
+    const script = state.livePayload?.script;
+    const code = (v) => String(v || "").toLowerCase().match(/^[a-z]{2,3}/)?.[0] || "";
+    const counts = {};
+    for (const s of script?.scenes || []) if (s?.kind === "speak") counts[code(s.language || "en")] = (counts[code(s.language || "en")] || 0) + 1;
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+    return top || code(script?.voice?.language);
   }
 
   function hostSessionData() {
     const data = { uiLocale: hostUiLocale(), theme: chosenTheme(), signUp: state.lesson?.signUpUrl || "" };
     if (state.hostKey) data.hostKey = state.hostKey;
+    // The lesson's name and recap card go into each student's report at the end (worker/room-report.js summaryFrames).
+    data.lessonTitle = state.lesson?.title || "";
+    data.lessonSummary = lessonSummary();
+    data.lessonLanguage = lessonLanguage();
     // ?whatsapp=1 (the demo page): at the end each phone may have its report sent by WhatsApp.
-    if (params.get("whatsapp") === "1") {
-      data.whatsAppReport = true;
-      data.lessonTitle = state.lesson?.title || "";
-    }
+    if (params.get("whatsapp") === "1") data.whatsAppReport = true;
     return data;
   }
 
@@ -1157,6 +1185,8 @@
             };
           },
           onEnded: () => onVideoEnded(),
+          // The demo page's classes end with Tommy pointing to the WhatsApp report on the phones.
+          reportCall: params.get("whatsapp") === "1",
         },
       });
       void state.livePlayer.start(state.lesson.cues);
@@ -3327,6 +3357,7 @@
     el("live").hidden = true;
     clearLost();
     el("final-cheer").textContent = t("leaderboard.tommyCheer", null, "Great work, class!");
+    el("final-wa").hidden = params.get("whatsapp") !== "1";
     showExerciseLeaderboards({
       exerciseLeaderboard: rows,
       semesterLeaderboard: [],

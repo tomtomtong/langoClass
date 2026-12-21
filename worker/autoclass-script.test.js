@@ -282,6 +282,16 @@ test("a say-it-with-me scene may name the language the sentence is in", () => {
   assert.deepEqual(paths(validateLessonScript(input)), ["scenes[1].language"]);
 });
 
+test("a single read-along can keep a registered animation", () => {
+  const input = copy();
+  input.scenes[1].scene = "seahorse-dad";
+  const result = validateLessonScript(input);
+  assert.ok(result.ok);
+  assert.equal(result.script.scenes[1].scene, "seahorse-dad");
+  input.scenes[1].scene = "unknown-drawing";
+  assert.deepEqual(paths(validateLessonScript(input)), ["scenes[1].scene"]);
+});
+
 test("a quiz may play a video (e.g. the ad) after the answer, up to a minute", () => {
   const input = copy();
   input.scenes[2].revealVideo = { src: "/uploads/autoclass/_media/remy-martin-ad.mp4", from: 2, seconds: 30 };

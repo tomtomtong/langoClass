@@ -19,7 +19,7 @@ import { savePractice } from "./practice-store.js";
 import { saveScoreBatch } from "./score-store.js";
 import { recordBatchRewards, rewardsShown, sendPendingGrants } from "./reward-grants.js";
 import { reportTicketFrames } from "./report-whatsapp.js";
-import { reportFrames } from "./room-report.js";
+import { reportFrames, summaryFrames } from "./room-report.js";
 import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-log.js";
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
 import { readLesson } from "./autoclass-lessons.js";
@@ -145,7 +145,7 @@ export class RoomDurableObject extends DurableObject {
       // Each phone gets its own class report (and, in a demo-page class, its ticket to have it sent by
       // WhatsApp: report-whatsapp.js) just before it hears the class ended.
       const tickets = await reportTicketFrames(this.env, state).catch(() => []);
-      this.#broadcast([...reportFrames(state), ...tickets, { event: "session_ended", data: { reason } }]);
+      this.#broadcast([...summaryFrames(state), ...reportFrames(state), ...tickets, { event: "session_ended", data: { reason } }]);
     }
     return { ok: true, scoresPending: await this.#finishClose() };
   }
@@ -739,7 +739,7 @@ export class RoomDurableObject extends DurableObject {
           // Scores save again on every flush (nothing changes); the rewards wait for their retry.
           if ((batch.rewardRetryAt || 0) > Date.now()) continue;
           const rewards = await this.#recordRewards(batch);
-          for (const item of rewards.earned) earned.push({ ...item, exerciseId: batch.exerciseId });
+          for (const item of rewards.earned) earned.push({ ...item, exerciseId: batch.exerciseId, exerciseType: batch.exerciseType || "" });
           if (!rewards.finished) {
             rewardTries.add(batch.id);
             continue;
@@ -795,7 +795,7 @@ export class RoomDurableObject extends DurableObject {
       return {
         event: "reward_earned",
         toPlayer: item.studentId,
-        data: { exerciseId: item.exerciseId, corn: item.corn, sessionCorn: totals[item.studentId] },
+        data: { exerciseId: item.exerciseId, exerciseType: item.exerciseType || "", corn: item.corn, sessionCorn: totals[item.studentId] },
       };
     });
   }
