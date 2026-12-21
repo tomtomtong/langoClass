@@ -1,14 +1,15 @@
 // The hand-drawn animated scenes of 「AI 呃人偵探隊」, the AI scam storytelling course
 // (autoclass-video/lessons/ai-scam-story-*.json), for the live player (public/autoclass-scene-frame.html).
-// Same contract and look as christmas.js and science.js: make(p, { at, go, leave }) gives { svg, lines }, where
-// `lines` are GSAP timeline calls on `tl`; every motion is finite; a rough-pencil filter "boils" the lines and
-// every outline draws itself on, then fills, all by 0.6 s (the still picture a held or reduced-motion frame shows).
+// Same contract as the other scenes: make(p, { at, go, leave }) gives { svg, lines }, where `lines` are GSAP
+// timeline calls on `tl`; every motion is finite. The look is paper collage, like money.js: flat cut paper with a
+// thin light cut edge, torn backing sheets, a fixed grain and small cast shadows. Every piece is laid by 0.6 s
+// (the still picture a held or reduced-motion frame shows).
 //
 // The cast follows the Lango character sheet: Chris Wong (blue hair, round glasses, red vest; good with tech),
 // Dan (orange curls, mustard top, navy overalls with a bear badge; Chris's cheerful old friend), Jessica (long pink
 // hair, blue headphones, light blue dress, green eyes; the exchange student), Ryan (spiky black hair, blue headband,
 // red jacket; sporty and competitive), Uncle Tommy (grey hair and moustache, starry navy wizard hat, navy coat with
-// a pink star; their teacher) and Bobo, Chris's talking parrot. Drawn simply, in the course's own pencil style.
+// a pink star; their teacher) and Bobo, Chris's talking parrot. Cut from paper, simply.
 //
 // Story cards (fact, viewBox 1100 x 520, the action kept between x 150 and 950):
 //   Lesson 1, a cloned voice
@@ -31,7 +32,8 @@
 //   scam-principal-call  Tommy at his laptop: "the principal" on a video call wants money now; a clock, Tommy steams
 //   scam-kids-rescue     the four run in: Chris's stop hand, Jessica points at the glitch, Dan phones the real office
 //   scam-stop-check-ask  the three steps light up one by one, a hand, a magnifier, a phone; all five cheer, Bobo flies
-const INK = "#33283f";
+const INK = "#362e2a";
+const EDGE = "#f9e8cf"; // the light cut edge of a paper piece
 const SKIN = "#f7d3b5";
 const SKIN_T = "#e9b48f"; // Ryan's warmer skin
 const WALL = "#f6eedf";
@@ -41,30 +43,45 @@ const r2 = (n) => Math.round(n * 100) / 100;
 // An odd repeat count for a yoyo, so the motion ends where it began; at least 1.
 const yoyos = (life, period) => 2 * Math.max(1, Math.floor(life / period)) - 1;
 
-// An outline that draws itself on, then fills (see drawOn). `fill="none"` shapes only draw.
-const ink = (fill, w = 5, stroke = INK) => `class="ink" fill="${fill}" fill-opacity="0" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"`;
+// A cut paper piece: its colour fades in as it is laid (see drawOn), with a thin light cut edge.
+// Open strokes (`fill="none"`) keep their ink colour.
+const ink = (fill, w = 5, stroke = INK) => {
+  const face = fill === "none" ? stroke : EDGE;
+  const edge = fill === "none" ? w : Math.min(w, 2.5);
+  return `class="ink" fill="${fill}" fill-opacity="0" stroke="${face}" stroke-width="${edge}" stroke-linejoin="round" stroke-linecap="round"`;
+};
 // A colour patch with no outline that fades in with the fills.
 const tint = (fill, op = 1) => `class="ink" fill="${fill}" fill-opacity="0" data-op="${op}" stroke="none"`;
 // A plain shape that is there from the start (small details, faces).
 const solid = (fill, w = 3) => `fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 const FONT = `font-family="Nunito, 'Noto Sans TC', 'Comic Sans MS', sans-serif" font-weight="800"`;
 
-function defs(p, top = "#fff7ea", bottom = "#f6eedf") {
+function defs(p) {
   return `<defs>
-    <filter id="${p}-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="${p}-turb" type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter>
-    <linearGradient id="${p}-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>
+    <filter id="${p}-shadow" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="2" dy="5" stdDeviation="3" flood-color="#4d3425" flood-opacity=".24"/>
+    </filter>
+    <pattern id="${p}-grain" width="67" height="43" patternUnits="userSpaceOnUse">
+      <path d="M3 9h2m13 20h2m37-15h3M6 36h1m29-31h2m6 26h2m17 9h1" stroke="#403025" stroke-width=".7" opacity=".32"/>
+      <path d="M10 17h3m11 23h2m38-18h3m-30-7h1m15-10h2" stroke="#fffdf2" opacity=".82"/>
+      <circle cx="28" cy="22" r=".8" fill="#50372b" opacity=".24"/>
+    </pattern>
   </defs>`;
 }
 
-// The scene fades in, every outline draws on and fills, and the pencil lines boil until it leaves.
+// Torn backing sheets behind every scene.
+function backing(W, H, a = "#d9aa91", b = "#bbc5aa") {
+  return `<rect width="${W}" height="${H}" fill="#eee0cd"/>
+    <path d="M0 50L${r2(W * 0.79)} 0H${W}V${H}H0Z" fill="#f8eddc"/>
+    <path d="M0 0H${r2(W * 0.19)}L${r2(W * 0.16)} 29l-23 5-15 21-25-1-20 17-18 2-14 19L0 ${r2(H * 0.23)}Z" fill="${a}"/>
+    <path d="M${W} 0V${r2(H * 0.24)}l-34-22-8-16-21-2-15-20-22-5-20-20-25-4-16-25Z" fill="${b}"/>`;
+}
+const grain = (p, W, H) => `<rect width="${W}" height="${H}" fill="url(#${p}-grain)" opacity=".6" pointer-events="none"/>`;
+
+// The scene settles as one sheet; its paper pieces are laid in a short stagger.
 function drawOn(L, p, t) {
-  const life = Math.max(1, t.leave - t.at);
-  const boils = Math.max(1, Math.round(life * 5));
-  L.push(`      tl.fromTo("#${p}-scene", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, ${t.at});`);
-  L.push(`      tl.to("#${p}-scene .ink[stroke-dasharray]", { attr: { "stroke-dashoffset": 0 }, duration: 0.28, ease: "power1.inOut", stagger: { amount: 0.24 } }, ${t.at});`);
-  L.push(`      tl.to("#${p}-scene .ink", { attr: { "fill-opacity": (i, el) => el.getAttribute("data-op") || 1 }, duration: 0.18, stagger: { amount: 0.2 } }, ${r2(t.at + 0.16)});`);
-  L.push(`      tl.set("#${p}-scene .ink[stroke-dasharray]", { attr: { "stroke-dasharray": "none" } }, ${r2(t.at + 0.58)});`);
-  L.push(`      tl.to("#${p}-turb", { attr: { seed: ${boils + 1} }, duration: ${r2(life)}, ease: "steps(${boils})" }, ${t.at});`);
+  L.push(`      tl.fromTo("#${p}-scene", { opacity: 0 }, { opacity: 1, duration: 0.24, ease: "power1.out" }, ${t.at});`);
+  L.push(`      tl.to("#${p}-scene .ink", { attr: { "fill-opacity": (i, el) => el.getAttribute("data-op") || 1 }, duration: 0.18, stagger: { amount: 0.22 } }, ${r2(t.at + 0.08)});`);
 }
 
 // A gentle idle bob for a character group, from `from` until the scene leaves.
@@ -227,9 +244,10 @@ const sel = (p, who, part = "") => `#${p}-${ids[who]}${part}`;
 // Props and backgrounds.
 
 function room(p, W, H, wall = WALL, floor = FLOOR, horizon = 420) {
-  return `<rect width="${W}" height="${H}" fill="url(#${p}-sky)"/>
-    <rect y="${horizon}" width="${W}" height="${H - horizon}" ${tint(floor)}/>
-    <path d="M0 ${horizon} L${W} ${horizon}" ${ink("none", 4)}/>`;
+  const y = horizon;
+  return `${backing(W, H)}<rect x="0" y="0" width="${W}" height="${y}" fill="${wall}" opacity=".45"/>
+    <path d="M0 ${y + 6} L${r2(W * 0.31)} ${y - 12} l25 4 19 -3 14 6 22 -4 L${W} ${y + 12}V${H}H0Z" fill="${floor}" opacity=".75"/>
+    <path d="M0 ${y + 20} L${r2(W * 0.55)} ${y - 2} l43 6 23 -5 L${W} ${y + 35}V${H}H0Z" fill="${floor}"/>`;
 }
 const windowAt = (x, y, w = 170, h = 130) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${ink("#cde8f7", 4)}/><path d="M${x + w / 2} ${y} L${x + w / 2} ${y + h} M${x} ${y + h / 2} L${x + w} ${y + h / 2}" ${ink("none", 4)}/>`;
@@ -283,7 +301,8 @@ const plane = (id, x, y, s = 1) => `<g id="${id}"><path d="M${x - 60 * s} ${y} Q
 // A scene shell: the svg wrapper with the room inside the boiling filter, and extras (not boiled) after it.
 function shell(p, inside, after = "", W = 1100, H = 520) {
   return `<svg id="${p}-scene" class="scene-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${defs(p)}
-  <g filter="url(#${p}-rough)">${inside}</g>${after}
+  <g filter="url(#${p}-shadow)">${inside}${after}</g>
+  ${grain(p, W, H)}
 </svg>`;
 }
 const start = (t) => ({ L: [], g: t.go, life: Math.max(1, t.leave - t.go) });
@@ -321,7 +340,7 @@ function danCallScene(p, t) {
 function voiceCloneScene(p, t) {
   const { L, g } = start(t);
   const vid = `${portrait(p, "jessica", 110, 70, 0.42)}<path d="M180 34 L200 46 L180 58Z" fill="#e0393e"/>`;
-  const svg = shell(p, `<rect width="1100" height="520" fill="url(#${p}-sky)"/>
+  const svg = shell(p, `${backing(1100, 520)}
     ${screen(`${p}-vid`, 110, 150, 220, 190, vid)}
     <g id="${p}-box"><rect x="430" y="160" width="230" height="170" rx="26" ${ink("#d8ccf5", 5)}/>
       <circle cx="500" cy="230" r="16" fill="#4fd6e6" stroke="${INK}" stroke-width="3"/><circle cx="590" cy="230" r="16" fill="#4fd6e6" stroke="${INK}" stroke-width="3"/>
@@ -426,7 +445,7 @@ function tommyVideoScene(p, t) {
 function deepfakeCluesScene(p, t) {
   const { L, g } = start(t);
   // a big close-up of the fake Tommy in a video frame
-  const svg = shell(p, `<rect width="1100" height="520" fill="url(#${p}-sky)"/>
+  const svg = shell(p, `${backing(1100, 520)}
     ${screen(`${p}-frame`, 250, 30, 600, 460, `<rect x="14" y="14" width="572" height="432" rx="6" fill="#dfe8f5"/>
       <g id="${p}-warp"><path d="M480 40 Q500 140 470 240 Q500 340 480 430" fill="none" stroke="#b9c6dc" stroke-width="10"/></g>
       <g transform="translate(300 520) scale(1.05)">${tommy(`${p}-v`, "o")}</g>
@@ -526,11 +545,11 @@ function fakeUrlScene(p, t) {
   const bar = (id, y, text, w) => `<g id="${id}"><rect x="140" y="${y}" width="${w}" height="76" rx="38" ${ink("#ffffff", 5)}/>
     <g transform="translate(184 ${y + 38})"><rect x="-14" y="-6" width="28" height="22" rx="4" fill="#9aa4b8"/><path d="M-9 -6 L-9 -14 Q-9 -22 0 -22 Q9 -22 9 -14 L9 -6" fill="none" stroke="#9aa4b8" stroke-width="5"/></g>
     <text x="220" y="${y + 50}" font-size="34" ${FONT} fill="${INK}">${text}</text></g>`;
-  const svg = shell(p, `<rect width="1100" height="520" fill="url(#${p}-sky)"/>
+  const svg = shell(p, `${backing(1100, 520)}
     ${bar(`${p}-real`, 90, "lango-air.com", 560)}
     ${bar(`${p}-fake`, 290, "lango-air.com<tspan fill=\"#e0393e\">.cheap-deal88.top</tspan>", 820)}`,
     `${tick(`${p}-ok`, 760, 128)}${redX(`${p}-x`, 1010, 328)}
-    <rect id="${p}-hl" x="450" y="300" width="510" height="56" rx="12" fill="#ffd54a" fill-opacity="0.35" stroke="#e0a030" stroke-width="4" opacity="0"/>
+    <rect id="${p}-hl" x="436" y="300" width="524" height="56" rx="12" fill="#ffd54a" fill-opacity="0.35" stroke="#e0a030" stroke-width="4" opacity="0"/>
     ${magnifier(`${p}-mag`, 300, 330, 1)}`);
   drawOn(L, p, t);
   // go: the magnifier slides along the long address, finds the extra bit at the end: highlighted, X
@@ -609,7 +628,7 @@ function gameRankScene(p, t) {
 
 function aiMasterScene(p, t) {
   const { L, g } = start(t);
-  const svg = shell(p, `<rect width="1100" height="520" fill="url(#${p}-sky)"/>
+  const svg = shell(p, `${backing(1100, 520)}
     ${phone(`${p}-ph`, 550, 250, 290, 420, "")}
     ${robot(`${p}-bot`, 550, 220, 1.2)}`,
     `${speech(`${p}-say`, 410, 290, 280, 80, 470, 396, "#fff4c9", `<text x="550" y="346" text-anchor="middle" font-size="44" ${FONT} fill="#e0393e">x10 !</text>`)}

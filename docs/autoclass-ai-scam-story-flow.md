@@ -20,9 +20,10 @@ Jessica 成績好，Ryan 好勝但學識合作，Uncle Tommy 風趣、有少少�
 
 ## 視覺同聲音
 
-- **畫風**：`visualStyle: "storybook-watercolor"`，`theme: "mist"`。故事卡用手繪 SVG 加 GSAP（`public/autoclass-scenes/ai-scam.js`，
-  15 個 `scam-*` 場景），同聖誕、科學課一樣嘅鉛筆線「沸騰」效果，所有線 0.6 秒內畫好，即係減少動態時嘅定格。
-  暖米白紙底，紫色聲波代表 AI 假聲，紅圈虛線代表破綻，綠剔代表核實咗，黃色三角代表危險訊號。
+- **畫風**：Kobe 揀咗 paper collage（12 月 21 日）。`visualStyle: "paper-collage"`，`theme: "mist"`。故事卡用 SVG 加 GSAP
+  （`public/autoclass-scenes/ai-scam.js`，15 個 `scam-*` 場景），同理財課 `money.js` 一樣嘅紙張拼貼：平面剪紙、淺色剪邊、
+  撕開嘅底紙、紙紋同細陰影，所有紙片 0.6 秒內鋪好，即係減少動態時嘅定格。
+  紫色聲波代表 AI 假聲，紅圈虛線代表破綻，綠剔代表核實咗，黃色三角代表危險訊號。
 - **固定元素**：波波每課都出現，最後一課飛過「停、查、問」三張卡。每課故事卡分三幕：出事、AI 點樣呃、點樣破案。
 - **音樂**：未有本課專屬音檔，用共用氣氛：故事卡 `playful`，教學卡 `warm`，計分題 `energy`，投票、開口同問答 `silent`。
   日後如製作專屬聲音，建議：入場用短促「叮咚」來電聲，揭曉用放大鏡「嚓」一聲，完課用三粒上升音。要用 earshot 整，
