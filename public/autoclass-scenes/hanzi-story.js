@@ -566,7 +566,7 @@ const wo = wordCard({
   idle: (L, p, from, t) => L.push(`      tl.fromTo("#${p}-pic0", { rotation: -5 }, { rotation: 5, transformOrigin: "50% 80%", duration: 1, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - from), 2)}, immediateRender: false }, ${r2(from)});`),
 });
 const xin = wordCard({
-  wide: true, parts: [[(id, x, y) => bigHeart(id, x, y, 2.4), 450, 200, "心臟"]],
+  wide: true, parts: [[(id, x, y) => bigHeart(id, x, y, 2.05), 450, 190, "心臟"]],
   ch: "心", sum: "古人畫嘅心臟 = 心", color: "#F57FA8", tileBg: "#FFE0EA", actor: "ryan", poseFrom: "boast", poseTo: "approve",
   idle: (L, p, from, t) => L.push(`      tl.to("#${p}-pic0", { scale: 1.08, transformOrigin: "50% 50%", duration: 0.25, ease: "power1.out", yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - from), 0.9)}, repeatDelay: 0.4 }, ${r2(from)});`),
 });
