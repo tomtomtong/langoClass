@@ -22,7 +22,7 @@
   const LESSON = params.get("lesson") || "animal-homes";
   // Lessons anyone can run from a big screen with no login (worker/public-autoclass-room.js): the page opens
   // a room of its own, people scan its QR code to join, and the phones show the lesson's language.
-  const PUBLIC_LESSONS = { "christmas-japanese-english": { phoneLocale: "ja" } };
+  const PUBLIC_LESSONS = { "christmas-japanese-english": { phoneLocale: "ja" }, "little-gita-1-courage-to-try": { phoneLocale: "en" } };
   const PUBLIC = PUBLIC_LESSONS[LESSON] || null;
   const PUBLIC_ROOM_URL = "/api/autoclass/public-room";
   // Lessons play from their script (the live JSON player); rendered videos are no longer made.
