@@ -490,6 +490,16 @@
   line-height: 1;
 }
 
+/* the drawn phone and hand in a hint (hintHtml), in place of the 📱 and ✋ emoji */
+.ls-hint-icon {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.4em;
+  margin-right: 0.2em;
+  vertical-align: -0.32em;
+  overflow: visible;
+}
+
 /* a drawn scene over the question (scene.scene), in place of the emoji */
 .ls-ask-art {
   width: 34cqw;

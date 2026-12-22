@@ -171,7 +171,8 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "hz-q-heng"
     },
     {
       "kind": "quiz",
@@ -191,7 +192,8 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "hz-q-pie"
     },
     {
       "kind": "teach",
@@ -248,7 +250,8 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "hz-q-close"
     },
     {
       "kind": "fact",
@@ -394,7 +397,8 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "hz-q-xiu"
     },
     {
       "kind": "fact",
@@ -513,7 +517,8 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "hz-q-jia"
     },
     {
       "kind": "write",
@@ -600,7 +605,8 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "hz-q-hao"
     },
     {
       "kind": "fact",

@@ -932,6 +932,18 @@
       frame.addEventListener("load", send, { once: true }); // not loaded yet: its page listens by then
     }
 
+    // The phone, the raised hand, the headphones, the thinking bubble and the page in the player's own hints (a game
+    // or writing page, the Q&A page, a quiz's "listen" chip, a story card's guess prompt, the report card) are drawn
+    // and move a little, in place of the 📱 ✋ 🎧 🤔 📄 emoji the words carry (📱 and ✋ match the host app's).
+    const HINT_ICONS = {
+      "📱": `<svg class="ls-hint-icon" viewBox="0 0 24 28" aria-hidden="true"><g><animateTransform attributeName="transform" type="rotate" values="0 12 26;-9 12 26;9 12 26;-6 12 26;0 12 26;0 12 26" keyTimes="0;0.1;0.2;0.3;0.4;1" dur="2.4s" repeatCount="indefinite"/><rect x="5" y="2" width="14" height="24" rx="3.5" fill="#ffffff" stroke="#3a2a55" stroke-width="2"/><rect x="7.5" y="5.5" width="9" height="13.5" rx="1.5" fill="#C9B6F2"/><circle cx="12" cy="22.5" r="1.5" fill="#3a2a55"/></g></svg>`,
+      "✋": `<svg class="ls-hint-icon" viewBox="0 0 24 28" aria-hidden="true"><g><animateTransform attributeName="transform" type="rotate" values="0 12 26;-14 12 26;12 12 26;-8 12 26;0 12 26;0 12 26" keyTimes="0;0.12;0.24;0.36;0.48;1" dur="2s" repeatCount="indefinite"/><g fill="#f7d3b5" stroke="#b8805c" stroke-width="1.4"><rect x="5" y="5" width="3.4" height="11" rx="1.7"/><rect x="8.6" y="2.5" width="3.4" height="13" rx="1.7"/><rect x="12.2" y="2.5" width="3.4" height="13" rx="1.7"/><rect x="15.8" y="4.5" width="3.4" height="11" rx="1.7"/><rect x="17" y="12" width="3.4" height="8" rx="1.7" transform="rotate(30 18.7 16)"/><rect x="5" y="12" width="14.6" height="13" rx="5.5"/></g></g></svg>`,
+      "🎧": `<svg class="ls-hint-icon" viewBox="0 0 24 28" aria-hidden="true"><g><animateTransform attributeName="transform" type="translate" values="0 0;0 -1.5;0 0;0 0" keyTimes="0;0.2;0.4;1" dur="1.6s" repeatCount="indefinite"/><path d="M4 18 V13 a8 8 0 0 1 16 0 V18" fill="none" stroke="#3a2a55" stroke-width="2.4" stroke-linecap="round"/><rect x="2.5" y="15" width="5" height="9" rx="2.2" fill="#F57FA8" stroke="#3a2a55" stroke-width="1.6"/><rect x="16.5" y="15" width="5" height="9" rx="2.2" fill="#F57FA8" stroke="#3a2a55" stroke-width="1.6"/></g></svg>`,
+      "🤔": `<svg class="ls-hint-icon" viewBox="0 0 24 28" aria-hidden="true"><g><animateTransform attributeName="transform" type="rotate" values="0 12 14;-8 12 14;8 12 14;0 12 14;0 12 14" keyTimes="0;0.15;0.3;0.45;1" dur="2.2s" repeatCount="indefinite"/><circle cx="4.5" cy="25" r="1.6" fill="#ffffff" stroke="#3a2a55" stroke-width="1.2"/><circle cx="7.5" cy="21.5" r="2.4" fill="#ffffff" stroke="#3a2a55" stroke-width="1.2"/><ellipse cx="14" cy="11" rx="9.5" ry="8.5" fill="#ffffff" stroke="#3a2a55" stroke-width="1.6"/><text x="14" y="15.6" text-anchor="middle" font-size="12" font-weight="900" fill="#F57FA8" font-family="sans-serif">?</text></g></svg>`,
+      "📄": `<svg class="ls-hint-icon" viewBox="0 0 24 28" aria-hidden="true"><path d="M5 2 H15 L20 7 V26 H5Z" fill="#ffffff" stroke="#3a2a55" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 2 V7 H20" fill="#E3F7F1" stroke="#3a2a55" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 12 H17 M8 16 H17 M8 20 H14" stroke="#7a5cd6" stroke-width="1.8" stroke-linecap="round"><animate attributeName="stroke-dasharray" values="0 20;20 0;20 0" keyTimes="0;0.5;1" dur="2.4s" repeatCount="indefinite"/></path></svg>`,
+    };
+    const hintHtml = (text) => String(text ?? "").split(/(📱|✋|🎧|🤔|📄)/u).map((part) => HINT_ICONS[part] || esc(part)).join("");
+
     function mediaMarkup(src, fallbackEmoji = "✨") {
       if (isMediaUrl(src)) return `<img src="${esc(src)}" alt="" />`;
       return `<span>${esc(src || fallbackEmoji)}</span>`;
@@ -1036,7 +1048,7 @@
                   <span class="ls-chip is-${tone}${[...String(chip)].length > 3 ? " is-long" : ""}">${esc(chip)}</span>
                   <div class="ls-step-body">
                     <div class="ls-step-name">${esc(pair.home || "")}${emoji ? `<span class="ls-step-emoji">${esc(emoji)}</span>` : ""}</div>
-                    ${pair.think ? `<div class="ls-step-think is-in"><span>🤔 ${esc(pair.think)}</span></div>` : ""}
+                    ${pair.think ? `<div class="ls-step-think is-in"><span>${hintHtml("🤔 ")}${esc(pair.think)}</span></div>` : ""}
                     <div class="ls-step-def"><span>${rich(pair.def || pair.sentence || "")}</span></div>
                     ${pair.quote ? `<div class="ls-step-quote"><span>&ldquo;${rich(pair.quote)}&rdquo;</span></div>` : ""}
                   </div>
@@ -1201,14 +1213,14 @@
     async function playQuiz(scene, cue) {
       const options = scene.options || [];
       const clip = scene.clip?.src ? scene.clip : null;
-      const hasMedia = Boolean(clip || scene.image || scene.emoji);
+      const hasMedia = Boolean(clip || scene.scene || scene.image || scene.emoji);
       // A song or sound quiz: the class listens first. Tommy's intro, the record plays, then the question.
       if (clip) {
         setSceneHtml(`
           <div class="ls-scene ls-quiz ls-quiz-listen">
             <span class="ls-eyebrow">${esc(L.quizTag)}</span>
             <div class="ls-quiz-stage">${recordMarkup(false)}</div>
-            <p class="ls-listen-chip">${esc(L.listen)}</p>
+            <p class="ls-listen-chip">${hintHtml(L.listen)}</p>
           </div>
         `);
         if (scene.intro) {
@@ -1238,10 +1250,10 @@
           <div>
             <span class="ls-eyebrow">${esc(L.quizTag)}</span>
             <h2 class="ls-quiz-q">${esc(scene.q || "")}</h2>
-            ${stepwise ? `<p class="ls-listen-chip ls-quiz-chip">${esc(L.listen)}</p>` : ""}
+            ${stepwise ? `<p class="ls-listen-chip ls-quiz-chip">${hintHtml(L.listen)}</p>` : ""}
           </div>
           <div class="ls-quiz-body ${hasMedia ? "" : "no-media"}">
-            ${hasMedia ? `<div class="ls-quiz-media${clip ? " is-record" : ""}">${clip ? recordMarkup(false) : mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
+            ${hasMedia ? `<div class="ls-quiz-media${clip ? " is-record" : ""}">${clip ? recordMarkup(false) : scene.scene ? sceneFrame(scene.scene, false) : mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
             <div>
               <ol class="ls-opts">
                 ${options
@@ -1802,7 +1814,7 @@
               )
               .join("")}
           </div>
-          <p class="ls-hint">${esc(L.spellHint)}</p>
+          <p class="ls-hint">${hintHtml(L.spellHint)}</p>
         </div>
       `);
       const scn = stageEl.querySelector(".ls-spell");
@@ -1830,7 +1842,7 @@
         <div class="ls-scene ls-appliance${machineLab && !scene.write ? " ls-machine-lab" : ""}">
           <span class="ls-eyebrow is-gold">${esc(scene.write ? L.writeTag : machineLab ? scene.title : L.machineTag)}</span>
           <div class="ls-machine-frame"><iframe class="ls-figure" title="${esc(scene.title)}" src="/figures/${esc(scene.figure)}.html?embed=view${scene.inside ? "&xr=1&labels=1" : ""}${scene.tourFocus ? "&tour=1" : ""}${scene.query ? `&${scene.query}` : ""}"></iframe></div>
-          <p class="ls-hint">${esc(scene.write ? L.writeHint : L.machineHint)}</p>
+          <p class="ls-hint">${hintHtml(scene.write ? L.writeHint : L.machineHint)}</p>
         </div>
       `);
       const scn = stageEl.querySelector(".ls-appliance");
@@ -1903,7 +1915,7 @@
               <div class="ls-fact-card"><small>${esc(L.cardTag)}</small>${esc(scene.card)}</div>
             </div>
             <div class="ls-fact-side">
-              <div class="ls-fact-guess"><span>🤔 ${esc(L.guessPrompt)}</span><span class="ls-fact-guess-n" aria-live="polite"></span></div>
+              <div class="ls-fact-guess"><span>${hintHtml("🤔 ")}${esc(L.guessPrompt)}</span><span class="ls-fact-guess-n" aria-live="polite"></span></div>
               <div class="ls-fact-bubble">${esc(scene.bubble)}</div>
               <div class="ls-fact-bars">
                 <div class="ls-fact-bar is-why"><b>${esc(L.whyTag)}</b><span>${esc(scene.why)}</span></div>
@@ -2010,7 +2022,7 @@
       setSceneHtml(`
         <div class="ls-scene ls-qa">
           <span class="ls-eyebrow is-gold">${esc(scene.title || L.qaTag)}</span>
-          <p class="ls-qa-hint">${esc(vivana ? "✋ Got a question? Use the question button on your phone." : machineLab ? "✋ 有問題？用手機撳「問 Uncle Tommy」" : L.qaHint)}</p>
+          <p class="ls-qa-hint">${hintHtml(vivana ? "✋ Got a question? Use the question button on your phone." : machineLab ? "✋ 有問題？用手機撳「問 Uncle Tommy」" : L.qaHint)}</p>
           <div class="ls-qa-clock" role="timer" aria-label="${esc(scene.title || L.qaTag)}"><span class="ls-qa-time"></span></div>
         </div>
       `);
@@ -2117,12 +2129,12 @@
       setSceneHtml(`
         <div class="ls-scene ls-report-call">
           <section class="ls-report-sheet">
-            <h2 class="ls-report-title">${esc(W.title)}</h2>
+            <h2 class="ls-report-title">${hintHtml(W.title)}</h2>
             <div class="ls-report-body">
               <div class="ls-report-phone" aria-hidden="true">
                 <div class="ls-report-bar">${esc(W.from)}</div>
                 <div class="ls-report-chat">
-                  <p class="ls-report-in"><b>${esc(W.report)}</b><span>${esc(W.tap)}</span></p>
+                  <p class="ls-report-in"><b>${hintHtml(W.report)}</b><span>${esc(W.tap)}</span></p>
                   <p class="ls-report-out">${esc(W.reply)}</p>
                 </div>
               </div>

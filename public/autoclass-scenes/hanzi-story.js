@@ -19,6 +19,9 @@ import { sprite, pose } from "./story-poses.js";
 //                      the poll's four stories: two strings of shells, two right hands, an old saw-toothed weapon, a heart
 //   hz-a-hello, hz-a-name
 //                      the two questions to the class: the four friends wave hello; Jessica's name card with a favourite square
+//   hz-q-heng, hz-q-pie, hz-q-close, hz-q-xiu, hz-q-jia, hz-q-hao
+//                      the six quiz pictures: they only ask (a pale 十 / 人 / 日, a magnifying glass over 休, something
+//                      wriggling under a cloth below a roof, 女 beside a box with a question mark); none shows the answer
 // and small moving icons for the opening tiles and the closing rows: icon-hz-card, -write, -xiu, -ming, -close, -jia
 import { BOOK_A } from "./ai-scam.js";
 
@@ -702,6 +705,99 @@ const HANZI_ICONS = {
     }),
 };
 
+// ---------------------------------------------------------------------------------------------------------------
+// The quiz pictures (a quiz's `scene`, 800 x 600 like the teach cards, the action kept in the middle 600 so a square
+// box shows it too). They only ask: a pale character, question marks, someone thinking. None shows the answer.
+const ghost = (id, ch, x, y, s, only = null) => `<g id="${id}" transform="translate(${x} ${y}) scale(${r2(s / 100)})">${STROKES[ch].map((d, k) => only && !only.includes(k) ? "" :
+  `<path id="${id}-s${k}" d="${d}" fill="none" stroke="#e2d6c6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</g>`;
+const qmark = (id, x, y, r = 30, fill = "#F57FA8") => `<g id="${id}" opacity="0"><circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#fff" stroke-width="4"/><text x="${x}" y="${r2(y + r * 0.42)}" text-anchor="middle" font-size="${r2(r * 1.3)}" ${FONT} fill="#fff">?</text></g>`;
+// Question marks that take turns popping, until the card leaves.
+function qTurns(L, ids, at, t, step = 0.9) {
+  const n = Math.max(1, Math.floor((t.leave - at) / (step * ids.length)));
+  for (let k = 0; k < Math.min(n, 40); k++) ids.forEach((id, i) => {
+    const s = at + (k * ids.length + i) * step;
+    L.push(`      tl.fromTo("#${id}", { opacity: 0, scale: 0.3, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)", immediateRender: false }, ${r2(s)});`);
+    L.push(`      tl.to("#${id}", { opacity: 0.25, scale: 0.85, duration: 0.3 }, ${r2(s + step - 0.25)});`);
+  });
+}
+// The thinker: a cast member at the side who thinks, then looks, again and again.
+function thinker(L, p, who_, t, a, b) {
+  for (let s = t.go, k = 0; s < t.leave && k < 20; s += 2.4, k++) pose(L, p, who_, s, k % 2 ? b : a);
+}
+function quizStroke(ch, marks, actor = "jessica", poses = ["think", "ready"]) {
+  return (p, t) => {
+    const { L, g } = start(t);
+    const X = 150, Y = 80, S = 360;
+    const svg = shell(p, `${desk(p)}
+      ${paper(p, square(X, Y, S))}
+      ${ghost(`${p}-gh`, ch, X, Y, S)}
+      ${marks.map(([mx, my], i) => qmark(`${p}-q${i}`, r2(X + (mx / 100) * S), r2(Y + (my / 100) * S), 30, COLS[i % COLS.length])).join("")}
+      ${who(p, actor, 640, 590, 250, true)}`, TW, TH);
+    drawOn(L, p, t);
+    breathe(L, q(p, actor), t.at, t);
+    thinker(L, p, actor, t, ...poses);
+    emote(L, q(p, actor), "q", g + 0.3);
+    qTurns(L, marks.map((_, i) => `${p}-q${i}`), g + 0.4, t);
+    return { svg, lines: L.join("\n") };
+  };
+}
+const qHeng = quizStroke("十", [[22, 30], [64, 14]]);
+const qPie = quizStroke("人", [[30, 30], [76, 62]]);
+const qClose = quizStroke("日", [[50, 50]]);
+
+function quizXiu(p, t) {
+  const { L, g } = start(t);
+  const svg = shell(p, `${desk(p)}
+    ${tile(p, `${p}-xiu`, 330, 260, 280, "休", "#DFF5E4").replace(' opacity="0"', "")}
+    <g id="${p}-lens"><circle cx="0" cy="0" r="62" fill="#ffffff" fill-opacity="0.35" stroke="#7a5cd6" stroke-width="12"/><rect x="40" y="40" width="22" height="80" rx="10" fill="#9a6a44" transform="rotate(-45 40 40)"/></g>
+    ${qmark(`${p}-q0`, 160, 120)}${qmark(`${p}-q1`, 500, 120, 30, "#54ADF4")}
+    ${who(p, "chris", 640, 590, 250, true)}`, TW, TH);
+  drawOn(L, p, t);
+  breathe(L, q(p, "chris"), t.at, t);
+  thinker(L, p, "chris", t, "think", "look");
+  // the magnifying glass looks over the left half, then the right, again and again
+  L.push(`      tl.fromTo("#${p}-lens", { x: 240, y: 240 }, { x: 420, y: 270, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - g), 3.2)}, immediateRender: false }, ${r2(g)});`);
+  qTurns(L, [`${p}-q0`, `${p}-q1`], g + 0.5, t, 1.6);
+  return { svg, lines: L.join("\n") };
+}
+
+function quizJia(p, t) {
+  const { L, g } = start(t);
+  const svg = shell(p, `${desk(p)}
+    ${paper(p, roof(`${p}-roof`, 330, 200))}
+    <g id="${p}-cloth"><path d="M210 420 Q220 300 330 290 Q440 300 450 420 Q420 410 390 420 Q360 410 330 420 Q300 410 270 420 Q240 410 210 420Z" fill="#C294FF" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M260 330 Q290 315 320 325" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.6"/></g>
+    ${qmark(`${p}-q0`, 330, 350, 34, "#F57FA8")}
+    ${who(p, "jessica", 640, 590, 250, true)}`, TW, TH);
+  drawOn(L, p, t);
+  breathe(L, q(p, "jessica"), t.at, t);
+  thinker(L, p, "jessica", t, "think", "ready");
+  // something under the cloth wriggles
+  L.push(`      tl.to("#${p}-cloth", { x: 6, rotation: 1.5, svgOrigin: "330 420", duration: 0.12, yoyo: true, repeat: 7 }, ${r2(g + 0.4)});`);
+  for (let s = g + 3, k = 0; s < t.leave && k < 20; s += 3, k++) L.push(`      tl.to("#${p}-cloth", { x: -5, rotation: -1.2, svgOrigin: "330 420", duration: 0.12, yoyo: true, repeat: 5 }, ${r2(s)});`);
+  qTurns(L, [`${p}-q0`], g + 0.6, t, 1.5);
+  return { svg, lines: L.join("\n") };
+}
+
+function quizHao(p, t) {
+  const { L, g } = start(t);
+  const X = 150, Y = 80, S = 360;
+  const svg = shell(p, `${desk(p)}
+    ${paper(p, square(X, Y, S))}
+    <g transform="translate(${X} ${Y}) scale(${r2(S / 100)})">${STROKES["好"].slice(0, 3).map((d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</g>
+    <rect id="${p}-box" x="${X + S / 2 + 8}" y="${Y + 20}" width="${S / 2 - 28}" height="${S - 40}" rx="14" fill="#FFE0EA" stroke="#F57FA8" stroke-width="5" stroke-dasharray="14 10"/>
+    ${qmark(`${p}-q0`, X + (3 * S) / 4 - 4, Y + S / 2, 40, "#F57FA8")}
+    <text x="${X + S / 4}" y="${Y + S + 52}" text-anchor="middle" font-size="40" ${HAN} fill="#3a8fd6">女</text>
+    <text x="${X + (3 * S) / 4}" y="${Y + S + 52}" text-anchor="middle" font-size="40" ${HAN} fill="#e0577f">？</text>
+    ${who(p, "chris", 640, 590, 250, true)}`, TW, TH);
+  drawOn(L, p, t);
+  breathe(L, q(p, "chris"), t.at, t);
+  thinker(L, p, "chris", t, "think", "point");
+  L.push(`      tl.to("#${p}-box", { attr: { "stroke-dashoffset": -48 }, duration: 1, ease: "none", repeat: ${Math.max(1, Math.ceil(t.leave - g))} }, ${r2(g)});`);
+  qTurns(L, [`${p}-q0`], g + 0.4, t, 1.4);
+  return { svg, lines: L.join("\n") };
+}
+
 export const HANZI_STORY_SCENES = {
   "hz-jessica-card": jessicaCardScene,
   "hz-stroke-order": strokeOrderScene,
@@ -728,5 +824,11 @@ export const HANZI_STORY_SCENES = {
   "hz-e-xin": xin,
   "hz-a-hello": helloScene,
   "hz-a-name": nameScene,
+  "hz-q-heng": qHeng,
+  "hz-q-pie": qPie,
+  "hz-q-close": qClose,
+  "hz-q-xiu": quizXiu,
+  "hz-q-jia": quizJia,
+  "hz-q-hao": quizHao,
   ...HANZI_ICONS,
 };

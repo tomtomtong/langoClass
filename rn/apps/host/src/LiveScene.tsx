@@ -180,6 +180,21 @@ function CityScene({ view, u, origin }: { view: Extract<Autoclass.LiveView, { ki
   );
 }
 
+// The phone and the raised hand in a hint are drawn and move a little on the web, in place of the 📱 and ✋ emoji the
+// words carry (the same icons as public/autoclass-live.js); elsewhere the emoji stays.
+const HINT_ICONS: Record<string, string> = {
+  "📱": `<svg viewBox="0 0 24 28" width="100%" height="100%" aria-hidden="true" style="overflow:visible"><g><animateTransform attributeName="transform" type="rotate" values="0 12 26;-9 12 26;9 12 26;-6 12 26;0 12 26;0 12 26" keyTimes="0;0.1;0.2;0.3;0.4;1" dur="2.4s" repeatCount="indefinite"/><rect x="5" y="2" width="14" height="24" rx="3.5" fill="#ffffff" stroke="#3a2a55" stroke-width="2"/><rect x="7.5" y="5.5" width="9" height="13.5" rx="1.5" fill="#C9B6F2"/><circle cx="12" cy="22.5" r="1.5" fill="#3a2a55"/></g></svg>`,
+  "✋": `<svg viewBox="0 0 24 28" width="100%" height="100%" aria-hidden="true" style="overflow:visible"><g><animateTransform attributeName="transform" type="rotate" values="0 12 26;-14 12 26;12 12 26;-8 12 26;0 12 26;0 12 26" keyTimes="0;0.12;0.24;0.36;0.48;1" dur="2s" repeatCount="indefinite"/><g fill="#f7d3b5" stroke="#b8805c" stroke-width="1.4"><rect x="5" y="5" width="3.4" height="11" rx="1.7"/><rect x="8.6" y="2.5" width="3.4" height="13" rx="1.7"/><rect x="12.2" y="2.5" width="3.4" height="13" rx="1.7"/><rect x="15.8" y="4.5" width="3.4" height="11" rx="1.7"/><rect x="17" y="12" width="3.4" height="8" rx="1.7" transform="rotate(30 18.7 16)"/><rect x="5" y="12" width="14.6" height="13" rx="5.5"/></g></g></svg>`,
+};
+function hintParts(text: string): ReactNode {
+  if (Platform.OS !== "web") return text;
+  return String(text || "").split(/(📱|✋)/u).map((part, i) =>
+    HINT_ICONS[part]
+      ? createElement("span", { key: i, "aria-hidden": true, dangerouslySetInnerHTML: { __html: HINT_ICONS[part] }, style: { display: "inline-block", width: "1.2em", height: "1.4em", marginRight: "0.2em", verticalAlign: "-0.32em" } })
+      : part,
+  );
+}
+
 // A hand-drawn animated scene (public/autoclass-scene-frame.html in an iframe, as the street is). `hold`: it shows
 // still and starts when `go` turns true (a story card's reveal). Where there is no page to show, `fallback` (the
 // animal as an emoji) stands in.
@@ -243,7 +258,7 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
     ) : null;
   const hintPill = (text: string, shown: boolean) => (
     <Reveal shown={shown} rise={u} style={{ alignSelf: "center", backgroundColor: C.deep, borderRadius: 99, paddingHorizontal: 2.2 * u, paddingVertical: 0.9 * u }}>
-      <Text style={{ color: "#fff", fontSize: 2.2 * u, fontWeight: "900" }}>{text}</Text>
+      <Text style={{ color: "#fff", fontSize: 2.2 * u, fontWeight: "900" }}>{hintParts(text)}</Text>
     </Reveal>
   );
 
@@ -351,10 +366,10 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
           {view.q}
         </Text>
         <View style={{ flexDirection: "row", gap: 2.4 * u, alignItems: "center" }}>
-          {!!view.media && (
+          {(!!view.media || !!view.scene) && (
             // the picture pops in, a photo drifts slowly closer (an emoji bobs), and it bounces when the answer shows
             <Pop key={view.revealed ? "revealed" : "asked"} from={view.revealed ? 0.9 : 0.8} style={[card, { width: 18 * u, height: 18 * u, alignItems: "center", justifyContent: "center", overflow: "hidden" }]}>
-              {isUrl(view.media) ? <Drift style={{ width: "100%", height: "100%" }}>{media(view.media, 18 * u)}</Drift> : <Bob height={0.8 * u}>{media(view.media, 15 * u)}</Bob>}
+              {view.scene ? <SceneArt scene={view.scene} hold={false} go origin={origin} fallback={<></>} /> : isUrl(view.media) ? <Drift style={{ width: "100%", height: "100%" }}>{media(view.media, 18 * u)}</Drift> : <Bob height={0.8 * u}>{media(view.media, 15 * u)}</Bob>}
             </Pop>
           )}
           <View style={{ flex: 1, gap: 1 * u }}>
@@ -487,7 +502,7 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
     return (
       <View style={[pad, { alignItems: "center", gap: 2.6 * u }]}>
         <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, C.gold)}</View>
-        <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.deep, textAlign: "center", maxWidth: 60 * u }}>{view.hint}</Text>
+        <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.deep, textAlign: "center", maxWidth: 60 * u }}>{hintParts(view.hint)}</Text>
       </View>
     );
 
