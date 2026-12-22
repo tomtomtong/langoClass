@@ -127,14 +127,17 @@ const MIN_STROKE_UNITS = 28;
 
 /**
  * A character has one canonical stroke order, and order is part of what the
- * learner is being taught. So matching is positional: reference stroke *n* is
- * compared against the learner's *n*-th stroke.
+ * learner is being taught. So reference stroke *n* is expected to be the
+ * learner's *n*-th stroke.
  *
- * Only when a stroke is positionally wrong but some other unused stroke fits it
- * far better (a learner merging two strokes, or drawing two out of sequence) do
- * we accept that substitute — and then we record an order violation, which is
- * charged separately. Without that charge, tracing 三 bottom-to-top would match
- * perfectly by geometry and score 100.
+ * The whole character is matched at once, and another order is accepted only
+ * when it fits clearly better than the order drawn. That records an order
+ * violation, which is charged separately: without the charge, tracing 三
+ * bottom-to-top would match perfectly by geometry and score 100.
+ *
+ * Matching one stroke at a time told correct writers their order was wrong:
+ * neighbouring strokes can be near-copies (the slanting strokes of 家), and a
+ * finger a little off target fits the next one better than its own.
  */
 export function gradeTrace(
   referenceStrokes: readonly ReferenceStroke[],
@@ -159,31 +162,11 @@ export function gradeTrace(
   const comparisons: StrokeComparison[] = [];
   const used = new Set<number>();
   let orderViolations = 0;
+  const matches = matchStrokes(referenceStrokes, mapped, slack);
 
   for (let index = 0; index < referenceStrokes.length; index += 1) {
     const reference = referenceStrokes[index];
-
-    // The stroke that *should* be in this slot.
-    const positional = index < mapped.length && !used.has(index) ? mapped[index] : null;
-    const positionalScore = positional ? scorePair(reference, positional, slack) : -1;
-
-    // The best unused stroke anywhere, used only to rescue a drifted sequence.
-    let bestIndex = -1;
-    let bestScore = -Infinity;
-    for (let candidate = 0; candidate < mapped.length; candidate += 1) {
-      if (used.has(candidate)) continue;
-      const score = scorePair(reference, mapped[candidate], slack);
-      if (score > bestScore) {
-        bestScore = score;
-        bestIndex = candidate;
-      }
-    }
-
-    let chosen = bestIndex;
-    // Trust the positional stroke unless another stroke is decisively better.
-    if (positional && (bestIndex === -1 || bestScore - positionalScore < SUBSTITUTE_MARGIN)) {
-      chosen = index;
-    }
+    const chosen = matches[index];
     if (chosen === -1) {
       comparisons.push({
         index,
@@ -202,7 +185,7 @@ export function gradeTrace(
     comparisons.push({
       index,
       ...detail,
-      score: Math.round(chosen === index ? positionalScore : bestScore),
+      score: Math.round(scorePair(reference, learner, slack)),
     });
   }
 
@@ -264,8 +247,77 @@ export function gradeTrace(
   };
 }
 
-/** Points a substitute stroke must beat the positional stroke by, to be used. */
-const SUBSTITUTE_MARGIN = 18;
+/** Points each stroke moved out of its slot must gain, on average, to be matched elsewhere. */
+const SUBSTITUTE_MARGIN = 24;
+
+/**
+ * For each reference stroke, the learner stroke that goes with it, or -1 when
+ * there are not enough strokes. Picks the one-to-one pairing with the highest
+ * total score (Hungarian algorithm), where staying in slot earns the margin.
+ */
+function matchStrokes(
+  references: readonly ReferenceStroke[],
+  learners: readonly Polyline[],
+  slack: number,
+): number[] {
+  const size = Math.max(references.length, learners.length);
+  const cost = Array.from({ length: size }, (_, row) =>
+    Array.from({ length: size }, (_, column) => {
+      if (row >= references.length || column >= learners.length) return 0;
+      const bonus = row === column ? SUBSTITUTE_MARGIN : 0;
+      return -(scorePair(references[row], learners[column], slack) + bonus);
+    }),
+  );
+  // Rows and columns are numbered from 1; 0 stands for "none yet".
+  const rowPotential = new Array<number>(size + 1).fill(0);
+  const columnPotential = new Array<number>(size + 1).fill(0);
+  const rowOfColumn = new Array<number>(size + 1).fill(0);
+  const cameFrom = new Array<number>(size + 1).fill(0);
+  for (let row = 1; row <= size; row += 1) {
+    rowOfColumn[0] = row;
+    let column = 0;
+    const slackness = new Array<number>(size + 1).fill(Infinity);
+    const visited = new Array<boolean>(size + 1).fill(false);
+    do {
+      visited[column] = true;
+      const current = rowOfColumn[column];
+      let step = Infinity;
+      let next = 0;
+      for (let j = 1; j <= size; j += 1) {
+        if (visited[j]) continue;
+        const reduced = cost[current - 1][j - 1] - rowPotential[current] - columnPotential[j];
+        if (reduced < slackness[j]) {
+          slackness[j] = reduced;
+          cameFrom[j] = column;
+        }
+        if (slackness[j] < step) {
+          step = slackness[j];
+          next = j;
+        }
+      }
+      for (let j = 0; j <= size; j += 1) {
+        if (visited[j]) {
+          rowPotential[rowOfColumn[j]] += step;
+          columnPotential[j] -= step;
+        } else {
+          slackness[j] -= step;
+        }
+      }
+      column = next;
+    } while (rowOfColumn[column] !== 0);
+    while (column !== 0) {
+      rowOfColumn[column] = rowOfColumn[cameFrom[column]];
+      column = cameFrom[column];
+    }
+  }
+  const matches = new Array<number>(references.length).fill(-1);
+  for (let column = 1; column <= learners.length; column += 1) {
+    const row = rowOfColumn[column] - 1;
+    if (row < references.length) matches[row] = column - 1;
+  }
+  return matches;
+}
+
 const MAX_ORDER_PENALTY = 0.4;
 const ORDER_PENALTY_SCALE = 0.9;
 

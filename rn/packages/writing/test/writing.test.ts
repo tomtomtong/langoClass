@@ -72,3 +72,21 @@ test("copy follows the locale and fills values", () => {
   assert.equal(writingT("zh-TW")("back"), "返回");
   assert.equal(writingT("fr")("back"), "Back");
 });
+
+test("parallel strokes traced a little off target are not called out of order", () => {
+  const [home] = resolveTarget("家").characters;
+  const strokes = home.strokes;
+  // Every stroke in the right order, each a little off (under 7% of the square), as a finger would.
+  const off = [[-17, 9], [-40, 16], [24, -16], [11, 38], [-63, -60], [-23, -51], [-44, -54], [5, 53], [28, 9], [30, -48]];
+  const drawn = strokes.map((stroke, i) => stroke.map((p) => ({ x: p.x + off[i][0], y: p.y + off[i][1] })));
+  assert.equal(gradeTrace(strokes, drawn, { canvasSize: 1024, slack: 1.25 }).orderViolations, 0);
+});
+
+test("strokes really drawn in another order are still caught", () => {
+  for (const [char, order] of [["十", [1, 0]], ["三", [2, 1, 0]], ["家", [0, 1, 2, 3, 5, 4, 6, 7, 8, 9]]] as const) {
+    const strokes = resolveTarget(char).characters[0].strokes;
+    const grade = gradeTrace(strokes, order.map((i) => strokes[i]), { canvasSize: 1024, slack: 1.25 });
+    assert.ok(grade.orderViolations > 0, char);
+    assert.ok(grade.problems.includes("out_of_order"), char);
+  }
+});
