@@ -14,7 +14,7 @@
   <!-- The results page and the leaderboard look like the host's (host.html): same art, same board. -->
   <link rel="stylesheet" href="/uncle-tommy-sprite.css" />
   <link rel="stylesheet" href="/host-leaderboard.css" />
-  <link rel="stylesheet" href="/autoclass.css?v=8" />
+  <link rel="stylesheet" href="/autoclass.css?v=9" />
   <link rel="stylesheet" href="/autoclass-live.css?v=35" />
   <link rel="stylesheet" href="/autoclass-paper-collage.css?v=3" />
   <link rel="stylesheet" href="/autoclass-poster-vector.css?v=1" />
@@ -98,6 +98,7 @@
         </div>
         <label for="group-code" data-ac>Group code (empty: places on the same lesson and day link up by themselves)</label>
         <input id="group-code" class="group-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Auto" data-ac-attr="placeholder" autocomplete="off" />
+        <label class="group-sync"><input id="group-sync" type="checkbox" /> <span data-ac>Play in step with the other places (type the same group code at each)</span></label>
       </div>
 
       <div id="room-step" hidden>
@@ -203,6 +204,12 @@
         <button id="group-retry" type="button" class="group-retry" hidden data-ac>Try again</button>
       </div>
 
+      <!-- Playing in step (autoclass.js "In step"): this place is waiting for the others. -->
+      <div id="sync-wait" class="sync-wait" role="status" hidden>
+        <strong id="sync-wait-count" class="sync-wait-count"></strong>
+        <p id="sync-wait-text" class="sync-wait-text"></p>
+      </div>
+
       <div id="hands" class="hands-chip" hidden>
         <span aria-hidden="true">✋</span>
         <span id="hands-text" aria-live="polite"></span>
@@ -286,13 +293,14 @@
   <script src="/i18n.js"></script>
   <script src="/i18n-exercise.js"></script>
   <script src="/i18n-world.js"></script>
-  <script src="/autoclass-i18n.js?v=5"></script>
+  <script src="/autoclass-i18n.js?v=6"></script>
   <script src="/exercise-utils.js"></script>
   <script src="/autoclass-analysis.js"></script>
   <script src="/autoclass-group-code.js"></script>
   <script src="/autoclass-city.js?v=4"></script>
   <script src="/autoclass-visual-styles.js"></script>
-  <script src="/autoclass-live.js?v=41"></script>
-  <script src="/autoclass.js?v=25"></script>
+  <script src="/autoclass-sync.js?v=1"></script>
+  <script src="/autoclass-live.js?v=42"></script>
+  <script src="/autoclass.js?v=26"></script>
 </body>
 </html>

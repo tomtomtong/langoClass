@@ -399,3 +399,30 @@ test("fifty places at once: the group's limits hold, and every quiet place gets 
     mock.timers.reset();
   }
 });
+
+test("linked rooms play in step: one start reaches every big screen, and no phone", async () => {
+  models();
+  const w = world();
+  const a = await w.room("200001", ["ada"]);
+  const b = await w.room("200002");
+  for (const r of [a, b]) {
+    await r.send(r.host, "join_group", { code: "4321", lessonId: "animal-homes" });
+    assert.equal((await r.send(r.host, "group_sync", { op: "join" })).ok, true);
+    await r.send(r.host, "group_sync", { op: "ready", step: 0 });
+  }
+  assert.equal((await a.send(a.students.ada, "group_sync", { op: "start", steps: 4 })).ok, false, "a student cannot start it");
+  assert.equal((await b.send(b.host, "group_sync", { op: "start", steps: 4 })).ok, false, "only the first place starts it");
+  const started = await a.send(a.host, "group_sync", { op: "start", steps: 4 });
+  assert.equal(started.sync.step, 0);
+  assert.ok(started.serverNow > 0);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(b.host.events("group_sync").at(-1).sync.goAt, started.sync.goAt);
+  assert.deepEqual(a.students.ada.events("group_sync"), []);
+
+  // B's big screen drops off while A waits: A goes on.
+  await a.send(a.host, "group_sync", { op: "ready", step: 1 });
+  assert.equal(a.host.events("group_sync").at(-1).sync.step, 0);
+  await b.dobj.webSocketClose(b.host);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(a.host.events("group_sync").at(-1).sync.step, 1);
+});

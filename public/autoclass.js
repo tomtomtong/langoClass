@@ -67,6 +67,7 @@
     qaBase: 0, // how many answers were played before this Q&A scene opened: each one has its own allowance
     finishing: false, // the video has ended: no new questions, and the ones still waiting are answered first
     groupError: "", // why the room could not be linked, shown beside the group chip
+    sync: null, // playing in step with the other places (autoclass-sync.js; see "In step")
     group: null, // { code, members, title }: linked to other places running this lesson (see "Group")
     watchSlot: null, // another place's answer, picked and ready for a quiet moment: { item, receivedAt }
     watched: 0, // how many of other places' answers this class has played
@@ -162,6 +163,7 @@
     socket.on("openanswer_closed", onSpeakClosed);
     socket.on("openanswer_highlights", onHighlights);
     socket.on("result_cheer", onCheer);
+    socket.on("group_sync", (data) => state.sync?.take(data));
     socket.io?.on?.("reconnect", () => emit("host_session", hostSessionData()).then(() => joinGroup()).catch(() => {}));
 
     return new Promise((resolve, reject) => {
@@ -524,7 +526,7 @@
       // No login and no class: Open room opens a room of the page's own.
       el("class-select").hidden = true;
       el("class-step").querySelector('label[for="class-select"]').hidden = true;
-      for (const node of [el("group-code"), el("class-step").querySelector('label[for="group-code"]')]) node.hidden = true;
+      for (const node of [el("group-code"), el("group-sync").closest("label"), el("class-step").querySelector('label[for="group-code"]')]) node.hidden = true;
       el("class-step").hidden = false;
       if (AUTOSTART) void autoStart();
       else offerResume();
@@ -635,6 +637,10 @@
       if (!PUBLIC) state.classItem = state.classes.find((c) => String(c.id) === String(rec.classId)) || state.classes.find((c) => String(c.id) === el("class-select").value) || state.classes[0];
       state.roomId = rec.roomId;
       state.hostKey = rec.hostKey || "";
+      if (rec.syncCode) {
+        el("group-code").value = rec.syncCode;
+        el("group-sync").checked = true;
+      }
       await connectRoom(state.roomId);
       await emit("set_reactions", { enabled: true }).catch((err) => console.warn("autoclass: reactions", err));
       await syncAsking();
@@ -644,6 +650,12 @@
       enterWaitingRoom();
       if (!rec.running) {
         startBgm();
+        return;
+      }
+      if (state.sync) {
+        // In step, the group knows where the lesson is: this place comes back in at the next part.
+        while (!state.videoReady) await new Promise((resolve) => setTimeout(resolve, 200));
+        if (state.sync.state?.status === "running") await launchSync();
         return;
       }
       // The class was running: wait for the video, then carry on from the last finished question.
@@ -776,6 +788,10 @@
   }
 
   async function openRoom() {
+    if (wantsSync() && !syncCodeTyped()) {
+      showError(acT("To play in step, type the same four-digit group code at every place."));
+      return;
+    }
     startBgm(); // still inside the click, so the browser will allow the music
     const button = el("open-room");
     button.disabled = true;
@@ -799,7 +815,7 @@
       await syncAsking();
       await joinGroup(); // never holds the class up: a failure only shows in the chip
       showRoomInfo();
-      saveHost({ running: false });
+      saveHost({ running: false, syncCode: state.sync ? state.group.code : "" });
       enterWaitingRoom();
       startBgm(); // the room is waiting (the video is paused), so this plays until the class starts
     } catch (err) {
@@ -832,7 +848,11 @@
       : state.groupError
         ? acT("Not linked to other places")
         : "";
-    el("scene-lesson").textContent = [title, linked].filter(Boolean).join(" · ");
+    const sync = state.sync?.state;
+    const inStep = sync
+      ? acT("In step: {ready} of {n} places ready (group {code})", { ready: sync.status === "lobby" ? sync.ready : sync.active, n: sync.rooms, code: state.group?.code || "" })
+      : "";
+    el("scene-lesson").textContent = [title, inStep || linked].filter(Boolean).join(" · ");
   }
 
   let waitingRoomWired = false;
@@ -853,6 +873,10 @@
     const sync = setInterval(() => {
       if (setup.hidden) return clearInterval(sync);
       start.disabled = !state.videoReady;
+      if (state.sync) {
+        start.textContent = syncStartLabel();
+        if (!state.sync.leads && state.sync.state?.status !== "running") start.disabled = true;
+      }
     }, 250);
   }
 
@@ -1077,6 +1101,17 @@
   }
 
   async function startClass() {
+    if (wantsSync() && !state.sync) {
+      // Not linked yet: one more try. If it fails, the class goes on by itself.
+      el("start-class").disabled = true;
+      await joinGroup();
+      el("start-class").disabled = false;
+    }
+    if (state.sync) return startInStep();
+    return runClass();
+  }
+
+  async function runClass() {
     startBgm(); // still inside the click; the room call below is awaited
     el("start-class").disabled = true;
     showError("");
@@ -1101,6 +1136,7 @@
         lessonId: LESSON,
         payload: state.livePayload,
         hooks: {
+          ...(state.sync ? { onGate: syncGate, onSkipCue: () => (state.cueIndex += 1) } : {}),
           onPlayState: (playing) => {
             el("btn-pause").textContent = playing ? acT("Pause") : acT("Play");
           },
@@ -2378,18 +2414,19 @@
     if (PUBLIC) return; // a room with no teacher is never linked to other places
     const tutor = tutorConfig();
     const plan = groupPlan();
-    if (!plan.codes.length || !tutor || !state.socket || !state.roomId) return;
+    if (!plan.codes.length || (!tutor && !wantsSync()) || !state.socket || !state.roomId) return;
     // Already linked (the socket came back): go back to the same group.
     const codes = state.group ? [state.group.code] : plan.codes;
     let failure = null;
     for (const code of codes) {
       try {
-        const res = await emit("join_group", { code, lessonId: LESSON, lessonTitle: state.lesson?.title || "", rate: tutor.groupRate });
+        const res = await emit("join_group", { code, lessonId: LESSON, lessonTitle: state.lesson?.title || "", rate: tutor?.groupRate });
         state.group = { code, members: res.members || 1, title: res.lessonTitle || state.lesson?.title || "", auto: plan.auto };
         state.groupError = "";
+        await joinSync();
         showLobbyLesson();
         showGroup(groupText());
-        scheduleWatch();
+        if (tutor) scheduleWatch();
         return;
       } catch (err) {
         failure = err;
@@ -2406,6 +2443,106 @@
   function groupText() {
     const group = state.group;
     return acT("Linked: {n} places{title} · group {code}", { n: group.members, title: group.title ? ` · ${group.title}` : "", code: group.code });
+  }
+
+  // ---- In step: the linked places start together, wait for each other before every part of the lesson, and
+  // pause together. The first place in runs it; the rules are in worker/group-sync.js. It is asked for (the
+  // tick box, or ?sync=1) and needs a typed group code: the automatic one also links classes of other
+  // teachers who happen to run the same lesson that day. ----
+
+  const wantsSync = () => !PUBLIC && state.liveMode && el("group-sync").checked && Boolean(window.LangoAutoclassSync);
+  const syncCodeTyped = () => /^\d{4}$/.test(el("group-code").value.trim());
+  let syncOverlayTimer = null;
+  let syncPaused = false;
+  let syncLaunching = false;
+
+  async function joinSync() {
+    if (!wantsSync() || !state.group || state.ended) return;
+    if (state.sync) return; // the socket came back: its next beat catches up
+    const sync = window.LangoAutoclassSync.createSync({
+      roomId: state.roomId,
+      call: (data) => emit("group_sync", data),
+      onChange: onSyncChange,
+    });
+    state.sync = sync;
+    try {
+      await sync.join();
+    } catch (err) {
+      sync.stop();
+      state.sync = null;
+      throw err;
+    }
+    void (async () => {
+      while (!state.videoReady) await new Promise((resolve) => setTimeout(resolve, 200));
+      if (state.sync === sync && sync.state?.status === "lobby") await sync.ready().catch(() => {});
+    })();
+  }
+
+  function onSyncChange(sync) {
+    showLobbyLesson();
+    el("btn-pause").hidden = !state.sync?.leads;
+    // The class is starting: every waiting room goes to the lesson by itself.
+    if (sync.status === "running" && sync.step === 0 && state.sync.untilGo() > 0 && !el("setup").hidden && state.videoReady) void launchSync();
+    if (!state.livePlayer) return;
+    if (sync.paused !== syncPaused) {
+      syncPaused = sync.paused;
+      if (syncPaused) state.livePlayer.pause();
+      else state.livePlayer.resume();
+    }
+  }
+
+  async function launchSync() {
+    if (syncLaunching) return;
+    syncLaunching = true;
+    try {
+      await runClass();
+    } finally {
+      syncLaunching = false;
+    }
+  }
+
+  // The Start button: the place that runs the class starts everyone; a place that came late goes in.
+  async function startInStep() {
+    showError("");
+    if (state.sync.state?.status === "running") return launchSync();
+    if (!state.sync.leads) return showError(acT("The class starts when the main place starts it."));
+    el("start-class").disabled = true;
+    try {
+      await state.sync.start((state.livePayload.script.scenes || []).length + 2); // the intro and the ending too
+    } catch (err) {
+      showError(err.message);
+    }
+    el("start-class").disabled = false;
+  }
+
+  function syncStartLabel() {
+    const sync = state.sync.state;
+    if (sync?.status === "running") return acT("Join the class");
+    return state.sync.leads ? acT("Start everywhere") : acT("Waiting for the main place…");
+  }
+
+  // Shown while this place waits; a short wait shows nothing. Before the intro it counts down.
+  async function syncGate(step) {
+    const sync = state.sync;
+    if (!sync) return step;
+    const began = Date.now();
+    clearInterval(syncOverlayTimer);
+    syncOverlayTimer = setInterval(() => {
+      const now = sync.state;
+      const left = sync.untilGo();
+      const counting = now?.step === 0 && left > 0;
+      el("sync-wait").hidden = !counting && (Date.now() - began < 800 || left > 0);
+      el("sync-wait-count").textContent = counting ? String(Math.min(3, Math.ceil(left / 1000))) : "";
+      el("sync-wait-text").textContent = counting
+        ? acT("Starting together")
+        : acT("Waiting for the other places… {ready} of {n} ready", { ready: now?.ready ?? 0, n: now?.active ?? 0 });
+    }, 100);
+    try {
+      return await sync.gate(step);
+    } finally {
+      clearInterval(syncOverlayTimer);
+      el("sync-wait").hidden = true;
+    }
   }
 
   let watchTimer = null;
@@ -3304,6 +3441,7 @@
 
   async function onVideoEnded() {
     if (state.ended) return;
+    state.sync?.done();
     await answerLastQuestions();
     if (state.ended) return;
     try {
@@ -3378,6 +3516,7 @@
     forgetHost();
     setEmojiOpen(false);
     skipTutor();
+    state.sync?.done();
     state.livePlayer?.stop();
     notifyLiveDone(null);
     video.pause();
@@ -3395,6 +3534,11 @@
 
   function togglePause() {
     if (state.quiz) return; // a question is already holding the video
+    if (state.sync) {
+      // Everyone pauses together, when the group says so (onSyncChange).
+      if (state.sync.leads) state.sync.pause(!syncPaused).catch((err) => console.warn("autoclass: pause", err));
+      return;
+    }
     if (state.liveMode) {
       state.livePlayer?.togglePause();
       return;
@@ -3422,6 +3566,7 @@
   el("lobby-music").addEventListener("click", toggleMusic);
   el("group-retry").addEventListener("click", () => void joinGroup());
   if (/^\d{4}$/.test(params.get("group") || "")) el("group-code").value = params.get("group");
+  if (/^(1|true|yes)$/i.test(params.get("sync") || "")) el("group-sync").checked = true;
   if ((params.get("group") || "").trim().toLowerCase() === "off") {
     el("group-code").disabled = true;
     el("group-code").placeholder = acT("Off");

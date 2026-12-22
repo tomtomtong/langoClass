@@ -126,6 +126,11 @@ export class RoomDurableObject extends DurableObject {
     return { ok: true };
   }
 
+  // The places playing in step (worker/group-sync.js): the group's news, for this room's big screen.
+  async groupSync(data) {
+    this.#broadcast([{ event: "group_sync", hostOnly: true, data }]);
+  }
+
   // Scores earned before the session ended go to D1 first, then the phones are told it ended. If
   // D1 refuses them, the room stays as a closed shell and its alarm retries the save.
   async close(reason = "Session ended") {
@@ -200,7 +205,7 @@ export class RoomDurableObject extends DurableObject {
       caps: this.#caps(state),
     });
 
-    if (["join_group", "leave_group", "group_pull"].includes(incoming.event)) {
+    if (["join_group", "leave_group", "group_pull", "group_sync"].includes(incoming.event)) {
       await this.#groupEvent(ws, incoming, ctx());
       return;
     }
@@ -260,6 +265,9 @@ export class RoomDurableObject extends DurableObject {
     const attachment = ws.deserializeAttachment() || {};
     const state = this.#read();
     if (state?.closed) return;
+    const code = attachment.role === "host" ? roomGroupCode(state) : "";
+    const otherHost = this.ctx.getWebSockets().some((other) => other !== ws && other.deserializeAttachment()?.role === "host");
+    if (code && !otherHost) this.ctx.waitUntil(this.#groupCall(code, (group) => group.syncOffline(state.session.roomId)));
     const result = markSocketClosed(state, { socketId: attachment.id, now: Date.now() });
     if (result.state) this.#write(result.state);
     if (result.timer?.kind === "host-grace") {
@@ -470,6 +478,11 @@ export class RoomDurableObject extends DurableObject {
       clearRoomGroup(latest);
       this.#write(latest);
       return reply({ ok: true });
+    }
+    if (incoming.event === "group_sync") {
+      const { op, step, steps, paused } = incoming.data || {};
+      const res = await this.#groupCall(check.code, (group) => group.sync({ roomId, op, step, steps, paused }));
+      return reply(res || { ok: false, error: "Could not reach the group." });
     }
     const picked = await this.#groupCall(check.code, (group) => group.pick(roomId));
     if (!picked) return reply({ ok: false, error: "Could not reach the group." });

@@ -186,6 +186,15 @@
     ["Today: {title}", "今堂：{title}", "本課：{title}", "本课：{title}"],
     ["Linked {n} places (group {code})", "已連 {n} 個地方（組 {code}）", "已連線 {n} 個地點（組 {code}）", "已连线 {n} 个地点（组 {code}）"],
     ["Not linked to other places", "未連到其他地方", "未連線到其他地點", "未连线到其他地点"],
+    ["Play in step with the other places (type the same group code at each)", "同其他地方同步播放（每個地方輸入同一個組號）", "與其他地點同步播放（每個地點輸入同一個群組代碼）", "与其他地点同步播放（每个地点输入同一个群组代码）"],
+    ["To play in step, type the same four-digit group code at every place.", "要同步播放，請喺每個地方輸入同一個 4 位組號。", "要同步播放，請在每個地點輸入同一個 4 位群組代碼。", "要同步播放，请在每个地点输入同一个 4 位群组代码。"],
+    ["The class starts when the main place starts it.", "主控地方撳開始，就會一齊開始。", "主控地點按下開始後，便會一起開始。", "主控地点按下开始后，便会一起开始。"],
+    ["Join the class", "加入課堂", "加入課堂", "加入课堂"],
+    ["Start everywhere", "全部一齊開始", "全部一起開始", "全部一起开始"],
+    ["Waiting for the main place…", "等緊主控地方開始…", "正在等主控地點開始…", "正在等主控地点开始…"],
+    ["Starting together", "一齊開始", "一起開始", "一起开始"],
+    ["Waiting for the other places… {ready} of {n} ready", "等緊其他地方… {n} 個有 {ready} 個準備好", "正在等其他地點… {n} 個中 {ready} 個已準備好", "正在等其他地点… {n} 个中 {ready} 个已准备好"],
+    ["In step: {ready} of {n} places ready (group {code})", "同步播放：{n} 個地方有 {ready} 個準備好（組 {code}）", "同步播放：{n} 個地點中 {ready} 個已準備好（群組 {code}）", "同步播放：{n} 个地点中 {ready} 个已准备好（群组 {code}）"],
   ];
 
   // Japanese, keyed by the English: for lessons that Japanese speakers run (PAGE_LOCALE below).
@@ -335,7 +344,16 @@
     "Could not link.": "つなげませんでした。",
     "Today: {title}": "今日の授業：{title}",
     "Linked {n} places (group {code})": "{n} か所とつながっています（グループ {code}）",
-    "Not linked to other places": "ほかの場所とはつながっていません"
+    "Not linked to other places": "ほかの場所とはつながっていません",
+    "Play in step with the other places (type the same group code at each)": "ほかの場所と同時に進める（全部の場所で同じグループ番号を入れてください）",
+    "To play in step, type the same four-digit group code at every place.": "同時に進めるには、全部の場所で同じ4けたのグループ番号を入れてください。",
+    "The class starts when the main place starts it.": "メインの場所が始めると、いっしょに始まります。",
+    "Join the class": "授業に入る",
+    "Start everywhere": "全部の場所で始める",
+    "Waiting for the main place…": "メインの場所を待っています…",
+    "Starting together": "いっしょに始めます",
+    "Waiting for the other places… {ready} of {n} ready": "ほかの場所を待っています… {n} か所中 {ready} か所が準備完了",
+    "In step: {ready} of {n} places ready (group {code})": "同時進行：{n} か所中 {ready} か所が準備完了（グループ {code}）"
   };
 
   const COLUMN = { yue: 1, "zh-TW": 2, "zh-CN": 3 };
