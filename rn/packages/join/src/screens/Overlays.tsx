@@ -67,7 +67,10 @@ export function AppliancePanel({ room }: { room: ApplianceRoom }) {
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
   const { run, msLeft, busy } = room;
+  // The student pressed "Finish" on the last character of this run: the pad gives way to a "well done".
+  const [wroteAll, setWroteAll] = useState("");
   if (!run) return null;
+  const runKey = `${run.id}@${run.startedAt}`;
   const total = run.steps.length;
   const finished = run.done >= total;
   const over = msLeft <= 0;
@@ -86,20 +89,24 @@ export function AppliancePanel({ room }: { room: ApplianceRoom }) {
             </View>
           </>
         )}
-        {over && !finished ? (
+        {wroteAll === runKey || (over && finished) ? (
+          <View style={s.doneCard} accessibilityLiveRegion="polite" testID="write-finished">
+            <Text style={s.doneText}>{t("join.applianceAllDone")}</Text>
+          </View>
+        ) : over ? (
           <Body live>{t("join.applianceTimeUp")}</Body>
         ) : (
           <WritingPractice
-            key={`${run.id}@${run.startedAt}`}
+            key={runKey}
             fixed
             locale={locale}
             initialWord={run.steps.map((step) => step.text).join("")}
             startIndex={Math.min(run.done, total - 1)}
             onGraded={({ index }) => room.finish(index)}
+            onFinish={() => setWroteAll(runKey)}
             maxCanvas={420}
           />
         )}
-        {finished && <Body live>{t("join.applianceAllDone")}</Body>}
       </Sheet>
     );
   }
@@ -372,6 +379,8 @@ function makeStyles(t: Tokens) {
     sheetScroll: { flexGrow: 1, justifyContent: "center", padding: t.space.md },
     pageBackdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.color.page, zIndex: 10 },
     pageScroll: { flexGrow: 1, padding: t.space.md },
+    doneCard: { backgroundColor: t.color.surface, borderRadius: t.radius.lg, paddingVertical: t.space.xl, paddingHorizontal: t.space.lg, marginTop: t.space.xl, alignItems: "center" },
+    doneText: { fontSize: t.font.title, fontWeight: "900", color: t.color.correct, textAlign: "center", ...({ textWrap: "balance" } as object) },
     pageBody: { width: "100%", maxWidth: 560, alignSelf: "center", gap: t.space.md },
     sheet: { width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: t.color.surface, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.md },
     option: { minHeight: t.minTouch, borderRadius: t.radius.md, borderWidth: 2, borderColor: t.color.primary, backgroundColor: t.color.surface, justifyContent: "center", padding: t.space.md },

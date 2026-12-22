@@ -83,6 +83,18 @@
       "detectives": false
     },
     {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "sentence": "heart",
+      "ask": "你識唔識讀呢個英文字？心臟嘅英文，聽我讀一次。<en>heart.</en> 到你喇，撳咪高峰跟我讀！",
+      "again": "一齊再讀一次。<en>heart.</en> 好嘢，多謝大家開口！",
+      "bgm": "silent",
+      "tommy": "side",
+      "scene": "kt-heart-pump",
+      "image": "/uploads/autoclass/_media/kt2-heart.jpg"
+    },
+    {
       "kind": "fact",
       "hook": "BB 細細粒，骨頭反而多啲？",
       "hookSay": "BB 同大人，邊個有多啲骨頭呢？",
@@ -97,6 +109,18 @@
       "doSay": "攤開兩隻手掌，再慢慢拍埋。兩塊合埋一齊！",
       "card": "長大時，有啲骨會合埋",
       "detectives": false
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "sentence": "bone",
+      "ask": "你識唔識讀呢個英文字？骨頭嘅英文，聽我讀一次。<en>bone.</en> 到你喇，撳咪高峰跟我讀！",
+      "again": "一齊再讀一次。<en>bone.</en> 做得好，多謝大家開口！",
+      "bgm": "silent",
+      "tommy": "side",
+      "scene": "kt-bones-join",
+      "image": "/uploads/autoclass/_media/kt2-bones.jpg"
     },
     {
       "kind": "teach",
@@ -227,6 +251,18 @@
       "doSay": "返到屋企，可以用同一把尺，朝早同夜晚各度一次。睇吓差幾多。",
       "card": "瞓完一覺，通常高少少",
       "detectives": false
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "sentence": "spine",
+      "ask": "你識唔識讀呢個英文字？脊骨嘅英文，聽我讀一次。<en>spine.</en> 到你喇，撳咪高峰跟我讀！",
+      "again": "一齊再讀一次。<en>spine.</en> 叻呀，多謝大家開口！",
+      "bgm": "silent",
+      "tommy": "side",
+      "scene": "sci-morning-tall",
+      "image": "/uploads/autoclass/_media/kt2-morning.jpg"
     },
     {
       "kind": "quiz",

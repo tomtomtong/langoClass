@@ -84,6 +84,18 @@
       "detectives": false
     },
     {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "sentence": "Venus",
+      "ask": "你識唔識讀呢個英文字？金星嘅英文，聽我讀一次。<en>Venus.</en> 到你喇，撳咪高峰跟我讀！",
+      "again": "一齊再讀一次。<en>Venus.</en> 好嘢，多謝大家開口！",
+      "bgm": "silent",
+      "tommy": "side",
+      "scene": "sci-venus-day",
+      "image": "/uploads/autoclass/_media/kt3-venus.jpg"
+    },
+    {
       "kind": "fact",
       "hook": "冇空氣，聲音傳唔傳到？",
       "hookSay": "左邊有空氣，右邊係真空。兩個喇叭一齊震，你估邊邊聽得到？",
@@ -100,6 +112,18 @@
       "detectives": false,
       "bgm": "silent",
       "tommy": "off"
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "sentence": "sound",
+      "ask": "你識唔識讀呢個英文字？聲音嘅英文，聽我讀一次。<en>sound.</en> 到你喇，撳咪高峰跟我讀！",
+      "again": "一齊再讀一次。<en>sound.</en> 做得好，多謝大家開口！",
+      "bgm": "silent",
+      "tommy": "side",
+      "scene": "kt-sound-vacuum",
+      "image": "/uploads/autoclass/_media/kt3-space.jpg"
     },
     {
       "kind": "quiz",
@@ -151,6 +175,18 @@
       "doSay": "指一指，左邊同右邊，邊支溫度計升得高啲？",
       "card": "閃電附近空氣可達三萬度",
       "detectives": false
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "sentence": "lightning",
+      "ask": "你識唔識讀呢個英文字？閃電嘅英文，聽我讀一次。<en>lightning.</en> 到你喇，撳咪高峰跟我讀！",
+      "again": "一齊再讀一次。<en>lightning.</en> 叻呀，多謝大家開口！",
+      "bgm": "silent",
+      "tommy": "side",
+      "scene": "kt-lightning-heat",
+      "image": "/uploads/autoclass/_media/kt3-lightning.jpg"
     },
     {
       "kind": "teach",

@@ -14,7 +14,7 @@
       "冷知識"
     ],
     "hl": 0,
-    "sub": "今日有六個動物秘密等你揭開！",
+    "sub": "今日有五個動物秘密等你揭開！",
     "emojis": [
       "/uploads/autoclass/_media/kt1-octopus.jpg",
       "/uploads/autoclass/_media/kt1-seahorse.jpg",
@@ -23,7 +23,7 @@
       "/uploads/autoclass/_media/kt1-elephant.jpg"
     ],
     "say": [
-      "小朋友好！我係 Tommy 叔叔！今日有兩位小偵探要同我一齊，去揭開六個動物嘅秘密！",
+      "小朋友好！我係 Tommy 叔叔！今日有兩位小偵探要同我一齊，去揭開五個動物嘅秘密！",
       "你部手機一入房，就會彈出一張卡，教你開咪高峰。",
       "你撳下面粒大掣，再撳彈出嚟嗰個「允許」，咪高峰就開咗。冇開嘅話，我叫你開口嗰陣，就聽唔到你喇。",
       "好，準備好未？小偵探，出發！"
@@ -34,6 +34,7 @@
       "kind": "ask",
       "emoji": "👋",
       "q": "同 Tommy 講聲早晨，再講你個名！",
+      "answer": "Any answer is fine: whatever the student says counts.",
       "ask": "我哋熱下身！撳個咪高峰，同我講聲早晨，再講你個名！",
       "reveal": "好嘢！好多把聲呀，等我聽下係邊個！",
       "seconds": 15,
@@ -55,6 +56,18 @@
       "card": "章魚 · 三個心臟"
     },
     {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "sentence": "octopus",
+      "ask": "你識唔識讀呢個英文字？章魚嘅英文，聽我讀一次。<en>octopus.</en> 到你喇，撳咪高峰跟我讀！",
+      "again": "一齊再讀一次。<en>octopus.</en> 好嘢，多謝大家開口！",
+      "bgm": "silent",
+      "tommy": "side",
+      "scene": "octopus-hearts",
+      "image": "/uploads/autoclass/_media/kt1-octopus.jpg"
+    },
+    {
       "kind": "fact",
       "hook": "邊個生BB？",
       "hookSay": "第二個秘密！海馬一家，邊個生BB呢？媽媽？定係爸爸？",
@@ -68,6 +81,18 @@
       "doIt": "雙手輕輕抱住個肚",
       "doSay": "你都扮海馬爸爸，雙手輕輕抱住個肚，帶住BB慢慢游！",
       "card": "海馬爸爸 · 生BB"
+    },
+    {
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "scene": "seahorse-dad",
+      "image": "/uploads/autoclass/_media/kt1-seahorse.jpg",
+      "sentence": "seahorse",
+      "ask": "你識唔識讀呢個英文字？海馬嘅英文，聽我讀一次。<en>seahorse.</en> 到你喇，撳咪高峰跟我讀！",
+      "again": "一齊再讀一次。<en>seahorse.</en> 做得好，多謝大家開口！",
+      "bgm": "silent",
+      "tommy": "side"
     },
     {
       "kind": "quiz",
@@ -123,7 +148,8 @@
       "whySay": "點解？因為沙漠入面好難搵食物，駱駝將脂肪儲喺駝峰，餓嗰陣就慢慢用。",
       "doIt": "雙手放頭頂，慢慢行",
       "doSay": "一齊扮駱駝，雙手放喺頭頂，慢慢行幾步！",
-      "card": "駱駝 · 駝峰裝脂肪"
+      "card": "駱駝 · 駝峰裝脂肪",
+      "tommy": "off"
     },
     {
       "kind": "quiz",
@@ -216,46 +242,16 @@
       "detectives": false
     },
     {
-      "kind": "fact",
-      "hook": "北極熊皮膚係咩色？",
-      "hookSay": "最後一個秘密！北極熊睇落白色，佢嘅皮膚係咩顏色呢？",
-      "art": {
-        "image": "/uploads/autoclass/_media/kt1-polarbear.jpg"
-      },
-      "bubble": "我皮膚係黑色！",
-      "say": "答案係黑色！北極熊嘅皮膚係黑色㗎！",
-      "why": "毛係透明，黑皮膚吸多啲太陽暖。",
-      "whySay": "點解？因為佢啲毛係透明，睇落白色。毛下面嘅黑皮膚，可以吸收更多太陽嘅暖。",
-      "doIt": "望下自己隻手",
-      "doSay": "你望下自己隻手，你嘅皮膚係咩顏色？每個人都唔同㗎！",
-      "card": "北極熊 · 黑皮膚"
-    },
-    {
-      "kind": "quiz",
-      "q": "北極熊嘅皮膚係咩顏色？",
-      "options": [
-        "白色",
-        "粉紅色",
-        "黃色",
-        "黑色"
-      ],
-      "correct": 3,
-      "line": "北極熊嘅皮膚係黑色。",
-      "ask": "最後一條題！你睇，北極熊嘅皮膚係咩顏色？A，白色。B，粉紅色。C，黃色。D，黑色。用手機答！",
-      "reveal": "答案係 D，黑色！白色只係佢啲毛，皮膚係黑色。",
-      "timeLimit": 20,
-      "wrongLines": {
-        "白色": [
-          "白色係佢啲毛呀！皮膚係黑色。"
-        ],
-        "粉紅色": [
-          "唔係粉紅色呀！皮膚係黑色。"
-        ],
-        "黃色": [
-          "唔係黃色呀！皮膚係黑色。"
-        ]
-      },
-      "image": "/uploads/autoclass/_media/kt1-polarbear.jpg"
+      "kind": "speak",
+      "seconds": 15,
+      "language": "en",
+      "sentence": "elephant",
+      "ask": "你識唔識讀呢個英文字？大象嘅英文，聽我讀一次。<en>elephant.</en> 到你喇，撳咪高峰跟我讀！",
+      "again": "一齊再讀一次。<en>elephant.</en> 叻呀，多謝大家開口！",
+      "bgm": "silent",
+      "tommy": "side",
+      "scene": "elephant-jump",
+      "image": "/uploads/autoclass/_media/kt1-elephant.jpg"
     },
     {
       "kind": "ask",
@@ -273,7 +269,8 @@
       "ask": "最後一條，冇啱唔啱！你最鍾意邊隻動物？點解呢？撳咪高峰，話俾大家聽！",
       "reveal": "好有趣呀！好多小朋友都有自己鍾意嘅動物，等我讀幾個俾大家聽！",
       "seconds": 25,
-      "open": true
+      "open": true,
+      "tommy": "side"
     },
     {
       "kind": "qa",
@@ -305,16 +302,9 @@
         "駝峰裝",
         "脂肪",
         "/uploads/autoclass/_media/kt1-camel.jpg"
-      ],
-      [
-        "🐻‍❄️",
-        "北極熊",
-        "皮膚係",
-        "黑色",
-        "/uploads/autoclass/_media/kt1-polarbear.jpg"
       ]
     ],
-    "say": "小偵探，你揭開咗六個動物秘密！章魚有三個心臟。海馬係爸爸生BB。蝴蝶用腳嚐味道。駱駝駝峰裝脂肪。大象唔識跳。北極熊嘅皮膚係黑色。你得到第一張冷知識卡喇！返屋企考下爸爸媽媽，睇下佢哋知唔知！",
+    "say": "小偵探，你揭開咗五個動物秘密！章魚有三個心臟。海馬係爸爸生BB。蝴蝶用腳嚐味道。駱駝駝峰裝脂肪。大象唔識跳。你得到第一張冷知識卡喇！返屋企考下爸爸媽媽，睇下佢哋知唔知！",
     "bye": "下一課：身體冷知識。拜拜！",
     "badge": "冷知識卡 第 1 張"
   },
@@ -407,10 +397,13 @@
     ]
   },
   "tutor": {
+    "enabled": true,
     "maxAnswers": 3,
+    "groupRate": 10,
+    "watchMax": 3,
     "language": "yue",
     "sttLanguage": "yue",
-    "outline": "呢節課叫「動物冷知識」。章魚有三個心臟，血係藍色。海馬係爸爸生BB，仔仔喺爸爸嘅育兒袋入面長大。蝴蝶用腳嚐味道。駱駝個駝峰裝住嘅係脂肪，唔係水。大象太重，四隻腳唔可以同時離地，所以唔識跳。北極熊嘅毛係透明，皮膚係黑色。",
+    "outline": "呢節課叫「動物冷知識」。章魚有三個心臟，血係藍色。海馬係爸爸生BB，仔仔喺爸爸嘅育兒袋入面長大。蝴蝶用腳嚐味道。駱駝個駝峰裝住嘅係脂肪，唔係水。大象太重，四隻腳唔可以同時離地，所以唔識跳。",
     "audience": "primary school children (aged 6 to 10) in Hong Kong who love fun trivia: answer in short, simple, friendly Cantonese, one idea at a time",
     "leadIns": [
       "哦，我見到有人舉手！等我聽下你嘅問題。",
