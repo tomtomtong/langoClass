@@ -957,7 +957,9 @@
             ${intro.sub ? `<p class="ls-intro-sub">${esc(intro.sub)}</p>` : ""}
           </div>
           ${paperTrial ? "" : `<div class="ls-intro-grid">
-            ${tiles.map((t) => `<div class="ls-tile">${mediaMarkup(t)}</div>`).join("")}
+            ${tiles.map((t) => String(t).startsWith("scene:")
+              ? `<div class="ls-tile has-scene">${sceneFrame(`icon-${String(t).slice(6)}`, false)}</div>` // a small moving icon
+              : `<div class="ls-tile">${mediaMarkup(t)}</div>`).join("")}
           </div>`}
         </div>
       `);
@@ -1397,7 +1399,7 @@
         <div class="ls-scene ls-ask">
           <div class="ls-ask-card">
             <span class="ls-eyebrow is-teal">${esc(badge)}</span>
-            ${scene.emoji ? `<div class="ls-ask-emoji">${esc(scene.emoji)}</div>` : ""}
+            ${scene.scene ? `<div class="ls-ask-art">${sceneFrame(scene.scene, false)}</div>` : scene.emoji ? `<div class="ls-ask-emoji">${esc(scene.emoji)}</div>` : ""}
             <h2 class="ls-ask-q">${esc(question || "")}</h2>
           </div>
         </div>

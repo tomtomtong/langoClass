@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { SCENES } from "../public/autoclass-scenes/index.js";
-import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES } from "../lib/autoclass-script.mjs";
+import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES, HANZI_ICONS } from "../lib/autoclass-script.mjs";
 
 const files = ["elephant-jump", "octopus-hearts", "seahorse-dad", "animal-homes"];
 
@@ -20,7 +20,7 @@ test("every scene draws an svg and a timeline script that runs on a gsap-like ti
   const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "butterfly-flutter", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES];
   assert.deepEqual([...STAGE_SCENES].sort(), [...names].sort(), "a lesson may name exactly the scenes the frame can draw");
   // the closing recap's little moving animals are drawn by the frame too, but a lesson cannot name them as a scene
-  const icons = [...["nest", "hive", "river", "burrow", "cave", "pond"].map((h) => `icon-${h}`), "fx-confetti"];
+  const icons = [...["nest", "hive", "river", "burrow", "cave", "pond", ...HANZI_ICONS].map((h) => `icon-${h}`), "fx-confetti"];
   assert.deepEqual(Object.keys(SCENES).sort(), [...names, ...icons].sort());
   for (const name of [...names, ...icons]) {
     const art = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });

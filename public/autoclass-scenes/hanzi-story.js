@@ -17,6 +17,9 @@ import { sprite, pose } from "./story-poses.js";
 //                      baby, two hands, a roof and a baby) slide together into the character
 //   hz-e-peng, hz-e-you, hz-e-wo, hz-e-xin
 //                      the poll's four stories: two strings of shells, two right hands, an old saw-toothed weapon, a heart
+//   hz-a-hello, hz-a-name
+//                      the two questions to the class: the four friends wave hello; Jessica's name card with a favourite square
+// and small moving icons for the opening tiles and the closing rows: icon-hz-card, -write, -xiu, -ming, -close, -jia
 import { BOOK_A } from "./ai-scam.js";
 
 const { INK, CREAM, FONT, COLS, SKIN, r2, yoyos, ink, drawOn, room, page, paper, emotes, q, breathe, hop, tilt, lean, talk, shake,
@@ -571,6 +574,134 @@ const xin = wordCard({
   idle: (L, p, from, t) => L.push(`      tl.to("#${p}-pic0", { scale: 1.08, transformOrigin: "50% 50%", duration: 0.25, ease: "power1.out", yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - from), 0.9)}, repeatDelay: 0.4 }, ${r2(from)});`),
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+// The two questions to the class (an ask scene's `scene`), 1100 x 520 like the poll cards, the action kept in the
+// middle (the picture over the question is about 1.74 : 1).
+function helloScene(p, t) {
+  const { L, g } = start(t);
+  const cast = [["jessica", 290, 280, "show"], ["chris", 450, 260, "cheer"], ["dan", 620, 250, "clap"], ["ryan", 790, 280, "approve"]];
+  const svg = shell(p, `${page(p)}
+    ${cast.map(([w, x, h]) => who(p, w, x, 505, h)).join("")}
+    ${bubble(p, `${p}-say`, 300, 30, 300, 74, 330, `<text x="450" y="79" text-anchor="middle" font-size="34" ${FONT} fill="${INK}">你好！我叫 Jessica！</text>`)}
+    ${bubble(p, `${p}-say2`, 640, 60, 220, 70, 780, `<text x="750" y="106" text-anchor="middle" font-size="32" ${FONT} fill="${INK}">早晨！</text>`, "#E3F7F1")}`);
+  drawOn(L, p, t);
+  cast.forEach(([w], i) => breathe(L, q(p, w), t.at + i * 0.2, t, 1.5 + i * 0.1));
+  // go: one by one they hop up and wave; Jessica says hello, Ryan says good morning
+  const once = (at, first) => {
+    cast.forEach(([w, , , move], i) => {
+      hop(L, q(p, w), at + i * 0.35, 26, 1);
+      tilt(L, q(p, w), at + i * 0.35 + 0.4, 5, 3);
+      pose(L, p, w, at + i * 0.35, move);
+    });
+    if (first) {
+      pop(L, `#${p}-say`, at + 0.3);
+      pop(L, `#${p}-say2`, at + 1.6);
+      emote(L, q(p, "dan"), "love", at + 1.2, at + 3);
+    }
+  };
+  once(g + 0.2, true);
+  for (let k = 0, at = g + 0.2 + LOOP; k < loops(t, at); k++, at += LOOP) {
+    pose(L, p, "jessica", at - 0.4, "ready");
+    pose(L, p, "chris", at - 0.4, "look");
+    once(at, false);
+  }
+  return { svg, lines: L.join("\n") };
+}
+
+function nameScene(p, t) {
+  const { L, g } = start(t);
+  const X = [400, 530, 660], Y = 170, S = 110;
+  const svg = shell(p, `${room(p, "home")}
+    ${paper(p, card(370, 110, 420, 250))}
+    <text x="580" y="160" text-anchor="middle" font-size="34" ${FONT} fill="#F57FA8">我個名</text>
+    ${paper(p, X.map((x) => square(x, Y, S)).join(""))}
+    ${X.map((x, i) => `<g id="${p}-q${i}" opacity="0"><text x="${x + S / 2}" y="${Y + 78}" text-anchor="middle" font-size="68" ${HAN} fill="${COLS[i % COLS.length]}">？</text></g>`).join("")}
+    <rect id="${p}-glow" x="${X[1] - 8}" y="${Y - 8}" width="${S + 16}" height="${S + 16}" rx="16" fill="none" stroke="#F9B545" stroke-width="8" opacity="0"/>
+    ${heart(`${p}-h`, X[1] + S - 4, Y + S - 8, 1)}
+    ${who(p, "jessica", 230, 505, 280)}${who(p, "chris", 900, 505, 250, true)}
+    ${pill(p, `${p}-pill`, 580, 420, "邊個字最鍾意？", "#F57FA8", 34)}`);
+  drawOn(L, p, t);
+  breathe(L, q(p, "jessica"), t.at, t);
+  breathe(L, q(p, "chris"), t.at + 0.3, t, 1.6);
+  pose(L, p, "jessica", g, "think");
+  pose(L, p, "chris", g, "look");
+  // go: three question marks pop into the name squares; the middle one glows with a heart; then the question
+  const once = (at, first) => {
+    X.forEach((_, i) => pop(L, `#${p}-q${i}`, at + 0.2 + i * 0.4));
+    L.push(`      tl.fromTo("#${p}-glow", { opacity: 0 }, { opacity: 1, duration: 0.3, yoyo: true, repeat: 3, immediateRender: false }, ${r2(at + 1.6)});`);
+    pop(L, `#${p}-h`, at + 1.8);
+    pose(L, p, "jessica", at + 1.8, "show");
+    pose(L, p, "chris", at + 2.1, "point");
+    hop(L, q(p, "jessica"), at + 1.9, 24, 1);
+    if (first) {
+      pillIn(L, `#${p}-pill`, at + 2.4);
+      emote(L, q(p, "jessica"), "love", at + 2, at + 3.6);
+    }
+  };
+  once(g + 0.2, true);
+  for (let k = 0, at = g + 0.2 + LOOP; k < loops(t, at); k++, at += LOOP) {
+    L.push(`      tl.to("${X.map((_, i) => `#${p}-q${i}`).join(", ")}, #${p}-h", { opacity: 0, duration: 0.25 }, ${r2(at - 0.4)});`);
+    pose(L, p, "jessica", at - 0.2, "think");
+    once(at, false);
+  }
+  return { svg, lines: L.join("\n") };
+}
+
+// Small moving icons (240 x 180, transparent) for the opening tiles and the closing rows (intro.emojis and an outro
+// row's fifth part, "scene:hz-card" ... drawn as icon-hz-card). Each pops in and then keeps doing its one thing.
+const iconSvg = (p, inner) => shell(p, `<g id="${p}-icon" opacity="0">${inner}</g>`, 240, 180);
+function iconOf(draw, move) {
+  return (p, t) => {
+    const L = [];
+    // the paper pieces (ink) start see-through for drawOn's lay-in; an icon shows them at once
+    L.push(`      tl.set("#${p}-scene .ink", { attr: { "fill-opacity": (i, el) => el.getAttribute("data-op") || 1 } }, ${r2(t.at)});`);
+    L.push(`      tl.fromTo("#${p}-icon", { opacity: 0, scale: 0.4, svgOrigin: "120 170" }, { opacity: 1, scale: 1, svgOrigin: "120 170", duration: 0.5, ease: "back.out(1.7)" }, ${r2(t.at)});`);
+    move(L, p, t.at + 0.5, (period) => yoyos(Math.max(1, t.leave - t.at - 0.5), period));
+    return { svg: iconSvg(p, draw(p)), lines: L.join("\n") };
+  };
+}
+const HANZI_ICONS = {
+  "icon-hz-card": iconOf(
+    (p) => `<g id="${p}-c">${paper(p, card(50, 26, 140, 128))}</g>${heart(`${p}-h`, 120, 86, 1.6).replace(' opacity="0"', "")}`,
+    (L, p, at, n) => {
+      L.push(`      tl.to("#${p}-h", { scale: 1.18, transformOrigin: "50% 50%", duration: 0.3, yoyo: true, repeat: ${n(0.6)} }, ${r2(at)});`);
+      L.push(`      tl.fromTo("#${p}-c", { rotation: -4 }, { rotation: 4, svgOrigin: "120 150", duration: 1.1, ease: "sine.inOut", yoyo: true, repeat: ${n(2.2)}, immediateRender: false }, ${r2(at)});`);
+    }),
+  "icon-hz-write": iconOf(
+    (p) => `${paper(p, square(70, 20, 140))}<path id="${p}-s" d="M92 90 L188 90" fill="none" stroke="${INK}" stroke-width="12" stroke-linecap="round" stroke-dasharray="120 120" stroke-dashoffset="120"/>
+      <g id="${p}-pen"><g transform="translate(92 90) rotate(35)"><rect x="-8" y="-88" width="16" height="74" rx="4" fill="#F9B545" stroke="${INK}" stroke-width="3"/><path d="M-8 -14 L0 2 L8 -14Z" fill="#f2d2a9" stroke="${INK}" stroke-width="3"/></g></g>`,
+    (L, p, at, n) => {
+      const reps = n(2.4);
+      L.push(`      tl.fromTo("#${p}-s", { attr: { "stroke-dashoffset": 120 } }, { attr: { "stroke-dashoffset": 0 }, duration: 1, ease: "power1.inOut", repeat: ${reps}, repeatDelay: 1.4, immediateRender: false }, ${r2(at)});`);
+      L.push(`      tl.fromTo("#${p}-pen", { x: 0 }, { x: 96, duration: 1, ease: "power1.inOut", repeat: ${reps}, repeatDelay: 1.4, immediateRender: false }, ${r2(at)});`);
+    }),
+  "icon-hz-xiu": iconOf(
+    (p) => `<g transform="translate(150 168) scale(0.42) translate(-150 -168)">${paper(p, tree(`${p}-t`, 150, 168))}</g>${paper(p, kid(`${p}-k`, 96, 120, 0.62, "#F9B545"))}${zzz(`${p}-z`, 70, 50)}`,
+    (L, p, at, n) => {
+      L.push(`      tl.to("#${p}-k", { rotation: 8, svgOrigin: "96 170", duration: 0.5, ease: "back.out(1.6)" }, ${r2(at)});`);
+      L.push(`      tl.to("#${p}-z", { opacity: 1, duration: 0.3 }, ${r2(at + 0.4)});`);
+      L.push(`      tl.to("#${p}-z", { y: -8, duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: ${n(1.4)} }, ${r2(at + 0.4)});`);
+    }),
+  "icon-hz-ming": iconOf(
+    (p) => `${paper(p, sun(`${p}-sun`, 74, 96, 34))}${paper(p, moon(`${p}-moon`, 178, 92, 44))}`,
+    (L, p, at, n) => {
+      L.push(`      tl.to("#${p}-sun-rays", { rotation: 360, transformOrigin: "50% 50%", duration: 8, ease: "none", repeat: ${Math.max(1, Math.ceil(n(8) / 2))} }, ${r2(at)});`);
+      L.push(`      tl.to("#${p}-moon", { y: -8, duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: ${n(1.8)} }, ${r2(at)});`);
+    }),
+  "icon-hz-close": iconOf(
+    (p) => `${paper(p, square(70, 20, 140))}${strokes(`${p}-ri`, "日", 70, 20, 140, INK)}`,
+    (L, p, at, n) => {
+      [0, 1, 2].forEach((k) => L.push(`      tl.set("#${p}-ri-s${k}", { attr: { "stroke-dashoffset": 0 } }, ${r2(at)});`));
+      L.push(`      tl.fromTo("#${p}-ri-s3", { attr: { "stroke-dashoffset": 200, stroke: "#e0393e" } }, { attr: { "stroke-dashoffset": 0 }, duration: 0.8, ease: "power1.inOut", repeat: ${n(2.2)}, repeatDelay: 1.4, immediateRender: false }, ${r2(at)});`);
+    }),
+  "icon-hz-jia": iconOf(
+    (p) => `<g transform="translate(120 70) scale(0.5) translate(-120 -70)">${paper(p, roof(`${p}-r`, 120, 70))}</g>${paper(p, pig(`${p}-pig`, 124, 128, 0.5))}`,
+    (L, p, at, n) => {
+      L.push(`      tl.fromTo("#${p}-r", { y: -60 }, { y: 0, duration: 0.6, ease: "bounce.out", immediateRender: false }, ${r2(at - 0.3)});`);
+      L.push(`      tl.to("#${p}-pig", { y: -6, duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: ${n(0.9)} }, ${r2(at + 0.4)});`);
+    }),
+};
+
 export const HANZI_STORY_SCENES = {
   "hz-jessica-card": jessicaCardScene,
   "hz-stroke-order": strokeOrderScene,
@@ -595,4 +726,7 @@ export const HANZI_STORY_SCENES = {
   "hz-e-you": you,
   "hz-e-wo": wo,
   "hz-e-xin": xin,
+  "hz-a-hello": helloScene,
+  "hz-a-name": nameScene,
+  ...HANZI_ICONS,
 };

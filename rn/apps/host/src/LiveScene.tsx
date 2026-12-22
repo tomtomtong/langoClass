@@ -256,7 +256,7 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
         <View style={{ flexDirection: "row", gap: 1.4 * u, marginTop: 1.4 * u }}>
           {view.tiles.map((tile, i) => (
             <Pop key={i} delay={250 + i * 90} style={[card, { width: 9 * u, height: 9 * u, alignItems: "center", justifyContent: "center" }]}>
-              {media(tile, 7 * u)}
+              {tile.startsWith("scene:") ? <SceneArt scene={`icon-${tile.slice(6)}`} hold={false} go origin={origin} fallback={media("✨", 7 * u)} /> : media(tile, 7 * u)}
             </Pop>
           ))}
         </View>
@@ -387,7 +387,11 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
       <View style={[pad, { alignItems: "center" }]}>
         <View style={[card, { width: "100%", padding: 3.4 * u, alignItems: "center", gap: 1.4 * u }]}>
           {eyebrow(view.badge, C.correct)}
-          {!!view.emoji && (
+          {view.scene ? (
+            <View style={{ width: 34 * u, height: 19.5 * u, borderRadius: 1.6 * u, overflow: "hidden" }}>
+              <SceneArt scene={view.scene} hold={false} go origin={origin} fallback={<Text style={{ fontSize: 5.4 * u }}>{view.emoji}</Text>} />
+            </View>
+          ) : !!view.emoji && (
             <Bob height={0.8 * u}>
               <Text style={{ fontSize: 5.4 * u }}>{view.emoji}</Text>
             </Bob>

@@ -17,12 +17,10 @@
     "hl": 0,
     "sub": "跟住口訣學筆順，再睇下每個字背後嘅故事。",
     "emojis": [
-      "💌",
-      "✍️",
-      "🌳",
-      "🌞",
-      "🏠",
-      "🦜"
+      "scene:hz-card",
+      "scene:hz-write",
+      "scene:hz-xiu",
+      "scene:hz-ming"
     ],
     "say": [
       "大家好，我係 Tommy 老師！今日 Jessica 想寫一張中文心意卡，多謝佢嘅寄宿家庭。",
@@ -44,7 +42,8 @@
       "reveal": "好多精神！等我聽下係邊個。",
       "seconds": 15,
       "tommy": "side",
-      "bgm": "silent"
+      "bgm": "silent",
+      "scene": "hz-a-hello"
     },
     {
       "kind": "fact",
@@ -640,7 +639,8 @@
       "seconds": 40,
       "open": true,
       "tommy": "side",
-      "bgm": "silent"
+      "bgm": "silent",
+      "scene": "hz-a-name"
     },
     {
       "kind": "qa",
@@ -658,25 +658,29 @@
         "✍️",
         "筆順口訣",
         "先橫後豎",
-        "先撇後捺"
+        "先撇後捺",
+        "scene:hz-write"
       ],
       [
         "🔲",
         "先外後內",
         "最後",
-        "封口"
+        "封口",
+        "scene:hz-close"
       ],
       [
         "🌳",
         "人 + 木",
         "就係",
-        "休"
+        "休",
+        "scene:hz-xiu"
       ],
       [
         "🏠",
         "屋頂 + 豬",
         "就係",
-        "家"
+        "家",
+        "scene:hz-jia"
       ]
     ],
     "say": "今日學咗筆順口訣，仲知道好多字背後嘅故事。Jessica 張卡寫好喇，你哋都好叻！",

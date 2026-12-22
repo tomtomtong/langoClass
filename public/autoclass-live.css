@@ -490,6 +490,14 @@
   line-height: 1;
 }
 
+/* a drawn scene over the question (scene.scene), in place of the emoji */
+.ls-ask-art {
+  width: 34cqw;
+  height: 19.5cqw;
+  border-radius: 1.6cqw;
+  overflow: hidden;
+}
+
 .ls-ask-q {
   margin: 0;
   font-size: 3.4cqw;
