@@ -16,6 +16,7 @@ import {
 } from "@lango/core";
 import type { Recorder } from "../audio/types.ts";
 import { emitAck, useRecording } from "./common.ts";
+import { stepsToReport } from "./applianceSteps.ts";
 
 export type Poll = { id: string | number; question: string; options: string[] };
 
@@ -254,15 +255,22 @@ export function useAppliance(session: RoomSocket, state: PlayerState) {
   }, []);
   // A step this phone did itself, with no machine page to confirm it: the writing pad
   // (public/figures/write.html is the big screen's side of the same scene). The room still counts
-  // steps in order, so a character is only reported when it is the next one.
+  // steps in order, including any earlier characters still awaiting confirmation.
   const finish = useCallback(
     (index: number) => {
       const current = runRef.current;
-      const step = current?.steps[index];
-      if (!current || !step || !state.seat || index !== current.done) return;
-      session.emit("send_appliance_step", { roomId: state.seat.roomId, id: current.id, step: step.id }, (res) => {
-        if (res?.ok && typeof res.done === "number") setRun((prev) => (prev?.id === current.id ? { ...prev, done: Math.max(prev.done, res.done as number) } : prev));
-      });
+      if (!current || !state.seat) return;
+      // Every step from the one the room has counted up to this character, in order: a student on to the
+      // next character before the last answer came back (or after a dropped message) is still counted.
+      for (const step of stepsToReport(current.steps, current.done, index)) {
+        session.emit("send_appliance_step", { roomId: state.seat.roomId, id: current.id, step }, (res) => {
+          const done = res?.done;
+          if (!res?.ok || typeof done !== "number") return;
+          // A replay can reuse the exercise ID while an earlier acknowledgement is still in flight.
+          setRun((prev) => prev && applianceKey(prev) === applianceKey(current) && done > prev.done
+            ? { ...prev, done } : prev);
+        });
+      }
     },
     [session, state.seat]
   );
