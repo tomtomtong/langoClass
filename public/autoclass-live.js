@@ -298,6 +298,9 @@
     return avatar;
   }
 
+  // The scenes that have a cue (buildSyntheticLesson), which a place that skips ahead must step over.
+  const CUE_KINDS = new Set(["quiz", "poll", "ask", "speak", "spell", "appliance", "write"]);
+
   function createLivePlayer({ stageEl, lessonId, payload, hooks }) {
     const script = payload.script;
     const vivana = script.presenter === "vivana";
@@ -2107,16 +2110,35 @@
         const todo = [...new Set(result.map((t) => String(t || "").trim()).filter((t) => t && voiceMap[t] && !voiceMap[t].cached))];
         for (let i = 0; i < todo.length && !stopped; i += 3) await Promise.all(todo.slice(i, i + 3).map((t) => ensureVoiceUrls(t)));
       })();
-      await playIntro();
+      // Playing in step with other places (autoclass-sync.js): each part (0 the intro, then the scenes, then
+      // the ending) waits here for the others. The answer can be a later part, when they have gone on.
+      const scenes = script.scenes || [];
+      let playFrom = 0;
+      const gate = async (step) => {
+        if (hooks.onGate && step >= playFrom) playFrom = await hooks.onGate(step);
+        await waitIfPaused();
+        return step >= playFrom;
+      };
+      if (await gate(0)) await playIntro();
+      if (stopped) return;
       stageEl.classList.remove("is-hero");
       placeTommy(false);
-      if (stopped) return;
       let cuePtr = 0;
       let facts = 0;
-      for (const scene of script.scenes || []) {
+      for (const [index, scene] of scenes.entries()) {
         if (stopped) return;
-        await hooks.onTutorCheck?.();
+        if (index + 1 >= playFrom) await hooks.onTutorCheck?.();
         if (stopped) return;
+        const play = await gate(index + 1);
+        if (stopped) return;
+        if (!play) {
+          if (CUE_KINDS.has(scene.kind)) {
+            cuePtr += 1;
+            hooks.onSkipCue?.();
+          }
+          if (scene.kind === "fact") facts += 1;
+          continue;
+        }
         hooks.onMood?.(moodForScene(scene));
         tommyShot = scene.tommy || null;
         if (lessonSfx.enter?.src) {
@@ -2157,6 +2179,8 @@
         }
         if (!stopped) await delay(1500 * PACE); // a breath before the next scene
       }
+      if (stopped) return;
+      await gate(scenes.length + 1);
       if (stopped) return;
       hooks.onMood?.(bookendMood);
       paperChapter = Boolean(chapterWipe);

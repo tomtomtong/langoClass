@@ -7,6 +7,7 @@
 //   submit                a room's question is ready: start now, or wait for a slot
 //   publish               an answer is ready for other rooms to pick
 //   pick                  another room's answer, for a room with none of its own
+//   sync / syncOffline    rooms that play the lesson in step (worker/group-sync.js)
 //
 // Everything is in memory and saved to one row; an alarm starts waiting questions, drops old
 // answers, and clears the group (and its sound files in R2) a long time after the last activity.
@@ -27,9 +28,12 @@ import {
   publishAnswer,
   submitAsk,
 } from "./group-rules.js";
+import { joinSync, leaveSync, offlineSync, pauseSync, readySync, seenSync, startSync, syncView } from "./group-sync.js";
 
 export const TUTOR_AUDIO_PREFIX = "uploads/autoclass/_tutor";
 const PRUNE_EVERY_MS = RATE_WINDOW_MS;
+
+const syncKey = (group) => JSON.stringify(syncView(group));
 
 export class GroupDurableObject extends DurableObject {
   #group = null;
@@ -65,10 +69,58 @@ export class GroupDurableObject extends DurableObject {
   async leave(roomId) {
     const group = this.#live();
     if (!group) return { ok: true };
+    const before = syncKey(group);
+    leaveSync(group, roomId, Date.now());
     const { empty } = leaveGroup(group, roomId, Date.now());
     if (empty) await this.#clear();
-    else await this.#save();
+    else {
+      await this.#save();
+      this.#tellSync(before);
+    }
     return { ok: true };
+  }
+
+  // Playing in step. Each call answers with how things stand and this object's clock, which the pages set
+  // theirs by; a change goes to every place at once.
+  async sync({ roomId, op, step, steps, paused }) {
+    const group = this.#live();
+    if (!group || !group.members[roomId]) return { ok: false, errorCode: "gone", error: "This class is not linked to a group." };
+    const now = Date.now();
+    const before = syncKey(group);
+    const saved = JSON.stringify(group.sync || null);
+    if (op === "join") joinSync(group, roomId, now);
+    let result = { ok: true };
+    if (op === "leave") leaveSync(group, roomId, now);
+    else if (!seenSync(group, roomId, now)) return { ok: false, errorCode: "gone", error: "This place is not playing in step." };
+    else if (op === "ready") result = readySync(group, roomId, step, now);
+    else if (op === "start") result = startSync(group, roomId, steps, now);
+    else if (op === "pause") result = pauseSync(group, roomId, paused, now);
+    if (JSON.stringify(group.sync || null) !== saved) {
+      group.lastActive = now;
+      await this.#save();
+    }
+    this.#tellSync(before);
+    return { ...result, sync: syncView(group), serverNow: Date.now() };
+  }
+
+  // A room's big screen has dropped off: the others do not wait for it.
+  async syncOffline(roomId) {
+    const group = this.#live();
+    if (!group?.sync?.rooms[roomId]) return;
+    const before = syncKey(group);
+    offlineSync(group, roomId, Date.now());
+    await this.#save();
+    this.#tellSync(before);
+  }
+
+  // Not awaited: a room that is slow to answer must not hold the one that is calling.
+  #tellSync(before) {
+    const group = this.#group;
+    if (!group?.sync || syncKey(group) === before) return;
+    const data = { sync: syncView(group) };
+    for (const roomId of Object.keys(group.sync.rooms)) {
+      this.ctx.waitUntil(Promise.resolve(this.#room(roomId).groupSync(data)).catch(() => null));
+    }
   }
 
   // A room that is not in this group (it never joined, or the group has gone) is told to carry on

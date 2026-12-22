@@ -284,4 +284,9 @@ When the same lesson runs live in several places (rooms linked by a four-digit g
   `?group=off` links to nobody. The chip and the waiting room show "已連 N 個地方 · 組 1234" so a host can
   check everyone is in the same group; tests or rehearsals on the same lesson that day join too, so use
   `?group=off` for them.
+- **Playing in step** is asked for (the tick box, or `?group=1234&sync=1`) and needs a typed code, since
+  the automatic one also links other teachers' classes. The first place in starts and pauses for all.
+  Before each scene every place waits for the others (a card says so), 90 seconds at most; one that is
+  slower, drops off or comes late goes back in at the next scene. Each place keeps its own PIN, students
+  and results. Web autoclass page only (`worker/group-sync.js`, `public/autoclass-sync.js`).
 - Linking never holds the class up: if the group cannot be reached the place carries on by itself.

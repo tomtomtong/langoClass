@@ -4,6 +4,7 @@
 //   join_group { code, lessonId }   host only; the room joins the group of that code
 //   leave_group {}                  host only
 //   group_pull {}                   host only; asks the group for another room's answer to watch
+//   group_sync { op, step, steps, paused }   host only; playing in step (worker/group-sync.js)
 import { clip, isHost } from "./room-core.js";
 import { groupCode } from "./group-rules.js";
 

@@ -796,6 +796,58 @@ select {
   width: 12em;
 }
 
+.group-sync {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.group-sync[hidden] {
+  display: none;
+}
+
+.group-sync input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+/* Playing in step: this place is waiting for the others. */
+.sync-wait {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 34cqw;
+  padding: 3cqw 4cqw;
+  border-radius: 2.4cqw;
+  background: #fff;
+  box-shadow: 0 1cqw 4cqw rgba(0, 0, 0, 0.25);
+  color: var(--purple-deep);
+  text-align: center;
+}
+
+.sync-wait[hidden] {
+  display: none;
+}
+
+.sync-wait-count:empty {
+  display: none;
+}
+
+.sync-wait-count {
+  display: block;
+  font-size: 12cqw;
+  line-height: 1;
+}
+
+.sync-wait-text {
+  margin: 0;
+  font-size: 2.4cqw;
+  font-weight: 800;
+}
+
 /* Uncle Tommy answers a student. The card is anchored where the small Tommy stands in the
    video (--ax/--ay: right and bottom offsets, --aw/--ah: his size, all set from the cues file),
    starts exactly his size and colour, then grows left and up while a live Tommy stays put on
