@@ -16,6 +16,7 @@ import {
 } from "@lango/core";
 import type { Recorder } from "../audio/types.ts";
 import { emitAck, useRecording } from "./common.ts";
+import { stepsToReport } from "./applianceSteps.ts";
 
 export type Poll = { id: string | number; question: string; options: string[] };
 
@@ -258,11 +259,14 @@ export function useAppliance(session: RoomSocket, state: PlayerState) {
   const finish = useCallback(
     (index: number) => {
       const current = runRef.current;
-      const step = current?.steps[index];
-      if (!current || !step || !state.seat || index !== current.done) return;
-      session.emit("send_appliance_step", { roomId: state.seat.roomId, id: current.id, step: step.id }, (res) => {
-        if (res?.ok && typeof res.done === "number") setRun((prev) => (prev?.id === current.id ? { ...prev, done: Math.max(prev.done, res.done as number) } : prev));
-      });
+      if (!current || !state.seat) return;
+      // Every step from the one the room has counted up to this character, in order: a student on to the
+      // next character before the last answer came back (or after a dropped message) is still counted.
+      for (const step of stepsToReport(current.steps, current.done, index)) {
+        session.emit("send_appliance_step", { roomId: state.seat.roomId, id: current.id, step }, (res) => {
+          if (res?.ok && typeof res.done === "number") setRun((prev) => (prev?.id === current.id ? { ...prev, done: Math.max(prev.done, res.done as number) } : prev));
+        });
+      }
     },
     [session, state.seat]
   );
