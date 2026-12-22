@@ -399,7 +399,7 @@ async function publishedCues(env, id) {
 const STORY_VOICES = {
   Dan: { voice: "ShgCeIIeYNU2iTalVg6S" },
   Ryan: { voice: "f2yUVfK5jdm78zlpcZ8C" },
-  Jessica: { voice: "cgSgspJ2msm6clMCkdW9" },
+  Jessica: { voice: "JTQTOphOVJOlKHkZadOH" },
   Chris: { voice: "oLPK5w3uE6D7LozxYWCE" },
   Ari: {
     voice: "default-zylgts2tamenvybeti3z0w__aryan",

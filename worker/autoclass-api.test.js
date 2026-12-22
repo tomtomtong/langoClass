@@ -558,7 +558,7 @@ test("story speakers use their own provider and recording, including when they s
   };
   try {
     for (const [id, cast] of Object.entries({
-      "hanzi-story-writing": { Dan: "ShgCeIIeYNU2iTalVg6S", Ryan: "f2yUVfK5jdm78zlpcZ8C", Jessica: "cgSgspJ2msm6clMCkdW9", Chris: "oLPK5w3uE6D7LozxYWCE" },
+      "hanzi-story-writing": { Dan: "ShgCeIIeYNU2iTalVg6S", Ryan: "f2yUVfK5jdm78zlpcZ8C", Jessica: "JTQTOphOVJOlKHkZadOH", Chris: "oLPK5w3uE6D7LozxYWCE" },
       "little-gita-1-courage-to-try": { Ari: "default-zylgts2tamenvybeti3z0w__aryan", Ira: "default-zylgts2tamenvybeti3z0w__myra" },
     })) {
       const source = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
