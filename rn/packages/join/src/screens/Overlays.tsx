@@ -1,14 +1,13 @@
 // Panels over the page: poll and spelling race (they cover the screen while
-// open), the reactions round button, the Ask Tommy panel and the
+// open), the reactions round button, the round Ask / Answer button and the
 // "switch on your microphone" card.
-import { createElement, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { spellAllSolved } from "@lango/core";
 import { WritingPractice, writingAvailable } from "@lango/writing";
 import { useI18n, type Tokens } from "@lango/ui";
 import type { ApplianceRoom, PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
 import type { MicCardRoom } from "../activities/useMicCard.ts";
-import { RecordButton } from "./RecordButton.tsx";
 import type { RecordPhase } from "../activities/common.ts";
 import { Body, Button, Title, css, useFooterHeight, useStyles } from "./kit.tsx";
 
@@ -68,7 +67,10 @@ export function AppliancePanel({ room }: { room: ApplianceRoom }) {
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
   const { run, msLeft, busy } = room;
+  // The student pressed "Finish" on the last character of this run: the pad gives way to a "well done".
+  const [wroteAll, setWroteAll] = useState("");
   if (!run) return null;
+  const runKey = `${run.id}@${run.startedAt}`;
   const total = run.steps.length;
   const finished = run.done >= total;
   const over = msLeft <= 0;
@@ -87,20 +89,24 @@ export function AppliancePanel({ room }: { room: ApplianceRoom }) {
             </View>
           </>
         )}
-        {over && !finished ? (
+        {wroteAll === runKey || (over && finished) ? (
+          <View style={s.doneCard} accessibilityLiveRegion="polite" testID="write-finished">
+            <Text style={s.doneText}>{t("join.applianceAllDone")}</Text>
+          </View>
+        ) : over ? (
           <Body live>{t("join.applianceTimeUp")}</Body>
         ) : (
           <WritingPractice
-            key={`${run.id}@${run.startedAt}`}
+            key={runKey}
             fixed
             locale={locale}
             initialWord={run.steps.map((step) => step.text).join("")}
             startIndex={Math.min(run.done, total - 1)}
             onGraded={({ index }) => room.finish(index)}
+            onFinish={() => setWroteAll(runKey)}
             maxCanvas={420}
           />
         )}
-        {finished && <Body live>{t("join.applianceAllDone")}</Body>}
       </Sheet>
     );
   }
@@ -250,84 +256,97 @@ export type DockRecord = {
   onPress: () => void;
 };
 
-// The one round button at the bottom left, for two jobs that swap as the screen changes. While the
-// student can speak an answer it is the 🎤 record button (tap to start, tap again to send); any
-// other time the teacher has questions open it is the ✋ Ask Tommy button. It sits above the footer
-// bar when there is one.
+// A tap this soon after the round button changed job is taken as meant for the old job, and dropped.
+const MODE_SETTLE_MS = 900;
+
+// The one round button at the bottom left, for two jobs that swap as the screen changes, always in
+// the same place and the same size. While the student can speak an answer it is 🎤 Answer (tap to
+// start, tap again to send); any other time the teacher has questions open it is ✋ Ask Tommy, which
+// records the question the same way, with no pop-up. A question being recorded keeps the button
+// until it is sent, even if answers open meanwhile (the room then takes it as the answer). When the
+// job changes the button pops and ignores taps for a moment, so a tap meant for the old job (a slow
+// phone, a quick finger) does nothing. It sits above the footer bar when there is one.
 export function DockButton({ room, record }: { room: TutorRoom; record?: DockRecord | null }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
   const footerHeight = useFooterHeight();
-  const canAsk = room.shown && !room.panelOpen;
-  if (room.panelOpen || (!record && !canAsk)) return null;
+  const asking = room.busy;
+  const mode: "ask" | "answer" | null = asking ? "ask" : record ? "answer" : room.shown ? "ask" : null;
+  const [settleUntil, setSettleUntil] = useState(0);
+  const lastMode = useRef(mode);
+  const pop = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const before = lastMode.current;
+    lastMode.current = mode;
+    if (!before || !mode || before === mode) return;
+    setSettleUntil(Date.now() + MODE_SETTLE_MS);
+    pop.setValue(0.6);
+    Animated.spring(pop, { toValue: 1, friction: 4, tension: 120, useNativeDriver: false }).start();
+    const timer = setTimeout(() => setSettleUntil(0), MODE_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [mode, pop]);
+  if (!mode) return null;
+  const settling = () => settleUntil > Date.now();
   const bottom = footerHeight > 0 ? { bottom: tokens.space.md + footerHeight } : null;
-  const askButton = (
-    <View style={s.dockCol}>
-      <Pressable
-        onPress={room.openPanel}
-        disabled={room.locked}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: room.locked }}
-        accessibilityLabel={t(room.askTitleKey)}
-        testID="ask-tommy"
-        style={({ pressed }) => [s.askRound, room.locked && s.askLocked, pressed && s.pressed]}
-      >
-        <Text style={s.askEmoji}>✋</Text>
-      </Pressable>
-      <Text style={s.askLabel} numberOfLines={1}>{t(room.locked ? "join.barWait" : room.askButtonKey)}</Text>
-    </View>
-  );
-  if (!record) return <View style={[s.ask, bottom]} pointerEvents="box-none">{askButton}</View>;
 
-  const recording = record.phase === "recording";
-  const busy = record.phase === "starting" || record.phase === "sending";
-  const left = Math.max(0, Math.ceil((record.limitMs - record.elapsedMs) / 1000));
-  const off = !!record.disabled || busy;
+  const rec = mode === "ask" ? room.record : record!;
+  const recording = rec.phase === "recording";
+  const busy = rec.phase === "starting" || rec.phase === "sending";
+  const left = Math.max(0, Math.ceil((rec.limitMs - rec.elapsedMs) / 1000));
+  const off = mode === "ask" ? (room.locked && !recording) || busy : !!record!.disabled || busy;
+  const onPress = () => {
+    if (settling()) return;
+    if (mode === "ask") void room.toggleMic();
+    else record!.onPress();
+  };
+  const idleLabel = mode === "ask" ? (room.locked ? "join.barWait" : room.askButtonKey) : "join.dockAnswer";
+  const label = rec.phase === "sending" ? (mode === "ask" ? "join.askSending" : "buzzin.submitting") : recording ? "buzzin.recordingTitle" : idleLabel;
+  const emoji = recording ? "⏹" : mode === "ask" ? "✋" : "🎤";
+  // The line beside the button: the meter while recording, else what happened to the question.
+  const news = mode === "ask" && !recording && room.bubble && room.status !== "join.askIdle" && room.status !== "join.askRecording";
+
   return (
     <View style={[s.ask, s.dockRow, bottom]} pointerEvents="box-none">
       <View style={s.dockCol}>
-        <Pressable
-          onPress={record.onPress}
-          disabled={off}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: off, busy }}
-          accessibilityLabel={t("buzzin.record")}
-          testID="record"
-          style={({ pressed }) => [s.askRound, s.recordRound, recording && s.recordingRound, off && s.askLocked, pressed && s.pressed, css({ backgroundImage: recording ? undefined : "linear-gradient(180deg, #feca57 0%, #ff9f43 100%)" })]}
-        >
-          <Text style={s.askEmoji}>{recording ? "⏹" : "🎤"}</Text>
-        </Pressable>
-        <Text style={s.askLabel} numberOfLines={1}>{t(record.phase === "sending" ? "buzzin.submitting" : "buzzin.record")}</Text>
+        <Animated.View style={{ transform: [{ scale: pop }] }}>
+          <Pressable
+            onPress={onPress}
+            disabled={off}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: off, busy }}
+            accessibilityLabel={t(mode === "ask" ? room.askTitleKey : "join.dockAnswer")}
+            testID={mode === "ask" ? "ask-tommy" : "record"}
+            style={({ pressed }) => [
+              s.askRound,
+              mode === "answer" && s.recordRound,
+              recording && s.recordingRound,
+              off && s.askLocked,
+              pressed && s.pressed,
+              mode === "answer" && !recording ? css({ backgroundImage: "linear-gradient(180deg, #feca57 0%, #ff9f43 100%)" }) : null,
+            ]}
+          >
+            <Text style={s.askEmoji}>{emoji}</Text>
+          </Pressable>
+        </Animated.View>
+        <Text style={s.askLabel} numberOfLines={1}>{t(label)}</Text>
       </View>
       {recording ? (
         <View style={s.meterBubble} accessibilityLiveRegion="polite">
           <View style={s.meterTrack}>
-            <View style={[s.meterFill, { width: `${Math.round(Math.min(1, 0.06 + record.level * 9) * 100)}%` }]} />
+            <View style={[s.meterFill, { width: `${Math.round(Math.min(1, 0.06 + rec.level * 9) * 100)}%` }]} />
           </View>
           <Text style={s.meterText}>{t("buzzin.recordingTitle")} · {left}s</Text>
-          <Text style={s.meterText}>{t("buzzin.stepSubmit")}</Text>
-          {record.quiet && <Text style={s.meterText}>{t("openAnswer.noSound")}</Text>}
+          <Text style={s.meterText}>{t(mode === "ask" ? "join.askRecording" : "buzzin.stepSubmit")}</Text>
+          {rec.quiet && <Text style={s.meterText}>{t("openAnswer.noSound")}</Text>}
         </View>
+      ) : news ? (
+        <Pressable onPress={room.close} style={s.meterBubble} accessibilityLiveRegion="polite" accessibilityRole="button" accessibilityLabel={t("join.askClose")} testID="ask-status">
+          <Text style={s.meterText}>{t(room.statusKey)}</Text>
+          {!!room.heard && <Text style={s.meterText}>“{room.heard}”</Text>}
+        </Pressable>
       ) : null}
     </View>
-  );
-}
-
-export function TutorPanel({ room }: { room: TutorRoom }) {
-  const { t } = useI18n();
-  const { tokens } = useStyles();
-  const s = makeStyles(tokens);
-  if (!room.shown || !room.panelOpen) return null;
-  const done = room.status === "join.askWait" || room.status === "join.askAnswering" || room.status === "join.askQueued";
-  return (
-    <Sheet label={t(room.askTitleKey)}>
-      <Title>{t(room.askTitleKey)}</Title>
-      <Body live>{t(room.statusKey)}</Body>
-      {!!room.heard && <Text style={s.answer}>“{room.heard}”</Text>}
-      {!done && !room.recordLocked && <RecordButton {...room.record} idleKey={room.askButtonKey} onPress={room.toggleMic} testID="ask-mic" />}
-      <Button label={t("join.askClose")} onPress={room.close} testID="ask-close" />
-    </Sheet>
   );
 }
 
@@ -360,6 +379,8 @@ function makeStyles(t: Tokens) {
     sheetScroll: { flexGrow: 1, justifyContent: "center", padding: t.space.md },
     pageBackdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.color.page, zIndex: 10 },
     pageScroll: { flexGrow: 1, padding: t.space.md },
+    doneCard: { backgroundColor: t.color.surface, borderRadius: t.radius.lg, paddingVertical: t.space.xl, paddingHorizontal: t.space.lg, marginTop: t.space.xl, alignItems: "center" },
+    doneText: { fontSize: t.font.title, fontWeight: "900", color: t.color.correct, textAlign: "center", ...({ textWrap: "balance" } as object) },
     pageBody: { width: "100%", maxWidth: 560, alignSelf: "center", gap: t.space.md },
     sheet: { width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: t.color.surface, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.md },
     option: { minHeight: t.minTouch, borderRadius: t.radius.md, borderWidth: 2, borderColor: t.color.primary, backgroundColor: t.color.surface, justifyContent: "center", padding: t.space.md },

@@ -114,7 +114,13 @@ export function closeSpellRace(state, now) {
   if (!race) return [];
   queueSpellScores(state, now);
   delete state.session.spell;
-  return [{ event: "spell_state", data: { id: race.id, open: false, words: race.words.map(({ word, emoji }) => ({ word, emoji })) } }];
+  // Each student who played also hears which words they spelled, for their class report (useClassReport).
+  const mine = Object.entries(race.players || {}).map(([playerId, player]) => ({
+    event: "spell_mine",
+    toPlayer: playerId,
+    data: { id: race.id, solved: [...(player.solved || [])], points: player.points || 0 },
+  }));
+  return [{ event: "spell_state", data: { id: race.id, open: false, words: race.words.map(({ word, emoji }) => ({ word, emoji })) } }, ...mine];
 }
 
 // What a student who joins (or reloads) during a race needs to carry on where they were.

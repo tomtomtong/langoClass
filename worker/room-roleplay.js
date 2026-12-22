@@ -53,6 +53,8 @@ export function roleplayReply(state, data, ctx) {
         persona,
         npcLine: clip(String(data?.npcLine || "").replace(/\s+/g, " ").trim(), 120),
         text,
+        // The picked student, so their phone keeps the exchange for their report (applyRoleplayJob).
+        playerId: clip(String(data?.playerId || ""), 64),
         last: data?.last === true,
         history,
         language: languageOf(data?.language) === "zh" ? "zh" : "yue",
@@ -149,8 +151,13 @@ export function parseRoleplayReply(text) {
 
 export function applyRoleplayJob(state, job, outcome) {
   if (!outcome?.ok || !outcome.reply) return done(state, { ack: { ok: false, error: outcome?.error || "No reply." } });
+  // The student who spoke keeps what they said and the character's answer, for their own report.
+  const mine = job.playerId
+    ? [{ event: "roleplay_mine", toPlayer: job.playerId, data: { cue: job.npcLine || "", said: job.text, reply: outcome.reply } }]
+    : [];
   return done(state, {
     ack: { ok: true, reply: outcome.reply, ...(outcome.audioId ? { audioContent: audioRef(outcome.audioId), format: outcome.format || "mp3" } : {}) },
+    broadcasts: mine,
   });
 }
 

@@ -282,6 +282,16 @@ test("a say-it-with-me scene may name the language the sentence is in", () => {
   assert.deepEqual(paths(validateLessonScript(input)), ["scenes[1].language"]);
 });
 
+test("a single read-along can keep a registered animation", () => {
+  const input = copy();
+  input.scenes[1].scene = "seahorse-dad";
+  const result = validateLessonScript(input);
+  assert.ok(result.ok);
+  assert.equal(result.script.scenes[1].scene, "seahorse-dad");
+  input.scenes[1].scene = "unknown-drawing";
+  assert.deepEqual(paths(validateLessonScript(input)), ["scenes[1].scene"]);
+});
+
 test("a quiz may play a video (e.g. the ad) after the answer, up to a minute", () => {
   const input = copy();
   input.scenes[2].revealVideo = { src: "/uploads/autoclass/_media/remy-martin-ad.mp4", from: 2, seconds: 30 };
@@ -776,4 +786,28 @@ test("a poll's teaching card may name a drawn scene, and only one the frame can 
   const bad = structuredClone(base);
   bad.scenes.find((s) => s.kind === "poll").explain[0].scene = "no-such-scene";
   assert.ok(validateLessonScript(bad, { id: "kids-trivia-1-animals" }).errors.some((e) => /explain\[0\]\.scene/.test(e.path || e.message || JSON.stringify(e))));
+});
+
+test("Kids Trivia keeps the matching drawing on all nine English recording turns", () => {
+  for (const [lesson, words] of [
+    ["1-animals", ["octopus", "seahorse", "elephant"]],
+    ["2-body", ["heart", "bone", "spine"]],
+    ["3-space-earth", ["Venus", "sound", "lightning"]],
+  ]) {
+    const raw = readFileSync(new URL("../autoclass-video/lessons/kids-trivia-" + lesson + ".json", import.meta.url), "utf8");
+    if (lesson === "1-animals") assert.doesNotMatch(raw, /北極熊|polar.?bear/i);
+    const { ok, script, errors } = validateLessonScript(JSON.parse(raw));
+    assert.ok(ok, JSON.stringify(errors));
+    const turns = script.scenes.filter((s) => s.kind === "speak");
+    assert.deepEqual(turns.map((s) => s.sentence), words);
+    for (const turn of turns) {
+      const fact = script.scenes[script.scenes.indexOf(turn) - 1];
+      assert.equal(fact.kind, "fact");
+      assert.ok(turn.scene && turn.scene === fact.art.scene, turn.sentence);
+      assert.equal(turn.language, "en");
+      assert.equal(turn.seconds, 15);
+      assert.equal(turn.bgm, "silent");
+      assert.ok(turn.image && turn.ask.includes("<en>") && turn.again.includes("<en>"));
+    }
+  }
 });

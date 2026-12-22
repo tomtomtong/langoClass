@@ -231,3 +231,51 @@ test("the class report carries the student's average on each dimension", () => {
   const bo = reportFrames(state).find((f) => f.toPlayer === "bo").data.pronunciation;
   assert.equal(bo.dimensions, undefined, "no dimensions came back: none shown");
 });
+
+// The class summary at the top of each student's report: the lesson's recap, the class size and time stayed.
+import { summaryFrames } from "./room-report.js";
+import { lessonSummaryOf } from "./room-events.js";
+
+test("each student gets the lesson summary with their own time in the class", () => {
+  const state = room();
+  state.session.lessonTitle = "Animal homes";
+  state.session.lessonSummary = lessonSummaryOf([{ emoji: "🐦", label: "Bird", text: "lives in a nest" }, { nonsense: true }, "x"]);
+  state.session.participants = [
+    { userId: "ada", displayName: "Ada", joinedAt: 0 },
+    { userId: "bo", displayName: "Bo", joinedAt: 20 * 60000 },
+  ];
+  const frames = summaryFrames(state, 30 * 60000);
+  assert.deepEqual(frames.map((f) => [f.event, f.toPlayer, f.data.minutes, f.data.students]), [["class_summary", "ada", 30, 2], ["class_summary", "bo", 10, 2]]);
+  assert.deepEqual(frames[0].data.summary, [{ emoji: "🐦", label: "Bird", text: "lives in a nest" }]);
+  assert.equal(frames[0].data.title, "Animal homes");
+  assert.equal(frames[0].data.language, "", "the host page did not say");
+  state.session.lessonLanguage = "en";
+  assert.equal(summaryFrames(state, 30 * 60000)[0].data.language, "en");
+  state.session.participants = [];
+  assert.deepEqual(summaryFrames(state, 1), [], "no students, no frames");
+});
+
+test("the host's lesson summary is clipped to eight short rows", () => {
+  const rows = lessonSummaryOf(Array.from({ length: 12 }, (_, i) => ({ label: `L${i}`, text: "t".repeat(500) })));
+  assert.equal(rows.length, 8);
+  assert.equal(rows[0].text.length <= 120, true);
+  assert.deepEqual(lessonSummaryOf("nope"), []);
+});
+
+import { practiceDetail } from "./room-report.js";
+
+test("a go keeps its few weakest sounds and tones, lowest first, each once", () => {
+  const detail = practiceDetail({
+    words: [
+      { word: "coffee,", overall: 70, sounds: [{ sound: "k", score: 98 }, { sound: "ɑ", score: 42 }] },
+      { word: "一", overall: 90, sounds: [{ sound: "y", score: 100 }], tone: 30, pinyin: "yi1" },
+      { word: "please", overall: 50, sounds: [{ sound: "z", score: 55 }, { sound: "l", score: 59 }] },
+    ],
+  });
+  assert.deepEqual(detail.sounds, [
+    { word: "一", sound: "yi1", score: 30, tone: true },
+    { word: "coffee", sound: "ɑ", score: 42 },
+    { word: "please", sound: "z", score: 55 },
+  ]);
+  assert.equal(practiceDetail({ words: [{ word: "ok", overall: 99, sounds: [{ sound: "o", score: 99 }] }] }), null, "nothing weak, nothing kept");
+});

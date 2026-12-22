@@ -51,6 +51,8 @@
     // ---- The waiting room ----
     ["Waiting room", "等候室", "等候室", "等候室"],
     ["Scan with your phone to join", "用手機掃描加入", "用手機掃描加入", "用手机扫描加入"],
+    ["📱 At the end, get your class report on WhatsApp", "📱 堂尾可以用 WhatsApp 收學習報告", "📱 下課時可以用 WhatsApp 收學習報告", "📱 下课时可以用 WhatsApp 收学习报告"],
+    ["📱 Look at your phone: type your WhatsApp number to get today's report", "📱 睇下你部手機：入 WhatsApp 號碼，就收到今堂嘅學習報告", "📱 看看你的手機：輸入 WhatsApp 號碼，就能收到這堂課的學習報告", "📱 看看你的手机：输入 WhatsApp 号码，就能收到这堂课的学习报告"],
     ["Countdown starts", "開始倒數", "開始倒數", "开始倒数"],
     ["Getting ready…", "準備緊", "準備中", "准备中"],
     ["Students in", "已入場同學", "已入場同學", "已入场同学"],
@@ -58,7 +60,6 @@
     ["Waiting for students…", "等緊同學入場……", "等待同學入場……", "等待同学入场……"],
     ["Start now", "即刻開始", "立即開始", "立即开始"],
     ["Online", "上線", "上線", "在线"],
-    ["Tap to fold or unfold the QR code", "撳一下收埋／展開二維碼", "點一下收合／展開二維碼", "点一下收起／展开二维码"],
     ["This class is still open (room {code}). Carry on with it?", "呢堂仲開緊（房號 {code}）。要接返嗎？", "這堂課還開著（房號 {code}）。要接著上嗎？", "这堂课还开着（房号 {code}）。要接着上吗？"],
     ["Carry on with this class", "接返呢堂", "接著上這堂", "接着上这堂"],
     ["Open a new room", "開新房間", "開新房間", "开新房间"],
@@ -225,6 +226,8 @@
     "Try again": "もう一度",
     "Waiting room": "待合室",
     "Scan with your phone to join": "スマホで読み取って参加",
+    "📱 At the end, get your class report on WhatsApp": "📱 授業のあと、WhatsApp でレポートを受け取れます",
+    "📱 Look at your phone: type your WhatsApp number to get today's report": "📱 スマホを見てね：WhatsApp の番号を入れると今日のレポートが届きます",
     "Countdown starts": "カウントダウン",
     "Getting ready…": "準備中…",
     "Students in": "参加している人",
@@ -232,7 +235,6 @@
     "Waiting for students…": "参加者を待っています……",
     "Start now": "今すぐ始める",
     "Online": "オンライン",
-    "Tap to fold or unfold the QR code": "押して QR コードをたたむ／広げる",
     "This class is still open (room {code}). Carry on with it?": "この授業はまだ開いています（部屋 {code}）。続けますか？",
     "Carry on with this class": "この授業を続ける",
     "Open a new room": "新しい部屋を開く",
@@ -359,8 +361,9 @@
   for (const row of ROWS) for (const code of Object.keys(COLUMN)) TABLES[code][row[0]] = row[COLUMN[code]];
 
   // Lessons whose big screen is always in one language, whoever runs it: the Japanese–English
-  // Christmas lesson is run by Japanese speakers (it opens without a login, so there are no prefs).
-  const PAGE_LOCALE = { "christmas-japanese-english": "ja" };
+  // Christmas lesson is run by Japanese speakers, and Little Gita is an English class (both open without a
+  // login, so there are no prefs).
+  const PAGE_LOCALE = { "christmas-japanese-english": "ja", "little-gita-1-courage-to-try": "en" };
   function pageLocale() {
     try {
       return PAGE_LOCALE[new URLSearchParams(global.location?.search || "").get("lesson") || ""] || "";

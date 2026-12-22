@@ -7,10 +7,11 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Animated, Easing, Image as RNImage, Text, View } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Circle } from "react-native-svg";
-import { Autoclass, type Participant, type RoomSocket } from "@lango/core";
-import { ThemeProvider, TOKENS, useI18n } from "@lango/ui";
+import { Autoclass, formatRoomCode, type Participant, type RoomSocket } from "@lango/core";
+import { QrCode, ThemeProvider, TOKENS, useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
+import { useJoinUrl } from "../src/useJoinUrl.ts";
 import { Body, Button, Card, Chip, Field, Heading, Screen, useStyles } from "../src/kit.tsx";
 import { Board, ExerciseFrame, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
 import { useAutoclass, type GroupView, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
@@ -241,6 +242,7 @@ function Stage({
             {ac.poll && <PollBoard poll={ac.poll} />}
             {ac.result && <ResultPage view={ac.result} />}
             {ac.tutor && <TutorCard view={ac.tutor} />}
+            <JoinCorner roomId={roomId} />
           </View>
           {ac.hands && !ac.tutor && (
             <Text style={[s.status, { color: tokens.color.primary }]} accessibilityLiveRegion="polite" testID="lesson-hands">
@@ -256,6 +258,21 @@ function Stage({
     </ExerciseFrame>
   );
   return paper ? <ThemeProvider variant="paper-collage">{frame}</ThemeProvider> : frame;
+}
+
+// The QR code and room code in the top right for the whole lesson, so someone who comes in late can
+// always scan in (public/autoclass.html .roomcard).
+function JoinCorner({ roomId }: { roomId: string }) {
+  const { t } = useI18n();
+  const { api, origin, prefs } = useHostSession();
+  const url = useJoinUrl(api, origin, roomId, prefs.locale);
+  if (!url) return null;
+  return (
+    <View pointerEvents="none" testID="lesson-join-qr" style={{ position: "absolute", top: 10, right: 10, zIndex: 20, alignItems: "center", gap: 4, padding: 6, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.94)" }}>
+      <QrCode value={url} size={104} label={t("waiting.scanToJoin")} />
+      <Text style={{ fontSize: 16, fontWeight: "900", letterSpacing: 2, color: "#EA580C" }}>{formatRoomCode(roomId)}</Text>
+    </View>
+  );
 }
 
 // "Linked: 3 places · group 1234", so a teacher can check every place is in the same group.

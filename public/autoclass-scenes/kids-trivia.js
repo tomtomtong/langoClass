@@ -3,7 +3,7 @@
 const INK = "#302942";
 const PAPER = "#fff7e5";
 
-function diagram(p, t, { top, bottom, art, reveal, still }) {
+function diagram(p, t, { top, bottom, art, reveal, still, idle }) {
   const svg = `<svg id="${p}-scene" class="scene-svg" viewBox="0 0 1100 520" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="${p}-sky" x2="0" y2="1">
@@ -17,11 +17,14 @@ function diagram(p, t, { top, bottom, art, reveal, still }) {
     <rect width="1100" height="520" fill="url(#${p}-paper)"/>
     <g stroke-linejoin="round" stroke-linecap="round" font-family="system-ui, sans-serif" font-weight="800">${art}</g>
   </svg>`;
+  const revealStillAt = t.go + still;
   const lines = [
     `tl.fromTo("#${p}-scene", { opacity: 0 }, { opacity: 1, duration: 0.35 }, ${t.at});`,
     ...reveal,
+    // During practice, keep the revealed comparison visible and give it a quiet idle motion.
+    ...(t.revealed ? [`tl.to("#${p}-${idle}", { opacity: .55, duration: 1.2, yoyo: true, repeat: 39, ease: "sine.inOut" }, ${revealStillAt});`] : []),
   ].join("\n");
-  return { svg, lines, revealStillAt: t.go + still };
+  return { svg, lines, revealStillAt };
 }
 
 function heartPump(p, t) {
@@ -34,7 +37,7 @@ function heartPump(p, t) {
   ];
   const heart = "M546 300 C526 280 473 249 471 209 C468 172 510 155 546 186 C578 151 624 167 625 208 C627 247 574 286 546 300Z";
   return diagram(p, t, {
-    top: "#562d52", bottom: "#c97079", still: 3.1,
+    top: "#562d52", bottom: "#c97079", still: 3.1, idle: "flow",
     art: `
       <ellipse cx="550" cy="228" rx="334" ry="151" fill="#f28c99" opacity=".17"/>
       <ellipse cx="550" cy="228" rx="249" ry="126" fill="none" stroke="#ffd8ce" stroke-width="2" opacity=".35"/>
@@ -67,10 +70,10 @@ function bonesJoin(p, t) {
   const leftPlate = "M540 161 C456 154 418 204 435 254 Q459 287 540 279 L546 258 L534 238 L547 216 L536 196Z";
   const rightPlate = "M540 161 C624 154 662 204 645 254 Q621 287 540 279 L546 258 L534 238 L547 216 L536 196Z";
   return diagram(p, t, {
-    top: "#294f58", bottom: "#518b87", still: 3.5,
+    top: "#294f58", bottom: "#518b87", still: 3.5, idle: "halo",
     art: `
       <ellipse cx="540" cy="221" rx="188" ry="122" fill="#b5e2cf" opacity=".15"/>
-      <ellipse cx="540" cy="221" rx="221" ry="144" fill="none" stroke="#b5e2cf" stroke-width="2" opacity=".28"/>
+      <ellipse id="${p}-halo" cx="540" cy="221" rx="221" ry="144" fill="none" stroke="#b5e2cf" stroke-width="2" opacity=".28"/>
       <g transform="translate(-42 0)"><path id="${p}-left" d="${leftPlate}" fill="#ffdea7" stroke="${INK}" stroke-width="6"/></g>
       <g transform="translate(42 0)"><path id="${p}-right" d="${rightPlate}" fill="#fff0ca" stroke="${INK}" stroke-width="6"/></g>
       <g id="${p}-joined" opacity="0">
@@ -106,7 +109,7 @@ function soundInVacuum(p, t) {
     { id: "vacuum", x: 570, color: "#343257", label: "真空", dot: "#ffc583" },
   ];
   return diagram(p, t, {
-    top: "#151b3d", bottom: "#47497a", still: 3.5,
+    top: "#151b3d", bottom: "#47497a", still: 3.5, idle: "air-result",
     art: panels.map(({ id, x, color, label, dot }) => `
       <g transform="translate(${x} 140)">
         <rect width="302" height="167" rx="28" fill="${color}" stroke="#b1bde4" stroke-width="3"/>
@@ -142,7 +145,7 @@ function lightningHeat(p, t) {
       <circle cx="0" cy="286" r="17" fill="${color}" stroke="${INK}" stroke-width="4"/>
     </g>`;
   return diagram(p, t, {
-    top: "#263756", bottom: "#7787a5", still: 3.8,
+    top: "#263756", bottom: "#7787a5", still: 3.8, idle: "heat",
     art: `
       <path d="M0 429 Q170 383 360 435 T690 429 T1100 412 V520 H0Z" fill="#405d68"/>
       <path d="M0 464 Q225 422 410 462 T790 455 T1100 457 V520 H0Z" fill="#344a5d"/>

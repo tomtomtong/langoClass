@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { applyRoomEvent, applyRoomJob, applyRoomTimer, buzzSubmitCheck, markSocketClosed, openAnswerSubmitCheck, tutorAskCheck } from "./room-events.js";
+import { applyRoomEvent, applyRoomJob, applyRoomTimer, askIsLateAnswer, buzzSubmitCheck, markSocketClosed, openAnswerSubmitCheck, tutorAskCheck } from "./room-events.js";
 import { parseRoleplayReply, roleplayPrompt } from "./room-roleplay.js";
 import { parseTutorReply, tutorDropped, tutorJobFor, tutorLanguage, tutorPrompt, tutorQuestionLine } from "./room-tutor.js";
 import { clearRoomGroup, hostCheck, joinCheck, roomGroupCode, setRoomGroup } from "./room-group.js";
@@ -19,7 +19,7 @@ import { savePractice } from "./practice-store.js";
 import { saveScoreBatch } from "./score-store.js";
 import { recordBatchRewards, rewardsShown, sendPendingGrants } from "./reward-grants.js";
 import { reportTicketFrames } from "./report-whatsapp.js";
-import { reportFrames } from "./room-report.js";
+import { reportFrames, summaryFrames } from "./room-report.js";
 import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-log.js";
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
 import { readLesson } from "./autoclass-lessons.js";
@@ -150,7 +150,7 @@ export class RoomDurableObject extends DurableObject {
       // Each phone gets its own class report (and, in a demo-page class, its ticket to have it sent by
       // WhatsApp: report-whatsapp.js) just before it hears the class ended.
       const tickets = await reportTicketFrames(this.env, state).catch(() => []);
-      this.#broadcast([...reportFrames(state), ...tickets, { event: "session_ended", data: { reason } }]);
+      this.#broadcast([...summaryFrames(state), ...reportFrames(state), ...tickets, { event: "session_ended", data: { reason } }]);
     }
     return { ok: true, scoresPending: await this.#finishClose() };
   }
@@ -210,6 +210,11 @@ export class RoomDurableObject extends DurableObject {
       return;
     }
 
+    // A question started after the answer window opened is the student's answer (room-open-answer.js
+    // askIsLateAnswer): their phone had not yet turned the round button from Ask into Record.
+    const askAsAnswer = incoming.event === "ask_question" && askIsLateAnswer(state, incoming.data, ctx());
+    if (askAsAnswer) incoming = { ...incoming, event: "submit_openanswer_response" };
+
     if (["submit_buzzin_response", "submit_openanswer_response", "ask_question"].includes(incoming.event)) {
       const checks = { submit_buzzin_response: buzzSubmitCheck, submit_openanswer_response: openAnswerSubmitCheck, ask_question: tutorAskCheck };
       const check = checks[incoming.event](state, ctx());
@@ -247,6 +252,7 @@ export class RoomDurableObject extends DurableObject {
     }
 
     const result = applyRoomEvent(state, incoming, ctx());
+    if (askAsAnswer && result.ack) result.ack = { ...result.ack, asAnswer: true };
     roomEventUsage(this.env, this.ctx, incoming.event, result.ack);
     if (result.state) this.#write(result.state);
     if (result.attachment) {
@@ -746,7 +752,7 @@ export class RoomDurableObject extends DurableObject {
           // Scores save again on every flush (nothing changes); the rewards wait for their retry.
           if ((batch.rewardRetryAt || 0) > Date.now()) continue;
           const rewards = await this.#recordRewards(batch);
-          for (const item of rewards.earned) earned.push({ ...item, exerciseId: batch.exerciseId });
+          for (const item of rewards.earned) earned.push({ ...item, exerciseId: batch.exerciseId, exerciseType: batch.exerciseType || "" });
           if (!rewards.finished) {
             rewardTries.add(batch.id);
             continue;
@@ -802,7 +808,7 @@ export class RoomDurableObject extends DurableObject {
       return {
         event: "reward_earned",
         toPlayer: item.studentId,
-        data: { exerciseId: item.exerciseId, corn: item.corn, sessionCorn: totals[item.studentId] },
+        data: { exerciseId: item.exerciseId, exerciseType: item.exerciseType || "", corn: item.corn, sessionCorn: totals[item.studentId] },
       };
     });
   }

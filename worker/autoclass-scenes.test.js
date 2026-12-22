@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { SCENES } from "../public/autoclass-scenes/index.js";
-import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES } from "../lib/autoclass-script.mjs";
+import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES } from "../lib/autoclass-script.mjs";
 
 const files = ["elephant-jump", "octopus-hearts", "seahorse-dad", "animal-homes"];
 
@@ -17,7 +17,7 @@ test("the live copies of the scenes match the video's", () => {
 });
 
 test("every scene draws an svg and a timeline script that runs on a gsap-like timeline", () => {
-  const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "butterfly-flutter", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES];
+  const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "butterfly-flutter", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES];
   assert.deepEqual([...STAGE_SCENES].sort(), [...names].sort(), "a lesson may name exactly the scenes the frame can draw");
   // the closing recap's little moving animals are drawn by the frame too, but a lesson cannot name them as a scene
   const icons = [...["nest", "hive", "river", "burrow", "cave", "pond"].map((h) => `icon-${h}`), "fx-confetti"];
@@ -33,11 +33,48 @@ test("every scene draws an svg and a timeline script that runs on a gsap-like ti
 });
 
 test("the live lesson scenes give every element they move an id, and ids are unique", () => {
-  for (const name of [...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES]) {
+  for (const name of [...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES]) {
     const art = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
     const ids = [...art.svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length, `${name}: duplicate ids`);
     for (const m of art.lines.matchAll(/#(sc-[\w-]+)/g)) assert.ok(ids.includes(m[1]), `${name}: #${m[1]} is moved but not drawn`);
     assert.doesNotMatch(art.svg, /stroke="[^"]*"[^>]*\sstroke="/, `${name}: an element has two strokes`);
+  }
+});
+
+test("every Jessica and Gita card changes a real character pose within its sprite strip", () => {
+  const cast = new Set();
+  for (const scene of [...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES]) {
+    const { svg, lines } = SCENES[scene]("sc", { at: 0, go: 1, leave: 90 });
+    const actors = new Map();
+    for (const match of svg.matchAll(/id="sc-pose-([a-z]+)"[^>]*viewBox="(\d+) 0 1 1"><image href="([^"]+)" width="(\d+)"/g)) {
+      const [, name, initial, url, count] = match;
+      assert.ok(Number(initial) < Number(count));
+      assert.ok(readFileSync(new URL("../public" + url, import.meta.url)).length > 0);
+      cast.add(name);
+      actors.set(name, { initial, count: Number(count) });
+    }
+    let changed = false;
+    for (const match of lines.matchAll(/tl\.set\("#sc-pose-([a-z]+)", \{ attr: \{ viewBox: "(\d+) 0 1 1" \} \}, ([\d.]+)\)/g)) {
+      const [, name, index, time] = match;
+      const actor = actors.get(name);
+      assert.ok(actor && Number(index) < actor.count, scene + " " + name);
+      assert.ok(Number(time) >= 1 && Number(time) < 90);
+      if (index !== actor.initial) changed = true;
+    }
+    assert.ok(changed, scene);
+  }
+  assert.deepEqual([...cast].sort(), ["ari", "chris", "dan", "ira", "jessica", "ryan", "tommy", "vivana"]);
+});
+
+test("every character speaking on a story card has a sprite to highlight", () => {
+  for (const id of ["hanzi-story-writing", "little-gita-1-courage-to-try"]) {
+    const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
+    for (const card of script.scenes.filter((s) => s.dialogue)) {
+      const { svg } = SCENES[card.art.scene]("sc", { at: 0, go: 1, leave: 90 });
+      for (const { speaker } of card.dialogue) {
+        assert.ok(svg.includes('id="sc-pose-' + speaker.toLowerCase() + '"'), card.art.scene + " " + speaker);
+      }
+    }
   }
 });

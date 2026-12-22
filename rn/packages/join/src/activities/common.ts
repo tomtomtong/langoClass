@@ -52,7 +52,8 @@ export function useRecording(recorder: Recorder, { minMs, maxMs }: { minMs: numb
 
   const cancel = useCallback(() => {
     clear();
-    if (recorder.isRecording()) recorder.cancel();
+    // The microphone is shared (asking Tommy, answering): only stop it if this one is using it.
+    if (phaseRef.current !== "idle" && recorder.isRecording()) recorder.cancel();
     setPhase("idle");
     setLevel(0);
     setQuiet(false);
@@ -119,7 +120,7 @@ export function useRecording(recorder: Recorder, { minMs, maxMs }: { minMs: numb
   // The caller sets idle once the server has the answer (or turned it down).
   const sent = useCallback(() => setPhase("idle"), []);
 
-  return { phase, elapsedMs, limitMs, level, quiet, start, finish, cancel, sent };
+  return { phase, phaseRef, elapsedMs, limitMs, level, quiet, start, finish, cancel, sent };
 }
 
 export function recordErrorKey(result: Extract<RecordFinish, { ok: false }>): string {

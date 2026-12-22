@@ -294,7 +294,7 @@
     const avatar = document.createElement("span");
     avatar.className = "vivana-avatar";
     avatar.setAttribute("aria-hidden", "true");
-    avatar.innerHTML = '<span class="vivana-motion"><img src="/assets/little-gita/vivana.webp" alt="" draggable="false"><span class="vivana-speech"><i></i><i></i><i></i></span></span>';
+    avatar.innerHTML = '<span class="vivana-motion"><span class="vivana-face"></span><span class="vivana-speech"><i></i><i></i><i></i></span></span>';
     return avatar;
   }
 
@@ -690,7 +690,7 @@
         for (const [k, url] of urls.entries()) {
           if (stopped) return;
           saidAny = true;
-          setTommyTalking(true);
+          setTommyTalking(!chunk.speaker);
           await new Promise((resolve) => {
             const audio = takeAudio(url);
             setCurrentAudio(audio, "duck");
@@ -848,6 +848,7 @@
         return;
       }
       tommyEl.classList.toggle("is-talking", Boolean(tommyTalking) && !full);
+      tommyEl.classList.toggle("is-quiet", !tommyTalking); // full length has no quiet clip: the CSS sways the still frame
       for (const v of tommyEl.querySelectorAll("video")) {
         const isFull = v.classList.contains("is-full");
         const shouldPlay = isFull ? full && tommyTalking : true;
@@ -921,8 +922,8 @@
     }
 
     // The frame of a drawn scene. `hold`: it shows still and plays when `go()` is called (the story card's reveal).
-    const sceneFrame = (name, hold) =>
-      `<iframe class="ls-scene-frame" src="/autoclass-scene-frame.html?scene=${encodeURIComponent(name)}${hold ? "&hold=1" : ""}" title="" tabindex="-1" aria-hidden="true"></iframe>`;
+    const sceneFrame = (name, hold, revealed = false) =>
+      `<iframe class="ls-scene-frame" src="/autoclass-scene-frame.html?scene=${encodeURIComponent(name)}${hold ? "&hold=1" : ""}${revealed ? "&revealed=1" : ""}" title="" tabindex="-1" aria-hidden="true"></iframe>`;
     function sceneGo(root) {
       const frame = root?.querySelector(".ls-scene-frame");
       if (!frame) return;
@@ -1464,7 +1465,19 @@
       const replyAudioEl = isMediaUrl(scene.replyAudio) ? new Audio(scene.replyAudio) : null;
       if (cueAudioEl) cueAudioEl.preload = "auto";
       if (replyAudioEl) replyAudioEl.preload = "auto";
-      if (isMediaUrl(scene.image)) {
+      if (scene.scene) {
+        setSceneHtml(`
+          <div class="ls-scene ls-speak has-drawing">
+            <div class="ls-speak-drawing">${sceneFrame(scene.scene, false, true)}</div>
+            <div class="ls-speak-copy">
+              <span class="ls-eyebrow is-teal">${esc(L.speakTag)}</span>
+              <h2 class="ls-speak-line">${wordsHtml}</h2>
+              <p class="ls-hint">${esc(L.speakHint)}</p>
+              <p class="ls-done">✨ ${esc(L.wellDone)}</p>
+            </div>
+          </div>
+        `);
+      } else if (isMediaUrl(scene.image)) {
         const roleLabel = scene.role || L.speakTag;
         setSceneHtml(`
           <div class="ls-scene ls-speak has-roleplay">
@@ -1649,6 +1662,7 @@
               language: scene.language,
               voice: scene.voice,
               last,
+              playerId: picked[picked.length - 1] || "", // the picked student keeps the exchange in their report
             })
           )
           .then((got) => (got?.reply && got.url ? got : null))
@@ -1949,8 +1963,25 @@
       on("is-revealed");
       sceneGo(scn);
       playTone([[523, 0], [659, 0.07], [784, 0.14], [1047, 0.21]], { decay: 0.48, level: 0.9 });
-      await speak(scene.say);
+      const frame = scene.dialogue && scn?.querySelector(".ls-scene-frame");
+      const highlight = (speaker) => frame?.contentWindow?.postMessage({ cf: "speaker", speaker }, location.origin);
+      const badge = scn?.querySelector(".ls-fact-badge");
+      const label = badge?.textContent;
+      const caption = scn?.querySelector(".ls-fact-hook");
+      await speak(scene.say, [], (chunk, index) => {
+        if (!chunk.speaker) return;
+        const turn = scene.dialogue?.[index];
+        if (caption && turn?.speaker === chunk.speaker) {
+          caption.textContent = turn.text;
+          scn.classList.add("is-speaking");
+        }
+        if (badge) badge.textContent = chunk.speaker;
+        highlight(chunk.speaker);
+      });
       if (stopped) return;
+      scn?.classList.remove("is-speaking");
+      if (badge) badge.textContent = label;
+      if (frame) highlight("");
       on("is-why");
       await speak(scene.whySay);
       if (stopped) return;
@@ -2070,6 +2101,52 @@
       await delay(1000);
     }
 
+    // The demo page's last scene (hooks.reportCall, ?whatsapp=1): after the goodbye, Tommy beside a big phone
+    // tells the class to type their WhatsApp number on the phone for today's report, and to reply once to the
+    // message so its link opens (WhatsApp keeps a stranger's links shut until you reply). The three steps light
+    // up as he reaches them. His line is payload.reportCall (worker/report-whatsapp.js), voiced with the lesson.
+    async function playReportCall() {
+      const line = String(payload.reportCall || "").trim();
+      if (!line) return;
+      const W = yue
+        ? { title: "📱 WhatsApp 份學習報告畀你", steps: ["入 WhatsApp 號碼", "剔同意，㩒掣", "回覆一個字"], from: "Lango", report: "📄 你嘅學習報告", tap: "㩒入去睇", reply: "1" }
+        : { title: "📱 Get your report on WhatsApp", steps: ["Type your number", "Tick, then tap", "Reply with any letter"], from: "Lango", report: "📄 Your class report", tap: "Tap to open", reply: "1" };
+      stageEl.classList.remove("is-hero");
+      setSceneHtml(`
+        <div class="ls-scene ls-report-call">
+          <section class="ls-report-sheet">
+            <h2 class="ls-report-title">${esc(W.title)}</h2>
+            <div class="ls-report-body">
+              <div class="ls-report-phone" aria-hidden="true">
+                <div class="ls-report-bar">${esc(W.from)}</div>
+                <div class="ls-report-chat">
+                  <p class="ls-report-in"><b>${esc(W.report)}</b><span>${esc(W.tap)}</span></p>
+                  <p class="ls-report-out">${esc(W.reply)}</p>
+                </div>
+              </div>
+              <ol class="ls-report-steps">
+                ${W.steps.map((step, i) => `<li class="ls-report-step" data-step="${i}"><span>${i + 1}</span>${esc(step)}</li>`).join("")}
+              </ol>
+            </div>
+          </section>
+        </div>
+      `);
+      tommyShot = "side";
+      placeTommy("side");
+      const light = (i) => () => {
+        stageEl.querySelector(`.ls-report-step[data-step="${i}"]`)?.classList.add("is-on");
+        if (i === 2) stageEl.querySelector(".ls-report-out")?.classList.add("is-on");
+      };
+      playSfx(PAGE_SFX, 0.6);
+      // Both lines say the three steps in their 3rd, 4th and 5th sentences: each lights up as its sentence starts.
+      await speak(line, [], (chunk, c) => {
+        if (c >= 2 && c <= 4) light(c - 2)();
+      });
+      if (stopped) return;
+      [0, 1, 2].forEach((i) => light(i)());
+      await delay(2500);
+    }
+
     // Picks a BGM mood for each scene: explicit `scene.bgm` wins, otherwise each scene kind gets a
     // fitting feel (warm morning, playful comedy/trivia, full-throttle game energy, or boss hype).
     function moodForScene(scene) {
@@ -2186,6 +2263,10 @@
       paperChapter = Boolean(chapterWipe);
       await playOutro();
       if (stopped) return;
+      if (hooks.reportCall) {
+        await playReportCall();
+        if (stopped) return;
+      }
       stageEl.hidden = true;
       hooks.onEnded?.();
     }
@@ -2241,6 +2322,10 @@
     const leadFiles = new Set([START_SFX, CORRECT_SFX, PAGE_SFX, FANFARE_SFX, payload.tommyVideo || ""].filter(Boolean));
     const laterFiles = new Set(["/assets/soundeffect/applause-mid.mp3"]);
     const scenes = script.scenes || [];
+    // Fetch each cast once, before their story cards first appear.
+    const cast = lessonId === "hanzi-story-writing" ? ["jessica.webp", "ryan.webp", "tommy.webp", "chris.webp", "dan.webp"]
+      : lessonId === "little-gita-1-courage-to-try" ? ["ari.webp", "ira.webp", "vivana.svg"] : [];
+    cast.forEach(file => leadFiles.add("/assets/autoclass/story-poses/" + file));
     walkInto(leadFiles)(script.intro);
     walkInto(leadFiles)(scenes.slice(0, LEAD_SCENES));
     walkInto(laterFiles)(scenes.slice(LEAD_SCENES));
@@ -2249,7 +2334,7 @@
     walkInto(leadFiles)(script.audio?.sfx);
     // the drawn scenes' page, their drawing code and the animation library
     if (/"scene":\s*"|"scene:/.test(JSON.stringify([scenes, script.outro?.rows || []])) || scenes.some((sc) => sc?.kind === "quiz")) {
-      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/kids-trivia.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js", "/autoclass-scenes/machines.js"]) leadFiles.add(f);
+      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/kids-trivia.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js", "/autoclass-scenes/machines.js", "/autoclass-scenes/ai-scam.js", "/autoclass-scenes/story-poses.js", "/autoclass-scenes/hanzi-story.js", "/autoclass-scenes/gita-story.js"]) leadFiles.add(f);
     }
     const fetched = new Set();
 

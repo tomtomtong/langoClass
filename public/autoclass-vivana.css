@@ -8,13 +8,29 @@
   animation: vivana-hover 3.7s ease-in-out infinite;
 }
 
-.vivana-avatar img {
+.vivana-face {
+  --frame: 0;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  background: url("/assets/autoclass/story-poses/vivana.svg") 0 0 / 800% 100% no-repeat;
+  background-position-x: calc(var(--frame) * 100% / 7);
   filter: drop-shadow(0 .35rem .45rem rgb(14 41 57 / .22));
+  animation: vivana-blink 5.8s steps(1, end) infinite;
 }
+@keyframes vivana-blink {
+  0%, 95%, 98%, 100% { background-position-x: calc(var(--frame) * 100% / 7); }
+  96% { background-position-x: calc(100% / 7); }
+}
+.vivana-avatar.is-speaking .vivana-face { --frame: 2; }
+.has-vivana:has(.ls-intro:not(.ls-ghost)) .ls-vivana .vivana-face { --frame: 3; }
+.has-vivana:has(:is(.ls-ask,.ls-qa,.ls-quiz-listen):not(.ls-ghost)) .ls-vivana .vivana-face,
+.has-vivana .poll:not(.is-result) .vivana-face { --frame: 2; }
+.has-vivana:has(.ls-quiz.is-revealed:not(.ls-ghost)) .ls-vivana .vivana-face,
+.has-vivana .poll.is-result .vivana-face,
+.has-vivana .result.is-revealed.vivana-cheers .vivana-face { --frame: 6; }
+.has-vivana:has(.ls-outro:not(.ls-ghost)) .ls-vivana .vivana-face,
+.has-vivana .vivana-final .vivana-face { --frame: 7; }
 
 .vivana-motion {
   position: absolute;
@@ -62,7 +78,7 @@
 .has-vivana .ls-vivana.ls-tommy.is-side { width: calc(var(--frame-w) * .198); }
 .has-vivana .ls-vivana.ls-tommy.is-full { width: calc(var(--frame-w) * .174); }
 .has-vivana:has(.ls-intro:not(.ls-ghost)) .ls-vivana.ls-tommy.is-full { width: calc(var(--frame-w) * .137); }
-.is-paused :is(.vivana-avatar, .vivana-motion, .vivana-speech i),
+.is-paused :is(.vivana-avatar, .vivana-face, .vivana-motion, .vivana-speech i),
 .is-paused .vivana-motion::after { animation-play-state: paused !important; }
 
 .has-vivana :is(video.poll-tommy, video.tutor-tommy, video.result-tommy, .host-leaderboard__tommy-img) {
@@ -185,7 +201,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vivana-avatar,
+  .vivana-avatar, .vivana-face,
   .vivana-speech i { animation: none; }
   .has-vivana .vivana-motion,
   .has-vivana .vivana-motion::after { animation: none !important; }

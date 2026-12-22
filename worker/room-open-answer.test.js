@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRoomState } from "./room-state.js";
-import { applyRoomEvent, applyRoomJob, applyRoomTimer, markSocketClosed, openAnswerSubmitCheck } from "./room-events.js";
+import { applyRoomEvent, applyRoomJob, applyRoomTimer, askIsLateAnswer, markSocketClosed, openAnswerSubmitCheck } from "./room-events.js";
 
 const SPEECH = { speech: true, text: true };
 const NO_MODEL = { speech: false, text: false };
@@ -183,6 +183,24 @@ test("answers are refused before the window opens, from non-students, and when e
   assert.equal(answer(opened, "ada", "   ", 4000).ack.ok, false);
   assert.equal(answer(opened, "ada", "x".repeat(501), 4000).ack.ok, false);
   assert.equal(openAnswerSubmitCheck(opened, { role: "session_player", playerId: "ada", now: 4000 }).ok, true);
+});
+
+test("a question started after answers opened is the answer; one started well before is a question", () => {
+  const ada = (now) => ({ role: "session_player", playerId: "ada", now });
+  const opened = openedRoom(); // the window opened at 3000
+  // Started at 4000 (a slow phone still showed Ask Tommy): it is the answer.
+  assert.equal(askIsLateAnswer(opened, { heldMs: 2000 }, ada(6000)), true);
+  // Started just before the window opened, while Tommy was still reading the question.
+  assert.equal(askIsLateAnswer(opened, { heldMs: 4000 }, ada(5000)), true);
+  // Started long before: a real question.
+  assert.equal(askIsLateAnswer(opened, { heldMs: 9000 }, ada(6000)), false);
+  // An older phone that does not say when it started, a window not open yet, or already answered.
+  assert.equal(askIsLateAnswer(opened, {}, ada(6000)), false);
+  assert.equal(askIsLateAnswer(openRoom(), { heldMs: 100 }, ada(2500)), false);
+  const answered = answer(opened, "ada", "apple", 4000).state;
+  assert.equal(askIsLateAnswer(answered, { heldMs: 100 }, ada(6000)), false);
+  // Not a student in the room.
+  assert.equal(askIsLateAnswer(opened, { heldMs: 100 }, { role: "session_player", playerId: "stranger", now: 6000 }), false);
 });
 
 test("the timer closes the window, and a recording in flight still counts for a few seconds", () => {

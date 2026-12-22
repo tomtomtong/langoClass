@@ -49,10 +49,14 @@ export function useOpenAnswer(session: RoomSocket, state: PlayerState, recorder:
     };
   }, [session, apply]);
 
+  const submitLater = useRef<(timedOut?: boolean) => Promise<void>>(async () => {});
   useEffect(() => {
     if (!active || !seat) {
       if (!active) {
-        rec.cancel();
+        // The screen moved on while the student was still speaking (a slow phone, a quick class):
+        // send what they said, the room takes it a few seconds after time is up.
+        if (rec.phaseRef.current === "recording") void submitLater.current(true);
+        else rec.cancel();
         roundRef.current = null;
         setRound(null);
         setMine(null);
@@ -105,6 +109,7 @@ export function useOpenAnswer(session: RoomSocket, state: PlayerState, recorder:
   );
   const submitRef = useRef(submit);
   submitRef.current = submit;
+  submitLater.current = submit;
 
   const toggleRecord = useCallback(async () => {
     if (rec.phase === "recording") {
@@ -117,6 +122,6 @@ export function useOpenAnswer(session: RoomSocket, state: PlayerState, recorder:
     if (failed && !failed.ok) setMessageKey(recordErrorKey(failed));
   }, [rec.phase, rec.start, answering, remainingMs, turn]);
 
-  return { active, round, mine, myId, turn, messageKey, remainingMs, record: rec, toggleRecord };
+  return { active, round, mine, myId, turn, messageKey, remainingMs, record: rec, toggleRecord, apply };
 }
 export type OpenAnswerRoom = ReturnType<typeof useOpenAnswer>;

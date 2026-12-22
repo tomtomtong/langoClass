@@ -39,74 +39,31 @@
       "bgm": "silent"
     },
     {
-      "kind": "teach",
-      "title": [
-        "Ari",
-        "Wants",
-        "to",
-        "Race"
-      ],
-      "hl": 0,
-      "say": "Meet Ari and Ira. They are best friends, and they live in the Valley of Choices. Today, Ari has big news.",
-      "pairs": [
+      "kind": "fact",
+      "hook": "Ari has big news!",
+      "hookSay": "Meet Ari and Ira, best friends in the Valley of Choices. Ari has built a little robot, and he has big news. What do you think it is?",
+      "art": {
+        "scene": "gita-race-news"
+      },
+      "bubble": "I want to join the race!",
+      "say": "Ari wants to join the big robot race on Saturday! Then he feels a wobble in his tummy. What if my robot loses? Ira smiles. Let's go on an adventure, she says. I'll come with you!",
+      "why": "Feeling scared before something new is normal.",
+      "whySay": "Everyone feels a wobble before something new. Ari is scared of losing. Three challenges are waiting to help him find his courage.",
+      "doIt": "Show me your bravest superhero pose!",
+      "doSay": "Stand tall and show me your bravest superhero pose! Great! That's the courage to try.",
+      "card": "Scared? That's normal.",
+      "detectives": false,
+      "bgm": "lobby",
+      "dialogue": [
         {
-          "emoji": "🤖",
-          "stage": {
-            "background": "/uploads/autoclass/_media/gita-poster-valley.webp",
-            "actors": [
-              {
-                "image": "/uploads/autoclass/_media/gita-ari-cutout.webp",
-                "x": 550,
-                "y": 505,
-                "w": 200,
-                "motion": "hop",
-                "at": 0.6
-              }
-            ]
-          },
-          "home": "The Robot Race",
-          "sentence": "Ari wants to join the big robot race.",
-          "say": "Ari has built a little robot. The big robot race is on Saturday, and Ari really wants to join it.",
-          "repeat": ""
+          "speaker": "Ari",
+          "text": "I want to join the robot race on Saturday! But what if my robot loses?"
         },
         {
-          "emoji": "😟",
-          "image": "/uploads/autoclass/_media/gita-ari.jpg",
-          "home": "Ari Is Afraid",
-          "sentence": "What if my robot loses?",
-          "say": "But Ari feels a wobble in the tummy. What if my robot loses? What will everyone think?",
-          "repeat": ""
-        },
-        {
-          "emoji": "🌟",
-          "stage": {
-            "background": "/uploads/autoclass/_media/gita-poster-valley.webp",
-            "actors": [
-              {
-                "image": "/uploads/autoclass/_media/gita-ari-cutout.webp",
-                "x": 400,
-                "y": 505,
-                "w": 200,
-                "motion": "bob",
-                "at": 0.5
-              },
-              {
-                "image": "/uploads/autoclass/_media/gita-ira-cutout.webp",
-                "x": 700,
-                "y": 510,
-                "w": 225,
-                "motion": "sway",
-                "at": 1
-              }
-            ]
-          },
-          "home": "Ira Has an Idea",
-          "sentence": "Let's go on an adventure and find out.",
-          "say": "Ira smiles. Let's go on an adventure, she says. I'll come with you. Three challenges are waiting!",
-          "repeat": ""
+          "speaker": "Ira",
+          "text": "Let's go on an adventure! I'll come with you."
         }
-      ],
-      "bgm": "lobby"
+      ]
     },
     {
       "kind": "poll",
@@ -169,6 +126,33 @@
       "bgm": "reflection"
     },
     {
+      "kind": "fact",
+      "hook": "Did Ari's bridge stand up?",
+      "hookSay": "Remember Ari's bridge? Let's watch what happened, try by try.",
+      "art": {
+        "scene": "gita-bridge"
+      },
+      "bubble": "Try again with a new idea!",
+      "say": "Try one: wobble, splash! Try two: wobble, splash again! Ari thought about what went wrong. Try three: the bridge stands tall!",
+      "why": "Every fall taught Ari something new.",
+      "whySay": "Ari didn't stop. Each fall showed him a better way to build. That's how learning works.",
+      "doIt": "Count your tries on your fingers!",
+      "doSay": "Hold up your fingers and count with Ari. One, two, three! The third try worked!",
+      "card": "Fall, learn, try again",
+      "detectives": false,
+      "bgm": "reflection",
+      "dialogue": [
+        {
+          "speaker": "Ira",
+          "text": "Oh no, the bridge fell! There it goes again! What if we try a new idea?"
+        },
+        {
+          "speaker": "Ira",
+          "text": "Look! It held on the third try!"
+        }
+      ]
+    },
+    {
       "kind": "poll",
       "q": "Level 3: The last gate is locked. What does Ari do?",
       "options": [
@@ -197,12 +181,56 @@
       "bgm": "reflection"
     },
     {
+      "kind": "fact",
+      "hook": "How did Ari open the locked gate?",
+      "hookSay": "The last gate would not open. Ari pushed and pushed. Watch what he did next.",
+      "art": {
+        "scene": "gita-gate"
+      },
+      "bubble": "Pause. Breathe.",
+      "say": "Ari stopped pushing. He took a deep breath. Then my light showed him a key: a different way. Click! The gate opened.",
+      "why": "When one way doesn't work, try a different way.",
+      "whySay": "Pushing harder didn't help. Pausing, breathing and choosing a new way did. That takes courage too.",
+      "doIt": "Take a big deep breath with Ari.",
+      "doSay": "Breathe in slowly, and breathe out. Feel calmer? Now you're ready to choose again.",
+      "card": "Pause, breathe, try a new way",
+      "detectives": false,
+      "bgm": "reflection",
+      "dialogue": [
+        {
+          "speaker": "Ari",
+          "text": "It won't budge. I'll stop and take a deep breath."
+        },
+        {
+          "speaker": "Ari",
+          "text": "Look, a key in VIVANA’s light! It fits! The gate is open!"
+        }
+      ]
+    },
+    {
       "kind": "qa",
       "seconds": 60,
       "title": "Ask VIVANA",
       "say": "Three challenges done! Before the big reveal, does anyone have a question? Tap the ask button and take your time.",
       "close": "Lovely questions! The episode is about to unlock.",
       "bgm": "silent"
+    },
+    {
+      "kind": "fact",
+      "hook": "What is behind the gate?",
+      "hookSay": "Golden light fills the valley, and my light glows. Something very old is waiting behind the gate. What could it be?",
+      "art": {
+        "scene": "gita-verse-light"
+      },
+      "bubble": "Bhagavad Gita 2.47",
+      "say": "It's an ancient scroll! On it is a verse from the Bhagavad Gita, chapter two, verse forty-seven. Its first words mean: you have a right to action alone.",
+      "why": "This verse is thousands of years old, and it still helps us today.",
+      "whySay": "Krishna spoke these words to his friend Arjuna long ago. Let's unlock them, one line at a time.",
+      "doIt": "Open your hands like a scroll.",
+      "doSay": "Put your hands together, then slowly open them like a scroll. Ta-da! The verse is ready.",
+      "card": "An ancient verse",
+      "detectives": false,
+      "bgm": "lobby"
     },
     {
       "kind": "teach",
@@ -328,6 +356,29 @@
       "bgm": "lobby"
     },
     {
+      "kind": "fact",
+      "hook": "What can Ari control?",
+      "hookSay": "Here are two cards: my effort, and the result. Which one can Ari control?",
+      "art": {
+        "scene": "gita-effort"
+      },
+      "bubble": "My effort!",
+      "say": "Ari can't control whether his robot wins. But he can control how hard he tries, how much he practises and how kind he is.",
+      "why": "You control your effort, not every result.",
+      "whySay": "So give your best, enjoy learning, and never stop trying just because you are afraid to fail. That is what Krishna means.",
+      "doIt": "Make two fists and say: I can do my best!",
+      "doSay": "Make two strong fists and say it with me: I can do my best! Wonderful!",
+      "card": "My effort is mine",
+      "detectives": false,
+      "bgm": "reflection",
+      "dialogue": [
+        {
+          "speaker": "Ari",
+          "text": "Can I decide who wins? No. But I can decide how hard I practise. I control my effort!"
+        }
+      ]
+    },
+    {
       "kind": "ask",
       "emoji": "🪔",
       "q": "VIVANA asks: If you worked very hard and didn't win, was your effort wasted?",
@@ -420,7 +471,7 @@
       "hook": "What did Ari win today?",
       "hookSay": "Ari raced on Saturday. His robot didn't come first. So what did Ari win? Take a guess.",
       "art": {
-        "image": "/uploads/autoclass/_media/gita-poster-lamp.webp"
+        "scene": "gita-lamp"
       },
       "bubble": "The Lamp of Effort!",
       "say": "Ari won something golden: the Lamp of Effort! It is the first of the Lamps of Wisdom.",
@@ -430,7 +481,17 @@
       "doSay": "Put your hand on your heart. Pause. Breathe. And choose to keep trying. Wonderful!",
       "card": "Lamp of Effort · Lamp 1",
       "detectives": false,
-      "bgm": "reflection"
+      "bgm": "reflection",
+      "dialogue": [
+        {
+          "speaker": "Ari",
+          "text": "I didn't finish first, but I gave it my best!"
+        },
+        {
+          "speaker": "Ira",
+          "text": "You earned the Lamp of Effort, Ari! The first of the Lamps of Wisdom!"
+        }
+      ]
     }
   ],
   "outro": {

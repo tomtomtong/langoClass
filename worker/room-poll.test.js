@@ -85,7 +85,8 @@ test("ending a poll tells everyone it closed and gives the host the final counts
   const state = applyRoomEvent(withPoll(), { event: "send_poll_vote", data: { id: "p1", index: 2 } }, ada).state;
   const ended = applyRoomEvent(state, { event: "end_poll", data: {} }, host);
   assert.deepEqual(ended.ack, { ok: true, id: "p1", counts: [0, 0, 1], voters: 1 });
-  assert.deepEqual(ended.broadcasts, [{ event: "poll_state", data: { id: "p1", open: false } }]);
+  assert.deepEqual(ended.broadcasts[0], { event: "poll_state", data: { id: "p1", open: false } });
+  assert.deepEqual(ended.broadcasts.slice(1).map((b) => [b.event, b.toPlayer]), [["poll_mine", "ada"]], "only the voter hears their own vote");
   assert.equal(ended.state.session.poll, undefined);
 
   const late = applyRoomEvent(ended.state, { event: "send_poll_vote", data: { id: "p1", index: 0 } }, bo);
@@ -190,4 +191,14 @@ test("parsePollSummary extracts clean spoken text and falls back gracefully on b
   const fb = parsePollSummary("not json", job);
   assert.match(fb, /Energy/);
   assert.match(fallbackPollSummary({ ...job, counts: [2, 2], language: "yue" }), /Energy.*Waste/);
+});
+
+test("ending a poll tells each voter what they chose and the class counts, never who chose what", () => {
+  let state = withPoll();
+  state = applyRoomEvent(state, { event: "send_poll_vote", data: { id: "p1", index: 1 } }, ada).state;
+  state = applyRoomEvent(state, { event: "send_poll_vote", data: { id: "p1", index: 1 } }, bo).state;
+  const ended = applyRoomEvent(state, { event: "end_poll", data: {} }, host);
+  const mine = ended.broadcasts.filter((b) => b.event === "poll_mine");
+  assert.deepEqual(mine.map((b) => [b.toPlayer, b.data.index, b.data.counts]), [["ada", 1, [0, 2, 0]], ["bo", 1, [0, 2, 0]]]);
+  assert.equal(mine[0].data.question, POLL.question);
 });

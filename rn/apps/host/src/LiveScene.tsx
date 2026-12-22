@@ -183,7 +183,7 @@ function CityScene({ view, u, origin }: { view: Extract<Autoclass.LiveView, { ki
 // A hand-drawn animated scene (public/autoclass-scene-frame.html in an iframe, as the street is). `hold`: it shows
 // still and starts when `go` turns true (a story card's reveal). Where there is no page to show, `fallback` (the
 // animal as an emoji) stands in.
-function SceneArt({ scene, hold, go, origin, fallback }: { scene: string; hold: boolean; go: boolean; origin: string; fallback: ReactNode }) {
+function SceneArt({ scene, hold, go, origin, fallback, revealed = false }: { scene: string; hold: boolean; go: boolean; origin: string; fallback: ReactNode; revealed?: boolean }) {
   const frame = useRef<HTMLIFrameElement | null>(null);
   const goes = useRef(go);
   goes.current = go;
@@ -192,7 +192,7 @@ function SceneArt({ scene, hold, go, origin, fallback }: { scene: string; hold: 
   };
   useEffect(send, [go]);
   if (Platform.OS !== "web") return <>{fallback}</>;
-  const src = `${Autoclass.lessonMediaUrl(origin, "/autoclass-scene-frame.html")}?scene=${encodeURIComponent(scene)}${hold ? "&hold=1" : ""}`;
+  const src = `${Autoclass.lessonMediaUrl(origin, "/autoclass-scene-frame.html")}?scene=${encodeURIComponent(scene)}${hold ? "&hold=1" : ""}${revealed ? "&revealed=1" : ""}`;
   return createElement("iframe", { ref: (el: HTMLIFrameElement | null) => (frame.current = el), src, title: scene, onLoad: send, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any);
 }
 
@@ -421,13 +421,17 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
       </View>
     );
 
-  if (view.kind === "speak")
-    return (
-      <View style={[pad, { alignItems: "center", paddingRight: (side ? 27 : 16) * u }]}>
+  if (view.kind === "speak") {
+    const drawing = view.scene;
+    const fullscreen: ViewStyle = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 };
+    const content = (
+      <>
         <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, C.correct)}</View>
-        <Bob height={u}>
-          <Text style={{ fontSize: 9 * u, lineHeight: 10.5 * u }}>{view.emoji}</Text>
-        </Bob>
+        {!drawing && (
+          <Bob height={u}>
+            <Text style={{ fontSize: 9 * u, lineHeight: 10.5 * u }}>{view.emoji}</Text>
+          </Bob>
+        )}
         <Text style={{ fontSize: 5.4 * u, fontWeight: "900", color: view.lit ? C.deep : C.ink, textAlign: "center" }} accessibilityRole="header">
           {view.words.join(" ")}
         </Text>
@@ -435,8 +439,23 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
         <Reveal shown={!!view.done} rise={u}>
           <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.correct }}>{view.done || " "}</Text>
         </Reveal>
+      </>
+    );
+    if (!drawing) return <View style={[pad, { alignItems: "center", paddingRight: (side ? 27 : 16) * u }]}>{content}</View>;
+    const fallback = view.image
+      ? <Image source={{ uri: Autoclass.lessonMediaUrl(origin, view.image) }} style={fullscreen} resizeMode="cover" />
+      : <View style={[fullscreen, { backgroundColor: C.cream }]} />;
+    return (
+      <View style={[fullscreen, { justifyContent: "flex-end", alignItems: "flex-start" }]}>
+        <View style={fullscreen}>
+          <SceneArt scene={drawing} hold={false} go origin={origin} fallback={fallback} revealed />
+        </View>
+        <View style={[card, { marginLeft: 6.8 * u, marginBottom: 3 * u, padding: 2 * u, alignItems: "center", gap: 0.7 * u }]}>
+          {content}
+        </View>
       </View>
     );
+  }
 
   if (view.kind === "spell") {
     const many = view.words.length > 4;

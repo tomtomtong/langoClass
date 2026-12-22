@@ -301,3 +301,17 @@ test("the detailed pronunciation marking keeps Suntone's dimensions and each wor
   assert.deepEqual(bare, { overall: 60, words: [{ word: "你", overall: 30 }] }, "dimensions a core does not return are left out");
   assert.equal(await evaluatePronunciation({}, { audioBase64: WAV, format: "wav", text: "你好", language: "yue" }), 60);
 });
+
+test("each word keeps its sounds, and in a tone language its tone and romanisation", async () => {
+  const WAV = btoa("RIFF....WAVEfmt ");
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ result: { overall: 80, words: [
+      { word: "coffee,", scores: { overall: 70 }, phonemes: [{ phoneme: "k", pronunciation: 98 }, { phoneme: "ɑ", pronunciation: 41.6 }] },
+      { word: "一", rawpinyin: "yi1", scores: { overall: 90, tone: 49 }, phonemes: [{ phone: "y", phoneme: "II", pronunciation: 100 }] },
+    ] } }));
+  const detail = await evaluatePronunciationDetail({}, { audioBase64: WAV, format: "wav", text: "coffee 一", language: "en" });
+  assert.deepEqual(detail.words, [
+    { word: "coffee,", overall: 70, sounds: [{ sound: "k", score: 98 }, { sound: "ɑ", score: 42 }] },
+    { word: "一", overall: 90, sounds: [{ sound: "y", score: 100 }], tone: 49, pinyin: "yi1" },
+  ]);
+});

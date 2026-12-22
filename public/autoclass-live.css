@@ -1001,6 +1001,20 @@
   opacity: 1;
 }
 
+/* Full length has only a talking clip, paused while he is quiet (Q&A time can be a minute or more of that).
+   A slow breath and sway keeps him alive instead of a frozen picture. */
+.ls-tommy.is-full.is-quiet .is-full {
+  transform-origin: 50% 100%;
+  animation: ls-tommy-breathe 3.6s ease-in-out infinite;
+}
+
+@keyframes ls-tommy-breathe {
+  0%, 100% { transform: rotate(-1.2deg) scale(1, 1); }
+  25% { transform: rotate(0deg) scale(1.012, 1.022) translateY(-0.6%); }
+  50% { transform: rotate(1.2deg) scale(1, 1); }
+  75% { transform: rotate(0deg) scale(1.012, 1.022) translateY(-0.6%); }
+}
+
 .stage:has(.live-stage.is-answering) .ls-tommy {
   opacity: 0;
   transform: translateY(8%);
@@ -1408,6 +1422,37 @@
   font-size: 9cqw;
   line-height: 1;
   animation: ls-explain-pop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both 0.15s;
+}
+
+.ls-speak.has-drawing {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  padding: 0;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.ls-speak-drawing {
+  position: absolute;
+  inset: 0;
+}
+
+.ls-speak-copy {
+  position: relative;
+  margin-left: 6.8cqw;
+  margin-bottom: 3cqw;
+  padding: 1.4cqw 2cqw;
+  border-radius: 1.6cqw;
+  background: var(--cream, #fff7e8);
+}
+
+.ls-speak-copy .ls-done { display: none; }
+.ls-speak.is-done .ls-speak-copy .ls-done { display: block; }
+.ls-speak.is-answering .ls-speak-copy > .ls-hint {
+  opacity: 1;
+  transform: none;
 }
 
 .ls-speak-line {
@@ -2805,6 +2850,28 @@
   display: none;
 }
 
+/* Keep the current speaker and words together, clear of the actors below. */
+.ls-fact.is-scene.is-speaking .ls-fact-head {
+  inset: 1.6cqw 4cqw auto;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+.ls-fact.is-scene.is-speaking .ls-fact-badge { flex: none; }
+.ls-fact.is-scene.is-speaking .ls-fact-hook {
+  opacity: 1;
+  transition: none;
+  max-width: 75cqw;
+  padding: 0.65cqw 1.4cqw;
+  border-radius: 1.2cqw;
+  background: rgba(255, 253, 245, 0.97);
+  color: #153d39;
+  text-shadow: none;
+  font-size: 2.05cqw;
+  line-height: 1.27;
+}
+.ls-fact.is-scene.is-speaking .ls-fact-bubble { display: none; }
+
 /* ---- Closing recap: the pictures move too. Each pops in as its row lands; an emoji then bobs gently, and a drawn animal
    (a row with "scene:<habitat>", public/autoclass-scenes/animal-homes.js) is a little animation of its own. ---- */
 @keyframes ls-outro-thumb-pop {
@@ -2955,5 +3022,175 @@
   .ls-quiz-media:not(.is-record) > span,
   .ls-quiz.is-revealed .ls-quiz-media:not(.is-record) {
     animation: none;
+  }
+}
+
+/* The demo page's last scene: a big phone with the WhatsApp report, and the three steps (playReportCall). */
+.ls-report-call {
+  display: grid;
+  place-items: center;
+}
+
+.ls-report-sheet {
+  width: min(100%, 66cqw);
+  padding: 2.4cqw 3cqw 2.6cqw;
+  border-radius: 2.4cqw;
+  background: var(--cream);
+  box-shadow: 0 1cqw 3cqw rgba(80, 40, 120, 0.14);
+}
+
+.ls-report-title {
+  margin: 0 0 2cqw;
+  font-size: 3.6cqw;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--purple-deep);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.ls-report-body {
+  display: grid;
+  grid-template-columns: 19cqw 1fr;
+  align-items: center;
+  gap: 3cqw;
+}
+
+.ls-report-phone {
+  aspect-ratio: 9 / 16;
+  border: 1cqw solid #1f2430;
+  border-radius: 3cqw;
+  overflow: hidden;
+  background: #efe7dd;
+  box-shadow: 0 1.2cqw 2.4cqw rgba(0, 0, 0, 0.18);
+  animation: ls-report-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.ls-report-bar {
+  padding: 1.4cqw 1.6cqw;
+  background: #075e54;
+  color: #fff;
+  font-size: 1.9cqw;
+  font-weight: 800;
+}
+
+.ls-report-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4cqw;
+  padding: 1.8cqw 1.4cqw;
+}
+
+.ls-report-chat p {
+  margin: 0;
+  padding: 1.2cqw 1.4cqw;
+  border-radius: 1.4cqw;
+  font-size: 1.7cqw;
+  line-height: 1.3;
+  box-shadow: 0 0.2cqw 0.4cqw rgba(0, 0, 0, 0.12);
+}
+
+.ls-report-in {
+  align-self: flex-start;
+  max-width: 92%;
+  background: #fff;
+  color: #1f2430;
+}
+
+.ls-report-in b,
+.ls-report-in span {
+  display: block;
+}
+
+.ls-report-in span {
+  margin-top: 0.4cqw;
+  color: #1a73e8;
+  text-decoration: underline;
+}
+
+.ls-report-out {
+  align-self: flex-end;
+  min-width: 4cqw;
+  text-align: center;
+  background: #d9fdd3;
+  color: #1f2430;
+  font-weight: 800;
+  opacity: 0;
+  transform: translateY(1cqw) scale(0.8);
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.ls-report-out.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+.ls-report-steps {
+  display: grid;
+  gap: 1.6cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ls-report-step {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  padding: 1.4cqw 1.8cqw;
+  border-radius: 1.6cqw;
+  background: #fff;
+  color: #6b6478;
+  font-size: 2.6cqw;
+  font-weight: 800;
+  line-height: 1.2;
+  opacity: 0.55;
+  transition: opacity 0.35s ease, transform 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.ls-report-step span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4cqw;
+  height: 4cqw;
+  border-radius: 50%;
+  background: #cfc8da;
+  color: #fff;
+  font-size: 2.2cqw;
+  transition: background 0.35s ease;
+}
+
+.ls-report-step.is-on {
+  opacity: 1;
+  color: var(--purple-deep);
+  transform: scale(1.03);
+  box-shadow: 0 0.6cqw 1.6cqw rgba(37, 211, 102, 0.28);
+}
+
+.ls-report-step.is-on span {
+  background: #25d366;
+}
+
+@keyframes ls-report-pop {
+  from {
+    opacity: 0;
+    transform: translateY(3cqw) scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-report-phone {
+    animation: none;
+  }
+
+  .ls-report-out,
+  .ls-report-step {
+    transition: none;
+  }
+
+  .ls-report-step.is-on {
+    transform: none;
   }
 }
