@@ -48,19 +48,24 @@ const HAN = `font-family="'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', s
 const glyph = (id, x, y, size, ch, fill = INK, hidden = true) =>
   `<text id="${id}"${hidden ? ' opacity="0"' : ""} x="${x}" y="${r2(y + size * 0.36)}" text-anchor="middle" font-size="${size}" ${HAN} fill="${fill}">${ch}</text>`;
 
+// How thick a character's strokes are (in its 100 box): a character of two halves, 好, writes thinner so each half
+// keeps its shape.
+const STROKE_W = { "好": 6.5 };
 // Brush strokes, each drawn on in turn. A stroke is a path in a 100 x 100 box; the box is placed at (x, y), s wide.
 const STROKES = {
   "十": ["M18 46 L82 46", "M50 12 L50 90"],
   "人": ["M52 14 Q50 52 16 86", "M46 46 Q62 72 86 86"],
   "日": ["M26 14 L26 88", "M26 14 L74 14 L74 88", "M26 50 L74 50", "M26 88 L74 88"],
   "三": ["M28 22 L72 22", "M34 50 L66 50", "M14 82 L86 82"],
-  "好": ["M28 12 Q20 40 14 54 Q30 64 44 88", "M38 30 Q32 64 10 86", "M6 52 L48 50", "M58 18 L88 18 L72 38", "M73 38 L73 84 Q73 92 64 88", "M54 56 L94 56"],
+  // 女 in the left half: 撇點 (down-left to a clear turn below the 橫, then down-right), 撇 from upper right to lower
+  // left, then the rising 橫 across both; 子 in the right.
+  "好": ["M26 8 Q20 33 11 60 Q29 74 43 92", "M38 31 Q34 66 5 93", "M2 47 L47 41", "M58 15 L89 15 L73 33", "M73.5 33 L73.5 85 Q73.5 93 64 89", "M54 54 L95 52"],
   "小": ["M50 12 L50 84 Q50 92 41 88", "M30 40 L19 66", "M70 40 L82 64"],
 };
 function strokes(id, ch, x, y, s, color = INK, order = null) {
   const list = STROKES[ch], idx = order || list.map((_, i) => i);
   return `<g id="${id}" transform="translate(${x} ${y}) scale(${r2(s / 100)})">${idx.map((k) =>
-    `<path id="${id}-s${k}" d="${list[k]}" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="200 200" stroke-dashoffset="200"/>`).join("")}</g>`;
+    `<path id="${id}-s${k}" d="${list[k]}" fill="none" stroke="${color}" stroke-width="${STROKE_W[ch] || 11}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="200 200" stroke-dashoffset="200"/>`).join("")}</g>`;
 }
 // Draw the strokes of `id` on in the given order, `per` seconds each, from `at`; returns the time it ends.
 function write(L, id, n, at, per = 0.55, order = null) {
@@ -709,7 +714,7 @@ const HANZI_ICONS = {
 // The quiz pictures (a quiz's `scene`, 800 x 600 like the teach cards, the action kept in the middle 600 so a square
 // box shows it too). They only ask: a pale character, question marks, someone thinking. None shows the answer.
 const ghost = (id, ch, x, y, s, only = null) => `<g id="${id}" transform="translate(${x} ${y}) scale(${r2(s / 100)})">${STROKES[ch].map((d, k) => only && !only.includes(k) ? "" :
-  `<path id="${id}-s${k}" d="${d}" fill="none" stroke="#e2d6c6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</g>`;
+  `<path id="${id}-s${k}" d="${d}" fill="none" stroke="#e2d6c6" stroke-width="${STROKE_W[ch] || 11}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</g>`;
 const qmark = (id, x, y, r = 30, fill = "#F57FA8") => `<g id="${id}" opacity="0"><circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#fff" stroke-width="4"/><text x="${x}" y="${r2(y + r * 0.42)}" text-anchor="middle" font-size="${r2(r * 1.3)}" ${FONT} fill="#fff">?</text></g>`;
 // Question marks that take turns popping, until the card leaves.
 function qTurns(L, ids, at, t, step = 0.9) {
@@ -784,7 +789,7 @@ function quizHao(p, t) {
   const X = 150, Y = 80, S = 360;
   const svg = shell(p, `${desk(p)}
     ${paper(p, square(X, Y, S))}
-    <g transform="translate(${X} ${Y}) scale(${r2(S / 100)})">${STROKES["好"].slice(0, 3).map((d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</g>
+    <g transform="translate(${X} ${Y}) scale(${r2(S / 100)})">${STROKES["好"].slice(0, 3).map((d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${STROKE_W["好"]}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</g>
     <rect id="${p}-box" x="${X + S / 2 + 8}" y="${Y + 20}" width="${S / 2 - 28}" height="${S - 40}" rx="14" fill="#FFE0EA" stroke="#F57FA8" stroke-width="5" stroke-dasharray="14 10"/>
     ${qmark(`${p}-q0`, X + (3 * S) / 4 - 4, Y + S / 2, 40, "#F57FA8")}
     <text x="${X + S / 4}" y="${Y + S + 52}" text-anchor="middle" font-size="40" ${HAN} fill="#3a8fd6">女</text>
