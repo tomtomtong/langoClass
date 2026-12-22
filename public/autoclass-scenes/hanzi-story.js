@@ -9,10 +9,18 @@ import { sprite, pose } from "./story-poses.js";
 //   hz-ming-sun-moon   the sun and the moon slide together: 日 and 月 make 明
 //   hz-jia-home        a roof comes down, a pig trots in under it: 家; Bobo cheers
 //   hz-card-done       Jessica's finished card, 家 and 好, for everyone; confetti
+// and the lesson's teaching cards (teach pairs and poll explanations), in place of emoji:
+//   hz-t-heng-shu, hz-t-pie-na, hz-t-top-down, hz-t-left-right, hz-t-middle, hz-t-close
+//                      one paper square writes 十 / 人 / 三 / 好 / 小 / 日 in order, numbered, with its rule; Jessica writes
+//   hz-t-ming, hz-t-xiu, hz-t-kan, hz-t-jia, hz-t-zi, hz-t-xue
+//                      pictures (sun and moon, a child and a tree, a hand and an eye, a roof and a pig, a roof and a
+//                      baby, two hands, a roof and a baby) slide together into the character
+//   hz-e-peng, hz-e-you, hz-e-wo, hz-e-xin
+//                      the poll's four stories: two strings of shells, two right hands, an old saw-toothed weapon, a heart
 import { BOOK_A } from "./ai-scam.js";
 
-const { INK, CREAM, FONT, COLS, r2, yoyos, ink, drawOn, room, page, paper, emotes, q, breathe, hop, tilt, lean, talk, shake,
-  walkIn, emote, pop, fade, bob, bubble, pill, pillIn, burst, confetti, tick, redX, heart, parrot, flap, shell, start } = BOOK_A;
+const { INK, CREAM, FONT, COLS, SKIN, r2, yoyos, ink, drawOn, room, page, paper, emotes, q, breathe, hop, tilt, lean, talk, shake,
+  walkIn, emote, pop, fade, bob, bubble, pill, pillIn, burst, confetti, tick, redX, sparkle, heart, parrot, flap, shell, start } = BOOK_A;
 
 function who(p, name, x, y, h, flip = false, initial = 0) {
   const actor = name.startsWith("tommy") ? "tommy" : name;
@@ -39,6 +47,9 @@ const STROKES = {
   "十": ["M18 46 L82 46", "M50 12 L50 90"],
   "人": ["M52 14 Q50 52 16 86", "M46 46 Q62 72 86 86"],
   "日": ["M26 14 L26 88", "M26 14 L74 14 L74 88", "M26 50 L74 50", "M26 88 L74 88"],
+  "三": ["M28 22 L72 22", "M34 50 L66 50", "M14 82 L86 82"],
+  "好": ["M28 12 Q20 40 14 54 Q30 64 44 88", "M38 30 Q32 64 10 86", "M6 52 L48 50", "M58 18 L88 18 L72 38", "M73 38 L73 84 Q73 92 64 88", "M54 56 L94 56"],
+  "小": ["M50 12 L50 84 Q50 92 41 88", "M30 40 L19 66", "M70 40 L82 64"],
 };
 function strokes(id, ch, x, y, s, color = INK, order = null) {
   const list = STROKES[ch], idx = order || list.map((_, i) => i);
@@ -292,6 +303,274 @@ function cardDoneScene(p, t) {
   return { svg, lines: L.join("\n") };
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The teaching cards of the same lesson (a teach pair's stage.scene, a poll option's explain scene), so no card in
+// the middle of the lesson is an emoji. The stroke and word cards are drawn 800 x 600 (a teach card's picture is
+// 4:3); the four poll cards are 1100 x 520, the action kept in the middle (a poll's picture is wider). The top left
+// corner of a teach card is left clear: the player lays the big word there. Each plays its action once and then
+// writes or plays it again every few seconds while Tommy talks.
+const TW = 800, TH = 600;
+const desk = (p) =>
+  `<g id="${p}-bg"><rect x="-40" y="-40" width="${TW + 80}" height="${TH + 80}" fill="#F3EBDD"/><rect x="-40" y="-40" width="${TW + 80}" height="${TH + 80}" filter="url(#${p}-pageGrain)"/></g>
+  <g filter="url(#${p}-paperF)"><path d="M-30 500 Q30 450 80 490 Q120 540 80 640 L-30 640Z" fill="#F57FA8"/><path d="M830 60 Q760 40 745 100 Q740 160 830 170Z" fill="#C294FF"/><path d="M830 400 Q775 395 768 450 Q770 505 830 512Z" fill="#54ADF4"/></g>`;
+const LOOP = 7.5; // seconds between replays of a card's action
+const loops = (t, from) => Math.max(0, Math.min(6, Math.floor((t.leave - from) / LOOP)));
+
+// Where a stroke starts, for its number badge.
+const startOf = (d) => d.match(/M\s*([\d.]+)\s+([\d.]+)/).slice(1).map(Number);
+
+// A stroke-order card: one big paper square writes `ch` stroke by stroke with numbers, the rule's pill below it,
+// and a cast member beside it. `marks(p, x, y, s)` adds rule art (a tinted half, an arrow); `act(L, at)` its moves.
+function strokeCard(ch, rule, color, extra = {}) {
+  return (p, t) => {
+    const { L, g } = start(t);
+    const X = 70, Y = 96, S = 360, n = STROKES[ch].length, per = extra.per || 0.6;
+    const used = [];
+    const badges = STROKES[ch].map((d, k) => {
+      const [sx, sy] = startOf(d);
+      let bx = X + (sx / 100) * S - 20, by = Y + (sy / 100) * S - 18;
+      // two strokes that start at one point (日's first two) get their numbers side by side
+      while (used.some(([ux, uy]) => Math.hypot(ux - bx, uy - by) < 30)) bx += 38;
+      used.push([bx, by]);
+      return badge(`${p}-b${k}`, r2(bx), r2(by), k + 1, extra.lastRed && k === n - 1 ? "#e0393e" : color);
+    }).join("");
+    const svg = shell(p, `${desk(p)}
+      ${paper(p, square(X, Y, S))}
+      ${extra.under ? extra.under(p, X, Y, S) : ""}
+      ${strokes(`${p}-ch`, ch, X, Y, S)}
+      ${badges}
+      ${extra.over ? extra.over(p, X, Y, S) : ""}
+      ${who(p, "jessica", 625, 575, 320)}
+      ${bubble(p, `${p}-say`, 490, 70, 260, 70, 600, `<text x="620" y="116" text-anchor="middle" font-size="32" ${FONT} fill="${INK}">${extra.say || "一、二！"}</text>`)}
+      ${pill(p, `${p}-pill`, X + S / 2, 525, rule, color, 38)}`, TW, TH);
+    drawOn(L, p, t);
+    breathe(L, q(p, "jessica"), t.at, t);
+    const once = (at, first) => {
+      pencil(L, p, at, n, per);
+      STROKES[ch].forEach((_, k) => pop(L, `#${p}-b${k}`, at + k * (per + 0.15)));
+      if (extra.act) extra.act(L, p, at, per);
+      const end = write(L, `${p}-ch`, n, at, per);
+      if (extra.lastRed) L.push(`      tl.fromTo("#${p}-ch-s${n - 1}", { attr: { stroke: "${INK}" } }, { attr: { stroke: "#e0393e" }, duration: 0.3, yoyo: true, repeat: 3, immediateRender: false }, ${r2(end)});`);
+      pose(L, p, "jessica", end + 0.1, "show");
+      hop(L, q(p, "jessica"), end + 0.1, 22, 1);
+      if (first) {
+        pillIn(L, `#${p}-pill`, end + 0.2);
+        pop(L, `#${p}-say`, end + 0.5);
+        emote(L, q(p, "jessica"), "love", end + 0.4, end + 2.2);
+      }
+      return end;
+    };
+    let end = once(g + 0.2, true);
+    for (let k = 0, at = g + 0.2 + LOOP; k < loops(t, at); k++, at += LOOP) {
+      // wipe the square and write it again, the numbers too
+      L.push(`      tl.to("#${p}-ch path", { attr: { "stroke-dashoffset": 200 }, duration: 0.35, ease: "power1.in" }, ${r2(at - 0.6)});`);
+      L.push(`      tl.to("${STROKES[ch].map((_, j) => `#${p}-b${j}`).join(", ")}", { opacity: 0, duration: 0.25 }, ${r2(at - 0.6)});`);
+      if (extra.reset) extra.reset(L, p, at - 0.6);
+      pose(L, p, "jessica", at - 0.3, "ready");
+      end = once(at, false);
+    }
+    return { svg, lines: L.join("\n") };
+  };
+}
+
+// An arrow drawn on along a path (its head pops at the end).
+const arrow = (id, d, hx, hy, rot, color = "#7a5cd6") =>
+  `<g id="${id}"><path id="${id}-line" d="${d}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="400 400" stroke-dashoffset="400"/>
+  <path id="${id}-head" d="M-16 -14 L8 0 L-16 14Z" fill="${color}" opacity="0" transform="translate(${hx} ${hy}) rotate(${rot})"/></g>`;
+const drawArrow = (L, id, at, d = 0.8) => {
+  L.push(`      tl.to("#${id}-line", { attr: { "stroke-dashoffset": 0 }, duration: ${d}, ease: "power1.inOut" }, ${r2(at)});`);
+  L.push(`      tl.fromTo("#${id}-head", { opacity: 0 }, { opacity: 1, duration: 0.15, immediateRender: false }, ${r2(at + d - 0.1)});`);
+};
+
+const hengShu = strokeCard("十", "先橫後豎", "#54ADF4", {
+  under: (p, X, Y, S) => `<rect id="${p}-row" x="${X + 14}" y="${Y + S * 0.46 - 30}" width="${S - 28}" height="60" rx="14" fill="#DFF1FF" opacity="0"/><rect id="${p}-col" x="${X + S / 2 - 30}" y="${Y + 14}" width="60" height="${S - 28}" rx="14" fill="#FFF3C4" opacity="0"/>`,
+  act: (L, p, at, per) => { fade(L, `#${p}-row`, at, 1, 0.25); fade(L, `#${p}-row`, at + per + 0.15, 0, 0.25); fade(L, `#${p}-col`, at + per + 0.15, 1, 0.25); fade(L, `#${p}-col`, at + 2 * (per + 0.15) + 0.3, 0, 0.4); },
+});
+const pieNa = strokeCard("人", "先撇後捺", "#3FBFA5", {
+  under: (p, X, Y, S) => `<g id="${p}-sides" opacity="0"><text x="${X + 70}" y="${Y + S - 30}" text-anchor="middle" font-size="34" ${FONT} fill="#3FBFA5">左</text><text x="${X + S - 60}" y="${Y + S - 30}" text-anchor="middle" font-size="34" ${FONT} fill="#3FBFA5">右</text></g>`,
+  act: (L, p, at) => fade(L, `#${p}-sides`, at + 0.2, 0.9),
+  say: "左先，右後！",
+});
+const topDown = strokeCard("三", "由上到下", "#F9B545", {
+  over: (p, X, Y, S) => arrow(`${p}-arr`, `M${X + S + 40} ${Y + 40} L${X + S + 40} ${Y + S - 40}`, X + S + 40, Y + S - 34, 90, "#F9B545"),
+  act: (L, p, at) => drawArrow(L, `${p}-arr`, at, 2),
+  reset: (L, p, at) => { L.push(`      tl.set("#${p}-arr-line", { attr: { "stroke-dashoffset": 400 } }, ${r2(at + 0.3)});`); L.push(`      tl.to("#${p}-arr-head", { opacity: 0, duration: 0.25 }, ${r2(at)});`); },
+  say: "一、二、三！",
+});
+const leftRight = strokeCard("好", "由左到右", "#F57FA8", {
+  per: 0.42,
+  under: (p, X, Y, S) => `<rect id="${p}-lhalf" x="${X + 8}" y="${Y + 8}" width="${S / 2 - 12}" height="${S - 16}" rx="10" fill="#DFF1FF" opacity="0"/><rect id="${p}-rhalf" x="${X + S / 2 + 4}" y="${Y + 8}" width="${S / 2 - 12}" height="${S - 16}" rx="10" fill="#FFE0EA" opacity="0"/>`,
+  over: (p, X, Y, S) => `${arrow(`${p}-arr`, `M${X + 50} ${Y + S + 38} L${X + S - 50} ${Y + S + 38}`, X + S - 44, Y + S + 38, 0, "#F57FA8")}
+    <text id="${p}-nv" opacity="0" x="${X + S / 4}" y="${Y - 14}" text-anchor="middle" font-size="34" ${FONT} fill="#3a8fd6">女</text><text id="${p}-zi" opacity="0" x="${X + (3 * S) / 4}" y="${Y - 14}" text-anchor="middle" font-size="34" ${FONT} fill="#e0577f">子</text>`,
+  act: (L, p, at, per) => {
+    fade(L, `#${p}-lhalf, #${p}-nv`, at, 1, 0.3);
+    fade(L, `#${p}-lhalf`, at + 3 * (per + 0.15), 0.35, 0.3);
+    fade(L, `#${p}-rhalf, #${p}-zi`, at + 3 * (per + 0.15), 1, 0.3);
+    drawArrow(L, `${p}-arr`, at, 6 * (per + 0.15));
+  },
+  reset: (L, p, at) => {
+    L.push(`      tl.set("#${p}-arr-line", { attr: { "stroke-dashoffset": 400 } }, ${r2(at + 0.3)});`);
+    L.push(`      tl.to("#${p}-arr-head, #${p}-lhalf, #${p}-rhalf, #${p}-nv, #${p}-zi", { opacity: 0, duration: 0.25 }, ${r2(at)});`);
+  },
+  say: "先女，後子！",
+});
+const middleFirst = strokeCard("小", "先中間，後兩邊", "#C294FF", {
+  under: (p, X, Y, S) => `<rect id="${p}-mid" x="${X + S / 2 - 40}" y="${Y + 14}" width="80" height="${S - 28}" rx="14" fill="#EFE4FF" opacity="0"/>`,
+  act: (L, p, at) => fade(L, `#${p}-mid`, at, 1, 0.3),
+  reset: (L, p, at) => fade(L, `#${p}-mid`, at, 0, 0.25),
+  say: "中間先！",
+});
+const closeLast = strokeCard("日", "最後封口", "#e0393e", {
+  per: 0.5,
+  lastRed: true,
+  under: (p, X, Y, S) => `<rect id="${p}-lid" x="${X + S * 0.2}" y="${Y + S * 0.88 - 26}" width="${S * 0.6}" height="52" rx="14" fill="#FFE0E0" opacity="0"/>`,
+  act: (L, p, at, per) => fade(L, `#${p}-lid`, at + 3 * (per + 0.15), 1, 0.25),
+  reset: (L, p, at) => fade(L, `#${p}-lid`, at, 0, 0.25),
+  say: "一、二、三、四！",
+});
+
+// Small paper pictures for the word cards, each centred at (x, y).
+const kid = (id, x, y, s = 1, shirt = "#54ADF4") => `<g id="${id}"><g transform="translate(${x} ${y}) scale(${s})">
+  <rect x="-20" y="30" width="16" height="50" rx="7" fill="#5a6b8c"/><rect x="4" y="30" width="16" height="50" rx="7" fill="#5a6b8c"/>
+  <rect x="-34" y="-20" width="68" height="62" rx="22" fill="${shirt}"/><circle cy="-50" r="32" fill="${SKIN}"/>
+  <path d="M-32 -56 Q-28 -88 0 -86 Q30 -88 32 -56 Q16 -70 0 -66 Q-16 -70 -32 -56Z" fill="#3b2a20"/>
+  <circle cx="-11" cy="-48" r="4" fill="${INK}"/><circle cx="11" cy="-48" r="4" fill="${INK}"/><path d="M-9 -34 Q0 -27 9 -34" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/></g></g>`;
+const baby = (id, x, y, s = 1) => `<g id="${id}"><g transform="translate(${x} ${y}) scale(${s})">
+  <ellipse cx="0" cy="34" rx="40" ry="44" fill="#FFF3C4" stroke="#F9B545" stroke-width="5"/><path d="M-30 20 Q0 40 30 20" fill="none" stroke="#F9B545" stroke-width="4"/>
+  <circle cy="-26" r="34" fill="${SKIN}"/><path d="M-4 -60 Q4 -74 12 -62" fill="none" stroke="#3b2a20" stroke-width="5" stroke-linecap="round"/>
+  <path d="M-16 -28 Q-11 -23 -6 -28 M6 -28 Q11 -23 16 -28" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="-20" cy="-14" r="6" fill="#f7a8b8"/><circle cx="20" cy="-14" r="6" fill="#f7a8b8"/><path d="M-6 -10 Q0 -5 6 -10" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></g></g>`;
+// A paper hand, fingers up, centred at (x, y); `flip` mirrors it (a left hand).
+const hand = (id, x, y, s = 1, flip = false, rot = 0) => `<g id="${id}"><g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip ? -s : s} ${s})">
+  ${[[-26, -46], [-10, -60], [6, -62], [22, -54]].map(([fx, fy]) => `<rect x="${fx - 7}" y="${fy}" width="15" height="${-fy + 10}" rx="7.5" fill="${SKIN}" stroke="#c98f6c" stroke-width="2.5"/>`).join("")}
+  <rect x="-34" y="-8" width="66" height="58" rx="24" fill="${SKIN}" stroke="#c98f6c" stroke-width="2.5"/><rect x="26" y="-6" width="16" height="40" rx="8" fill="${SKIN}" stroke="#c98f6c" stroke-width="2.5" transform="rotate(-38 30 20)"/></g></g>`;
+const eye = (id, x, y, s = 1) => `<g id="${id}"><g transform="translate(${x} ${y}) scale(${s})">
+  <path d="M-70 0 Q0 -58 70 0 Q0 58 -70 0Z" fill="#ffffff" stroke="${INK}" stroke-width="5"/><circle id="${id}-iris" r="24" fill="#6b4a2e"/><circle r="11" fill="${INK}"/><circle cx="8" cy="-8" r="5" fill="#fff"/>
+  <path id="${id}-lid" d="M-70 0 Q0 -58 70 0 Q0 -58 -70 0Z" fill="${SKIN}" stroke="${INK}" stroke-width="5"/></g></g>`;
+const shells = (id, x, y, s = 1) => `<g id="${id}"><g transform="translate(${x} ${y}) scale(${s})">
+  <path d="M0 -112 L0 112" stroke="#9a6a44" stroke-width="5"/>${[-84, -42, 0, 42, 84].map((sy) =>
+    `<ellipse cx="0" cy="${sy}" rx="24" ry="18" fill="#FFF3E6" stroke="#d9a77a" stroke-width="3"/><path d="M-14 ${sy} Q0 ${sy + 5} 14 ${sy}" fill="none" stroke="#b07a52" stroke-width="3"/>`).join("")}
+  <circle cx="0" cy="-118" r="8" fill="#e0393e"/></g></g>`;
+const halberd = (id, x, y, s = 1) => `<g id="${id}"><g transform="translate(${x} ${y}) scale(${s})">
+  <rect x="-7" y="-140" width="14" height="200" rx="7" fill="#9a6a44"/><rect x="-11" y="-96" width="22" height="16" rx="5" fill="#e0393e"/>
+  <path d="M6 -118 L104 -108 ${[0, 1, 2, 3, 4, 5].map((i) => `L${96 - i * 16} -82 L${88 - i * 16} -94`).join(" ")} L6 -88Z" fill="#c8d2dc" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M20 -108 L92 -102" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  <path d="M-6 -134 L-8 -170 L6 -140Z" fill="#c8d2dc" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></g></g>`;
+const bigHeart = (id, x, y, s = 1) => `<g id="${id}"><g transform="translate(${x} ${y}) scale(${s})">
+  <path d="M0 70 C-90 10 -70 -70 0 -30 C70 -70 90 10 0 70Z" fill="#ff6b8b" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M-36 -26 Q-48 -6 -40 10" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.7"/></g></g>`;
+const plus = (id, x, y) => `<text id="${id}" opacity="0" x="${x}" y="${y + 18}" text-anchor="middle" font-size="64" ${FONT} fill="#7a5cd6">+</text>`;
+const label = (id, x, y, txt, color = INK, size = 36) => `<text id="${id}" opacity="0" x="${x}" y="${y}" text-anchor="middle" font-size="${size}" ${HAN} fill="${color}">${txt}</text>`;
+
+// A word card: pictures come in with their names and pluses, slide together into one character tile, its sum on a
+// pill, and a cast member cheers. `parts` are [svgOf(id), x, y, name]; `idle(L, p, from)` adds their own little moves.
+function wordCard({ parts, ch, sum, color, tileBg, actor, wide = false, poseFrom, poseTo, idle, y = 200 }) {
+  return (p, t) => {
+    const { L, g } = start(t);
+    const W = wide ? 1100 : TW, H = wide ? 520 : TH;
+    const cx = wide ? 450 : 330, ty = wide ? 220 : y + 20;
+    const ax = wide ? 870 : 680, ay = wide ? 505 : 585, ah = wide ? 290 : 250;
+    const pluses = parts.slice(1).map((_, i) => plus(`${p}-plus${i}`, r2((parts[i][1] + parts[i + 1][1]) / 2), y)).join("");
+    const svg = shell(p, `${wide ? page(p) : desk(p)}
+      ${parts.map(([make, x, py], i) => `<g id="${p}-part${i}" opacity="0">${paper(p, make(`${p}-pic${i}`, x, py ?? y))}</g>`).join("")}
+      ${parts.map(([, x, , name], i) => label(`${p}-lab${i}`, x, (wide ? 400 : y + 150), name, "#7a5cd6", wide ? 46 : 36)).join("")}
+      ${pluses}
+      ${tile(p, `${p}-tile`, cx, ty, wide ? 200 : 210, ch, tileBg)}
+      ${burst(p, L, "sp", cx, ty, g + 3.6, 8, 150)}
+      ${who(p, actor, ax, ay, ah, !wide)}
+      ${pill(p, `${p}-pill`, cx, wide ? 455 : 470, sum, color, wide ? 42 : 36)}`, W, H);
+    drawOn(L, p, t);
+    breathe(L, q(p, actor), t.at, t);
+    pose(L, p, actor === "tommy" || actor.startsWith("tommy") ? "tommy" : actor, g + 0.2, poseFrom);
+    if (idle) idle(L, p, t.at, t);
+    const once = (at, first) => {
+      parts.forEach((_, i) => {
+        pop(L, `#${p}-part${i}`, at + i * 0.55);
+        fade(L, `#${p}-lab${i}`, at + i * 0.55 + 0.25);
+        if (i) pop(L, `#${p}-plus${i - 1}`, at + i * 0.55 - 0.2);
+      });
+      const slide = at + parts.length * 0.55 + 0.6;
+      parts.forEach(([, x], i) => L.push(`      tl.to("#${p}-part${i}, #${p}-lab${i}", { x: ${r2(cx - x)}, scale: 0.55, transformOrigin: "50% 50%", duration: 0.8, ease: "power2.in" }, ${r2(slide)});`));
+      L.push(`      tl.to("${parts.map((_, i) => `#${p}-part${i}, #${p}-lab${i}`).concat(parts.slice(1).map((_, i) => `#${p}-plus${i}`)).join(", ")}", { opacity: 0, duration: 0.2 }, ${r2(slide + 0.7)});`);
+      pop(L, `#${p}-tile`, slide + 0.8);
+      L.push(`      tl.to("#${p}-tile", { scale: 1.06, transformOrigin: "50% 50%", duration: 0.35, yoyo: true, repeat: 3 }, ${r2(slide + 1.3)});`);
+      pose(L, p, actor.startsWith("tommy") ? "tommy" : actor, slide + 0.8, poseTo);
+      hop(L, q(p, actor), slide + 0.9, 24, 2);
+      if (first) {
+        pillIn(L, `#${p}-pill`, slide + 1.2);
+        emote(L, q(p, actor), "wow", slide + 0.9, slide + 2.6);
+      }
+      return slide + 1.2;
+    };
+    once(g + 0.2, true);
+    for (let k = 0, at = g + 0.2 + LOOP; k < loops(t, at); k++, at += LOOP) {
+      // the tile steps back and the pictures come in again
+      L.push(`      tl.to("#${p}-tile", { opacity: 0, scale: 0.6, duration: 0.3 }, ${r2(at - 0.5)});`);
+      L.push(`      tl.set("${parts.map((_, i) => `#${p}-part${i}, #${p}-lab${i}`).join(", ")}", { x: 0, scale: 1 }, ${r2(at - 0.15)});`);
+      pose(L, p, actor.startsWith("tommy") ? "tommy" : actor, at, poseFrom);
+      once(at, false);
+    }
+    return { svg, lines: L.join("\n") };
+  };
+}
+
+const ming = wordCard({
+  parts: [[(id, x, y) => sun(id, x, y, 56), 170, null, "日"], [(id, x, y) => moon(id, x, y, 70), 490, null, "月"]],
+  ch: "明", sum: "日 + 月 = 明", color: "#C294FF", tileBg: "#FFF3C4", actor: "chris", poseFrom: "look", poseTo: "cheer",
+  idle: (L, p, from, t) => L.push(`      tl.to("#${p}-pic0-rays", { rotation: 360, transformOrigin: "50% 50%", duration: 8, ease: "none", repeat: ${Math.max(1, Math.ceil((t.leave - from) / 8))} }, ${from});`),
+});
+const xiu = wordCard({
+  parts: [[(id, x, y) => kid(id, x, y + 10, 1.05, "#F9B545"), 170, null, "人"], [(id, x, y) => `<g id="${id}"><g transform="translate(${x} ${y + 96}) scale(0.6) translate(${-x} ${-(y + 96)})">${tree(`${id}-t`, x, y + 96)}</g></g>`, 490, null, "木"]],
+  ch: "休", sum: "人 + 木 = 休", color: "#F9B545", tileBg: "#DFF5E4", actor: "dan", poseFrom: "yawn", poseTo: "rest",
+});
+const kan = wordCard({
+  parts: [[(id, x, y) => hand(id, x, y, 1.15, false, -12), 170, null, "手"], [(id, x, y) => eye(id, x, y, 1), 490, null, "目"]],
+  ch: "看", sum: "手 + 目 = 看", color: "#54ADF4", tileBg: "#DFF1FF", actor: "chris", poseFrom: "think", poseTo: "look",
+  idle: (L, p, from, t) => {
+    L.push(`      tl.fromTo("#${p}-pic1-lid", { scaleY: 1 }, { scaleY: 0, transformOrigin: "50% 0%", duration: 0.25, immediateRender: false }, ${r2(from + 0.3)});`);
+    L.push(`      tl.to("#${p}-pic1-lid", { scaleY: 1, transformOrigin: "50% 50%", duration: 0.12, yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - from - 3), 3)}, repeatDelay: 2.6 }, ${r2(from + 3)});`);
+    L.push(`      tl.set("#${p}-pic1-lid", { scaleY: 0, transformOrigin: "50% 0%" }, ${r2(from + 0.6)});`);
+    L.push(`      tl.to("#${p}-pic1-iris", { x: 10, duration: 0.8, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - from), 1.6)} }, ${r2(from + 1)});`);
+  },
+});
+const jia = wordCard({
+  parts: [[(id, x, y) => `<g id="${id}"><g transform="translate(${x} ${y}) scale(0.7) translate(${-x} ${-y})">${roof(`${id}-r`, x, y)}</g></g>`, 170, null, "屋頂"], [(id, x, y) => pig(id, x, y + 10, 0.85), 490, null, "豬"]],
+  ch: "家", sum: "屋頂 + 豬 = 家", color: "#F57FA8", tileBg: "#FFE0EA", actor: "jessica", poseFrom: "think", poseTo: "show",
+});
+const zi = wordCard({
+  parts: [[(id, x, y) => `<g id="${id}"><g transform="translate(${x} ${y}) scale(0.7) translate(${-x} ${-y})">${roof(`${id}-r`, x, y)}</g></g>`, 170, null, "屋頂"], [(id, x, y) => baby(id, x, y, 1.05), 490, null, "孩子"]],
+  ch: "字", sum: "屋頂 + 孩子 = 字", color: "#3FBFA5", tileBg: "#E3F7F1", actor: "jessica", poseFrom: "ready", poseTo: "show",
+});
+const xue = wordCard({
+  parts: [
+    [(id, x, y) => `<g id="${id}">${hand(`${id}-l`, x - 34, y, 0.75, true, 14)}${hand(`${id}-r`, x + 34, y, 0.75, false, -14)}</g>`, 120, null, "雙手"],
+    [(id, x, y) => `<g id="${id}"><g transform="translate(${x} ${y}) scale(0.55) translate(${-x} ${-y})">${roof(`${id}-r`, x, y)}</g></g>`, 330, null, "屋頂"],
+    [(id, x, y) => baby(id, x, y, 0.9), 540, null, "孩子"],
+  ],
+  ch: "學", sum: "雙手 + 屋頂 + 孩子 = 學", color: "#7a5cd6", tileBg: "#EFE4FF", actor: "tommyFinger", poseFrom: "teach", poseTo: "magic",
+});
+
+// The four poll cards (which character's story the class wants): wider, the same kind of card.
+const peng = wordCard({
+  wide: true, parts: [[(id, x, y) => shells(id, x, y, 1.45), 250, 200, "一串貝殼"], [(id, x, y) => shells(id, x, y, 1.45), 650, 200, "一串貝殼"]],
+  ch: "朋", sum: "兩串貝殼 = 朋", color: "#F9B545", tileBg: "#FFF3E6", actor: "chris", poseFrom: "point", poseTo: "cheer",
+  idle: (L, p, from, t) => L.push(`      tl.fromTo("#${p}-pic0, #${p}-pic1", { rotation: -4 }, { rotation: 4, transformOrigin: "50% 0%", duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - from), 1.8)}, immediateRender: false }, ${r2(from)});`),
+});
+const you = wordCard({
+  wide: true, parts: [[(id, x, y) => hand(id, x, y, 2.3, false, -10), 250, 230, "右手"], [(id, x, y) => hand(id, x, y, 2.3, false, 10), 650, 230, "右手"]],
+  ch: "友", sum: "兩隻手互相幫手 = 友", color: "#3FBFA5", tileBg: "#E3F7F1", actor: "dan", poseFrom: "stretch", poseTo: "clap",
+  idle: (L, p, from, t) => L.push(`      tl.to("#${p}-pic0, #${p}-pic1", { y: -10, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - from), 1)}, stagger: 0.25 }, ${r2(from)});`),
+});
+const wo = wordCard({
+  wide: true, parts: [[(id, x, y) => halberd(id, x, y + 70, 1.3), 450, 190, "古時一種兵器"]],
+  ch: "我", sum: "後來借嚟講「自己」", color: "#54ADF4", tileBg: "#DFF1FF", actor: "jessica", poseFrom: "think", poseTo: "show",
+  idle: (L, p, from, t) => L.push(`      tl.fromTo("#${p}-pic0", { rotation: -5 }, { rotation: 5, transformOrigin: "50% 80%", duration: 1, ease: "sine.inOut", yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - from), 2)}, immediateRender: false }, ${r2(from)});`),
+});
+const xin = wordCard({
+  wide: true, parts: [[(id, x, y) => bigHeart(id, x, y, 2.4), 450, 200, "心臟"]],
+  ch: "心", sum: "古人畫嘅心臟 = 心", color: "#F57FA8", tileBg: "#FFE0EA", actor: "ryan", poseFrom: "boast", poseTo: "approve",
+  idle: (L, p, from, t) => L.push(`      tl.to("#${p}-pic0", { scale: 1.08, transformOrigin: "50% 50%", duration: 0.25, ease: "power1.out", yoyo: true, repeat: ${yoyos(Math.max(1, t.leave - from), 0.9)}, repeatDelay: 0.4 }, ${r2(from)});`),
+});
+
 export const HANZI_STORY_SCENES = {
   "hz-jessica-card": jessicaCardScene,
   "hz-stroke-order": strokeOrderScene,
@@ -300,4 +579,20 @@ export const HANZI_STORY_SCENES = {
   "hz-ming-sun-moon": mingSunMoonScene,
   "hz-jia-home": jiaHomeScene,
   "hz-card-done": cardDoneScene,
+  "hz-t-heng-shu": hengShu,
+  "hz-t-pie-na": pieNa,
+  "hz-t-top-down": topDown,
+  "hz-t-left-right": leftRight,
+  "hz-t-middle": middleFirst,
+  "hz-t-close": closeLast,
+  "hz-t-ming": ming,
+  "hz-t-xiu": xiu,
+  "hz-t-kan": kan,
+  "hz-t-jia": jia,
+  "hz-t-zi": zi,
+  "hz-t-xue": xue,
+  "hz-e-peng": peng,
+  "hz-e-you": you,
+  "hz-e-wo": wo,
+  "hz-e-xin": xin,
 };
