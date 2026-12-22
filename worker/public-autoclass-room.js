@@ -1,5 +1,5 @@
-// A no-login class room for one autoclass lesson (the Christmas Japanese + English lesson): anyone who opens
-// the lesson's page on a big screen gets a waiting room with a QR code, people scan in with their phones, and
+// A no-login class room for the autoclass lessons listed below: anyone who opens
+// such a lesson's page on a big screen gets a waiting room with a QR code, people scan in with their phones, and
 // the big screen starts the class. There is no teacher or class, so nothing is saved (scores, answers,
 // practice) and the room is never linked to other places.
 //
@@ -11,7 +11,7 @@
 import { readLesson } from "./autoclass-lessons.js";
 import { claimRoomId, removeRoom } from "./room-index.js";
 
-export const PUBLIC_AUTOCLASS_LESSONS = new Set(["christmas-japanese-english"]);
+export const PUBLIC_AUTOCLASS_LESSONS = new Set(["christmas-japanese-english", "little-gita-1-courage-to-try"]);
 export const PUBLIC_ROOM_PATH = "/api/autoclass/public-room";
 // Marks the room in the open_rooms index (no teacher owns it).
 export const PUBLIC_ROOM_OWNER = "public";
