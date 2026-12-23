@@ -50,6 +50,20 @@ export function autoclassLessonOf(exercise: CmsExercise | null | undefined): str
   return String(items(exercise)[0]?.lessonId || "").trim();
 }
 
+// The screen a course's autoclass item plays on, straight into the lesson. It carries the item and its
+// section, so finishing the lesson marks the item done and leaving goes back to the course's sections.
+export function autoclassExerciseHref(exercise: CmsExercise, sectionId: number | null): string {
+  const section = sectionId == null ? "" : `&section=${encodeURIComponent(String(sectionId))}`;
+  return `/autoclass?lesson=${encodeURIComponent(autoclassLessonOf(exercise))}&go=1&exercise=${encodeURIComponent(String(exercise.id))}${section}`;
+}
+
+// The course item (and its section) such a link carries, or null when the lesson was not opened from a course.
+export function courseItemOf(params: { exercise?: string; section?: string }): { exerciseId: number; sectionId: number | null } | null {
+  const id = (value: string | undefined) => (value && Number.isFinite(Number(value)) ? Number(value) : null);
+  const exerciseId = id(params.exercise);
+  return exerciseId == null ? null : { exerciseId, sectionId: id(params.section) };
+}
+
 // The screen the app runs an exercise on, or null when it stays on the web host for now.
 export function hostModeOf(exercise: CmsExercise | null | undefined): HostMode | null {
   switch (normalizeExerciseType(exercise?.type)) {

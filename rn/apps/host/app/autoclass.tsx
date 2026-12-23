@@ -7,7 +7,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Circle } from "react-native-svg";
-import { Autoclass, formatRoomCode, type Participant, type RoomSocket } from "@lango/core";
+import { Autoclass, courseItemOf, formatRoomCode, type Participant, type RoomSocket } from "@lango/core";
 import { QrCode, ThemeProvider, TOKENS, useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
@@ -37,9 +37,13 @@ export default function AutoclassScreen() {
   const { t } = useI18n();
   const { user, room, origin, run, prefs } = useHostSession();
   // A course section's autoclass item brings its lesson (sections.tsx); a dev build may set one.
-  // go=1: the class's course is this lesson (waiting room Start); it plays at once and leaving it
-  // goes back to the waiting room. Without it, the form below picks the lesson (dev builds).
-  const { lesson, group, go: goNow } = useLocalSearchParams<{ lesson?: string; group?: string; go?: string }>();
+  // go=1: it plays at once. Opened from a course section it carries the item too (`exercise`,
+  // `section`): finishing marks the item done and leaving goes back to the sections. Otherwise the
+  // class's course is this lesson (waiting room Start) and leaving goes back to the waiting room.
+  // Without go=1, the form below picks the lesson (dev builds).
+  const { lesson, group, go: goNow, exercise, section } = useLocalSearchParams<{ lesson?: string; group?: string; go?: string; exercise?: string; section?: string }>();
+  const item = courseItemOf({ exercise, section });
+  const back = item ? "/sections" : "/waiting";
   const direct = goNow === "1" && !!lesson;
   const [lessonId, setLessonId] = useState(String(lesson || LESSON_ID));
   const [chosen, setChosen] = useState(direct ? String(lesson) : "");
@@ -47,7 +51,7 @@ export default function AutoclassScreen() {
   if (!user) return <Redirect href="/" />;
   if (!room.roomId) return <Redirect href="/classes" />;
 
-  if (chosen) return <Stage lessonId={chosen} groupCode={groupCode.trim()} hostLook={{ uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" }} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => (direct ? router.replace("/waiting") : setChosen(""))} />;
+  if (chosen) return <Stage lessonId={chosen} groupCode={groupCode.trim()} hostLook={{ uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" }} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => (direct ? router.replace(back) : setChosen(""))} onDone={() => router.replace(back)} onFinished={item ? () => run.markItemDone(item.exerciseId, item.sectionId) : undefined} />;
 
   const go = () => {
     const id = lessonId.trim();
@@ -88,6 +92,8 @@ function Stage({
   roomId,
   participants,
   onLeave,
+  onDone,
+  onFinished,
 }: {
   lessonId: string;
   groupCode: string;
@@ -98,6 +104,10 @@ function Stage({
   roomId: string;
   participants: Participant[];
   onLeave(): void;
+  // The button on the last page, once the lesson has played to its end.
+  onDone(): void;
+  // The lesson has played to its end (not when the teacher stops it).
+  onFinished?(): void;
 }) {
   useKeepAwake();
   const { t } = useI18n();
@@ -167,6 +177,10 @@ function Stage({
     await ac.stop();
     onLeave();
   };
+  useEffect(() => {
+    if (ac.status === "ended") onFinished?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ac.status]);
 
   if (ac.status === "loading" || ac.status === "error") {
     return (
@@ -228,7 +242,7 @@ function Stage({
     bottom = (
       <>
         <View style={{ flex: 1 }} />
-        <LessonButton label={t("host.backToSections")} onPress={() => leave().then(() => router.replace("/waiting"))} main wide preferred testID="lesson-back" />
+        <LessonButton label={t("host.backToSections")} onPress={() => ac.stop().then(onDone)} main wide preferred testID="lesson-back" />
         <View style={{ flex: 1 }} />
       </>
     );
