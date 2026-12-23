@@ -1,7 +1,10 @@
 // app.json holds the settings for the iPad and Android. The Apple TV build (EXPO_TV=1, the
-// "production-tv" profile in eas.json) is its own app, with its own bundle ID: EAS keeps one
-// signing profile per bundle ID, so sharing the iPad's would overwrite the iPad's.
+// "production-tv" profile in eas.json) is the same App Store app, so it keeps the iPad's bundle ID.
+// EAS stores one signing profile per project and bundle ID, and tvOS needs its own, so the Apple TV
+// build has its own EAS project (@lango.hk/lango-class-tv): in the iPad's it would replace the iPad's.
 const tv = ["1", "true"].includes(String(process.env.EXPO_TV || "").toLowerCase());
+
+const tvProjectId = "e893953c-3391-4218-b0d9-32b4b2692d34";
 
 const appleTVImages = {
   icon: "./assets/tv/icon-1280x768.png",
@@ -17,7 +20,9 @@ module.exports = ({ config }) => {
   if (!tv) return config;
   return {
     ...config,
-    ios: { ...config.ios, bundleIdentifier: "ai.lango.class.tv" },
+    slug: "lango-class-tv",
+    extra: { ...config.extra, eas: { ...config.extra.eas, projectId: tvProjectId } },
+    updates: { ...config.updates, url: `https://u.expo.dev/${tvProjectId}` },
     plugins: config.plugins.map((plugin) => {
       const [name, options] = Array.isArray(plugin) ? plugin : [plugin];
       if (name === "@react-native-tvos/config-tv") return [name, { ...options, isTV: true, appleTVImages }];

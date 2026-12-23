@@ -8,6 +8,7 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "tv:prebuild": "EXPO_TV=1 expo prebuild --clean",
+    "tv:release": "EXPO_TV=1 eas build --platform ios --profile production-tv --auto-submit",
     "web": "expo start --web",
     "build:web": "expo export -p web --output-dir dist",
     "typecheck": "tsc -p ."
