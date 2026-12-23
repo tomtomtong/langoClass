@@ -10,7 +10,7 @@ import type { Cue } from "./lesson.ts";
 // `explain` (a lesson whose polls teach): one teaching scene per option in the video, from `at` to
 // `end`, and Tommy's line for when it comes top. `tieText`/`tieAudio` are said on a tie.
 export type PollExplain = { at: number; end: number; winText?: string; winAudio?: string };
-export type Poll = { id: string; question: string; options: string[]; seconds?: number; askAudio?: string; doneAudio?: string; explain?: PollExplain[]; tieText?: string; tieAudio?: string };
+export type Poll = { id: string; question: string; options: string[]; seconds?: number; askLine?: string; askAudio?: string; doneAudio?: string; explain?: PollExplain[]; tieText?: string; tieAudio?: string };
 export type SpellWord = { word: string; emoji?: string; hint?: string };
 export type Spell = { id: string; seconds?: number; words: SpellWord[] };
 export type SpellPlayer = { id: string; name: string; score?: number; solved: number; tried?: boolean };

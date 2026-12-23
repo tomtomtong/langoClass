@@ -40,6 +40,7 @@ const ICONS = {
   close: "M6 6l12 12M18 6L6 18",
   settings: "M4 8h7M17 8h3M4 16h3M13 16h7",
   phone: "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2",
+  talk: "M4 5h16v11h-9l-5 4v-4H4z",
 };
 export type LessonIconName = keyof typeof ICONS;
 
@@ -216,6 +217,30 @@ function LessonBackground({ look, origin, paper }: { look: Look; origin: string;
   );
 }
 
+// One of two, side by side (interactive or a lecture), before Start.
+export function LessonSwitch({ options, label }: { label: string; options: { label: string; active: boolean; onPress(): void; testID: string }[] }) {
+  const { tokens } = useStyles();
+  const s = shellStyles(tokens);
+  return (
+    <View style={[s.pill, s.switch]} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map((option) => (
+        <Pressable
+          key={option.testID}
+          onPress={option.onPress}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: option.active }}
+          testID={option.testID}
+          style={({ pressed, focused }: any) => [s.switchOption, option.active && s.buttonMain, (pressed || focused) && s.focus]}
+        >
+          <Text style={[s.buttonText, { color: option.active ? tokens.color.onPrimary : tokens.color.ink }]} numberOfLines={1}>
+            {option.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 // Under the Settings button. The lesson stays in view behind it, so a choice shows at once.
 function SettingsPanel({ open, onClose, children }: { open: boolean; onClose(): void; children: ReactNode }) {
   const { t } = useI18n();
@@ -377,6 +402,8 @@ export function shellStyles(t: Tokens, grow = 1) {
     buttonMain: { backgroundColor: t.color.primary, borderColor: t.color.primary },
     buttonWide: { minWidth: 280 },
     buttonText: { fontSize: t.font.body, fontWeight: "800" },
+    switch: { paddingHorizontal: 3, paddingVertical: 3, gap: 0 },
+    switchOption: { minHeight: t.minTouch - 8, borderRadius: 999, borderWidth: 1, borderColor: "transparent", paddingHorizontal: t.space.md, alignItems: "center", justifyContent: "center" },
     disabled: { opacity: 0.55 },
     focus: { borderColor: t.color.selection, transform: [{ scale: 1.03 }] },
     room: { flex: 1, minHeight: 0 },

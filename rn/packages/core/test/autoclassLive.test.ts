@@ -256,3 +256,39 @@ test("captionText keeps back what a listening question asks the class to hear", 
 test("speechRateOf takes only the speeds on offer", () => {
   assert.deepEqual([0.8, 1, 1.2, "0.8", 3, undefined, null].map(Autoclass.speechRateOf), [0.8, 1, 1.2, 0.8, 1, 1, 1]);
 });
+
+test("a lecture leaves out what needs phones, and keeps the rest of the lesson", () => {
+  for (const script of lessons) {
+    const usual = Autoclass.liveLesson({ id: script.id, script });
+    const { lesson, beats, scenes } = Autoclass.liveLesson({ id: script.id, script }, { lecture: true });
+    const kept = script.scenes.filter((x: any) => !["spell", "write", "appliance"].includes(x.kind));
+    assert.equal(scenes, kept.length, script.id);
+    assert.ok(!lesson.cues.some((c) => c.spell || c.appliance), `${script.id}: no races or machines`);
+    for (const cue of lesson.cues) {
+      assert.ok(beats.some((b) => b.stop && b.t === cue.at), `${script.id}: stops at ${cue.at}`);
+      if (Autoclass.cueKind(cue) === "mc") assert.ok(!cue.previewAt && !cue.result, `${script.id}: nothing for the phones, no results page`);
+    }
+    assert.equal(beats.filter((b) => b.end).length, 1);
+    // Tommy can always be asked, and Q&A time takes more; the interactive lesson keeps its own allowance.
+    const tutor = Autoclass.tutorOf(lesson);
+    assert.equal(Autoclass.tutorNow(tutor, true)?.maxAnswers, 6);
+    assert.equal(Autoclass.tutorNow(tutor, false)?.maxAnswers, tutor?.maxAnswers);
+    const own = Autoclass.tutorOf(usual.lesson);
+    assert.equal(Autoclass.tutorNow(own, true)?.maxAnswers, own?.maxAnswers);
+    assert.equal(lesson.cues.filter((c) => c.qa).length, usual.lesson.cues.filter((c) => c.qa).length, `${script.id}: every Q&A time`);
+  }
+});
+
+test("isPhoneTask finds the sentences that send the class to its phones, not the lesson's own words", () => {
+  for (const task of ["用手機揀！", "冇啱唔啱，用手機撳一個啦！", "大家撳個咪高峰，同我講聲早晨，再講埋你個名！", "Answer on your phone now.", "Tap the microphone and say: How much is this?", "スマホで答えてね！", "マイクを押して教えてね！", "点一下手机麦克风，报上你的名字。"])
+    assert.ok(Autoclass.isPhoneTask(task), task);
+  for (const own of ["收到「朋友」電話叫你買禮品卡，最好點做？", "A，撳廣告條 link。", "C，睇、撳、俾。", "片入面有人話「撳掣登入就送大獎」，你會點做？", "What is on your phone?", "你部手機一入房，就會彈出一張卡，教你開咪高峰。", "A，早上八点。"])
+    assert.ok(!Autoclass.isPhoneTask(own), own);
+});
+
+test("a lecture's Q&A time takes six questions", () => {
+  const tutor = { enabled: true, language: "yue", maxAnswers: 3, qaMaxAnswers: 6 } as unknown as Autoclass.Tutor;
+  assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, false), 2, 1), false);
+  assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), 4, 1), true);
+  assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), 5, 1), false);
+});

@@ -43,7 +43,8 @@ export type Live = {
   total: number;
   endsAt: number | null;
   everyone: boolean;
-  phase: "mc" | "ask" | "marking" | "speak" | "spoken" | "poll" | "voted" | "spell" | "machine" | "qa" | "timeUp";
+  // A lecture (nobody answers on a phone): time to think, to talk about it, to say it together, or hands up.
+  phase: "think" | "talk" | "together" | "hands" | "mc" | "ask" | "marking" | "speak" | "spoken" | "poll" | "voted" | "spell" | "machine" | "qa" | "timeUp";
   names: string[];
   // A spelling race: words spelled so far, and how many spelled them all.
   spelled?: number;
@@ -53,7 +54,7 @@ export type Live = {
   steps?: number;
 };
 // A poll on screen: the bars are each option's share of the class.
-export type PollView = { question: string; options: string[]; counts: number[]; shares: number[]; voters: number; phase?: "vote" | "result"; summary?: string };
+export type PollView = { question: string; options: string[]; counts: number[]; shares: number[]; voters: number; phase?: "vote" | "result" | "hands"; summary?: string; picked?: number };
 export type ResultView = {
   // mc: a quiz; ask: a marked open question (options are its verdicts); warm: a warm-up or sharing
   // question (no marks: only the answers Tommy reads out); speak: "say it with me" (great, almost,
@@ -108,7 +109,11 @@ type PollRun = {
   summary: PollSummaryData | null;
   summaryReady: Promise<void> | null;
   resolveSummary: (() => void) | null;
+  // A lecture's: hands up, no phones, and the teacher taps the option most people chose.
+  hands: boolean;
 };
+// A question in a lecture: it holds the lesson until the time to think is up, or the teacher goes on.
+type LectureRun = { kind: "lecture"; cue: Autoclass.Cue; timer: ReturnType<typeof setTimeout> | null };
 type SpellRun = {
   kind: "spell";
   cue: Autoclass.Cue;
@@ -172,12 +177,14 @@ export function useAutoclass({
   const [tutorCard, setTutorCard] = useState<TutorView | null>(null);
   const [hands, setHands] = useState<HandsView | null>(null);
   const [group, setGroup] = useState<GroupView | null>(null);
+  const [lecture, setLecture] = useState(false);
+  const payload = useRef<Autoclass.LivePayload | null>(null);
   const clock = useRef(createServerClock()).current;
 
   // The class as the page's `state` object: refs, since the video loop reads them every tick.
   const s = useRef({
     cueIndex: 0,
-    quiz: null as null | McRun | AskRun | PollRun | SpellRun | ApplianceRun | QaRun,
+    quiz: null as null | McRun | AskRun | PollRun | SpellRun | ApplianceRun | QaRun | LectureRun,
     preview: null as null | { cue: Autoclass.Cue; speaking: any; failed: boolean; starting: Promise<void> },
     pendingResult: null as null | { cue: Autoclass.Cue; payload: any; watchLater?: boolean },
     result: null as null | Run,
@@ -228,6 +235,8 @@ export function useAutoclass({
         if (!alive) return;
         const live = Autoclass.liveLesson(data);
         player.load(lessonOrigin, data, live);
+        payload.current = data;
+        setLecture(false);
         setLesson(live.lesson);
         setStatus("ready");
         // Start waits for this; a failure never blocks it.
@@ -246,6 +255,19 @@ export function useAutoclass({
       alive = false;
     };
   }, [lessonOrigin, lessonId, player]);
+
+  // Interactive, or a lecture: chosen before Start, for this class only.
+  const chooseLecture = useCallback(
+    (on: boolean) => {
+      if (s.started || !payload.current) return;
+      const live = Autoclass.liveLesson(payload.current, { lecture: on });
+      player.setTimeline(live, on);
+      setLesson(live.lesson);
+      setLecture(on);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [player]
+  );
 
   const watch = useCallback(() => emit("start_next_exercise", { exercise: Autoclass.watchExercise(lesson) }).catch(() => {}), [emit, lesson]);
   const media = useCallback((path?: string) => Autoclass.lessonMediaUrl(lessonOrigin, path), [lessonOrigin]);
@@ -413,7 +435,7 @@ export function useAutoclass({
       run.resolveSummary?.();
       run.wake?.();
       stopSpeech();
-      if (!run.closing) emit("end_poll").catch(() => {}); // skipped
+      if (!run.closing && !run.hands) emit("end_poll").catch(() => {}); // skipped
       s.quiz = null;
       s.cueIndex += 1;
       setPoll(null);
@@ -441,7 +463,7 @@ export function useAutoclass({
       const p = Autoclass.pollOf(cue)!;
       // A poll with teaching scenes (`explain`) needs no live AI comment: Tommy teaches the pick.
       const teaches = !!p.explain?.length;
-      const ended = await emit(
+      const ended = run.hands ? null : await emit(
         "end_poll",
         teaches
           ? {}
@@ -465,7 +487,8 @@ export function useAutoclass({
         counts: run.counts,
         voters: run.voters,
         shares: Autoclass.pollShares(run.counts, run.voters, online(), p.options.length),
-        phase: "result",
+        phase: run.hands ? "hands" : "result",
+        picked: run.hands ? run.counts.indexOf(1) : undefined,
       });
       setLive(null);
       const hold = (ms: number) =>
@@ -555,10 +578,18 @@ export function useAutoclass({
         summary: null,
         summaryReady: null,
         resolveSummary: null,
+        hands: lecture,
       };
       s.quiz = run; // a poll holds the video the same way a question does
       setStatus("question");
       setPoll({ question: p.question, options: p.options, counts: [], shares: p.options.map(() => 0), voters: 0 });
+      if (lecture) {
+        // Hands up: it waits for the teacher (pickHands), or Skip.
+        setPoll({ question: p.question, options: p.options, counts: [], shares: [], voters: 0, phase: "hands" });
+        setLive({ answered: 0, total: 0, endsAt: null, everyone: false, phase: "hands", names: [] });
+        void player.sayHeld(p.askLine || "");
+        return;
+      }
       setLive({ answered: 0, total: online(), endsAt: run.endsAt, everyone: false, phase: "poll", names: [] });
       if (p.askAudio) playEffect(media(p.askAudio), 1);
       emit("start_poll", { id: p.id, question: p.question, options: p.options }).catch(() => setTimeout(() => finishPoll(cue), 2500));
@@ -567,7 +598,53 @@ export function useAutoclass({
       }, 250);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [emit, media, finishPoll, closePoll]
+    [emit, media, finishPoll, closePoll, lecture, player]
+  );
+
+  // The option most hands went up for: Tommy talks about that one.
+  const pickHands = useCallback(
+    (index: number) => {
+      const run = s.quiz;
+      if (run?.kind !== "poll" || !run.hands || run.closing) return;
+      player.pause(); // he may still be reading the question
+      run.voters = 1;
+      run.counts = run.counts.map((_, i) => (i === index ? 1 : 0));
+      void closePoll(run.cue);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [player, closePoll]
+  );
+
+  // ---- A lecture's questions ----
+  const finishLecture = useCallback(
+    (cue: Autoclass.Cue) => {
+      const run = s.quiz;
+      if (run?.kind !== "lecture" || run.cue !== cue) return;
+      if (run.timer) clearTimeout(run.timer);
+      s.quiz = null;
+      s.cueIndex += 1;
+      setLive(null);
+      if (s.ended) return;
+      setStatus("playing");
+      player.currentTime = cue.resumeAt ?? cue.at;
+      player.play();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [player]
+  );
+
+  // A question gets time to think; a sentence is said together; an open question waits for the teacher.
+  const runLecture = useCallback(
+    (cue: Autoclass.Cue) => {
+      const speak = Autoclass.speakOf(cue);
+      const phase = Autoclass.askOf(cue) ? "talk" : speak ? "together" : "think";
+      const ms = phase === "talk" ? 0 : speak ? Autoclass.togetherMs(speak.sentence) : Autoclass.LECTURE_THINK_MS;
+      s.quiz = { kind: "lecture", cue, timer: ms ? setTimeout(() => finishLecture(cue), ms) : null };
+      setStatus("question");
+      setLive({ answered: 0, total: 0, endsAt: phase === "think" ? Date.now() + ms : null, everyone: false, phase, names: [] });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [finishLecture]
   );
 
   // ---- Spelling races ----
@@ -733,6 +810,7 @@ export function useAutoclass({
     async (cue: Autoclass.Cue) => {
       const kind = Autoclass.cueKind(cue);
       if (kind === "qa") return runQaRef.current(cue);
+      if (lecture && kind !== "poll" && kind !== "other") return runLecture(cue);
       if (kind === "appliance") return runAppliance(cue);
       if (kind === "ask" || kind === "speak") return runAsk(cue);
       if (kind === "poll") return runPoll(cue);
@@ -759,7 +837,7 @@ export function useAutoclass({
         setTimeout(() => finishCue(null), 2500);
       }
     },
-    [player, socket, roomId, startGame, finishCue, runAsk, runPoll, runSpell]
+    [player, socket, roomId, startGame, finishCue, runAsk, runPoll, runSpell, lecture, runLecture]
   );
 
   useEffect(() => {
@@ -1033,7 +1111,7 @@ export function useAutoclass({
       const tutor = Autoclass.tutorOf(lesson);
       if (!tutor || !lesson) return;
       const machineLab = /^machine-lab-[1-4]-/.test(lesson.lessonId || "");
-      const want = !off && Autoclass.wantAsking(tutor, answeredNow(tutor), s.hands.size);
+      const want = !off && Autoclass.wantAsking(Autoclass.tutorNow(tutor, s.qaOpen), answeredNow(tutor), s.hands.size);
       if (want === s.asking) return;
       s.asking = want;
       await emit("set_tutor", {
@@ -1176,6 +1254,9 @@ export function useAutoclass({
       // The strip shows the clock, so the class knows how long is left to ask.
       setLive({ answered: 0, total: 0, endsAt: run.endsAt, everyone: false, phase: "qa", names: [] });
       let timeUp = false;
+      // The room counts questions too (12 until asking is turned on again): a lecture's Q&A time starts it over,
+      // unless one is on its way, whose number would be used twice.
+      if (lecture && !s.hands.size) s.asking = false;
       void syncAsking();
       run.timer = setInterval(() => {
         if (s.quiz !== run || s.ended) return;
@@ -1191,12 +1272,12 @@ export function useAutoclass({
         const tutor = Autoclass.tutorOf(lesson);
         const now = Date.now();
         const idle = s.hands.size === 0;
-        const full = !tutor || !Autoclass.wantAsking(tutor, answeredNow(tutor), s.hands.size);
+        const full = !tutor || !Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), answeredNow(tutor), s.hands.size);
         if ((idle && (now >= run.endsAt || full)) || now >= run.endsAt + Autoclass.QA_GRACE_MS) finishQa(cue);
       }, 400);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lesson, syncAsking, finishQa]
+    [lesson, syncAsking, finishQa, lecture]
   );
   runQaRef.current = runQa;
 
@@ -1522,11 +1603,12 @@ export function useAutoclass({
     else if (run?.kind === "spell") finishSpell(run.cue, null);
     else if (run?.kind === "appliance") finishAppliance(run.cue);
     else if (run?.kind === "qa") finishQa(run.cue);
+    else if (run?.kind === "lecture") finishLecture(run.cue);
     else if (run) {
       emit("end_room_exercise", { exerciseId: run.cue.exercise?.id, exerciseType: "mcquiz" }).catch(() => {});
       finishCue(null);
     }
-  }, [emit, finishCue, finishAsk, finishPoll, finishSpell, finishAppliance, finishQa]);
+  }, [emit, finishCue, finishAsk, finishPoll, finishSpell, finishAppliance, finishQa, finishLecture]);
 
   // Answering countdown sound effects: "go" chime when an answering timer opens, gentle tick-tock
   // each second, rising urgent beeps on 5..1, and a warm double-chime when time runs out.
@@ -1578,7 +1660,9 @@ export function useAutoclass({
       if (run.timer) clearInterval(run.timer);
       run.resolveSummary?.();
       run.wake?.();
-      if (!run.closing) emit("end_poll").catch(() => {});
+      if (!run.closing && !run.hands) emit("end_poll").catch(() => {});
+    } else if (run?.kind === "lecture") {
+      if (run.timer) clearTimeout(run.timer);
     } else if (run?.kind === "spell") {
       if (run.timer) clearInterval(run.timer);
       if (run.allInTimer) clearTimeout(run.allInTimer);
@@ -1596,5 +1680,5 @@ export function useAutoclass({
     if (s.started) await emit("end_room_exercise", { exerciseId: Autoclass.watchExercise(lesson).id, exerciseType: "video" }).catch(() => {});
   }, [player, emit, lesson, syncAsking]);
 
-  return { lesson, error, status, prepare, live, result, totals, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, start, skip, togglePause, stop };
+  return { lesson, error, status, prepare, live, result, totals, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, lecture, chooseLecture, pickHands, start, skip, togglePause, stop };
 }
