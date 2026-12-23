@@ -3,6 +3,7 @@
 // then played with expo-audio. Resolves when it ends, fails or is stopped.
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
+import { followSpeechRate, speechLimit } from "./speechRate.ts";
 
 let current: { player: AudioPlayer; file: File | null } | null = null;
 let finish: (() => void) | null = null;
@@ -100,19 +101,22 @@ async function playUri(uri: string, file: File | null, volume = 1, onTime?: (pro
     const done = () => {
       if (finish !== done) return;
       finish = null;
+      unfollow();
       sub.remove();
       clearTimeout(guard);
       if (current?.player === player) release();
       resolve();
     };
     finish = done;
+    // The players keep the pitch, so a slower Tommy still sounds like himself.
+    const unfollow = followSpeechRate((rate) => player.setPlaybackRate(rate));
     const sub = player.addListener("playbackStatusUpdate", (status) => {
       if (onTime && status.duration) onTime(status.currentTime / status.duration);
       if (status.didJustFinish) done();
     });
     // A clip that never reports its end must not hold the class: the room
     // opens answers by itself too, after a wait.
-    const guard = setTimeout(done, 45_000);
+    const guard = setTimeout(done, speechLimit(45_000));
     try {
       player.play();
     } catch {

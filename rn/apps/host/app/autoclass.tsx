@@ -14,10 +14,10 @@ import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { useJoinUrl } from "../src/useJoinUrl.ts";
 import { Body, Button, Card, Field, Screen, useStyles } from "../src/kit.tsx";
 import { Board, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
-import { LessonButton, LessonIcon, LessonSettings, LessonShell, shellStyles, useBarStyles, useStageTokens } from "../src/LessonShell.tsx";
+import { LessonButton, LessonCaption, LessonIcon, LessonSettings, LessonShell, shellStyles, useBarStyles, useStageTokens } from "../src/LessonShell.tsx";
 import { useAutoclass, type GroupView, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
 import { useLessonLook } from "../src/useLessonLook.ts";
-import { useLiveBgm, useLiveLessonPlayer } from "../src/liveLessonPlayer.ts";
+import { useLiveBgm, useLiveCaption, useLiveLessonPlayer, useLiveSceneNumber } from "../src/liveLessonPlayer.ts";
 import { LiveScene } from "../src/LiveScene.tsx";
 import { Enter, Pop } from "../src/motion.tsx";
 import { loadJson, saveJson } from "../src/storage";
@@ -113,6 +113,8 @@ function Stage({
   const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, groupCode });
   const left = useSecondsLeft(ac.live?.endsAt ?? null);
   const lessonBgm = useLiveBgm(player);
+  const caption = useLiveCaption(player);
+  const scene = useLiveSceneNumber(player);
   const look = useLessonLook({
     origin: lessonOrigin,
     active: ac.status !== "loading" && ac.status !== "error",
@@ -180,6 +182,9 @@ function Stage({
   const canSkip = ac.status === "question" || ac.status === "result" || ac.status === "tutor";
   const paused = ac.paused && !isPlaying;
 
+  // After a question the count stays up a moment, but Tommy's words on the answer take its place.
+  const subtitle = ac.status === "playing" && look.subtitles ? caption : "";
+
   // Only what the teacher can use now: Start, then Pause while Tommy teaches, Skip while the class answers.
   let bottom;
   if (ac.status === "ready")
@@ -219,16 +224,20 @@ function Stage({
         {ac.status === "playing" && (
           <LessonButton icon={paused ? "play" : "pause"} label={paused ? t("host.autoclassResume") : t("host.autoclassPause")} onPress={ac.togglePause} main={paused} testID="lesson-pause" />
         )}
-        {ac.live && ac.status !== "result" ? <LiveStrip live={ac.live} left={left} /> : <View style={{ flex: 1 }} />}
+        {ac.live && ac.status !== "result" && !subtitle ? <LiveStrip live={ac.live} left={left} /> : <LessonCaption text={subtitle} />}
         {canSkip && <LessonButton icon="skip" label={t("host.autoclassSkip")} onPress={ac.skip} testID="lesson-skip" />}
       </>
     );
 
+  // Before Start how many questions there are, then how far the class has got.
+  let detail = "";
+  if (ac.status === "ready") detail = counts.questions > 0 ? t("host.autoclassCounts", { questions: counts.questions }) : "";
+  else if (!ended && scene > 0) detail = t("host.autoclassScene", { n: scene, total: player.scenes });
   const hands = ac.hands && !ac.tutor && !ended ? `✋ ${ac.hands.count === 1 ? t("host.autoclassHand", { name: ac.hands.first || "?" }) : t("host.autoclassHands", { n: ac.hands.count })}` : "";
   const frame = (
     <LessonShell
       title={lesson.title}
-      detail={ac.status === "ready" && counts.questions > 0 ? t("host.autoclassCounts", { questions: counts.questions }) : ""}
+      detail={detail}
       note={hands}
       look={look}
       origin={lessonOrigin}

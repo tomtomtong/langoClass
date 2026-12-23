@@ -250,6 +250,32 @@ function Setting({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+// What Tommy is saying, in the bottom bar: under the stage, so it never covers a question, its options or
+// Tommy. A long sentence gets smaller type, so it stays inside the bar.
+export function LessonCaption({ text }: { text: string }) {
+  const { tokens } = useStyles();
+  const s = useBarStyles();
+  const [width, setWidth] = useState(0);
+  const base = s.captionText.fontSize;
+  // A Chinese character is one em wide, a letter about half.
+  const ems = [...text].reduce((sum, ch) => sum + (ch > "\u2e80" ? 1 : 0.54), 0);
+  // The size at which it takes that many lines.
+  const at = (lines: number) => Math.floor((lines * (width - 2 * s.caption.paddingHorizontal)) / Math.max(1, ems));
+  // Two lines; on a narrow screen three, before the type gets smaller than the look's own.
+  const size = width > 0 ? Math.max(14, Math.min(base, Math.max(at(1.85), Math.min(tokens.font.body, at(2.7))))) : base;
+  return (
+    <View style={s.captionRoom} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} pointerEvents="none">
+      {!!text && (
+        <View style={s.caption} testID="lesson-caption">
+          <Text style={[s.captionText, { fontSize: size, lineHeight: Math.round(size * 1.25) }]} numberOfLines={3}>
+            {text}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 const BACKGROUND_NAMES: Record<string, string> = {
   "": "host.autoclassBg",
   cream: "host.autoclassBgCream",
@@ -268,7 +294,9 @@ const PHONE_NAMES: Record<Autoclass.PhoneLook, string> = {
   elderly: "host.autoclassPhonesElderly",
 };
 
-// Music, how the students' phones look (the lesson's own, standard, light blue, or big type for older
+const RATE_NAMES: Record<number, string> = { 0.8: "host.autoclassSpeedSlow", 1: "host.autoclassSpeedNormal", 1.2: "host.autoclassSpeedFast" };
+
+// Subtitles, how fast Tommy talks, music, how the students' phones look (the lesson's own, standard, light blue, or big type for older
 // learners), the background, and the places this class is linked to.
 export function LessonSettings({ look, origin, phones, onPhones, places }: { look: Look; origin: string; phones: string; onPhones(value: string): void; places?: ReactNode }) {
   const { t } = useI18n();
@@ -276,6 +304,15 @@ export function LessonSettings({ look, origin, phones, onPhones, places }: { loo
   const s = shellStyles(tokens);
   return (
     <>
+      <Setting label={t("host.autoclassSubtitles")}>
+        <Chip label={t("settings.on")} active={look.subtitles} onPress={() => look.setSubtitles(true)} testID="lesson-subtitles-on" />
+        <Chip label={t("settings.off")} active={!look.subtitles} onPress={() => look.setSubtitles(false)} testID="lesson-subtitles-off" />
+      </Setting>
+      <Setting label={t("host.autoclassSpeed")}>
+        {Autoclass.SPEECH_RATES.map((rate) => (
+          <Chip key={rate} label={`${t(RATE_NAMES[rate])} ${rate}×`} active={look.rate === rate} onPress={() => look.setRate(rate)} testID={`lesson-speed-${rate}`} />
+        ))}
+      </Setting>
       <Setting label={t("host.autoclassMusicLabel")}>
         <Chip label={t("settings.on")} active={!look.muted} onPress={() => look.muted && look.toggleMusic()} testID="lesson-music-on" />
         <Chip label={t("settings.off")} active={look.muted} onPress={() => !look.muted && look.toggleMusic()} testID="lesson-music-off" />
@@ -357,6 +394,9 @@ export function shellStyles(t: Tokens, grow = 1) {
     clock: { minWidth: bar, height: bar, borderRadius: 999, paddingHorizontal: t.space.sm, backgroundColor: t.color.primary, alignItems: "center", justifyContent: "center" },
     clockUrgent: { backgroundColor: t.color.wrong },
     clockText: { fontSize: Math.round(bar * 0.5), fontWeight: "900", color: t.color.onPrimary, fontVariant: ["tabular-nums"] },
+    captionRoom: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center" },
+    caption: { maxWidth: "100%", borderRadius: t.radius.lg, backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.line, paddingHorizontal: t.space.lg, paddingVertical: t.space.xs, ...SHADOW },
+    captionText: { fontSize: Math.round(t.font.body * 1.4 * grow), fontWeight: "800", color: t.color.ink, textAlign: "center" },
     // Names popping up as students speak, over the foot of the stage and clear of Tommy.
     names: { position: "absolute", left: "3%", right: "23%", bottom: "3%", flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: t.space.sm, zIndex: 5 },
     panel: { position: "absolute", right: t.space.md, backgroundColor: t.color.surface, borderRadius: t.radius.lg, borderWidth: 1, borderColor: t.color.line, overflow: "hidden", shadowColor: "#344356", shadowOpacity: 0.24, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
