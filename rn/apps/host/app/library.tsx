@@ -14,6 +14,7 @@ import { Body, Button, Card, Chip, Field, Grid, Heading, Screen } from "../src/k
 import { C, Decor, Dock, PillButton, Stage, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
 import { Enter } from "../src/stage/Impact.tsx";
 import { web } from "../src/stage/css.ts";
+import { Poster } from "../src/stage/Poster.tsx";
 import { CourseRows, type CourseRow } from "../src/stage/CourseRows.tsx";
 import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
 import { useStartClass } from "../src/startClass.ts";
@@ -22,6 +23,11 @@ import { useStartClass } from "../src/startClass.ts";
 function classesFor(classes: ClassItem[], course: CourseSummary | null): ClassItem[] {
   const ids = (course?.classIds || []).map(String);
   return ids.length ? classes.filter((item) => ids.includes(String(item.id))) : classes;
+}
+
+// The day as a number, by the clock on the wall here.
+function dayNumber(now = new Date()): number {
+  return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
 }
 
 export default function Library() {
@@ -219,6 +225,8 @@ export default function Library() {
               <T w={700} size={26} color={C.ink}>
                 {countLine(picked)}
               </T>
+              {/* The cover, whole; smaller while the group code is open under it. */}
+              <Poster course={picked} height={advanced ? 300 : 460} style={{ width: advanced ? 533 : 818, marginTop: 6 }} />
               <View style={{ flex: 1 }} />
               {/* The group code is rarely needed: rooms on the same lesson today join on their own. */}
               <FocusPressable onPress={() => setAdvanced((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: advanced }} testID="library-advanced" style={s.advanced}>
@@ -304,7 +312,7 @@ export default function Library() {
     );
   }
 
-  // The rows: what was used lately, the teacher's own, the autoclass lessons, then everything.
+  // The rows: what was used lately, the autoclass lessons, the teacher's own, then everything.
   const byKey = new Map((courses || []).map((course) => [courseKey(course), course] as const));
   // Before the list of recent courses was kept, only the last course was.
   const recentKeys = last.recent?.length ? last.recent : last.course ? [courseKey(last.course)] : [];
@@ -312,12 +320,15 @@ export default function Library() {
   const rows: CourseRow[] = courses
     ? [
         { key: "recent", title: t("library.recent"), courses: recent },
-        { key: "mine", title: t("library.myCourses"), courses: courses.filter((course) => !course.lessonId || course.mine) },
         { key: "autoclass", title: t("host.autoclass"), courses: courses.filter((course) => !!course.lessonId) },
+        { key: "mine", title: t("library.myCourses"), courses: courses.filter((course) => !course.lessonId || course.mine) },
         { key: "all", title: t("library.all"), courses },
       ].filter((row) => row.courses.length)
     : [];
-  const hero = recent[0] || courses?.[0] || null;
+  // Today's pick up top: a lesson with a cover that was not used lately, another one each day.
+  const picks = (courses || []).filter((course) => !!course.lessonId && !!course.banner && !recent.includes(course));
+  const pick = picks.length ? picks[dayNumber() % picks.length] : null;
+  const hero = pick || recent[0] || courses?.[0] || null;
 
   // The picture behind is dimmed and blurred so the course cards stand out from it.
   return (
@@ -336,7 +347,7 @@ export default function Library() {
           </T>
         </View>
       )}
-      {!!courses?.length && <CourseRows hero={hero} heroLabel={recent[0] ? t("home.continue") : ""} rows={rows} countLine={countLine} onOpen={setPicked} />}
+      {!!courses?.length && <CourseRows hero={hero} heroLabel={pick ? t("library.pick") : recent[0] ? t("home.continue") : ""} rows={rows} countLine={countLine} onOpen={setPicked} />}
       {!!loadError && (
         <View style={{ position: "absolute", top: 320, left: 0, right: 0, alignItems: "center", gap: 16 }}>
           <Toast text={loadError} tone="wrong" />
@@ -353,7 +364,7 @@ const DIM_BLUR = web({ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(
 const PANEL_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 18px 40px rgba(0,0,0,0.16)" });
 
 const s = StyleSheet.create({
-  dim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(12,22,48,0.45)" },
+  dim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(10,14,34,0.9)" },
   message: { position: "absolute", top: 420, left: 0, right: 0, alignItems: "center" },
   advanced: { alignSelf: "flex-start", paddingVertical: 8 },
   input: { height: 56, width: 220, borderRadius: 16, borderWidth: 2, borderColor: C.line, backgroundColor: "#FFFFFF", paddingHorizontal: 16, fontSize: 24, color: C.ink },

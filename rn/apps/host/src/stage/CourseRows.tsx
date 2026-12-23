@@ -1,6 +1,6 @@
 // The Courses tab's list in the standard look, like a streaming app: one course up top in a big
-// banner (the last one used, else the first), then rows that scroll sideways: recently used, the
-// teacher's own, autoclass lessons and everything. On a TV the D-pad moves along a row and
+// banner (today's pick of the lessons), then rows that scroll sideways: recently used, autoclass
+// lessons, the teacher's own and everything. On a TV the D-pad moves along a row and
 // scrolls it; on the web the arrows beside each row's title scroll it too. The banner scrolls away
 // with the rows, shrinking and fading as it goes, so the rows get the whole screen.
 import { useRef, useState } from "react";
@@ -10,15 +10,18 @@ import { courseKey, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { C, PillButton, T } from "./kit.tsx";
 import { Enter, prefersReducedMotion } from "./Impact.tsx";
-import { Poster } from "./Poster.tsx";
+import { Poster, PosterGlow } from "./Poster.tsx";
 import { web } from "./css.ts";
 
 export type CourseRow = { key: string; title: string; courses: CourseSummary[] };
 
-const CARD = 300;
-const GAP = 22;
+// The picture is the card: 16:9 like a lesson's cover, so the lettering on it is never cut off.
+const CARD = 400;
+const CARD_PICTURE = 225;
+const GAP = 24;
 const SIDE = 100;
-const HERO = 340;
+const HERO = 430;
+const HERO_PICTURE = Math.round((HERO * 16) / 9);
 
 export function CourseRows({
   hero,
@@ -28,7 +31,7 @@ export function CourseRows({
   onOpen,
 }: {
   hero: CourseSummary | null;
-  // What the banner is: "Continue / recently used", or nothing for the first course.
+  // What the banner is: "Today's pick", or nothing for the first course.
   heroLabel: string;
   rows: CourseRow[];
   countLine: (course: CourseSummary) => string;
@@ -36,6 +39,8 @@ export function CourseRows({
 }) {
   const { t } = useI18n();
   const y = useRef(new Animated.Value(0)).current;
+  // What is inside, and that it is an autoclass lesson: the card has no badge over its picture.
+  const metaLine = (course: CourseSummary) => (course.lessonId ? `${t("host.autoclass")} · ${countLine(course)}` : countLine(course));
   // As the banner scrolls out it lags behind the rows (they slide over it), shrinks and fades.
   const still = prefersReducedMotion();
   const away = still
@@ -58,40 +63,45 @@ export function CourseRows({
       {hero && (
         <Animated.View style={away}>
           <Enter style={[s.hero, HERO_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
+            {/* The banner takes its colour from the picture: a blurred, darkened copy behind it. */}
+            <PosterGlow course={hero} style={s.heroGlow} />
+            <View style={[s.heroPoster, HERO_EDGE]}>
+              <Poster course={hero} height={HERO} style={{ borderRadius: 0 }} />
+            </View>
             <View style={s.heroText}>
               {!!heroLabel && (
-                <T w={800} size={24} color={hero.lessonId ? C.teal : C.primary}>
+                <T w={800} size={24} color={C.yellow}>
                   {heroLabel}
                 </T>
               )}
-              <T size={48} color={C.title} lines={2} style={{ lineHeight: 56 }} accessibilityRole="header">
+              <T size={56} color="#FFFFFF" lines={3} style={[{ lineHeight: 68 }, s.glow]} accessibilityRole="header">
                 {hero.name || t("common.course")}
               </T>
-              <T w={800} size={24} color={C.inkStrong}>
-                {hero.lessonId ? `${t("host.autoclass")} · ${countLine(hero)}` : countLine(hero)}
+              <T w={800} size={24} color={SOFT}>
+                {metaLine(hero)}
               </T>
               {!!hero.description && (
-                <T w={700} size={22} color={C.ink} lines={2} style={{ lineHeight: 30 }}>
+                <T w={700} size={22} color={SOFT} lines={2} style={{ lineHeight: 30 }}>
                   {hero.description}
                 </T>
               )}
-              <View style={{ flex: 1 }} />
-              <PillButton label={t("library.open")} onPress={() => onOpen(hero)} height={72} size={28} width={400} next preferred testID="library-hero" />
+              <View style={{ marginTop: 18 }}>
+                <PillButton label={t("library.open")} onPress={() => onOpen(hero)} height={76} size={30} width={400} next preferred testID="library-hero" />
+              </View>
             </View>
-            <Poster course={hero} height={272} style={s.heroPoster} />
           </Enter>
         </Animated.View>
       )}
       <View style={{ gap: 26 }}>
         {rows.map((row, index) => (
-          <Row key={row.key} row={row} index={index} countLine={countLine} onOpen={onOpen} />
+          <Row key={row.key} row={row} index={index} metaLine={metaLine} onOpen={onOpen} />
         ))}
       </View>
     </Animated.ScrollView>
   );
 }
 
-function Row({ row, index, countLine, onOpen }: { row: CourseRow; index: number; countLine: (course: CourseSummary) => string; onOpen: (course: CourseSummary) => void }) {
+function Row({ row, index, metaLine, onOpen }: { row: CourseRow; index: number; metaLine: (course: CourseSummary) => string; onOpen: (course: CourseSummary) => void }) {
   const { t } = useI18n();
   const list = useRef<ScrollView>(null);
   const [x, setX] = useState(0);
@@ -130,7 +140,7 @@ function Row({ row, index, countLine, onOpen }: { row: CourseRow; index: number;
         onContentSizeChange={(contentWidth: number) => setContent(contentWidth)}
         onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => setX(event.nativeEvent.contentOffset.x)}
         scrollEventThrottle={32}
-        contentContainerStyle={{ gap: GAP, paddingHorizontal: SIDE, paddingVertical: 10 }}
+        contentContainerStyle={{ gap: GAP, paddingHorizontal: SIDE, paddingVertical: 16 }}
       >
         {row.courses.map((course) => (
           <Pressable
@@ -139,22 +149,23 @@ function Row({ row, index, countLine, onOpen }: { row: CourseRow; index: number;
             accessibilityRole="button"
             accessibilityLabel={course.lessonId ? `${course.name} · ${t("host.autoclass")}` : course.name}
             testID={`library-course-${row.key}-${courseKey(course)}`}
-            style={({ pressed, focused }: any) => [s.card, !!course.lessonId && s.lessonCard, (pressed || focused) && s.cardFocus]}
+            style={({ pressed, focused, hovered }: any) => [s.card, LIFT, NO_OUTLINE, (pressed || focused || hovered) && s.cardLift]}
           >
-            <Poster course={course} height={168} />
-            {!!course.lessonId && (
-              <View style={s.tag}>
-                <T w={800} size={15} color="#FFFFFF">
-                  {t("host.autoclass")}
-                </T>
-              </View>
+            {({ pressed, focused }: any) => (
+              <>
+                <View style={[s.picture, PICTURE_SHADOW, (pressed || focused) && s.pictureFocus]}>
+                  <Poster course={course} height={CARD_PICTURE} style={s.cardPoster} />
+                </View>
+                <View style={{ gap: 2, paddingHorizontal: 4 }}>
+                  <T size={24} color="#FFFFFF" lines={2} style={[{ lineHeight: 31 }, s.glow]}>
+                    {course.name || t("common.course")}
+                  </T>
+                  <T w={800} size={18} color={SOFT} lines={1} style={s.glow}>
+                    {metaLine(course)}
+                  </T>
+                </View>
+              </>
             )}
-            <T size={24} color={C.ink} lines={2} style={{ lineHeight: 30 }}>
-              {course.name || t("common.course")}
-            </T>
-            <T w={800} size={17} color={C.inkStrong}>
-              {countLine(course)}
-            </T>
           </Pressable>
         ))}
       </ScrollView>
@@ -189,22 +200,33 @@ const fade = (dir: string, stops: string) => {
 };
 const FADE_Y = fade("to bottom", `transparent 0, #000 ${EDGE}px, #000 calc(100% - 110px), transparent 100%`);
 const FADE_X = fade("to right", `transparent 0, #000 ${SIDE - 40}px, #000 calc(100% - ${SIDE - 40}px), transparent 100%`);
-const HERO_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 18px 40px rgba(0,0,0,0.16)" });
+// The banner's picture melts into the glow at its left edge, before the lettering on a cover starts.
+const HERO_EDGE = fade("to right", "transparent 0, #000 56px");
+const HERO_SHADOW = web({ boxShadow: "0 22px 50px rgba(0,0,0,0.38)" });
+const PICTURE_SHADOW = web({ boxShadow: "0 10px 24px rgba(0,0,0,0.35)" });
+const LIFT = prefersReducedMotion() ? null : web({ transition: "transform 180ms ease-out" });
+// The ring on the picture shows the focus, not the browser's own box around the whole card.
+const NO_OUTLINE = web({ outlineStyle: "none" });
+// The banner's own colour, and the quieter text on it and on the dimmed picture.
+const NIGHT = "#0E142C";
+const SOFT = "rgba(255,255,255,0.82)";
 
 const s = StyleSheet.create({
   // From under the top bar to above the tab bar; the banner sits at its top, the rows below.
   scroller: { position: "absolute", top: 60 - EDGE, left: 0, right: 0, height: 876 + EDGE + 40 },
-  // At least HERO tall, taller when a long name and description need it, so the button stays inside.
-  hero: { marginHorizontal: SIDE, marginBottom: 24, minHeight: HERO, flexDirection: "row", gap: 40, padding: 30, borderRadius: 36, borderWidth: 4, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.95)" },
-  heroText: { flex: 1, gap: 10, paddingLeft: 14, paddingVertical: 6 },
-  heroPoster: { width: 560, alignSelf: "center" },
+  hero: { marginHorizontal: SIDE, marginBottom: 28, height: HERO, borderRadius: 32, overflow: "hidden", backgroundColor: NIGHT },
+  heroGlow: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  heroPoster: { position: "absolute", top: 0, right: 0, width: HERO_PICTURE },
+  heroText: { width: 1720 - HERO_PICTURE, height: HERO, justifyContent: "center", gap: 12, paddingLeft: 56, paddingRight: 32 },
   rowHead: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: SIDE, marginBottom: 4 },
   // Row titles sit on the dimmed picture (app/library.tsx), so they are white with a dark shadow.
   glow: { textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
   arrow: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.92)", borderWidth: 2, borderColor: "rgba(162,89,255,0.3)" },
   arrowFocus: { borderColor: "#2D73B5", borderWidth: 4 },
-  card: { width: CARD, padding: 14, gap: 8, borderRadius: 24, borderWidth: 2, borderColor: "rgba(162,89,255,0.35)", backgroundColor: "rgba(255,255,255,0.95)" },
-  lessonCard: { borderColor: C.teal, backgroundColor: C.tealSoft },
-  cardFocus: { borderColor: "#2D73B5", borderWidth: 3, transform: [{ translateY: -4 }, { scale: 1.03 }] },
-  tag: { position: "absolute", top: 24, left: 24, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: C.teal },
+  card: { width: CARD, gap: 12 },
+  cardLift: { transform: [{ scale: 1.04 }] },
+  // The ring sits outside the picture, so focusing a card on a TV never covers the cover.
+  picture: { borderRadius: 18, borderWidth: 4, borderColor: "transparent", margin: -4 },
+  pictureFocus: { borderColor: "#FFFFFF" },
+  cardPoster: { borderRadius: 14 },
 });

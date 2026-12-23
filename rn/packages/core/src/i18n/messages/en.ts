@@ -135,6 +135,7 @@ const messages: Record<string, string> = {
  "library.advanced": "Advanced",
  "library.exercises": "{n} exercises",
  "library.recent": "Continue / recently used",
+ "library.pick": "Today's pick",
  "library.myCourses": "My courses",
  "library.all": "All",
  "library.open": "Pick a class and start",
