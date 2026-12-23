@@ -314,6 +314,7 @@ const messages: Record<string, string> = {
  "host.autoclassBlurStrong": "很多",
  "host.autoclassNoAnswer": "沒有回答",
  "host.backToSections": "返回章節",
+ "host.lectureNotOnTv": "Apple TV 無法播放這段講課，請用 iPad 或電腦開課觀看。",
  "host.done": "完成",
  "host.elderlyMode": "長者模式",
  "host.endBody": "房間裡的學生會看到課堂已經結束。",

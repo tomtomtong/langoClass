@@ -13,7 +13,7 @@ import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Button, useStyles } from "../src/kit.tsx";
 import { ExerciseFrame, WrapUpBoards, exerciseStyles } from "../src/exerciseKit.tsx";
 import { WrapUpStage } from "../src/stage/Podium.tsx";
-import { LectureView } from "../src/lecture/LectureView";
+import { LectureView, canPlayLecture } from "../src/lecture/LectureView";
 import type { WrapUp } from "../src/useExerciseRun.ts";
 
 export default function Lecture() {
@@ -70,10 +70,25 @@ export default function Lecture() {
       meta={`${title} · ${t("mcq.pts", { n: 200 })}`}
       canStop
       onStop={stop}
-      footer={<Button label={t("openAnswer.finish")} onPress={finish} disabled={finishing} testID="finish" />}
+      // Nothing was watched on an Apple TV, so it only goes back: Finish would give everyone the points.
+      footer={
+        canPlayLecture ? (
+          <Button label={t("openAnswer.finish")} onPress={finish} disabled={finishing} testID="finish" />
+        ) : (
+          <Button label={t("host.backToSections")} onPress={stop} preferred testID="back-sections" />
+        )
+      }
     >
       <View style={{ gap: tokens.space.md }}>
-        <View style={[s.video, { backgroundColor: "#f3eefa" }]}>{!!lecture && !finishing && <LectureView url={lecturePageUrl(origin, lecture)} title={title} />}</View>
+        <View style={[s.video, { backgroundColor: "#f3eefa" }]}>
+          {!canPlayLecture ? (
+            <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: tokens.space.lg }}>
+              <Text style={s.status}>{t("host.lectureNotOnTv")}</Text>
+            </View>
+          ) : (
+            !!lecture && !finishing && <LectureView url={lecturePageUrl(origin, lecture)} title={title} />
+          )}
+        </View>
         {!!exercise?.subTitle && <Text style={s.status}>{String(exercise.subTitle)}</Text>}
       </View>
     </ExerciseFrame>

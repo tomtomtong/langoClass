@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Redirect } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { FocusPressable } from "../src/FocusPressable.tsx";
 import { Autoclass, autoclassCourse, courseKey, exerciseSubtitleKey, sectionExercises, type ClassItem, type CmsExercise, type CmsSection, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
@@ -220,11 +221,11 @@ export default function Library() {
               </T>
               <View style={{ flex: 1 }} />
               {/* The group code is rarely needed: rooms on the same lesson today join on their own. */}
-              <Pressable onPress={() => setAdvanced((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: advanced }} testID="library-advanced" style={s.advanced}>
+              <FocusPressable onPress={() => setAdvanced((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: advanced }} testID="library-advanced" style={s.advanced}>
                 <T w={800} size={20} color={C.primaryDeep}>
                   {`${advanced ? "▾" : "▸"} ${t("library.advanced")}`}
                 </T>
-              </Pressable>
+              </FocusPressable>
               {advanced && (
                 <View style={{ gap: 8 }}>
                   <T w={800} size={20} color={C.ink}>

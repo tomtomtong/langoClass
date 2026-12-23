@@ -314,6 +314,7 @@ const messages: Record<string, string> = {
  "host.autoclassBlurStrong": "A lot",
  "host.autoclassNoAnswer": "No answer",
  "host.backToSections": "Back to sections",
+ "host.lectureNotOnTv": "This lecture cannot play on Apple TV. Open the class on an iPad or a computer to watch it.",
  "host.done": "Done",
  "host.elderlyMode": "Elderly mode",
  "host.endBody": "Students in the room will see that class has ended.",

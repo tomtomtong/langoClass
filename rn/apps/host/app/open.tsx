@@ -4,7 +4,8 @@
 import { useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
+import { FocusPressable } from "../src/FocusPressable.tsx";
 import { openRows, openStatusKey, openVerdictKey } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
@@ -126,9 +127,9 @@ export default function OpenAnswer() {
                     {!!entry.spokenFeedback && <Text style={s.feedback}>{entry.spokenFeedback}</Text>}
                   </View>
                   {!!entry.responseAudio && (
-                    <Pressable onPress={() => open.play(entry)} accessibilityRole="button" accessibilityLabel={t("openAnswer.playRecording")} style={s.play}>
+                    <FocusPressable onPress={() => open.play(entry)} accessibilityRole="button" accessibilityLabel={t("openAnswer.playRecording")} style={s.play}>
                       <Text style={s.playText}>▶</Text>
-                    </Pressable>
+                    </FocusPressable>
                   )}
                 </View>
               );
