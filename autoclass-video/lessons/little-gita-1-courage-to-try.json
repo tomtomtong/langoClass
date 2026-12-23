@@ -9,6 +9,18 @@
     "inworldVoiceId": "default-zylgts2tamenvybeti3z0w__vyyana",
     "reasoningContext": "VIVANA is a kind, curious flying guide for children ages 8 to 12. Use warm, clear English, a gentle sense of wonder during the story, patience when inviting answers, and sincere encouragement in feedback. Keep the original words."
   },
+  "cast": [
+    {
+      "name": "Ari",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan",
+      "reasoningContext": "Ari is a young inventor talking to his friend. Let his excitement, doubts, and growing confidence follow the line. Speak clearly in natural English. Keep the exact words."
+    },
+    {
+      "name": "Ira",
+      "voice": "default-zylgts2tamenvybeti3z0w__myra",
+      "reasoningContext": "Ira is a curious, encouraging friend. Express surprise and delight naturally, speaking clear English to Ari. Keep the exact words."
+    }
+  ],
   "intro": {
     "title": [
       "Little Gita",
@@ -230,7 +242,8 @@
       "doSay": "Put your hands together, then slowly open them like a scroll. Ta-da! The verse is ready.",
       "card": "An ancient verse",
       "detectives": false,
-      "bgm": "lobby"
+      "bgm": "lobby",
+      "story": true
     },
     {
       "kind": "teach",

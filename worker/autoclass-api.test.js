@@ -589,6 +589,17 @@ test("story speakers use their own provider and recording, including when they s
       assert.equal((await call(path + "/voice", { method: "POST", json: { text: "[Unknown] " + text } })).status, 403);
     }
     assert.equal(requests.length, 6);
+
+    // A character only this lesson knows is read in the voice the lesson gives them.
+    const source = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/hanzi-p1-01-ren.json", import.meta.url)));
+    source.id = "a-new-story";
+    source.cast.push({ name: "小美", voice: "AbCdEfGhIjKlMnOpQrSt" });
+    source.scenes.find((s) => s.dialogue).dialogue[0] = { speaker: "小美", text: "你好！" };
+    const path = "/api/autoclass/lessons/a-new-story";
+    assert.equal((await call(path, { method: "PUT", json: source })).status, 201);
+    assert.equal((await call(path + "/voice", { method: "POST", auth: false, json: { text: "[小美] 你好！" } })).status, 200);
+    assert.equal(requests.at(-1)[1].voiceId, "AbCdEfGhIjKlMnOpQrSt");
+    assert.equal(requests.at(-1)[1].text, "你好！");
   } finally {
     globalThis.fetch = original;
   }

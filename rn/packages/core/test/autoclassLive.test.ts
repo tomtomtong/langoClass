@@ -298,12 +298,22 @@ test("a lecture's Q&A time takes six questions", () => {
   assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), 5, 1), false);
 });
 
-test("liveLesson marks a story the characters act out, so the stage gives the picture its own room", () => {
-  const facts = (id: string) =>
-    Autoclass.liveLesson({ id, script: lessons.find((l) => l.id === id), voices: {} })
-      .beats.map((b) => b.view)
-      .filter((v: any) => v && v.kind === "fact") as any[];
+test("a story page has no trivia number, no guess veil and no right-answer sound", () => {
+  const live = (id: string) => Autoclass.liveLesson({ id, script: lessons.find((l) => l.id === id), voices: {} });
+  const facts = (id: string) => live(id).beats.map((b) => b.view).filter((v: any) => v && v.kind === "fact") as any[];
   const stories = facts("hanzi-p1-01-ren");
-  assert.ok(stories.length > 0 && stories.every((v) => v.story === true));
-  assert.ok(facts("kids-trivia-1-animals").every((v) => v.story === false), "a drawn fact with no dialogue keeps the fact layout");
+  assert.ok(stories.length > 0 && stories.every((v) => v.story === true && v.badge === "故事" && v.card.tag === "故事卡"));
+  assert.ok(stories.every((v) => v.bubble === ""), "the characters' own words are on the strip");
+  assert.ok(live("hanzi-p1-01-ren").beats.filter((b: any) => b.view?.kind === "fact" && b.view.step === 1).every((b) => !b.sfx));
+  assert.ok(facts("little-gita-1-courage-to-try").some((v) => v.story && v.bubble), "a story the guide tells shows its short line");
+  const trivia = facts("kids-trivia-1-animals");
+  assert.ok(trivia.every((v) => v.story === false && /1|2|3|4|5|6|7|8|9/.test(v.badge)), "a trivia card keeps its number");
+});
+
+test("a trivia card between story pages is counted on its own", () => {
+  const script = structuredClone(lessons.find((l) => l.id === "hanzi-story-writing"));
+  const told = script.scenes.find((s: any) => s.kind === "fact" && !s.dialogue);
+  delete told.story;
+  const badges = Autoclass.liveLesson({ id: script.id, script, voices: {} }).beats.map((b: any) => b.view).filter((v: any) => v?.kind === "fact" && !v.story).map((v: any) => v.badge);
+  assert.deepEqual([...new Set(badges)], ["冷知識 #1"]);
 });

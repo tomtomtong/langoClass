@@ -831,6 +831,7 @@
       tommyEl.classList.toggle("is-side", kind === "side");
       tommyEl.classList.toggle("is-off", kind === "off");
       stageEl.classList.toggle("is-tommy-side", kind === "side"); // the scene leaves room beside the larger bust
+      stageEl.classList.toggle("is-tommy-off", kind === "off");
       applyTommyFace();
       return tommyEl;
     }
@@ -885,12 +886,12 @@
     // A Japanese-voiced lesson (Japanese, or English taught in Japanese) gets Japanese labels.
     const japanese = /^ja/i.test(String(script.voice?.language || ""));
     const L = japanese
-      ? { sayWithMe: (w) => `いっしょに言おう：<b>${esc(w)}</b>！`, speakTag: "言ってみよう", turnOf: (n, total) => `${n} / ${total} 回目`, pickWho: "つぎは", speakHint: "🎤 スマホで言ってみよう", wellDone: "よくできました！", freeLine: "なんでも話してね 🎤", takeawayTag: "ポイント", warmTag: "ウォーミングアップ", shareTag: "あなたの考え", openTag: "自由に答えよう", doneBadge: "レッスン完了", quizTag: "クイズ", listen: "🎧 よく聞いてね", loading: "少しまってね、準備中", adTag: "📺 もとの広告", spellTag: "スペル競争！", spellHint: "📱 スマホでつづろう", machineTag: "いっしょにやろう！", machineHint: "📱 スマホで一つずつ", writeTag: "いっしょに書こう！", writeHint: "📱 スマホでなぞろう", factTag: (n) => `豆知識 #${n}`, guessPrompt: "予想してみよう！", whyTag: "どうして？", doTag: "やってみよう", cardTag: "豆知識カード", qaTag: "質問タイム", qaHint: "✋ 質問は？スマホの ✋ ボタンをタップしてね", qaLast: "時間です！最後の質問に答えておわりにします" }
+      ? { sayWithMe: (w) => `いっしょに言おう：<b>${esc(w)}</b>！`, speakTag: "言ってみよう", turnOf: (n, total) => `${n} / ${total} 回目`, pickWho: "つぎは", speakHint: "🎤 スマホで言ってみよう", wellDone: "よくできました！", freeLine: "なんでも話してね 🎤", takeawayTag: "ポイント", warmTag: "ウォーミングアップ", shareTag: "あなたの考え", openTag: "自由に答えよう", doneBadge: "レッスン完了", quizTag: "クイズ", listen: "🎧 よく聞いてね", loading: "少しまってね、準備中", adTag: "📺 もとの広告", spellTag: "スペル競争！", spellHint: "📱 スマホでつづろう", machineTag: "いっしょにやろう！", machineHint: "📱 スマホで一つずつ", writeTag: "いっしょに書こう！", writeHint: "📱 スマホでなぞろう", factTag: (n) => `豆知識 #${n}`, guessPrompt: "予想してみよう！", whyTag: "どうして？", doTag: "やってみよう", cardTag: "豆知識カード", storyTag: "おはなし", storyCardTag: "おはなしカード", qaTag: "質問タイム", qaHint: "✋ 質問は？スマホの ✋ ボタンをタップしてね", qaLast: "時間です！最後の質問に答えておわりにします" }
       : mandarin
-      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", freeLine: "想说什么都行 🎤", takeawayTag: "重点", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", quizTag: "小测验", listen: "🎧 请仔细听", loading: "稍等一下，正在准备", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡", qaTag: "问答时间", qaHint: "✋ 有问题？用手机点「问 Tommy」", qaLast: "时间到！答完最后的问题就结束" }
+      ? { sayWithMe: (w) => `跟我说：<b>${esc(w)}</b>！`, speakTag: "轮到你说", turnOf: (n, total) => `第 ${n} / ${total} 轮`, pickWho: "轮到", speakHint: "🎤 用手机说出来", wellDone: "说得好！", freeLine: "想说什么都行 🎤", takeawayTag: "重点", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", quizTag: "小测验", listen: "🎧 请仔细听", loading: "稍等一下，正在准备", adTag: "📺 原来的广告", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n) => `冷知识 #${n}`, guessPrompt: "先猜一猜！", whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡", storyTag: "故事", storyCardTag: "故事卡", qaTag: "问答时间", qaHint: "✋ 有问题？用手机点「问 Tommy」", qaLast: "时间到！答完最后的问题就结束" }
       : yue
-      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", freeLine: "想講乜都得 🎤", takeawayTag: "重點", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", quizTag: "小測驗", listen: "🎧 專心聽下", loading: "等我一陣，準備緊", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡", qaTag: "問答時間", qaHint: "✋ 有問題？用手機㩒「問 Tommy」", qaLast: "夠鐘喇！答完最後嘅問題就收工" }
-      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", freeLine: "Say anything you like 🎤", takeawayTag: "Key takeaway", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", quizTag: "Quick quiz", listen: "🎧 Listen closely", loading: "One moment, getting ready", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card", qaTag: "Q&A time", qaHint: "✋ Got a question? Tap “Ask Tommy” on your phone", qaLast: "Time's up! We'll finish the last questions" };
+      ? { sayWithMe: (w) => `跟我講：<b>${esc(w)}</b>！`, speakTag: "到你講", turnOf: (n, total) => `第 ${n} / ${total} 輪`, pickWho: "輪到", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", freeLine: "想講乜都得 🎤", takeawayTag: "重點", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", quizTag: "小測驗", listen: "🎧 專心聽下", loading: "等我一陣，準備緊", adTag: "📺 原裝廣告", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n) => `冷知識 #${n}`, guessPrompt: "估下先！", whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡", storyTag: "故事", storyCardTag: "故事卡", qaTag: "問答時間", qaHint: "✋ 有問題？用手機㩒「問 Tommy」", qaLast: "夠鐘喇！答完最後嘅問題就收工" }
+      : { sayWithMe: (w) => `Say it with me: <b>${esc(w)}</b>!`, speakTag: "Your turn to speak", turnOf: (n, total) => `Round ${n} of ${total}`, pickWho: "Your turn,", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", freeLine: "Say anything you like 🎤", takeawayTag: "Key takeaway", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", quizTag: "Quick quiz", listen: "🎧 Listen closely", loading: "One moment, getting ready", adTag: "📺 The original ad", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n) => `Fun fact #${n}`, guessPrompt: "Take a guess!", whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card", storyTag: "Story", storyCardTag: "Story card", qaTag: "Q&A time", qaHint: "✋ Got a question? Tap “Ask Tommy” on your phone", qaLast: "Time's up! We'll finish the last questions" };
     // A lesson can ask for longer quiet holds (script.pace, seconds). Without it, the short beats stay.
     const paceMs = (key) => {
       const n = Number(script.pace?.[key]);
@@ -1883,6 +1884,61 @@
       await delay(800);
     }
 
+    // A story page (a drawn scene with characters talking, or `story: true`): the picture is clear from the start and
+    // nothing covers it. The strip below shows one thing at a time: the question, who is talking and their words, why,
+    // something to try, and the card to keep. The React host draws the same page (rn/apps/host/src/LiveScene.tsx).
+    async function playStory(scene) {
+      const talk = Boolean(scene.dialogue?.length);
+      setSceneHtml(`
+        <div class="ls-scene ls-story">
+          <div class="ls-story-art">${sceneFrame(scene.art.scene, true)}</div>
+          <div class="ls-story-strip"><span class="ls-story-tag"></span><p class="ls-story-text"></p></div>
+        </div>
+      `);
+      const scn = stageEl.querySelector(".ls-story:not(.ls-ghost)");
+      const tagEl = scn?.querySelector(".ls-story-tag");
+      const textEl = scn?.querySelector(".ls-story-text");
+      const show = (tone, tag, text) => {
+        if (!tagEl || !textEl) return;
+        tagEl.className = `ls-story-tag is-${tone}`;
+        tagEl.textContent = tag;
+        textEl.textContent = text;
+        textEl.classList.toggle("is-long", text.length > 60);
+      };
+      show("story", L.storyTag, scene.hook);
+      pop();
+      await speak(scene.hookSay);
+      if (stopped) return;
+      await delay(paceMs("guess") || 1700); // a beat to think, with no countdown
+      if (stopped) return;
+      sceneGo(scn);
+      const frame = scn?.querySelector(".ls-scene-frame");
+      const highlight = (speaker) => frame?.contentWindow?.postMessage({ cf: "speaker", speaker }, location.origin);
+      if (!talk) show("story", L.storyTag, scene.bubble);
+      await speak(scene.say, [], (chunk, index) => {
+        if (!chunk.speaker) return;
+        show("speaker", chunk.speaker, scene.dialogue?.[index]?.text || "");
+        highlight(chunk.speaker);
+      });
+      if (stopped) return;
+      highlight("");
+      show("why", L.whyTag, scene.why);
+      await speak(scene.whySay);
+      if (stopped) return;
+      if (scene.doSay) {
+        show("do", L.doTag, scene.doIt);
+        await speak(scene.doSay);
+        if (stopped) return;
+        await delay(1800); // time to do it
+        if (stopped) return;
+      }
+      await hooks.onTutorCheck?.();
+      if (stopped) return;
+      show("card", L.storyCardTag, scene.card);
+      playTone([[784, 0], [1047, 0.07]], { decay: 0.5, level: 0.95 });
+      await delay(2600);
+    }
+
     // A fun fact: the picture veiled with a "?" and the question; a beat to guess; the answer in a
     // speech bubble; why; something to try; and the card to keep.
     async function playFact(scene, n) {
@@ -1979,25 +2035,8 @@
       on("is-revealed");
       sceneGo(scn);
       playTone([[523, 0], [659, 0.07], [784, 0.14], [1047, 0.21]], { decay: 0.48, level: 0.9 });
-      const frame = scene.dialogue && scn?.querySelector(".ls-scene-frame");
-      const highlight = (speaker) => frame?.contentWindow?.postMessage({ cf: "speaker", speaker }, location.origin);
-      const badge = scn?.querySelector(".ls-fact-badge");
-      const label = badge?.textContent;
-      const caption = scn?.querySelector(".ls-fact-hook");
-      await speak(scene.say, [], (chunk, index) => {
-        if (!chunk.speaker) return;
-        const turn = scene.dialogue?.[index];
-        if (caption && turn?.speaker === chunk.speaker) {
-          caption.textContent = turn.text;
-          scn.classList.add("is-speaking");
-        }
-        if (badge) badge.textContent = chunk.speaker;
-        highlight(chunk.speaker);
-      });
+      await speak(scene.say);
       if (stopped) return;
-      scn?.classList.remove("is-speaking");
-      if (badge) badge.textContent = label;
-      if (frame) highlight("");
       on("is-why");
       await speak(scene.whySay);
       if (stopped) return;
@@ -2229,7 +2268,7 @@
             cuePtr += 1;
             hooks.onSkipCue?.();
           }
-          if (scene.kind === "fact") facts += 1;
+          if (scene.kind === "fact" && !scene.story) facts += 1;
           continue;
         }
         hooks.onMood?.(moodForScene(scene));
@@ -2266,6 +2305,8 @@
         } else if (scene.kind === "qa") {
           await playQa(scene);
           paperChapter = Boolean(chapterWipe);
+        } else if (scene.kind === "fact" && scene.story) {
+          await playStory(scene);
         } else if (scene.kind === "fact") {
           facts += 1;
           await playFact(scene, facts);
@@ -2302,6 +2343,8 @@
   // going; `result.finished` resolves when it is all done).
   const LEAD_LINES = 6;
   const LEAD_SCENES = 2;
+  // The characters drawn so far (public/assets/autoclass/story-poses/<name>.webp).
+  const STORY_SPRITES = ["ari", "chris", "dan", "ira", "jessica", "ryan"];
   async function preloadLesson({ lessonId, payload, onProgress, onReady, isCancelled }) {
     const script = payload?.script || {};
     const voices = payload.voices || (payload.voices = {});
@@ -2338,10 +2381,10 @@
     const leadFiles = new Set([START_SFX, CORRECT_SFX, PAGE_SFX, FANFARE_SFX, payload.tommyVideo || ""].filter(Boolean));
     const laterFiles = new Set(["/assets/soundeffect/applause-mid.mp3"]);
     const scenes = script.scenes || [];
-    // Fetch each cast once, before their story cards first appear.
-    const cast = lessonId === "hanzi-story-writing" || /^hanzi-p1-/.test(lessonId) ? ["jessica.webp", "ryan.webp", "tommy.webp", "chris.webp", "dan.webp"]
-      : lessonId === "little-gita-1-courage-to-try" ? ["ari.webp", "ira.webp", "vivana.svg"] : [];
-    cast.forEach(file => leadFiles.add("/assets/autoclass/story-poses/" + file));
+    // Fetch each drawn character once, before the story pages first appear, with the guide who tells the story.
+    const cast = (script.cast || []).map((c) => c.name.toLowerCase()).filter((name) => STORY_SPRITES.includes(name)).map((name) => `${name}.webp`);
+    if (cast.length) cast.push(script.presenter === "vivana" ? "vivana.svg" : "tommy.webp");
+    cast.forEach((file) => leadFiles.add("/assets/autoclass/story-poses/" + file));
     walkInto(leadFiles)(script.intro);
     walkInto(leadFiles)(scenes.slice(0, LEAD_SCENES));
     walkInto(laterFiles)(scenes.slice(LEAD_SCENES));
