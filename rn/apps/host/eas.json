@@ -51,6 +51,9 @@
       "ios": {
         "ascAppId": "6840895816"
       }
+    },
+    "production-tv": {
+      "extends": "production"
     }
   }
 }
