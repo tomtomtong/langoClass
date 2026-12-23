@@ -1,6 +1,8 @@
 // Plays Tommy's voice from the room (base64 audio in question_tts) on the
 // web. Resolves when it ends, fails or is stopped, so the host can tell the
 // room to open answers. A browser that blocks autoplay ends it at once.
+import { followSpeechRate } from "./speechRate.ts";
+
 let current: HTMLAudioElement | null = null;
 let finish: (() => void) | null = null;
 
@@ -28,9 +30,11 @@ export function playUrl(url: string, volume = 1, onTime?: (progress: number) => 
     const audio = new Audio(url);
     audio.volume = volume;
     current = audio;
+    const unfollow = followSpeechRate((rate) => (audio.playbackRate = rate));
     const done = () => {
       if (finish !== done) return;
       finish = null;
+      unfollow();
       if (current === audio) current = null;
       resolve();
     };

@@ -222,3 +222,37 @@ test("liveLesson hands a poll's teaching cards their drawn scenes", () => {
   assert.deepEqual([...new Set(explains.map((v) => v.scene))].sort(), ["butterfly-flutter", "elephant-jump", "octopus-hearts", "seahorse-dad"]);
   assert.ok(explains.every((v) => v.media), "the emoji is still there to stand in");
 });
+
+test("sceneAt counts the scenes, and none in the opening or the ending", () => {
+  const S = Autoclass.SCENE;
+  assert.deepEqual([0, 2, S, S + 95, 3 * S + 1, 4 * S + 2].map((t) => Autoclass.sceneAt(t, 3)), [0, 0, 1, 1, 3, 0]);
+  for (const script of lessons) {
+    const live = Autoclass.liveLesson({ id: script.id, script, voices: {} });
+    assert.equal(live.scenes, script.scenes.length);
+    const seen = new Set(live.beats.map((b) => Autoclass.sceneAt(b.t, live.scenes)));
+    assert.equal(seen.size, live.scenes + 1, `${script.id}: every scene is counted`);
+    // A scene's first beat is not a line, so the number changes as the scene opens, not after Tommy's first line.
+    for (let n = 1; n <= live.scenes; n += 1) assert.ok(!live.beats.find((b) => Autoclass.sceneAt(b.t, live.scenes) === n)?.say, `${script.id} scene ${n}`);
+  }
+});
+
+test("captionText shows the words only", () => {
+  const caption = (text: string, speaker?: string) => Autoclass.captionText({ text, speaker });
+  assert.equal(caption("跟我講：<zh>早上好</zh>⏸！"), "跟我講：早上好！");
+  assert.equal(caption("**Listen** first."), "Listen first.");
+  assert.equal(caption("[Ari] Can I  try?", "Ari"), "Can I try?");
+  assert.equal(caption("[Ari] Can I try?"), "[Ari] Can I try?");
+});
+
+test("captionText keeps back what a listening question asks the class to hear", () => {
+  const quiz = (revealed: boolean) => ({ kind: "quiz", tag: "", q: "「多謝」係咩意思？", media: "", options: [{ letter: "A", text: "早晨" }], correct: 0, revealed, line: "" }) as Autoclass.LiveView;
+  const line = { text: "听好：<yue>早唞呀，聽日見</yue>。……" };
+  assert.equal(Autoclass.captionText(line, quiz(false)), "听好：🎧。");
+  assert.equal(Autoclass.captionText(line, quiz(true)), "听好：早唞呀，聽日見。");
+  assert.equal(Autoclass.captionText({ text: "<yue>多謝！</yue>點解？" }, quiz(false)), "多謝！點解？");
+  assert.equal(Autoclass.captionText({ text: "A，<yue>早晨</yue>。" }, quiz(false)), "A，早晨。");
+});
+
+test("speechRateOf takes only the speeds on offer", () => {
+  assert.deepEqual([0.8, 1, 1.2, "0.8", 3, undefined, null].map(Autoclass.speechRateOf), [0.8, 1, 1.2, 0.8, 1, 1, 1]);
+});

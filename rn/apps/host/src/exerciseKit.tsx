@@ -86,18 +86,15 @@ export function ExerciseFrame({
   onStop,
   footer,
   children,
-  plain,
 }: {
   meta: string;
   canStop: boolean;
   onStop(): void;
   footer?: ReactNode;
   children: ReactNode;
-  // Keep the plain frame in the standard look too (the autoclass lesson screen).
-  plain?: boolean;
 }) {
   const { prefs } = useHostSession();
-  if (!prefs.elderly && !plain) return <StageExerciseFrame meta={meta} canStop={canStop} onStop={onStop} footer={footer}>{children}</StageExerciseFrame>;
+  if (!prefs.elderly) return <StageExerciseFrame meta={meta} canStop={canStop} onStop={onStop} footer={footer}>{children}</StageExerciseFrame>;
   return <PlainExerciseFrame meta={meta} canStop={canStop} onStop={onStop} footer={footer}>{children}</PlainExerciseFrame>;
 }
 

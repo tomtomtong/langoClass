@@ -1,0 +1,415 @@
+// The frame around an autoclass lesson on the big screen: the lesson's background fills the whole
+// window, a slim bar on top (what is on, Settings, End lesson), the 16:9 stage as big as the room left
+// allows, and one bar at the bottom for what the teacher needs now. The bars keep their height, so
+// the stage never moves or gets covered when a question opens (docs/autoclass-lesson-rules.md).
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
+import { Autoclass } from "@lango/core";
+import { useI18n, type Tokens } from "@lango/ui";
+import { Chip, Confirm, TV_SAFE, useBackButton, useStyles } from "./kit.tsx";
+import type { useLessonLook } from "./useLessonLook.ts";
+
+type Look = ReturnType<typeof useLessonLook>;
+const STAGE_RATIO = 16 / 9;
+
+// The stage's own width, for what is drawn over the scene (results, a poll, Tommy's answer).
+const StageWidth = createContext(0);
+
+// The look's tokens grown with the stage, as the scenes are, so a results page reads from the back of
+// the room on a projector too; never smaller than the look's own sizes. `u` is 1% of the stage.
+export function useStageTokens(): { tokens: Tokens; u: number } {
+  const { tokens } = useStyles();
+  const u = useContext(StageWidth) / 100;
+  const { font, space } = tokens;
+  const grow = Math.max(1, (u * 100) / 1100);
+  return {
+    u,
+    tokens: {
+      ...tokens,
+      font: { body: Math.max(font.body, Math.round(2.1 * u)), title: Math.max(font.title, Math.round(2.9 * u)), display: Math.max(font.display, Math.round(4 * u)) },
+      space: { xs: space.xs * grow, sm: space.sm * grow, md: space.md * grow, lg: space.lg * grow, xl: space.xl * grow },
+    },
+  };
+}
+
+const ICONS = {
+  pause: "M8 5v14M16 5v14",
+  play: "M7 4.5v15l12-7.5z",
+  skip: "M5 5l9 7-9 7zM18.5 5v14",
+  close: "M6 6l12 12M18 6L6 18",
+  settings: "M4 8h7M17 8h3M4 16h3M13 16h7",
+  phone: "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2",
+};
+export type LessonIconName = keyof typeof ICONS;
+
+export function LessonIcon({ name, size = 22, color }: { name: LessonIconName; size?: number; color: string }) {
+  const solid = name === "play" || name === "skip";
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false}>
+      <Path d={ICONS[name]} stroke={color} strokeWidth={name === "pause" ? 3.6 : 2.2} strokeLinecap="round" strokeLinejoin="round" fill={solid ? color : "none"} />
+      {name === "settings" && (
+        <>
+          <Circle cx={14} cy={8} r={2.6} stroke={color} strokeWidth={2.2} />
+          <Circle cx={10} cy={16} r={2.6} stroke={color} strokeWidth={2.2} />
+        </>
+      )}
+    </Svg>
+  );
+}
+
+// The bottom bar is for the class as well (how many are in, the clock), so it grows on a projector.
+export function useBarStyles() {
+  const { tokens } = useStyles();
+  const { width, height } = useWindowDimensions();
+  return shellStyles(tokens, Math.max(1, Math.min(1.6, width / 1280, height / 800)));
+}
+
+// A pill with its name on it (an iPad has no hover to explain a bare icon).
+export function LessonButton({ label, icon, onPress, main, disabled, wide, preferred, testID }: { label: string; icon?: LessonIconName; onPress(): void; main?: boolean; disabled?: boolean; wide?: boolean; preferred?: boolean; testID?: string }) {
+  const { tokens } = useStyles();
+  const s = shellStyles(tokens);
+  const color = main ? tokens.color.onPrimary : tokens.color.ink;
+  const tv = preferred ? ({ hasTVPreferredFocus: true } as object) : {};
+  return (
+    <Pressable
+      {...tv}
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      testID={testID}
+      style={({ pressed, focused }: any) => [s.pill, s.button, main && s.buttonMain, wide && s.buttonWide, disabled && s.disabled, (pressed || focused) && s.focus]}
+    >
+      {icon && <LessonIcon name={icon} color={color} />}
+      <Text style={[s.buttonText, { color }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function LessonShell({
+  title,
+  detail,
+  note,
+  look,
+  origin,
+  paper,
+  onStop,
+  settings,
+  bottom,
+  scroll,
+  children,
+}: {
+  title: string;
+  detail?: string;
+  // Something waiting for the class (hands up), beside the title.
+  note?: string;
+  look: Look;
+  origin: string;
+  // The paper-collage look's own background, unless the teacher chose another.
+  paper?: boolean;
+  // Asks first, then ends the lesson; left out once it has ended.
+  onStop?(): void;
+  settings?: ReactNode;
+  bottom: ReactNode;
+  // The end page: a list on the background, not the 16:9 stage.
+  scroll?: boolean;
+  children: ReactNode;
+}) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = useBarStyles();
+  const [confirm, setConfirm] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [room, setRoom] = useState({ width: 0, height: 0 });
+  // The remote's Back or Menu button asks first, like End lesson: it never ends the lesson at once.
+  useBackButton(onStop ? () => setConfirm(true) : null);
+  const stageW = Math.floor(Math.min(room.width, room.height * STAGE_RATIO));
+  return (
+    <View style={[s.page, { backgroundColor: look.background.color || tokens.color.page }]}>
+      <LessonBackground look={look} origin={origin} paper={paper} />
+      <View style={[s.safe, TV_SAFE]}>
+        <View style={s.top}>
+          <View style={s.topLeft}>
+            <View style={[s.pill, s.titlePill]}>
+              <Text style={s.title} numberOfLines={1} accessibilityRole="header">
+                {title}
+              </Text>
+              {!!detail && (
+                <Text style={s.detail} numberOfLines={1}>
+                  {detail}
+                </Text>
+              )}
+            </View>
+            {!!note && (
+              <View style={[s.pill, s.notePill]}>
+                <Text style={s.note} numberOfLines={1} accessibilityLiveRegion="polite" testID="lesson-hands">
+                  {note}
+                </Text>
+              </View>
+            )}
+          </View>
+          <View style={s.topRight}>
+            {settings && <LessonButton icon="settings" label={t("settings.btnLabel")} onPress={() => setOpen(true)} testID="lesson-settings" />}
+            {onStop && <LessonButton label={t("host.autoclassEnd")} onPress={() => setConfirm(true)} testID="stop" />}
+          </View>
+        </View>
+        {scroll ? (
+          <ScrollView style={s.room} contentContainerStyle={s.scroll}>
+            <View style={s.scrollColumn}>{children}</View>
+          </ScrollView>
+        ) : (
+          <View
+            style={[s.room, s.center]}
+            onLayout={(e) => {
+              const { width, height } = e.nativeEvent.layout;
+              setRoom((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+            }}
+          >
+            {stageW > 0 && (
+              <View style={[s.stage, { width: stageW, height: Math.floor(stageW / STAGE_RATIO) }]} testID="lesson-stage">
+                <StageWidth.Provider value={stageW}>{children}</StageWidth.Provider>
+              </View>
+            )}
+          </View>
+        )}
+        <View style={s.bottom}>{bottom}</View>
+      </View>
+      {settings && (
+        <SettingsPanel open={open} onClose={() => setOpen(false)}>
+          {settings}
+        </SettingsPanel>
+      )}
+      <Confirm
+        open={confirm}
+        title={t("host.autoclassEndTitle")}
+        body={t("host.stopBody")}
+        confirmLabel={t("host.autoclassEnd")}
+        cancelLabel={t("host.stay")}
+        onConfirm={() => {
+          setConfirm(false);
+          onStop?.();
+        }}
+        onCancel={() => setConfirm(false)}
+      />
+    </View>
+  );
+}
+
+// A colour, or a photo blurred and washed out so it never competes with the lesson.
+function LessonBackground({ look, origin, paper }: { look: Look; origin: string; paper?: boolean }) {
+  if (look.background.photo)
+    return (
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
+        <Image source={{ uri: Autoclass.lessonMediaUrl(origin, look.background.photo) }} style={StyleSheet.absoluteFill} resizeMode="cover" blurRadius={look.blur} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(255,255,255,0.3)" }]} />
+      </View>
+    );
+  if (!paper || look.background.id) return null;
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden", backgroundColor: "#f6ead8" }]}>
+      <View style={{ position: "absolute", left: "-6%", top: "-22%", width: "40%", height: "38%", backgroundColor: "#d9aa91", transform: [{ rotate: "-14deg" }] }} />
+      <View style={{ position: "absolute", right: "-10%", bottom: "-23%", width: "68%", height: "31%", backgroundColor: "#bbc5aa", transform: [{ rotate: "-7deg" }] }} />
+    </View>
+  );
+}
+
+// Under the Settings button. The lesson stays in view behind it, so a choice shows at once.
+function SettingsPanel({ open, onClose, children }: { open: boolean; onClose(): void; children: ReactNode }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = shellStyles(tokens);
+  const { width, height } = useWindowDimensions();
+  const top = tokens.minTouch + 2 * tokens.space.md;
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={["landscape", "portrait"]}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} focusable={false} testID="lesson-settings-away" />
+      <View style={[s.panel, { top, maxHeight: height - top - tokens.space.md, width: Math.min(width - 2 * tokens.space.md, tokens.minTouch > 48 ? 540 : 440) }]} accessibilityViewIsModal testID="lesson-settings-panel">
+        <View style={s.panelHead}>
+          <Text style={s.panelTitle} accessibilityRole="header">
+            {t("settings.title")}
+          </Text>
+          <LessonButton icon="close" label={t("join.askClose")} onPress={onClose} preferred testID="lesson-settings-close" />
+        </View>
+        <ScrollView contentContainerStyle={s.panelBody}>{children}</ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+function Setting({ label, children }: { label: string; children: ReactNode }) {
+  const { tokens } = useStyles();
+  const s = shellStyles(tokens);
+  return (
+    <View style={s.setting}>
+      <Text style={s.settingLabel}>{label}</Text>
+      <View style={s.choices}>{children}</View>
+    </View>
+  );
+}
+
+// What Tommy is saying, in the bottom bar: under the stage, so it never covers a question, its options or
+// Tommy. A long sentence gets smaller type, so it stays inside the bar.
+export function LessonCaption({ text }: { text: string }) {
+  const { tokens } = useStyles();
+  const s = useBarStyles();
+  const [width, setWidth] = useState(0);
+  const base = s.captionText.fontSize;
+  // A Chinese character is one em wide, a letter about half.
+  const ems = [...text].reduce((sum, ch) => sum + (ch > "\u2e80" ? 1 : 0.54), 0);
+  // The size at which it takes that many lines.
+  const at = (lines: number) => Math.floor((lines * (width - 2 * s.caption.paddingHorizontal)) / Math.max(1, ems));
+  // Two lines; on a narrow screen three, before the type gets smaller than the look's own.
+  const size = width > 0 ? Math.max(14, Math.min(base, Math.max(at(1.85), Math.min(tokens.font.body, at(2.7))))) : base;
+  return (
+    <View style={s.captionRoom} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} pointerEvents="none">
+      {!!text && (
+        <View style={s.caption} testID="lesson-caption">
+          <Text style={[s.captionText, { fontSize: size, lineHeight: Math.round(size * 1.25) }]} numberOfLines={3}>
+            {text}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const BACKGROUND_NAMES: Record<string, string> = {
+  "": "host.autoclassBg",
+  cream: "host.autoclassBgCream",
+  mint: "host.autoclassBgMint",
+  rose: "host.autoclassBgRose",
+  lavender: "host.autoclassBgLavender",
+  sunny: "host.autoclassBgSunny",
+  classroom: "host.autoclassBgClassroom",
+  meadow: "host.autoclassBgMeadow",
+};
+const BLUR_NAMES = ["host.autoclassBlurNone", "host.autoclassBlurLight", "host.autoclassBlurStrong"];
+const PHONE_NAMES: Record<Autoclass.PhoneLook, string> = {
+  "": "host.autoclassPhonesLesson",
+  standard: "host.autoclassPhonesStandard",
+  mist: "host.autoclassPhonesMist",
+  elderly: "host.autoclassPhonesElderly",
+};
+
+const RATE_NAMES: Record<number, string> = { 0.8: "host.autoclassSpeedSlow", 1: "host.autoclassSpeedNormal", 1.2: "host.autoclassSpeedFast" };
+
+// Subtitles, how fast Tommy talks, music, how the students' phones look (the lesson's own, standard, light blue, or big type for older
+// learners), the background, and the places this class is linked to.
+export function LessonSettings({ look, origin, phones, onPhones, places }: { look: Look; origin: string; phones: string; onPhones(value: string): void; places?: ReactNode }) {
+  const { t } = useI18n();
+  const { tokens } = useStyles();
+  const s = shellStyles(tokens);
+  return (
+    <>
+      <Setting label={t("host.autoclassSubtitles")}>
+        <Chip label={t("settings.on")} active={look.subtitles} onPress={() => look.setSubtitles(true)} testID="lesson-subtitles-on" />
+        <Chip label={t("settings.off")} active={!look.subtitles} onPress={() => look.setSubtitles(false)} testID="lesson-subtitles-off" />
+      </Setting>
+      <Setting label={t("host.autoclassSpeed")}>
+        {Autoclass.SPEECH_RATES.map((rate) => (
+          <Chip key={rate} label={`${t(RATE_NAMES[rate])} ${rate}×`} active={look.rate === rate} onPress={() => look.setRate(rate)} testID={`lesson-speed-${rate}`} />
+        ))}
+      </Setting>
+      <Setting label={t("host.autoclassMusicLabel")}>
+        <Chip label={t("settings.on")} active={!look.muted} onPress={() => look.muted && look.toggleMusic()} testID="lesson-music-on" />
+        <Chip label={t("settings.off")} active={look.muted} onPress={() => !look.muted && look.toggleMusic()} testID="lesson-music-off" />
+      </Setting>
+      <Setting label={t("host.autoclassPhones")}>
+        {Autoclass.PHONE_LOOKS.map((id) => (
+          <Chip key={id || "lesson"} label={t(PHONE_NAMES[id])} active={phones === id} onPress={() => onPhones(id)} testID={`phones-${id || "lesson"}`} />
+        ))}
+      </Setting>
+      <Setting label={t("host.autoclassBackground")}>
+        {Autoclass.BACKGROUNDS.map((b) => {
+          const active = look.background.id === b.id;
+          return (
+            <Pressable
+              key={b.id || "default"}
+              onPress={() => look.setBackground(b.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              testID={`bg-${b.id || "default"}`}
+              style={({ pressed, focused }: any) => [s.swatch, (pressed || focused) && s.focus]}
+            >
+              <View style={[s.swatchFace, { backgroundColor: b.color }, active && s.swatchActive]}>
+                {!!b.photo && <Image source={{ uri: Autoclass.lessonMediaUrl(origin, b.photo) }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+              </View>
+              <Text style={[s.swatchText, active && s.swatchTextActive]} numberOfLines={1}>
+                {t(BACKGROUND_NAMES[b.id])}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </Setting>
+      {!!look.background.photo && (
+        <Setting label={t("host.autoclassBlur")}>
+          {Autoclass.BLUR_LEVELS.map((level, index) => (
+            <Chip key={level} label={t(BLUR_NAMES[index])} active={look.blur === level} onPress={() => look.setBlur(level)} testID={`blur-${level}`} />
+          ))}
+        </Setting>
+      )}
+      {places && <Setting label={t("host.autoclassPlaces")}>{places}</Setting>}
+    </>
+  );
+}
+
+const SHADOW = { shadowColor: "#344356", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 };
+
+// grow: how much larger the bottom bar is than the look's own sizes.
+export function shellStyles(t: Tokens, grow = 1) {
+  const bar = Math.round(t.minTouch * grow);
+  return StyleSheet.create({
+    page: { flex: 1, overflow: "hidden" },
+    safe: { flex: 1 },
+    top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
+    topLeft: { flex: 1, flexDirection: "row", alignItems: "center", gap: t.space.sm, minWidth: 0 },
+    topRight: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+    pill: { minHeight: t.minTouch, borderRadius: 999, borderWidth: 1, borderColor: t.color.line, backgroundColor: t.color.surface, paddingHorizontal: t.space.md, flexDirection: "row", alignItems: "center", gap: t.space.sm, ...SHADOW },
+    titlePill: { flexShrink: 1, minWidth: 0 },
+    title: { flexShrink: 1, fontSize: t.font.body, fontWeight: "800", color: t.color.ink },
+    detail: { flexShrink: 0, fontSize: t.font.body, fontWeight: "600", color: t.color.muted },
+    notePill: { flexShrink: 1, minWidth: 0, backgroundColor: t.color.primary, borderColor: t.color.primary },
+    note: { flexShrink: 1, fontSize: t.font.body, fontWeight: "800", color: t.color.onPrimary },
+    button: { justifyContent: "center" },
+    buttonMain: { backgroundColor: t.color.primary, borderColor: t.color.primary },
+    buttonWide: { minWidth: 280 },
+    buttonText: { fontSize: t.font.body, fontWeight: "800" },
+    disabled: { opacity: 0.55 },
+    focus: { borderColor: t.color.selection, transform: [{ scale: 1.03 }] },
+    room: { flex: 1, minHeight: 0 },
+    center: { alignItems: "center", justifyContent: "center" },
+    // The scenes are see-through, so the stage has no edge of its own; a full-screen scene is clipped round.
+    stage: { overflow: "hidden", borderRadius: t.radius.lg },
+    scroll: { flexGrow: 1, justifyContent: "center", padding: t.space.lg },
+    scrollColumn: { width: "100%", maxWidth: 900, alignSelf: "center", gap: t.space.lg },
+    bottom: { height: bar + 2 * t.space.md, flexDirection: "row", alignItems: "center", gap: t.space.md, paddingHorizontal: t.space.md },
+    // While the class answers: how many are in, how far along, the clock.
+    strip: { flex: 1, minWidth: 0, minHeight: bar + t.space.sm, borderRadius: 999, borderWidth: 1, borderColor: t.color.line, backgroundColor: t.color.surface, flexDirection: "row", alignItems: "center", gap: t.space.md, paddingLeft: t.space.lg, paddingRight: t.space.xs, ...SHADOW },
+    stripText: { flexShrink: 1, fontSize: Math.round(t.font.body * 1.2 * grow), fontWeight: "800", color: t.color.ink },
+    track: { flex: 1, minWidth: 40, height: 12, borderRadius: 6, backgroundColor: t.color.page, overflow: "hidden" },
+    trackFill: { height: 12, borderRadius: 6, backgroundColor: t.color.primary },
+    clock: { minWidth: bar, height: bar, borderRadius: 999, paddingHorizontal: t.space.sm, backgroundColor: t.color.primary, alignItems: "center", justifyContent: "center" },
+    clockUrgent: { backgroundColor: t.color.wrong },
+    clockText: { fontSize: Math.round(bar * 0.5), fontWeight: "900", color: t.color.onPrimary, fontVariant: ["tabular-nums"] },
+    captionRoom: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center" },
+    caption: { maxWidth: "100%", borderRadius: t.radius.lg, backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.line, paddingHorizontal: t.space.lg, paddingVertical: t.space.xs, ...SHADOW },
+    captionText: { fontSize: Math.round(t.font.body * 1.4 * grow), fontWeight: "800", color: t.color.ink, textAlign: "center" },
+    // Names popping up as students speak, over the foot of the stage and clear of Tommy.
+    names: { position: "absolute", left: "3%", right: "23%", bottom: "3%", flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: t.space.sm, zIndex: 5 },
+    panel: { position: "absolute", right: t.space.md, backgroundColor: t.color.surface, borderRadius: t.radius.lg, borderWidth: 1, borderColor: t.color.line, overflow: "hidden", shadowColor: "#344356", shadowOpacity: 0.24, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
+    panelHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: t.space.lg, paddingRight: t.space.md, paddingVertical: t.space.md },
+    panelTitle: { fontSize: t.font.title, fontWeight: "900", color: t.color.ink },
+    panelBody: { paddingHorizontal: t.space.lg, paddingBottom: t.space.lg, gap: t.space.lg },
+    setting: { gap: t.space.sm },
+    settingLabel: { fontSize: t.font.body, fontWeight: "800", color: t.color.ink },
+    choices: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
+    swatch: { width: "22.5%", minHeight: t.minTouch, alignItems: "center", gap: 4 },
+    swatchFace: { width: "100%", height: 44, borderRadius: t.radius.md, borderWidth: 1, borderColor: t.color.line, overflow: "hidden" },
+    swatchActive: { borderWidth: 4, borderColor: t.color.primary },
+    swatchText: { fontSize: Math.max(14, Math.round(t.font.body * 0.8)), fontWeight: "600", color: t.color.ink },
+    swatchTextActive: { fontWeight: "900", color: t.color.primary },
+  });
+}

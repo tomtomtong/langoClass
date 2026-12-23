@@ -22,6 +22,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { Autoclass, createServerClock, quizFromExercise, type LeaderboardRow, type Participant, type RoomSocket } from "@lango/core";
 import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
+import { speechLimit } from "./audio/speechRate.ts";
 import { playCountdownTick, playGoChime, playHandBell } from "./audio/sfx";
 import { doApplianceStep } from "./applianceFrame.ts";
 
@@ -1085,7 +1086,7 @@ export function useAutoclass({
     const limit = setTimeout(() => {
       run.aborted = true;
       run.wake?.();
-    }, Autoclass.TUTOR_MAX_MS);
+    }, speechLimit(Autoclass.TUTOR_MAX_MS));
     const pieces = Autoclass.answerPieces(item.answer);
     const words = pieces.filter((p) => /\S/.test(p)).length;
     const light = (progress: number) => setTutorCard((prev) => (prev ? { ...prev, lit: Autoclass.litCount(progress, words) } : prev));
@@ -1329,7 +1330,7 @@ export function useAutoclass({
     const limit = setTimeout(() => {
       run.aborted = true;
       run.wake?.();
-    }, RESULT_MAX_MS + (ask ? ASK_RESULT_EXTRA_MS : 0));
+    }, speechLimit(RESULT_MAX_MS + (ask ? ASK_RESULT_EXTRA_MS : 0)));
     try {
       player.pause();
       const resultAt = (cue.result as Autoclass.CueResult).at;

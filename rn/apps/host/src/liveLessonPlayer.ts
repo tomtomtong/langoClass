@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Image, Platform } from "react-native";
 import { Autoclass } from "@lango/core";
 import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
+import { followSpeechRate } from "./audio/speechRate.ts";
 
 type Listener = (payload: any) => void;
 // A breath between two of Tommy's lines (pauses inside a line come with the lesson: payload.chunks),
@@ -27,6 +28,11 @@ export class LiveLessonPlayer {
   // ("", "full", "side" or "off"); both come from the scene's own settings.
   bgm: Autoclass.BgmChoice = null;
   tommy = "";
+  // What Tommy is saying now, for the subtitles ("" between scenes and while the class answers), and which of
+  // the lesson's scenes is on: 1 to `scenes`, 0 during the opening and the ending.
+  caption = "";
+  scene = 0;
+  scenes = 0;
   private lessonAudio: any = null; // script.audio: the lesson's own sound cues and tracks
   private quietUntil = 0; // the lesson's own "enter" sound has just played: no shared page turn over it
   private time = 0;
@@ -62,7 +68,9 @@ export class LiveLessonPlayer {
     this.setBgm(Autoclass.bgmChoice(this.lessonAudio, ""));
     this.setTommy("");
     this.gen += 1;
-    this.time = 0;
+    this.scenes = live.scenes;
+    this.setTime(0);
+    this.setCaption("");
     this.greetings = payload.script?.intro?.greetings || [];
     this.classGreeting = null;
     this.setView(live.beats.find((b) => b.view)?.view ?? null); // the intro, before Start
@@ -141,7 +149,7 @@ export class LiveLessonPlayer {
     return this.time;
   }
   set currentTime(t: number) {
-    this.time = t;
+    this.setTime(t);
     this.cancel();
     if (this.playing) this.kick();
   }
@@ -218,6 +226,21 @@ export class LiveLessonPlayer {
     this.emit("bgm", choice);
   }
 
+  private setTime(t: number) {
+    this.time = t;
+    const scene = Autoclass.sceneAt(t, this.scenes);
+    if (scene === this.scene) return;
+    this.scene = scene;
+    this.setCaption("");
+    this.emit("scene", scene);
+  }
+
+  private setCaption(text: string) {
+    if (text === this.caption) return;
+    this.caption = text;
+    this.emit("caption", text);
+  }
+
   private setTommy(shot: string) {
     if (shot === this.tommy) return;
     this.tommy = shot;
@@ -241,6 +264,7 @@ export class LiveLessonPlayer {
 
   private cancel() {
     this.gen += 1;
+    this.setCaption("");
     this.audio?.pause();
     this.audio = null;
     // On iOS and Android Tommy's line plays through the shared speech player: stopped only when it
@@ -268,14 +292,15 @@ export class LiveLessonPlayer {
         if (!beat) return;
         // A beat with no line is at its time while it plays (a held results point, a quiet moment);
         // a line moves the time only once said, so one cut off is said again.
-        if (!beat.say) this.time = beat.t;
+        if (!beat.say) this.setTime(beat.t);
         const done = await this.beat(beat, live);
         if (gen !== this.gen) continue; // seeked or paused meanwhile: look again
         if (!done) return;
-        this.time = beat.t;
+        this.setTime(beat.t);
         // A line has just been said: a student's answer can play now (the host pauses the player and plays it
         // again afterwards, from the next beat), instead of waiting for the next quiet moment of the scene.
         if (beat.say && this.onLineDone?.()) return;
+        if (beat.end || beat.stop) this.setCaption("");
         if (beat.end) {
           this.playing = false;
           this.emit("playingChange", { isPlaying: false });
@@ -332,6 +357,7 @@ export class LiveLessonPlayer {
       start += sizes[c];
       const urls = await this.voiceUrls(chunk.text);
       if (!live()) return false;
+      this.setCaption(Autoclass.captionText(chunk, this.view));
       // A line in several voices: the share of the chunk is the piece's place plus how far into it.
       for (const [k, url] of urls.entries()) {
         saidAny = true;
@@ -347,7 +373,9 @@ export class LiveLessonPlayer {
           await new Promise<void>((resolve) => {
             const audio = this.take(url);
             this.audio = audio;
+            const unfollow = followSpeechRate((rate) => (audio.playbackRate = rate));
             const end = () => {
+              unfollow();
               if (this.audio === audio) this.audio = null;
               resolve();
             };
@@ -457,6 +485,32 @@ export function useLiveBgm(player: LiveLessonPlayer) {
     };
   }, [player]);
   return choice;
+}
+
+// What Tommy is saying now ("" when he is not).
+export function useLiveCaption(player: LiveLessonPlayer) {
+  const [caption, setCaption] = useState(player.caption);
+  useEffect(() => {
+    setCaption(player.caption);
+    const sub = player.addListener("caption", setCaption);
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
+  return caption;
+}
+
+// The scene on screen, counted from 1 (0 during the opening and the ending).
+export function useLiveSceneNumber(player: LiveLessonPlayer) {
+  const [scene, setScene] = useState(player.scene);
+  useEffect(() => {
+    setScene(player.scene);
+    const sub = player.addListener("scene", setScene);
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
+  return scene;
 }
 
 // How Tommy shows in the scene on screen: "" the corner bust, or "full", "side", "off".

@@ -16,7 +16,8 @@ const LETTERS = ["A", "B", "C", "D"];
 export type LiveVoice = { key?: string; url?: string; cached?: boolean; parts?: { key?: string; url: string; cached?: boolean }[] };
 // A line Tommy says in chunks (the server cuts it after each sentence, question and option), each
 // chunk's recording under `voices`, with the pause in ms after it. A line not in `chunks` is one chunk.
-export type LiveChunk = { text: string; pause: number };
+// In a scene of several characters each chunk is one turn: `speaker`, and the text starts with "[speaker] ".
+export type LiveChunk = { text: string; pause: number; speaker?: string };
 export type LivePayload = { id: string; script: any; voices?: Record<string, LiveVoice>; chunks?: Record<string, LiveChunk[]>; tommyVideo?: string | null };
 
 export type LiveStep = { chip: string; tone: string; name: string; emoji: string; think: string; def: string; quote: string; shown: number };
@@ -79,12 +80,42 @@ export type LiveBeat = {
 };
 
 // `pace` stretches every pause (the player's gaps between lines and the pauses inside a line too).
-export type LiveLesson = { lesson: Lesson & { liveMode: true }; beats: LiveBeat[]; lines: string[]; pace: number };
+// `scenes`: how many the lesson has between its opening and its ending.
+export type LiveLesson = { lesson: Lesson & { liveMode: true }; beats: LiveBeat[]; lines: string[]; pace: number; scenes: number };
 
 // A lesson's `pace`: 1 by default, more for a slower class (1.3 gives every pause 30% more time).
 export function lessonPace(script: any): number {
   const p = Number(script?.pace);
   return Number.isFinite(p) && p > 0 ? Math.min(2, Math.max(0.6, p)) : 1;
+}
+
+// Which scene time `t` is in, counted from 1; 0 in the opening and the ending.
+export function sceneAt(t: number, scenes: number): number {
+  const n = Math.floor(t / SCENE);
+  return n >= 1 && n <= scenes ? n : 0;
+}
+
+// How fast Tommy may talk, as the teacher picks it; anything else is his own speed.
+export const SPEECH_RATES = [0.8, 1, 1.2];
+export function speechRateOf(value: unknown): number {
+  return SPEECH_RATES.includes(Number(value)) ? Number(value) : 1;
+}
+
+// A chunk of a line as a subtitle: no speaker key, voice tags or pause marks. In a question still open, words in
+// another voice that the question does not show are what the class has to listen for ("no reading, only your
+// ears"), so they are kept back.
+export const HEARD_ONLY = "🎧";
+export function captionText(chunk: Pick<LiveChunk, "text" | "speaker">, view: LiveView | null = null): string {
+  let text = String(chunk.text || "");
+  const key = chunk.speaker ? `[${chunk.speaker}] ` : "";
+  if (key && text.startsWith(key)) text = text.slice(key.length);
+  if (view?.kind === "quiz" && !view.revealed) {
+    const bare = (s: string) => plain(s).replace(/[\p{P}\p{S}\s]+/gu, "").toLowerCase();
+    const shown = bare([view.q, ...view.options.map((o) => o.text)].join(" "));
+    text = text.replace(/<(zh|yue|en)>(.*?)<\/\1>/gsu, (all, _tag, said) => (shown.includes(bare(said)) ? all : HEARD_ONLY));
+  }
+  // "……" after a full stop is only a held breath.
+  return plain(text).replace(/([。！？.!?])…+/gu, "$1").replace(/\s+/g, " ").trim();
 }
 
 // How long the class gets to say a phrase back after Tommy, in ms: older learners need time to
@@ -530,5 +561,6 @@ export function liveLesson(payload: LivePayload): LiveLesson {
     beats: beats.sort((a, b) => a.t - b.t),
     lines: [...new Set(lines)],
     pace,
+    scenes: (script.scenes || []).length,
   };
 }
