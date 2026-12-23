@@ -18,6 +18,7 @@ import { ZipWriter, openZipEntry, readZipEntries, readZipText } from "./course-z
 import {
   countExercises,
   courseDetail,
+  forgetProgress,
   json,
   newCourse,
   numberSections,
@@ -217,7 +218,7 @@ async function importBackup(env, teacherId, source, { replace, maxCourses }) {
     removed = courses.courses.filter((course) => sameId(course.teacherId, teacherId));
     courses.courses = courses.courses.filter((course) => !sameId(course.teacherId, teacherId));
     replaced = removed.length;
-    if (removed.length) writes.push(...(await forgetCourses(env, teacherId, removed.map((course) => course.id))));
+    if (removed.length) writes.push(...(await forgetScores(env, teacherId, removed.map((course) => course.id))));
   }
 
   const now = new Date().toISOString();
@@ -228,6 +229,8 @@ async function importBackup(env, teacherId, source, { replace, maxCourses }) {
     courses.courses.push(course);
     imported.push({ id: course.id, name: course.name, exerciseCount: countExercises(course) });
   }
+  const progressIds = [...removed, ...imported].map((course) => course.id);
+  writes.push(...(await forgetProgress(env, teacherId, progressIds)));
   await writeDocs(env, [["teacher-courses", courses], ...writes]);
   if (removed.length) {
     await deleteCourseScores(env, teacherId, removed.map((course) => course.id));
@@ -306,19 +309,14 @@ function prepareForImport(course) {
   return copy;
 }
 
-// Progress and old-document scores for courses an import-all replaces, as
-// lib/course-import.js clears them.
-async function forgetCourses(env, teacherId, courseIds) {
+// Old-document scores for courses an import-all replaces, as lib/course-import.js clears them.
+async function forgetScores(env, teacherId, courseIds) {
   const ids = new Set(courseIds.map(Number));
-  const progress = await readDoc(env, "host-progress", { records: [] });
-  progress.records = (progress.records || []).filter(
-    (record) => !(sameId(record.teacherId, teacherId) && ids.has(Number(record.courseId)))
-  );
   const scores = await readDoc(env, "student-scores", { students: {}, records: [] });
   scores.records = (scores.records || []).filter(
     (record) => !(sameId(record.teacherId, teacherId) && ids.has(Number(record.courseId)))
   );
-  return [["host-progress", progress], ["student-scores", scores]];
+  return [["student-scores", scores]];
 }
 
 async function deleteCourseScores(env, teacherId, courseIds) {

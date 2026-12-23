@@ -15,6 +15,7 @@ import {
   clip,
   countExercises,
   courseDetail,
+  forgetProgress,
   json,
   newCourse,
   normalizeClassIds,
@@ -24,6 +25,7 @@ import {
   requireTeacher,
   sameId,
   writeDoc,
+  writeDocs,
 } from "./d1-store.js";
 
 export async function handleStoreApi(request, env, url) {
@@ -108,7 +110,7 @@ async function createCourse(request, env) {
   const store = await readDoc(env, "teacher-courses", { courses: [] });
   const course = newCourse(store, auth.teacherId, payload);
   store.courses.push(course);
-  await writeDoc(env, "teacher-courses", store);
+  await writeDocs(env, [["teacher-courses", store], ...(await forgetProgress(env, auth.teacherId, [course.id]))]);
   return json({ course }, 201);
 }
 
@@ -184,7 +186,7 @@ async function deleteCourse(request, env, courseId) {
   const course = store.courses.find((item) => item.id === courseId && sameId(item.teacherId, auth.teacherId));
   if (!course) return json({ message: "Course not found." }, 404);
   store.courses = store.courses.filter((item) => item !== course);
-  await writeDoc(env, "teacher-courses", store);
+  await writeDocs(env, [["teacher-courses", store], ...(await forgetProgress(env, auth.teacherId, [courseId]))]);
   await deleteUpload(env, course.banner);
   for (const section of course.sections || []) {
     await deleteUpload(env, section.banner);

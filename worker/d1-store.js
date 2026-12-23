@@ -216,6 +216,17 @@ export async function writeDocs(env, entries) {
   await env.DB.batch(entries.map(([name, value]) => statement.bind(name, JSON.stringify(value), now)));
 }
 
+// The write that drops the class progress kept for these courses, or none when there is none. Course
+// ids are used again, so a course being deleted and a course being made both need it: progress left
+// under an old id would show in the new course as already done.
+export async function forgetProgress(env, teacherId, courseIds) {
+  const ids = new Set(courseIds.map(Number));
+  const store = await readDoc(env, "host-progress", { records: [] });
+  const records = store.records || [];
+  const kept = records.filter((record) => !(sameId(record.teacherId, teacherId) && ids.has(Number(record.courseId))));
+  return kept.length === records.length ? [] : [["host-progress", { ...store, records: kept }]];
+}
+
 export function newCourse(store, teacherId, payload, now = new Date().toISOString()) {
   return {
     id: nextCourseId(store),
