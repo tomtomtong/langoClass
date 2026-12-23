@@ -5,6 +5,7 @@ import { copyCourseFiles, deletePrefix } from "./course-files.js";
 import {
   clip,
   countExercises,
+  forgetProgress,
   json,
   newCourse,
   numberSections,
@@ -304,7 +305,11 @@ async function copyListing(env, listingId, auth, fetchImpl, { assignedBy = null 
   courses.courses.push(course);
   listing.copyCount = (listing.copyCount || 0) + 1;
   listing.updatedAt = now;
-  await writeDocs(env, [["teacher-courses", courses], ["community-courses", store]]);
+  await writeDocs(env, [
+    ["teacher-courses", courses],
+    ["community-courses", store],
+    ...(await forgetProgress(env, auth.teacherId, [course.id])),
+  ]);
   return json({ ok: true, course: courseSummary(course), alreadyCopied: false });
 }
 
