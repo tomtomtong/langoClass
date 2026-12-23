@@ -2337,7 +2337,7 @@
     const laterFiles = new Set(["/assets/soundeffect/applause-mid.mp3"]);
     const scenes = script.scenes || [];
     // Fetch each cast once, before their story cards first appear.
-    const cast = lessonId === "hanzi-story-writing" ? ["jessica.webp", "ryan.webp", "tommy.webp", "chris.webp", "dan.webp"]
+    const cast = lessonId === "hanzi-story-writing" || /^hanzi-p1-/.test(lessonId) ? ["jessica.webp", "ryan.webp", "tommy.webp", "chris.webp", "dan.webp"]
       : lessonId === "little-gita-1-courage-to-try" ? ["ari.webp", "ira.webp", "vivana.svg"] : [];
     cast.forEach(file => leadFiles.add("/assets/autoclass/story-poses/" + file));
     walkInto(leadFiles)(script.intro);
@@ -2348,7 +2348,7 @@
     walkInto(leadFiles)(script.audio?.sfx);
     // the drawn scenes' page, their drawing code and the animation library
     if (/"scene":\s*"|"scene:/.test(JSON.stringify([scenes, script.outro?.rows || []])) || scenes.some((sc) => sc?.kind === "quiz")) {
-      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/kids-trivia.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js", "/autoclass-scenes/machines.js", "/autoclass-scenes/ai-scam.js", "/autoclass-scenes/story-poses.js", "/autoclass-scenes/hanzi-story.js", "/autoclass-scenes/gita-story.js"]) leadFiles.add(f);
+      for (const f of ["/autoclass-scene-frame.html", "/vendor/gsap/gsap.min.js", "/autoclass-scenes/index.js", "/autoclass-scenes/elephant-jump.js", "/autoclass-scenes/octopus-hearts.js", "/autoclass-scenes/seahorse-dad.js", "/autoclass-scenes/animal-homes.js", "/autoclass-scenes/christmas.js", "/autoclass-scenes/science.js", "/autoclass-scenes/kids-trivia.js", "/autoclass-scenes/money.js", "/autoclass-scenes/extras.js", "/autoclass-scenes/machines.js", "/autoclass-scenes/ai-scam.js", "/autoclass-scenes/story-poses.js", "/autoclass-scenes/hanzi-story.js", "/autoclass-scenes/gita-story.js", "/autoclass-scenes/hanzi-kai-strokes.js", "/autoclass-scenes/hanzi-kai.js", "/autoclass-scenes/hanzi-p1.js"]) leadFiles.add(f);
     }
     const fetched = new Set();
 

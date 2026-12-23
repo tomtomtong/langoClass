@@ -22,7 +22,9 @@ import { AI_SCAM_SCENES } from "./ai-scam.js";
 import { HANZI_STORY_SCENES } from "./hanzi-story.js";
 // gita-story.js (Little Gita, Episode 1) uses the same kit with its own cast and posters; live-player only too.
 import { GITA_STORY_SCENES } from "./gita-story.js";
+// hanzi-p1.js (the primary Chinese character course, P1 first unit) draws its cards with hanzi-kai.js; live-player only too.
+import { HANZI_P1_SCENES } from "./hanzi-p1.js";
 
-export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...ICON_SCENES, ...XMAS_SCENES, ...SCIENCE_SCENES, ...KIDS_TRIVIA_SCENES, ...MONEY_SCENES, ...EXTRA_SCENES, ...FX_SCENES, ...MACHINE_SCENES, ...AI_SCAM_SCENES, ...HANZI_STORY_SCENES, ...GITA_STORY_SCENES };
+export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...ICON_SCENES, ...XMAS_SCENES, ...SCIENCE_SCENES, ...KIDS_TRIVIA_SCENES, ...MONEY_SCENES, ...EXTRA_SCENES, ...FX_SCENES, ...MACHINE_SCENES, ...AI_SCAM_SCENES, ...HANZI_STORY_SCENES, ...GITA_STORY_SCENES, ...HANZI_P1_SCENES };
 // A wide scene whose actors stand near the edges is shown whole (fitted to the bottom, the sky colour above it).
 export const SCENE_FIT = { "elephant-jump": { par: "xMidYMax meet", bg: "#d6ebe5" } };
