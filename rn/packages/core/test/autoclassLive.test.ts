@@ -173,6 +173,11 @@ test("liveLesson hands a drawn scene to the stage: on a story card and on an Ani
 test("a lesson with its own audio and shots tells the stage at the start of each scene", () => {
   const raw = structuredClone(lessons[0]);
   raw.audio = { bgm: { "tram-main": { src: "/uploads/autoclass/_media/t.mp3", trim: 0.7 }, lobby: { src: "/uploads/autoclass/_media/l.mp3" } }, sfx: { enter: { src: "/uploads/autoclass/_media/bell.mp3" } } };
+  // Only the first scene names a track and a shot, whatever the lesson file itself asks for.
+  for (const scene of raw.scenes) {
+    delete scene.bgm;
+    delete scene.tommy;
+  }
   raw.scenes[0].bgm = "tram-main";
   raw.scenes[0].tommy = "side";
   const { beats } = Autoclass.liveLesson({ id: raw.id, script: raw, voices: {} });
