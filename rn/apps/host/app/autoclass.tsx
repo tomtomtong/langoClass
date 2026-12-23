@@ -4,7 +4,7 @@
 // teacher's settings (music, phones, background), is src/LessonShell.tsx.
 import { useEffect, useRef, useState } from "react";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { Animated, Easing, Text, View } from "react-native";
+import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Circle } from "react-native-svg";
 import { Autoclass, formatRoomCode, type Participant, type RoomSocket } from "@lango/core";
@@ -14,7 +14,7 @@ import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { useJoinUrl } from "../src/useJoinUrl.ts";
 import { Body, Button, Card, Field, Screen, useStyles } from "../src/kit.tsx";
 import { Board, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
-import { LessonButton, LessonCaption, LessonIcon, LessonSettings, LessonShell, shellStyles, useBarStyles, useStageTokens } from "../src/LessonShell.tsx";
+import { LessonButton, LessonCaption, LessonIcon, LessonSettings, LessonShell, LessonSwitch, shellStyles, useBarStyles, useStageTokens } from "../src/LessonShell.tsx";
 import { useAutoclass, type GroupView, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
 import { useLessonLook } from "../src/useLessonLook.ts";
 import { useLiveBgm, useLiveCaption, useLiveLessonPlayer, useLiveSceneNumber } from "../src/liveLessonPlayer.ts";
@@ -102,6 +102,8 @@ function Stage({
   useKeepAwake();
   const { t } = useI18n();
   const { tokens: hostTokens } = useStyles();
+  // An upright iPad: no room beside Start for the linked places (they are in Settings too).
+  const narrow = useWindowDimensions().width < 1000;
   const player = useLiveLessonPlayer();
   const [isPlaying, setIsPlaying] = useState(false);
   useEffect(() => {
@@ -190,24 +192,34 @@ function Stage({
   if (ac.status === "ready")
     bottom = (
       <>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          {ac.group && (
-            <View style={[sh.pill, { alignSelf: "flex-start", maxWidth: "100%" }]}>
-              <GroupStatus group={ac.group} />
-            </View>
-          )}
-        </View>
+        {!narrow && (
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {ac.group && (
+              <View style={[sh.pill, { alignSelf: "flex-start", maxWidth: "100%" }]}>
+                <GroupStatus group={ac.group} />
+              </View>
+            )}
+          </View>
+        )}
         <LessonButton
           icon="play"
           label={ac.prepare == null ? t("host.autoclassStart") : t("host.autoclassPreparing", { pct: ac.prepare })}
           onPress={ac.start}
           disabled={ac.prepare != null}
           main
-          wide
+          wide={!narrow}
           preferred
           testID="lesson-start"
         />
-        <View style={{ flex: 1 }} />
+        <View style={{ flex: 1, minWidth: 0, alignItems: "flex-end" }}>
+          <LessonSwitch
+            label={t("host.autoclassMode")}
+            options={[
+              { label: t("host.autoclassInteractive"), active: !ac.lecture, onPress: () => ac.chooseLecture(false), testID: "lesson-mode-interactive" },
+              { label: t("host.autoclassLecture"), active: ac.lecture, onPress: () => ac.chooseLecture(true), testID: "lesson-mode-lecture" },
+            ]}
+          />
+        </View>
       </>
     );
   else if (ended)
@@ -225,13 +237,18 @@ function Stage({
           <LessonButton icon={paused ? "play" : "pause"} label={paused ? t("host.autoclassResume") : t("host.autoclassPause")} onPress={ac.togglePause} main={paused} testID="lesson-pause" />
         )}
         {ac.live && ac.status !== "result" && !subtitle ? <LiveStrip live={ac.live} left={left} /> : <LessonCaption text={subtitle} />}
-        {canSkip && <LessonButton icon="skip" label={t("host.autoclassSkip")} onPress={ac.skip} testID="lesson-skip" />}
+        {ac.live?.phase === "talk" ? (
+          <LessonButton icon="play" label={t("host.autoclassGoOn")} onPress={ac.skip} main preferred testID="lesson-go-on" />
+        ) : (
+          canSkip && <LessonButton icon="skip" label={t("host.autoclassSkip")} onPress={ac.skip} testID="lesson-skip" />
+        )}
       </>
     );
 
   // Before Start how many questions there are, then how far the class has got.
   let detail = "";
-  if (ac.status === "ready") detail = counts.questions > 0 ? t("host.autoclassCounts", { questions: counts.questions }) : "";
+  if (ac.status === "ready" && ac.lecture) detail = narrow ? "" : t("host.autoclassLectureHint");
+  else if (ac.status === "ready") detail = counts.questions > 0 ? t("host.autoclassCounts", { questions: counts.questions }) : "";
   else if (!ended && scene > 0) detail = t("host.autoclassScene", { n: scene, total: player.scenes });
   const hands = ac.hands && !ac.tutor && !ended ? `✋ ${ac.hands.count === 1 ? t("host.autoclassHand", { name: ac.hands.first || "?" }) : t("host.autoclassHands", { n: ac.hands.count })}` : "";
   const frame = (
@@ -252,12 +269,12 @@ function Stage({
           <Text style={s.big} accessibilityRole="header">
             {t("host.autoclassEnded")}
           </Text>
-          <Board title={lesson.title} rows={ac.totals.map((row) => ({ id: row.id, name: row.name, value: t("mcq.pts", { n: row.score }) }))} />
+          {!ac.lecture && <Board title={lesson.title} rows={ac.totals.map((row) => ({ id: row.id, name: row.name, value: t("mcq.pts", { n: row.score }) }))} />}
         </>
       ) : (
         <>
           <LiveScene player={player} origin={lessonOrigin} />
-          {ac.poll && <PollBoard poll={ac.poll} />}
+          {ac.poll && <PollBoard poll={ac.poll} onPick={ac.pickHands} />}
           {ac.result && <ResultPage view={ac.result} />}
           {ac.tutor && <TutorCard view={ac.tutor} />}
           {!!ac.live?.names.length && (
@@ -269,7 +286,7 @@ function Stage({
               ))}
             </View>
           )}
-          <JoinCorner roomId={roomId} />
+          <JoinCorner roomId={roomId} note={ac.lecture ? t("host.autoclassScanToAsk") : ""} />
         </>
       )}
     </LessonShell>
@@ -279,14 +296,16 @@ function Stage({
 
 // The QR code and room code in the top right for the whole lesson, so someone who comes in late can
 // always scan in (public/autoclass.html .roomcard).
-function JoinCorner({ roomId }: { roomId: string }) {
+// `note` says what the phone is for in a lecture.
+function JoinCorner({ roomId, note }: { roomId: string; note?: string }) {
   const { t } = useI18n();
   const { api, origin, prefs } = useHostSession();
   const url = useJoinUrl(api, origin, roomId, prefs.locale);
   if (!url) return null;
   return (
     <View pointerEvents="none" testID="lesson-join-qr" style={{ position: "absolute", top: 10, right: 10, zIndex: 20, alignItems: "center", gap: 4, padding: 6, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.94)" }}>
-      <QrCode value={url} size={104} label={t("waiting.scanToJoin")} />
+      {!!note && <Text style={{ width: 104, fontSize: 15, lineHeight: 18, fontWeight: "900", textAlign: "center", color: "#1F2937" }}>{note}</Text>}
+      <QrCode value={url} size={104} label={note || t("waiting.scanToJoin")} />
       <Text style={{ fontSize: 16, fontWeight: "900", letterSpacing: 2, color: "#EA580C" }}>{formatRoomCode(roomId)}</Text>
     </View>
   );
@@ -360,6 +379,18 @@ function LiveStrip({ live, left }: { live: Live; left: number | null }) {
     case "qa":
       text = t("host.autoclassQaPhone");
       break;
+    case "think":
+      text = t("host.autoclassThink");
+      break;
+    case "talk":
+      text = t("host.autoclassTalk");
+      break;
+    case "together":
+      text = t("host.autoclassTogether");
+      break;
+    case "hands":
+      text = t("host.autoclassHandsUp");
+      break;
     case "poll":
       text = join(t("host.autoclassVotePhone"), live.total ? t("host.autoclassVoted", { n: live.answered, total: live.total }) : "");
       break;
@@ -384,7 +415,7 @@ function LiveStrip({ live, left }: { live: Live; left: number | null }) {
   const counting = live.total > 0 && ["mc", "ask", "speak", "poll"].includes(live.phase);
   return (
     <View style={s.strip} testID="lesson-live">
-      <LessonIcon name="phone" size={26} color={tokens.color.primary} />
+      <LessonIcon name={["think", "talk", "together", "hands"].includes(live.phase) ? "talk" : "phone"} size={26} color={tokens.color.primary} />
       <Text style={s.stripText} numberOfLines={2} accessibilityLiveRegion="polite">
         {text}
       </Text>
@@ -457,12 +488,13 @@ function GrowingFill({ share, style }: { share: number; style: any }) {
 
 // A poll over the paused video: voting page while open, then a dedicated results page while
 // Uncle Tommy speaks out and elaborates on the outcome.
-function PollBoard({ poll }: { poll: PollView }) {
+function PollBoard({ poll, onPick }: { poll: PollView; onPick(index: number): void }) {
   const { t } = useI18n();
   const { tokens, u } = useStageTokens();
   const s = exerciseStyles(tokens);
   const [boardH, setBoardH] = useState(0);
   const bar = { height: Math.max(28, 3 * u), borderRadius: Math.max(14, 1.5 * u) };
+  if (poll.phase === "hands") return <HandsBoard poll={poll} onPick={onPick} />;
   const isResult = poll.phase === "result";
   const max = Math.max(0, ...poll.counts);
   const total = poll.voters || poll.counts.reduce((sum, n) => sum + (n || 0), 0);
@@ -519,6 +551,57 @@ function PollBoard({ poll }: { poll: PollView }) {
             </Text>
           {bars}
         </>
+      )}
+    </View>
+  );
+}
+
+// A lecture's poll: the options as big buttons. The hall puts hands up, the teacher taps the one with the most,
+// and Tommy talks about it. Sized from the stage, as the scenes are, so every option fits on any screen.
+function HandsBoard({ poll, onPick }: { poll: PollView; onPick(index: number): void }) {
+  const { t } = useI18n();
+  const { tokens, u } = useStageTokens();
+  const done = poll.picked != null;
+  const height = (poll.options.length > 4 ? 5 : 6) * u;
+  return (
+    <View style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: 2.5 * u, paddingRight: 17 * u, gap: 1.2 * u, justifyContent: "center" }} testID="poll-hands">
+      <Text style={{ fontSize: 1.9 * u, fontWeight: "800", color: tokens.color.primary }}>{t("host.autoclassPollTag")}</Text>
+      <Text style={{ fontSize: 3.8 * u, lineHeight: 4.6 * u, fontWeight: "900", color: tokens.color.ink }} numberOfLines={2} accessibilityRole="header">
+        {poll.question}
+      </Text>
+      {poll.options.map((text, index) => {
+        const picked = poll.picked === index;
+        return (
+          <Enter key={index} delay={index * 90} rise={14}>
+            <Pressable
+              onPress={() => onPick(index)}
+              disabled={done}
+              accessibilityRole="button"
+              accessibilityState={{ selected: picked, disabled: done }}
+              testID={`hands-option-${index}`}
+              style={({ pressed, focused }: any) => ({
+                height,
+                justifyContent: "center",
+                borderRadius: 1.6 * u,
+                borderWidth: 3,
+                borderColor: picked || pressed || focused ? tokens.color.primary : tokens.color.line,
+                backgroundColor: picked ? tokens.color.primary : tokens.color.page,
+                paddingHorizontal: 2 * u,
+                opacity: done && !picked ? 0.5 : 1,
+              })}
+            >
+              <Text style={{ fontSize: 2.7 * u, fontWeight: "800", color: picked ? tokens.color.onPrimary : tokens.color.ink }} numberOfLines={1}>
+                {picked ? "✓ " : ""}
+                {text}
+              </Text>
+            </Pressable>
+          </Enter>
+        );
+      })}
+      {done && !!poll.summary && (
+        <Text style={{ fontSize: 2.2 * u, fontWeight: "700", color: tokens.color.ink }} numberOfLines={2}>
+          💬 {poll.summary}
+        </Text>
       )}
     </View>
   );

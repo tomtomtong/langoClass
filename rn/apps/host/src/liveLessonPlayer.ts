@@ -33,6 +33,7 @@ export class LiveLessonPlayer {
   caption = "";
   scene = 0;
   scenes = 0;
+  private lecture = false; // sentences about answering on the phones are left out
   private lessonAudio: any = null; // script.audio: the lesson's own sound cues and tracks
   private quietUntil = 0; // the lesson's own "enter" sound has just played: no shared page turn over it
   private time = 0;
@@ -59,20 +60,27 @@ export class LiveLessonPlayer {
     this.voices = { ...(payload.voices || {}) };
     this.chunks = payload.chunks || {};
     this.ready.clear();
-    this.prefetchPictures(live.beats);
-    this.beats = live.beats;
-    this.lines = live.lines;
-    this.pace = live.pace || 1;
     this.lessonAudio = payload.script?.audio || null;
     this.quietUntil = 0;
     this.setBgm(Autoclass.bgmChoice(this.lessonAudio, ""));
     this.setTommy("");
+    this.greetings = payload.script?.intro?.greetings || [];
+    this.classGreeting = null;
+    this.setTimeline(live);
+  }
+
+  // The lesson as it will play, from its start: also when the teacher picks lecture mode before Start. The voices
+  // got ready so far stay.
+  setTimeline(live: Autoclass.LiveLesson, lecture = false) {
     this.gen += 1;
+    this.lecture = lecture;
+    this.prefetchPictures(live.beats);
+    this.beats = live.beats;
+    this.lines = live.lines;
+    this.pace = live.pace || 1;
     this.scenes = live.scenes;
     this.setTime(0);
     this.setCaption("");
-    this.greetings = payload.script?.intro?.greetings || [];
-    this.classGreeting = null;
     this.setView(live.beats.find((b) => b.view)?.view ?? null); // the intro, before Start
   }
 
@@ -330,15 +338,24 @@ export class LiveLessonPlayer {
     if (!live()) return false;
     if (beat.say) {
       const line = (beat.greetings && this.getGreeting()) || beat.say;
-      if (!(await this.say(line, beat.marks || [], live))) return false;
+      if (!(await this.say(line, beat.marks || [], live, beat.prompt))) return false;
       await sleep(BEAT_GAP_MS * this.pace);
     }
     if (beat.wait) await sleep(beat.wait);
     return live();
   }
 
-  private async say(text: string, marks: { at: number; view: Autoclass.LiveView }[], live: () => boolean): Promise<boolean> {
-    const chunks = this.chunksOf(text);
+  // A line said while the lesson is held (a lecture's poll), until it ends or the lesson moves or pauses.
+  async sayHeld(text: string): Promise<void> {
+    const gen = this.gen;
+    if (text) await this.say(text, [], () => gen === this.gen, true);
+  }
+
+  // `prompt`: a line that may tell the class to use the phones, which a lecture does not.
+  private async say(text: string, marks: { at: number; view: Autoclass.LiveView }[], live: () => boolean, prompt = false): Promise<boolean> {
+    const all = this.chunksOf(text);
+    const chunks = prompt && this.lecture ? all.filter((c) => !Autoclass.isPhoneTask(c.text)) : all;
+    if (!chunks.length) return live();
     this.warm(text); // every chunk at once, so the next is ready while this one plays
     this.prefetch(text);
     const pending = [...marks].sort((a, b) => a.at - b.at);

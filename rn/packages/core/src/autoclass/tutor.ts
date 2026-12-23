@@ -18,6 +18,8 @@ export type Tutor = {
   leadIns?: string[];
   leadOuts?: string[];
   breaks?: number[];
+  // The allowance during Q&A time, when it is not the usual one (a lecture's).
+  qaMaxAnswers?: number;
   // Several places at once: other places' answers this class plays, and the group's answers a minute.
   watchMax?: number;
   groupRate?: number;
@@ -49,6 +51,11 @@ export function tutorOf(lesson: Lesson | null | undefined): Tutor | null {
 // most `maxAnswers`, counting the ones already waiting.
 export function wantAsking(tutor: Tutor | null, answered: number, waiting: number): boolean {
   return !!tutor && answered + waiting < (tutor.maxAnswers ?? DEFAULT_MAX_ANSWERS);
+}
+
+// The tutor with the allowance that holds now: Q&A time may have its own.
+export function tutorNow(tutor: Tutor | null, qaOpen: boolean): Tutor | null {
+  return tutor && qaOpen && tutor.qaMaxAnswers ? { ...tutor, maxAnswers: tutor.qaMaxAnswers } : tutor;
 }
 
 // The quiet moment the video has just reached, if any not used yet (its index in `breaks`).
