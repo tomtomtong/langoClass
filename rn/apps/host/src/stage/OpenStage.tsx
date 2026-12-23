@@ -2,7 +2,8 @@
 // open-answer.css): "Everyone answers" over the purple glass card with the question, how many have
 // answered and the countdown; the orange "Open answers" button; then each student's answer as it is
 // marked.
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { FocusPressable } from "../FocusPressable.tsx";
 import { openRows, openStatusKey, openVerdictKey } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../HostSession.tsx";
@@ -108,11 +109,11 @@ export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFi
                 )}
               </View>
               {!!entry.responseAudio && (
-                <Pressable onPress={() => open.play(entry)} accessibilityRole="button" accessibilityLabel={t("openAnswer.playRecording")} style={s.play}>
+                <FocusPressable onPress={() => open.play(entry)} accessibilityRole="button" accessibilityLabel={t("openAnswer.playRecording")} style={s.play}>
                   <T size={22} color="#FFFFFF">
                     ▶
                   </T>
-                </Pressable>
+                </FocusPressable>
               )}
             </Enter>
           );

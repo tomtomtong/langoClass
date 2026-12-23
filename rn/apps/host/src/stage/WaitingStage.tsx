@@ -2,7 +2,8 @@
 // QR code in a small card, Uncle Tommy saying the "Start In" countdown in a speech bubble, and the class as round
 // avatars that light up as each student joins.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Animated, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { FocusPressable } from "../FocusPressable.tsx";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
 import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, waitingLeft, type LobbyRow } from "@lango/core";
@@ -54,13 +55,13 @@ export function WaitingStage({
           <T w={800} size={13} color={C.primary} style={{ letterSpacing: 2 }}>
             {t("waiting.roomCode").toUpperCase()}
           </T>
-          <Pressable onPress={() => setQr(true)} accessibilityRole="button" accessibilityLabel={t("waiting.qrHint")} testID="room-code">
+          <FocusPressable onPress={() => setQr(true)} accessibilityRole="button" accessibilityLabel={t("waiting.qrHint")} testID="room-code">
             <LinearGradient colors={["#FFF7ED", "#FFEDD5"]} style={s.codeDigits}>
               <T size={42} color="#EA580C" lines={1} style={{ letterSpacing: 4 }}>
                 {formatRoomCode(roomCode)}
               </T>
             </LinearGradient>
-          </Pressable>
+          </FocusPressable>
           <T w={800} size={13} color="#C2410C">
             {t("waiting.qrHint")}
           </T>

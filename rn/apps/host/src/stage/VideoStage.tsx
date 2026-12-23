@@ -3,7 +3,8 @@
 // video, its captions (WebVTT, syncHostVideoCaptionDisplay) and the control bar that hides while
 // it plays: play, time, scrubber, speed, caption language, captions on/off and sound.
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
+import { StyleSheet, View, type GestureResponderEvent } from "react-native";
+import { FocusPressable } from "../FocusPressable.tsx";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEvent } from "expo";
 import { VideoView, type VideoPlayer } from "expo-video";
@@ -99,7 +100,7 @@ export function VideoStage({ player, tracks, trackUrl, ended, onReplay }: { play
       <LinearGradient colors={["rgba(177,25,128,0.8)", "rgba(116,60,155,0.8)"]} start={{ x: 0, y: 0.47 }} end={{ x: 1, y: 0.53 }} style={s.card} />
       <View style={s.frame}>
         <VideoView player={player} style={s.video} contentFit="cover" nativeControls={false} />
-        <Pressable style={StyleSheet.absoluteFill} onPress={toggle} accessibilityLabel={isPlaying ? t("video.pause") : t("video.play")} testID="video-surface" />
+        <FocusPressable style={StyleSheet.absoluteFill} onPress={toggle} accessibilityLabel={isPlaying ? t("video.pause") : t("video.play")} testID="video-surface" />
         {!!caption && (
           <View style={[s.caption, { bottom: controls ? 129 : 36 }]} pointerEvents="none" accessibilityLiveRegion="polite">
             <T w={800} size={33} color="#FFFFFF" style={[s.captionText, web({ textShadow: "0 3px 0 rgba(0,0,0,0.45)" })]}>
@@ -125,10 +126,10 @@ export function VideoStage({ player, tracks, trackUrl, ended, onReplay }: { play
           <T size={27} color="#FFFFFF" style={s.time}>
             {clock(currentTime)}
           </T>
-          <Pressable onPress={seek} onLayout={(e) => setBarWidth(e.nativeEvent.layout.width || 597)} style={s.scrub} accessibilityRole="adjustable" accessibilityLabel={`${clock(currentTime)} / ${clock(duration)}`} testID="video-scrub">
+          <FocusPressable onPress={seek} onLayout={(e) => setBarWidth(e.nativeEvent.layout.width || 597)} style={s.scrub} accessibilityRole="adjustable" accessibilityLabel={`${clock(currentTime)} / ${clock(duration)}`} testID="video-scrub">
             <View style={[s.scrubFill, { width: `${share * 100}%` }]} />
             <View style={[s.knob, { left: Math.max(0, Math.min(barWidth - 51, share * barWidth - 25.5)) }]} />
-          </Pressable>
+          </FocusPressable>
           <T size={27} color="#FFFFFF" style={s.time}>
             {clock(duration)}
           </T>
@@ -181,22 +182,22 @@ export function VideoStage({ player, tracks, trackUrl, ended, onReplay }: { play
 
 function Circle({ onPress, label, testID, children }: { onPress: () => void; label: string; testID: string; children: React.ReactNode }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID}>
+    <FocusPressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID}>
       <LinearGradient colors={ORANGE} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[s.circle, web({ boxShadow: "inset 0 -3px 0 rgba(0,0,0,0.12), 0 4px 0 rgba(194,65,12,0.45)" })]}>
         {children}
       </LinearGradient>
-    </Pressable>
+    </FocusPressable>
   );
 }
 
 // .host-video-text-btn; greyed out (:disabled) when the video has nothing to switch.
 function Chip({ label, width, onPress, on = true, disabled, size = 22.5, a11y, testID }: { label: string; width: number; onPress: () => void; on?: boolean; disabled?: boolean; size?: number; a11y?: string; testID: string }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y || label} accessibilityState={{ selected: on, disabled: !!disabled }} testID={testID} style={[s.chip, { width }, disabled ? { opacity: 0.42, backgroundColor: "rgba(255,255,255,0.1)" } : { opacity: on ? 1 : 0.6 }]}>
+    <FocusPressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y || label} accessibilityState={{ selected: on, disabled: !!disabled }} testID={testID} style={[s.chip, { width }, disabled ? { opacity: 0.42, backgroundColor: "rgba(255,255,255,0.1)" } : { opacity: on ? 1 : 0.6 }]}>
       <T size={size} color={disabled ? "rgba(255,255,255,0.75)" : "#FFFFFF"}>
         {label}
       </T>
-    </Pressable>
+    </FocusPressable>
   );
 }
 

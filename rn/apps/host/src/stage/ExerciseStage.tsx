@@ -3,7 +3,8 @@
 // purple glass card, the big orange prompt button, the light "Close answers" button, the gold
 // countdown ring and the flash when Buzz In opens.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, Easing, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { FocusPressable } from "../FocusPressable.tsx";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { useI18n } from "@lango/ui";
@@ -102,7 +103,7 @@ export function PromptButton({ label, onPress, width, height, size = 60, disable
   const edge = big ? 18 : 12;
   return (
     <Enter from={{ y: 30, scale: 0.7 }} delay={220} duration={560} ease="back">
-    <Pressable
+    <FocusPressable
       onPress={fire}
       onPressIn={squash.press}
       onPressOut={squash.release}
@@ -125,7 +126,7 @@ export function PromptButton({ label, onPress, width, height, size = 60, disable
           <Burst bursts={bursts} color="#FFE08A" ink="#7A3B0C" size={Math.max(320, height * 2.4)} />
         </Animated.View>
       )}
-    </Pressable>
+    </FocusPressable>
     </Enter>
   );
 }
@@ -135,7 +136,7 @@ export function LightButton({ label, onPress, disabled, testID, align = "center"
   const squash = useSquash();
   const [bursts, setBursts] = useState(0);
   return (
-    <Pressable
+    <FocusPressable
       onPress={() => {
         setBursts((n) => n + 1);
         onPress();
@@ -156,7 +157,7 @@ export function LightButton({ label, onPress, disabled, testID, align = "center"
         </View>
         <Burst bursts={bursts} color="#F5D0FE" size={200} />
       </Animated.View>
-    </Pressable>
+    </FocusPressable>
   );
 }
 

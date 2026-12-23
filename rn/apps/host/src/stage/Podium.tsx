@@ -5,7 +5,8 @@
 // and the points count up; with "reduce motion" on, it all just shows.
 import { web } from "./css.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Animated, Easing, ScrollView, StyleSheet, View } from "react-native";
+import { FocusPressable } from "../FocusPressable.tsx";
 import { LinearGradient } from "expo-linear-gradient";
 import type { LeaderboardRow } from "@lango/core";
 import { useI18n } from "@lango/ui";
@@ -85,7 +86,7 @@ export function RoundComplete({
           {(["current", "overall"] as const).map((key) => {
             const active = key === view;
             return (
-              <Pressable key={key} onPress={() => setView(key)} accessibilityRole="tab" accessibilityState={{ selected: active }} testID={`board-${key}`}>
+              <FocusPressable key={key} onPress={() => setView(key)} accessibilityRole="tab" accessibilityState={{ selected: active }} testID={`board-${key}`}>
                 {active ? (
                   <LinearGradient colors={["#8B5CF6", "#6D28D9"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.tab, s.tabActive]}>
                     <T size={18} color="#FFFFFF">
@@ -97,7 +98,7 @@ export function RoundComplete({
                     <T size={18}>{t(key === "current" ? "leaderboard.currentSession" : "leaderboard.overall")}</T>
                   </View>
                 )}
-              </Pressable>
+              </FocusPressable>
             );
           })}
         </View>

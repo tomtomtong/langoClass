@@ -1,7 +1,8 @@
 // Settings in the old host's look (public/host.html #screen-settings): language, the music going
 // quiet under videos and speech, the "Up next" card between exercises, and the elderly look.
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { FocusPressable } from "./FocusPressable.tsx";
 import { router } from "expo-router";
 import { useI18n } from "@lango/ui";
 import { HOST_LOCALES, useHostSession } from "./HostSession.tsx";
@@ -51,18 +52,18 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
         <View style={s.cards}>
           <Card title={t("settings.language.title")} desc={t("settings.language.desc")} wide>
             <View style={{ zIndex: 5 }}>
-              <Pressable onPress={() => setMenu((v) => !v)} accessibilityRole="button" accessibilityLabel={`${t("settings.language.title")}: ${current.label}`} accessibilityState={{ expanded: menu }} testID="language" style={s.trigger}>
+              <FocusPressable onPress={() => setMenu((v) => !v)} accessibilityRole="button" accessibilityLabel={`${t("settings.language.title")}: ${current.label}`} accessibilityState={{ expanded: menu }} testID="language" style={s.trigger}>
                 <T w={800} size={17} color="#1F2937">
                   {current.label}
                 </T>
                 <T w={800} size={16} color="#7C3AED">
                   ▾
                 </T>
-              </Pressable>
+              </FocusPressable>
               {menu && (
                 <View style={[s.menu, web({ boxShadow: "0 12px 28px rgba(52,67,86,0.2)" })]}>
                   {HOST_LOCALES.map((item) => (
-                    <Pressable
+                    <FocusPressable
                       key={item.code}
                       onPress={() => {
                         setMenu(false);
@@ -76,7 +77,7 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
                       <T w={800} size={17} color={item.code === current.code ? "#7C3AED" : "#1F2937"}>
                         {item.label}
                       </T>
-                    </Pressable>
+                    </FocusPressable>
                   ))}
                 </View>
               )}
@@ -125,14 +126,14 @@ function Card({ title, desc, wide, children }: { title: string; desc: string; wi
 function Toggle({ on, label, onPress, testID }: { on: boolean; label: string; onPress: () => void; testID: string }) {
   const { t } = useI18n();
   return (
-    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} testID={testID} style={[s.toggle, { backgroundColor: on ? "rgba(16,185,129,0.16)" : "rgba(148,163,184,0.16)" }]}>
+    <FocusPressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} testID={testID} style={[s.toggle, { backgroundColor: on ? "rgba(16,185,129,0.16)" : "rgba(148,163,184,0.16)" }]}>
       <View style={[s.track, { backgroundColor: on ? "#10B981" : "#64748B" }, web({ backgroundImage: on ? "linear-gradient(#34D399,#10B981)" : "linear-gradient(#94A3B8,#64748B)" })]}>
         <View style={[s.thumb, { left: on ? 34 : 4 }, web({ boxShadow: "0 2px 6px rgba(0,0,0,0.2)" })]} />
       </View>
       <T w={800} size={16} color={on ? "#047857" : "#334155"} style={{ width: 36, textAlign: "center" }}>
         {on ? t("settings.on") : t("settings.off")}
       </T>
-    </Pressable>
+    </FocusPressable>
   );
 }
 

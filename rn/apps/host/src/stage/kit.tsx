@@ -5,6 +5,7 @@
 // src/kit.tsx (docs/autoclass-lesson-rules.md).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { FocusPressable } from "../FocusPressable.tsx";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
@@ -487,7 +488,7 @@ export function UtilityBar({ className, roomCode, online, onSettings = false }: 
           <T w={800} size={11} color="#C2410C" style={{ letterSpacing: 1.5 }}>
             {t("waiting.roomCode").toUpperCase()}
           </T>
-          <Pressable onPress={() => setQr(true)} accessibilityRole="button" accessibilityLabel={t("waiting.qrHint")} testID="room-code-pill">
+          <FocusPressable onPress={() => setQr(true)} accessibilityRole="button" accessibilityLabel={t("waiting.qrHint")} testID="room-code-pill">
             <LinearGradient colors={["#FFF7ED", "#FFEDD5"]} style={s.codeFace}>
               <T size={18} color={C.magenta} style={{ letterSpacing: 2 }}>
                 {formatRoomCode(roomCode)}
@@ -496,7 +497,7 @@ export function UtilityBar({ className, roomCode, online, onSettings = false }: 
                 {t("waiting.qrHint")}
               </T>
             </LinearGradient>
-          </Pressable>
+          </FocusPressable>
         </View>
       )}
       {!!online && (
@@ -539,7 +540,7 @@ export function UtilityBar({ className, roomCode, online, onSettings = false }: 
 
 function RoundButton({ colors, label, named, onPress, children, testID }: { colors: [string, string]; label: string; named?: boolean; onPress: () => void; children: ReactNode; testID?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID}>
+    <FocusPressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID}>
       {({ pressed }: any) => (
         <View style={[s.roundEdge, { paddingBottom: pressed ? 3 : 6, marginTop: pressed ? 3 : 0 }]}>
           <LinearGradient colors={colors} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[s.round, named && s.roundNamed]}>
@@ -552,7 +553,7 @@ function RoundButton({ colors, label, named, onPress, children, testID }: { colo
           </LinearGradient>
         </View>
       )}
-    </Pressable>
+    </FocusPressable>
   );
 }
 
@@ -576,7 +577,7 @@ function SoundRow({ label, on, volume, onToggle, onVolume, testID }: { label: st
   return (
     <View style={s.soundRow}>
       {/* .host-sound-menu-item (greyed while muted) with the red Muted / green On badge. */}
-      <Pressable onPress={onToggle} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} testID={testID} style={[s.soundTop, s.soundItem, !on && s.soundItemMuted]}>
+      <FocusPressable onPress={onToggle} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} testID={testID} style={[s.soundTop, s.soundItem, !on && s.soundItemMuted]}>
         <T w={700} size={15} color="#1F2937" style={{ flex: 1 }}>
           {label}
         </T>
@@ -585,7 +586,7 @@ function SoundRow({ label, on, volume, onToggle, onVolume, testID }: { label: st
             {on ? t("sound.on") : t("sound.muted")}
           </T>
         </LinearGradient>
-      </Pressable>
+      </FocusPressable>
       <View style={[s.soundTop, { paddingHorizontal: 10 }]}>
         <T w={700} size={12} color="#64748B" style={{ width: 58, textTransform: "uppercase", letterSpacing: 0.24 }} lines={1}>
           {t("sound.volume")}

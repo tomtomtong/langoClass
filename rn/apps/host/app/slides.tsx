@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
-import { AccessibilityInfo, Animated, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Animated, Text, View, useWindowDimensions } from "react-native";
+import { FocusPressable } from "../src/FocusPressable.tsx";
 import { Image } from "expo-image";
 import { SLIDE_ADVANCE_MS, slideIsCard, slidesBack, slidesForward, slidesGo, slidesNarrated, slidesOf, slidesStart, type Slide, type SlidesState } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
@@ -121,12 +122,12 @@ export default function Slides() {
   return (
     <ExerciseFrame meta={String(exercise?.title || t("exercise.slidesFallback"))} canStop onStop={stop} footer={footer}>
       <View style={{ gap: tokens.space.md }}>
-        <Pressable onPress={forward} accessibilityRole="button" accessibilityLabel={t("slides.next")} style={{ width: "100%", maxWidth: stageWidth, alignSelf: "center" }} testID="slides-stage">
+        <FocusPressable onPress={forward} accessibilityRole="button" accessibilityLabel={t("slides.next")} style={{ width: "100%", maxWidth: stageWidth, alignSelf: "center" }} testID="slides-stage">
           <SlideView key={deck.index} slide={slide} shown={deck.shown} origin={origin} />
-        </Pressable>
+        </FocusPressable>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: tokens.space.sm, flexWrap: "wrap" }}>
           {slides.map((_, i) => (
-            <Pressable
+            <FocusPressable
               key={i}
               onPress={() => setDeck(slidesGo(slides, i, narrate))}
               accessibilityRole="button"
