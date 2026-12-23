@@ -54,6 +54,18 @@
     } else {
       tl.play(0);
     }
+    // A question's picture that shows its choices in turn (drawn.choices: option text -> element id) settles on the
+    // right one once the answer is out.
+    if (drawn.choices) {
+      addEventListener("message", (e) => {
+        const right = e.source === parent && e.data?.cf === "answer" && drawn.choices[String(e.data.answer)];
+        if (!right) return;
+        for (const id of Object.values(drawn.choices)) {
+          gsap.killTweensOf(`#${id}`);
+          gsap.set(`#${id}`, { opacity: id === right ? 1 : 0, scale: 1, transformOrigin: "50% 50%" });
+        }
+      });
+    }
     // Keep the speaker cue separate from the story's own animation.
     const cast = new Map();
     for (const pose of art.querySelectorAll('pattern[id^="sc-pose-"]')) {

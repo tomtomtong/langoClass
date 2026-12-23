@@ -43,6 +43,8 @@ export type LiveView =
       doIt: { tag: string; text: string } | null;
       card: { tag: string; text: string };
       kids: boolean;
+      // several characters talk in the drawn scene: they are shown whole, with the words on a strip below
+      story: boolean;
       // 0 the question, 1 the answer, 2 why, 3 try it, 4 the card
       step: number;
     }
@@ -450,6 +452,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
         doIt: scene.doIt ? { tag: L.doTag, text: String(scene.doIt) } : null,
         card: { tag: L.cardTag, text: String(scene.card || "") },
         kids: scene.detectives !== false,
+        story: Boolean(!art.image && art.scene && scene.dialogue?.length),
         step,
       });
       beats.push({ t: base + 1, view: view(0), sfx: "/assets/soundeffect/Page_nextbutton.mp3" });

@@ -230,7 +230,7 @@ export function orderQuiz(ch, { actor = "jessica", poses = ["think", "ready"], i
 }
 
 // Which character fits the gap? The sentence on a paper strip, its gap a dashed square; the choices take turns over
-// the gap, so the picture never says which one is right.
+// the gap, so the picture never says which one is right until the player sends the answer (autoclass-scene-frame.html).
 export function blankQuiz(before, after, choices, { actor = "chris", poses = ["think", "look"], picture } = {}) {
   return (p, t) => {
     const { L, g } = start(t);
@@ -249,7 +249,7 @@ export function blankQuiz(before, after, choices, { actor = "chris", poses = ["t
     emote(L, q(p, actor), "q", g + 0.3);
     L.push(`      tl.to("#${p}-gap", { attr: { "stroke-dashoffset": -48 }, duration: 1.4, ease: "none", repeat: ${Math.max(1, Math.ceil((t.leave - g) / 1.4))} }, ${r2(g)});`);
     turns(L, choices.map((_, i) => `${p}-o${i}`), g + 0.4, t, 1.3);
-    return { svg, lines: L.join("\n") };
+    return { svg, lines: L.join("\n"), choices: Object.fromEntries(choices.map((c, i) => [c, `${p}-o${i}`])) };
   };
 }
 

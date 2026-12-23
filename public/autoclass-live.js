@@ -1306,6 +1306,8 @@
           el.classList.add(idx === correctIdx ? "is-correct" : "is-dim");
         });
         quizEl.classList.add("is-revealed");
+        // a drawn picture that shows the choices in turn settles on the right one
+        quizEl.querySelector(".ls-scene-frame")?.contentWindow?.postMessage({ cf: "answer", answer: options[correctIdx] }, "*");
       }
       playCue("reveal", CORRECT_SFX, 0.9);
       // a gentle fall of confetti over the whole screen (the page of drawn scenes, as a see-through overlay)

@@ -57,7 +57,7 @@
       "why": "差嗰三個字，今日就會學到。",
       "whySay": "我哋今日學十個字，全部都同「人」有關。學識晒，就可以補返塊牌，話俾 Dan 知！",
       "card": "幫 Dan 補返歡迎牌",
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "playful",
       "detectives": false,
       "doIt": "用手指數三個窿！",
@@ -89,7 +89,7 @@
       "why": "四個字，都由「人」變出嚟。",
       "whySay": "識咗「人」字，加一筆，再加一筆，就識多三個字。係咪好抵呢？",
       "card": "人、大、天、太",
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "playful",
       "detectives": false,
       "doIt": "企起身，扮「人」同「大」！",
@@ -117,7 +117,7 @@
       ],
       "hl": 0,
       "say": "我哋慢慢睇，呢四個字點樣一筆一筆寫。",
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "warm",
       "pairs": [
         {
@@ -214,7 +214,7 @@
       "why": "企喺左邊，「人」就變成企人邊。",
       "whySay": "見到企人邊，就知道呢個字同人有關。你、他、們，都係咁㗎！",
       "card": "見到企人邊，就諗起人",
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "playful",
       "detectives": false,
       "doIt": "收埋手腳，扮企人邊！",
@@ -242,7 +242,7 @@
       ],
       "hl": 1,
       "say": "左邊企人邊，右邊加另一忽，兩忽一夾，就係新字！",
-      "tommy": "side",
+      "tommy": "off",
       "bgm": "warm",
       "pairs": [
         {
@@ -320,7 +320,7 @@
       "why": "右邊唔同，意思就唔同。",
       "whySay": "「位」字右邊係「立」。「住」字右邊係「主」，「主」同「住」讀音好似，幫你記住佢！",
       "card": "位有立，住有主",
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "playful",
       "detectives": false,
       "doIt": "指住你自己個位！",
@@ -344,7 +344,7 @@
       ],
       "hl": 1,
       "say": "「位」同「住」樣子好似。我哋睇清楚右邊！",
-      "tommy": "side",
+      "tommy": "off",
       "bgm": "warm",
       "pairs": [
         {
@@ -406,7 +406,7 @@
       ],
       "hl": 1,
       "say": "一個字識咗，兩個字拍埋一齊，就識多一個詞！",
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "warm",
       "pairs": [
         {
@@ -480,7 +480,7 @@
       ],
       "hl": 0,
       "say": "仲有四個詞，一齊睇！",
-      "tommy": "side",
+      "tommy": "off",
       "bgm": "warm",
       "pairs": [
         {
@@ -554,7 +554,7 @@
       "why": "十個字，全部都有個「人」。",
       "whySay": "無論你係邊個，嚟到呢間課室，都有你嘅位。今晚搵下屋企，有冇今日呢十個字！",
       "card": "每個人都有位",
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "playful",
       "detectives": false,
       "doIt": "全班一齊讀！",
@@ -582,7 +582,7 @@
       "reveal": "好嘢！識得用嚟講嘢，先係真係學識。",
       "seconds": 40,
       "open": true,
-      "tommy": "side",
+      "tommy": "off",
       "bgm": "silent",
       "scene": "p1-a-say"
     },

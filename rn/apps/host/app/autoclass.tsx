@@ -17,7 +17,7 @@ import { Board, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
 import { LessonButton, LessonCaption, LessonIcon, LessonSettings, LessonShell, LessonSwitch, shellStyles, useBarStyles, useStageTokens } from "../src/LessonShell.tsx";
 import { useAutoclass, type GroupView, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
 import { useLessonLook } from "../src/useLessonLook.ts";
-import { useLiveBgm, useLiveCaption, useLiveLessonPlayer, useLiveSceneNumber } from "../src/liveLessonPlayer.ts";
+import { useLiveBgm, useLiveCaption, useLiveLessonPlayer, useLiveSceneNumber, useLiveSpeaker } from "../src/liveLessonPlayer.ts";
 import { LiveScene } from "../src/LiveScene.tsx";
 import { Enter, Pop } from "../src/motion.tsx";
 import { loadJson, saveJson } from "../src/storage";
@@ -116,6 +116,7 @@ function Stage({
   const left = useSecondsLeft(ac.live?.endsAt ?? null);
   const lessonBgm = useLiveBgm(player);
   const caption = useLiveCaption(player);
+  const speaker = useLiveSpeaker(player);
   const scene = useLiveSceneNumber(player);
   const look = useLessonLook({
     origin: lessonOrigin,
@@ -185,7 +186,8 @@ function Stage({
   const paused = ac.paused && !isPlaying;
 
   // After a question the count stays up a moment, but Tommy's words on the answer take its place.
-  const subtitle = ac.status === "playing" && look.subtitles ? caption : "";
+  // A character's words are already on the story's own strip (LiveScene).
+  const subtitle = ac.status === "playing" && look.subtitles && !speaker ? caption : "";
 
   // Only what the teacher can use now: Start, then Pause while Tommy teaches, Skip while the class answers.
   let bottom;

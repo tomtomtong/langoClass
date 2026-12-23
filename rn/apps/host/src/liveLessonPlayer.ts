@@ -31,6 +31,8 @@ export class LiveLessonPlayer {
   // What Tommy is saying now, for the subtitles ("" between scenes and while the class answers), and which of
   // the lesson's scenes is on: 1 to `scenes`, 0 during the opening and the ending.
   caption = "";
+  // The character saying it in a scene of several ("" is Tommy).
+  speaker = "";
   scene = 0;
   scenes = 0;
   private lecture = false; // sentences about answering on the phones are left out
@@ -243,10 +245,15 @@ export class LiveLessonPlayer {
     this.emit("scene", scene);
   }
 
-  private setCaption(text: string) {
-    if (text === this.caption) return;
-    this.caption = text;
-    this.emit("caption", text);
+  private setCaption(text: string, speaker = "") {
+    if (text !== this.caption) {
+      this.caption = text;
+      this.emit("caption", text);
+    }
+    if (speaker !== this.speaker) {
+      this.speaker = speaker;
+      this.emit("speaker", speaker);
+    }
   }
 
   private setTommy(shot: string) {
@@ -374,7 +381,7 @@ export class LiveLessonPlayer {
       start += sizes[c];
       const urls = await this.voiceUrls(chunk.text);
       if (!live()) return false;
-      this.setCaption(Autoclass.captionText(chunk, this.view));
+      this.setCaption(Autoclass.captionText(chunk, this.view), chunk.speaker);
       // A line in several voices: the share of the chunk is the piece's place plus how far into it.
       for (const [k, url] of urls.entries()) {
         saidAny = true;
@@ -515,6 +522,19 @@ export function useLiveCaption(player: LiveLessonPlayer) {
     };
   }, [player]);
   return caption;
+}
+
+// The character saying it, in a scene of several ("" is Tommy).
+export function useLiveSpeaker(player: LiveLessonPlayer) {
+  const [speaker, setSpeaker] = useState(player.speaker);
+  useEffect(() => {
+    setSpeaker(player.speaker);
+    const sub = player.addListener("speaker", setSpeaker);
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
+  return speaker;
 }
 
 // The scene on screen, counted from 1 (0 during the opening and the ending).

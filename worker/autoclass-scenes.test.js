@@ -78,3 +78,16 @@ test("every character speaking on a story card has a sprite to highlight", () =>
     }
   }
 });
+
+test("a fill-in question's picture can settle on the right choice", () => {
+  const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/hanzi-p1-01-ren.json", import.meta.url)));
+  let asked = 0;
+  for (const quiz of script.scenes.filter((s) => s.kind === "quiz" && s.scene)) {
+    const { svg, choices } = SCENES[quiz.scene]("sc", { at: 0, go: 1, leave: 90 });
+    if (!choices) continue;
+    asked++;
+    // the player sends the option's text, so each option needs its element in the picture
+    for (const option of quiz.options) assert.ok(svg.includes(`id="${choices[option]}"`), `${quiz.scene} ${option}`);
+  }
+  assert.ok(asked > 0);
+});
