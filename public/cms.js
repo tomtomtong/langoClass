@@ -11550,13 +11550,20 @@ function renderBuzzinBody(container, exercise, { openAnswer = false } = {}) {
   renderTopics();
 }
 
-// An autoclass item only names a published Uncle Tommy lesson (GET /api/autoclass/library, the
-// teacher's own first); the host plays it on the autoclass page.
+// An autoclass item only names an Uncle Tommy lesson; the host plays it on the autoclass page. The
+// picker offers every lesson the teacher has saved (a lesson plays from its saved script, so it needs no
+// rendered video), then other teachers' lessons from the library. A lesson an admin took down is left out.
+function pickableAutoclassLessons(mine, library) {
+  const own = mine.filter((lesson) => !lesson.takenDown).map((lesson) => ({ ...lesson, mine: true }));
+  const ownIds = new Set(mine.map((lesson) => lesson.id));
+  return [...own, ...library.filter((lesson) => !ownIds.has(lesson.id))];
+}
+
 let autoclassLibraryPromise = null;
 function loadAutoclassLibrary() {
   if (!autoclassLibraryPromise) {
-    autoclassLibraryPromise = api("/api/autoclass/library")
-      .then((data) => data?.lessons || [])
+    autoclassLibraryPromise = Promise.all([api("/api/autoclass/mine"), api("/api/autoclass/library")])
+      .then(([mine, library]) => pickableAutoclassLessons(mine?.lessons || [], library?.lessons || []))
       .catch((err) => {
         autoclassLibraryPromise = null;
         throw err;

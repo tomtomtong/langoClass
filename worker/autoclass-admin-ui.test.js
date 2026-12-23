@@ -40,7 +40,7 @@ test("the phone's microphone card is a short pop-up with a picture of the Allow 
   assert.match(css, /max-height: calc\(100dvh - 32px\)/, "it scrolls inside itself on a small screen");
 });
 
-test("a course section can play a published autoclass lesson", () => {
+test("a course section can play an autoclass lesson", () => {
   const html = read("../public/cms.html");
   const cms = read("../public/cms.js");
   assert.match(html, /data-add-exercise="autoclass"/);
@@ -49,4 +49,25 @@ test("a course section can play a published autoclass lesson", () => {
   assert.match(cms, /_collectItems = \(\) => \(lessonId \? \[\{ lessonId \}\] : \[\]\)/);
   assert.match(read("../public/exercise-utils.js"), /function autoclassLessonIdOf/);
   assert.match(read("../public/host.js"), /\/autoclass\.html\?/);
+});
+
+test("the section's lesson list has the teacher's lessons with no rendered video, and none that was taken down", () => {
+  const cms = read("../public/cms.js");
+  assert.match(cms, /api\("\/api\/autoclass\/mine"\)/);
+  const source = cms.match(/function pickableAutoclassLessons[\s\S]*?\n}\n/)[0];
+  const pickable = new Function(`${source}; return pickableAutoclassLessons;`)();
+  const mine = [
+    { id: "json-only", title: "New", published: null, takenDown: null },
+    { id: "rendered", title: "Old", published: { at: "2026-12-01" }, takenDown: null },
+    { id: "down", title: "Down", published: null, takenDown: { at: "2026-12-02", reason: "" } },
+  ];
+  const library = [
+    { id: "rendered", title: "Old", mine: true },
+    { id: "theirs", title: "Theirs", mine: false },
+  ];
+  assert.deepEqual(
+    pickable(mine, library).map((lesson) => [lesson.id, lesson.mine]),
+    [["json-only", true], ["rendered", true], ["theirs", false]],
+  );
+  assert.deepEqual(pickable([], []), []);
 });
