@@ -24,7 +24,7 @@
 
 ## 畫面、聲音同 Tommy
 
-- Book A 剪紙風格，角色用「Jessica 學寫字」嗰套姿勢，對白都係用嗰四把聲。29 個 `p1-*` 場景喺 `public/autoclass-scenes/hanzi-p1.js`。
+- Book A 剪紙風格，角色用「Jessica 學寫字」嗰套姿勢，對白都係用嗰四把聲。30 個 `p1-*` 場景喺 `public/autoclass-scenes/hanzi-p1.js`。
 - 所有字都係楷書，由 `hanzi-kai-strokes.js` 畫（animCJK，Arphic Public License，授權全文喺 `hanzi-kai-license.txt`），
   唔用螢幕字型。「他」第三筆照香港寫法改咗，冇鈎。
 - 粉紅係企人邊，藍係另一忽，成課一致。小測嘅圖只係問，唔會洩漏答案。
