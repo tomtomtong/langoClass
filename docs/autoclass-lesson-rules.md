@@ -86,6 +86,17 @@ Use supported script fields to turn the plan into playable scenes (both the web 
 - `scene.tommy`: `full`, `bust` (the default corner bust), `side` (a larger bust with room kept for him) or
   `off`. The intro and outro are always full body. The React host shows `full` on the web only, and a
   teaching card's picture grows into his place when he is `off`.
+- `cast`: the story's characters and their voices, `[{ name, voice, reasoningContext }]`, at most 8. A Cantonese
+  lesson uses ElevenLabs voice ids, every other language Inworld ids. The known characters (Dan, Ryan, Jessica
+  and Chris in Cantonese, Ari and Ira in English) may leave `voice` out. `reasoningContext` (how to say it) is
+  optional. A new character's name and voice need no code or deploy; a new drawing or sprite does
+  (`public/autoclass-scenes/`, `public/assets/autoclass/story-poses/`).
+- `dialogue` on a `fact` scene with a drawn `art.scene`: what the characters say, turn by turn. Every speaker who is
+  not a known character must be in `cast`, or the lesson is refused.
+- `story: true` on a `fact` scene: a story page that the guide tells alone. A scene with `dialogue` is always one.
+- A story page is a clear full picture with one strip of words under it: the hook, then who is speaking and
+  their words, then the reason, the thing to try and the story card. It has no trivia label, number, question
+  mark or guessing countdown. If the guide is already drawn in the picture, set `tommy: "off"` on that scene.
 - Audio files live in the shared media folder (`/uploads/autoclass/_media/<name>.mp3` or `.m4a`, upload with
   `PUT /api/autoclass/media/:name`), so a new course needs no deploy. The players stay silent for listening
   clips and recording turns by themselves, and respect the Music button.

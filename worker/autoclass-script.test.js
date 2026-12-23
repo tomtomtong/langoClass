@@ -815,3 +815,68 @@ test("Kids Trivia keeps the matching drawing on all nine English recording turns
     }
   }
 });
+
+const readLessonFile = (id) => JSON.parse(readFileSync(new URL(`../autoclass-video/lessons/${id}.json`, import.meta.url)));
+
+test("a story lesson names its own characters and voices", () => {
+  const input = readLessonFile("hanzi-p1-01-ren");
+  input.id = "a-new-story"; // no lesson id is special
+  const card = input.scenes.find((s) => s.dialogue);
+  input.cast = [{ name: "小美", voice: "AbCdEfGhIjKlMnOpQrSt" }, { name: "Dan" }];
+  card.dialogue = [{ speaker: "小美", text: "你好！" }, { speaker: "Dan", text: "你好！" }];
+  const { ok, errors, script } = validateLessonScript(input);
+  assert.deepEqual(errors, []);
+  assert.ok(ok);
+  assert.deepEqual(script.cast.slice(0, 2), [{ name: "小美", voice: "AbCdEfGhIjKlMnOpQrSt" }, { name: "Dan", voice: "ShgCeIIeYNU2iTalVg6S" }]);
+  // Ryan and Chris talk later in the lesson: not listed, but known, so they are written in.
+  assert.deepEqual(script.cast.slice(2).map((c) => c.name).sort(), ["Chris", "Ryan"]);
+
+  const problems = (change) => {
+    const bad = structuredClone(input);
+    change(bad);
+    return validateLessonScript(bad).errors.map((e) => e.path);
+  };
+  assert.ok(problems((s) => (s.cast[0].voice = "")).includes("cast[0].voice"), "a new character needs a voice");
+  assert.ok(problems((s) => (s.cast[0].voice = "default-abc__girl")).includes("cast[0].voice"), "Cantonese takes an ElevenLabs voice only");
+  assert.ok(problems((s) => (s.cast[1].name = "小美")).includes("cast[1].name"), "each name once");
+  assert.ok(problems((s) => (s.cast[0].name = "[小美]")).includes("cast[0].name"));
+  assert.ok(problems((s) => (s.cast = "Dan")).includes("cast"));
+  const at = input.scenes.indexOf(card);
+  for (const name of ["Nobody", "constructor"]) {
+    assert.ok(problems((s) => (s.scenes[at].dialogue[0].speaker = name)).includes(`scenes[${at}].dialogue[0].speaker`), name);
+  }
+
+  const english = readLessonFile("little-gita-1-courage-to-try");
+  english.cast[0].voice = "AbCdEfGhIjKlMnOpQrSt";
+  assert.deepEqual(validateLessonScript(english).errors.map((e) => e.path), ["cast[0].voice"], "an ElevenLabs voice is for Cantonese only");
+});
+
+test("a lesson saved before `cast` keeps the same characters and voices", () => {
+  for (const id of ["hanzi-p1-01-ren", "hanzi-story-writing", "little-gita-1-courage-to-try"]) {
+    const now = validateLessonScript(readLessonFile(id)).script;
+    const old = readLessonFile(id);
+    delete old.cast;
+    const before = validateLessonScript(old).script;
+    for (const c of before.cast) assert.deepEqual(now.cast.find((x) => x.name === c.name), c, `${id} ${c.name}`);
+  }
+  assert.equal(validateLessonScript(copy()).script.cast, undefined, "a lesson with no characters has no cast");
+});
+
+test("a drawn scene is a story page when characters talk in it or the scene says so", () => {
+  const input = readLessonFile("hanzi-story-writing");
+  const facts = (s) => validateLessonScript(s).script.scenes.filter((x) => x.kind === "fact");
+  assert.ok(facts(input).every((f) => f.story === true));
+  const told = input.scenes.findIndex((s) => s.kind === "fact" && !s.dialogue);
+  delete input.scenes[told].story;
+  assert.equal(facts(input).filter((f) => !f.story).length, 1, "a drawn fact with no dialogue is still a trivia question");
+  const errors = (change) => {
+    const bad = structuredClone(input);
+    change(bad.scenes);
+    return validateLessonScript(bad).errors.map((e) => e.path);
+  };
+  const talk = input.scenes.findIndex((s) => s.dialogue);
+  assert.deepEqual(errors((s) => (s[talk].story = false)), [`scenes[${talk}].dialogue`]);
+  assert.deepEqual(errors((s) => (s[talk].art = { image: "/uploads/autoclass/_media/x.jpg" })), [`scenes[${talk}].dialogue`]);
+  assert.deepEqual(errors((s) => Object.assign(s[told], { story: true, art: { image: "/uploads/autoclass/_media/x.jpg" } })), [`scenes[${told}].story`]);
+  assert.deepEqual(errors((s) => (s[told].story = "yes")), [`scenes[${told}].story`]);
+});

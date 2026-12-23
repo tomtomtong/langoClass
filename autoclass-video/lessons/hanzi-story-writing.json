@@ -9,6 +9,24 @@
     "language": "yue-HK",
     "speakingRate": 1
   },
+  "cast": [
+    {
+      "name": "Dan",
+      "voice": "ShgCeIIeYNU2iTalVg6S"
+    },
+    {
+      "name": "Ryan",
+      "voice": "f2yUVfK5jdm78zlpcZ8C"
+    },
+    {
+      "name": "Chris",
+      "voice": "oLPK5w3uE6D7LozxYWCE"
+    },
+    {
+      "name": "Jessica",
+      "voice": "JTQTOphOVJOlKHkZadOH"
+    }
+  ],
   "intro": {
     "title": [
       "Jessica 學寫字",
@@ -143,11 +161,12 @@
       "why": "每一筆都有自己嘅次序。",
       "whySay": "「日」字好似一個盒，先寫外面，再寫中間，最後先封個蓋。",
       "card": "日字：最後先封口",
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "playful",
       "detectives": false,
       "doIt": "用手指喺枱面寫「日」字！",
-      "doSay": "一齊用手指喺枱面寫「日」字。一、二、三，最後封口，四！"
+      "doSay": "一齊用手指喺枱面寫「日」字。一、二、三，最後封口，四！",
+      "story": true
     },
     {
       "kind": "quiz",

@@ -9,6 +9,24 @@
     "language": "yue-HK",
     "speakingRate": 1
   },
+  "cast": [
+    {
+      "name": "Dan",
+      "voice": "ShgCeIIeYNU2iTalVg6S"
+    },
+    {
+      "name": "Ryan",
+      "voice": "f2yUVfK5jdm78zlpcZ8C"
+    },
+    {
+      "name": "Chris",
+      "voice": "oLPK5w3uE6D7LozxYWCE"
+    },
+    {
+      "name": "Jessica",
+      "voice": "JTQTOphOVJOlKHkZadOH"
+    }
+  ],
   "intro": {
     "title": [
       "人企喺度",

@@ -396,27 +396,12 @@ async function publishedCues(env, id) {
   });
 }
 
-const STORY_VOICES = {
-  Dan: { voice: "ShgCeIIeYNU2iTalVg6S" },
-  Ryan: { voice: "f2yUVfK5jdm78zlpcZ8C" },
-  Jessica: { voice: "JTQTOphOVJOlKHkZadOH" },
-  Chris: { voice: "oLPK5w3uE6D7LozxYWCE" },
-  Ari: {
-    voice: "default-zylgts2tamenvybeti3z0w__aryan",
-    reasoningContext: "Ari is a young inventor talking to his friend. Let his excitement, doubts, and growing confidence follow the line. Speak clearly in natural English. Keep the exact words.",
-  },
-  Ira: {
-    voice: "default-zylgts2tamenvybeti3z0w__myra",
-    reasoningContext: "Ira is a curious, encouraging friend. Express surprise and delight naturally, speaking clear English to Ari. Keep the exact words.",
-  },
-};
-
 // The pieces a spoken line is voiced in: one, or (with <zh>…</zh> / <yue>…</yue> tags) one per voice,
 // each cached on its own under the key the renderer uses (video-container/autoclass/job.mjs makeVoice),
 // so a Mandarin word in a Cantonese line is read by the Mandarin voice. The players say them in turn.
 function voicePieces(line, language, rate, settings, turn) {
   if (turn) {
-    const options = { language, speakingRate: rate, ...STORY_VOICES[turn.speaker] };
+    const options = { language, speakingRate: rate, voice: turn.voice, reasoningContext: turn.reasoningContext };
     const key = voiceKey(turn.text, language, rate, options.voice, options.reasoningContext);
     return [{ text: turn.text, language, options, key, r2Key: `${VOICE_CACHE_PREFIX}/${key}.mp3`, url: `/${VOICE_CACHE_PREFIX}/${key}.mp3` }];
   }
@@ -448,12 +433,13 @@ function lessonSpeech(script) {
   // Both players already consume chunks in order. Use a speaker-qualified
   // lookup key for each turn, but only send its plain text to synthesis.
   const turns = new Map();
+  const cast = new Map((script.cast || []).map((character) => [character.name, character]));
   for (const scene of script.scenes) {
     if (!scene.dialogue) continue;
     texts.delete(scene.say);
     chunks[scene.say] = scene.dialogue.map((turn) => {
       const key = `[${turn.speaker}] ${turn.text}`;
-      turns.set(key, turn);
+      turns.set(key, { ...cast.get(turn.speaker), text: turn.text });
       texts.add(key);
       return { text: key, speaker: turn.speaker, pause: 320 };
     });

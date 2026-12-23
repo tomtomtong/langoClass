@@ -36,6 +36,8 @@
 `public/autoclass-scenes/hanzi-kai.js` 有 `strokeCard`（寫字卡）、`joinCard`（砌字卡）、`wordCard`（詞語卡）、`orderQuiz`、
 `blankQuiz`：俾個字佢，佢就畫到張卡。新一課加返啲字嘅筆畫資料、每張卡嘅圖同幾個故事場景就得。
 
+角色同聲線寫喺課堂檔案嘅 `cast`，新角色唔使改程式；但新角色嘅圖同動作仍然要加入播放器再 deploy。
+
 ## 上線
 
 合併、deploy（新場景）同存入 D1 都要 Kobe 話得先做。

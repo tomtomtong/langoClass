@@ -226,7 +226,7 @@ function SceneArt({ scene, hold, go, origin, fallback, revealed = false, speaker
 }
 
 // Under a story scene, so nothing covers the characters: a name or label, then the words. One thing at a time: who
-// is talking and what they say, then why, then try it, then the card to remember.
+// question, who is talking and what they say, then why, then try it, then the card to remember.
 function StoryStrip({ view, u, C, speaker, words, right }: { view: Extract<Autoclass.LiveView, { kind: "fact" }>; u: number; C: typeof STANDARD; speaker: string; words: string; right: number }) {
   const talking = view.step === 1 && !!speaker;
   const now = talking
@@ -237,11 +237,11 @@ function StoryStrip({ view, u, C, speaker, words, right }: { view: Extract<Autoc
         ? { ...view.doIt, tone: C.correct }
         : view.step === 4
           ? { ...view.card, tone: C.gold }
-          : { tag: view.badge, text: "", tone: C.gold };
+          : { tag: view.badge, text: (view.step === 1 && view.bubble) || view.hook, tone: C.gold };
   return (
     <View testID="live-story-strip" style={{ position: "absolute", top: STORY_ART * u, left: 0, right: 0, bottom: 0, backgroundColor: C.cream, flexDirection: "row", alignItems: "center", gap: 1.8 * u, paddingLeft: 3 * u, paddingRight: right }}>
       <View style={{ backgroundColor: now.tone, borderRadius: 99, paddingHorizontal: 1.8 * u, paddingVertical: 0.6 * u }}>
-        <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2.2 * u }}>{now.tag}</Text>
+        <Text style={{ color: now.tone === STANDARD.gold ? C.ink : "#fff", fontWeight: "900", fontSize: 2.2 * u }}>{now.tag}</Text>
       </View>
       <Text style={{ flex: 1, fontSize: (now.text.length > 60 ? 2.2 : 2.9) * u, lineHeight: (now.text.length > 60 ? 2.8 : 3.6) * u, fontWeight: "800", color: C.ink }} numberOfLines={2}>
         {now.text}
@@ -615,7 +615,7 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
           </Drift>
           )}
         </View>
-        {view.step === 0 && (
+        {!view.story && view.step === 0 && (
           <View style={[box, { backgroundColor: "rgba(43,29,58,0.75)", alignItems: "center", justifyContent: "center", gap: 1.2 * u }]}>
             <Bob height={u}>
               <Text style={{ fontSize: 12 * u, lineHeight: 13 * u, fontWeight: "900", color: C.gold }}>?</Text>
