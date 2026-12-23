@@ -297,3 +297,13 @@ test("a lecture's Q&A time takes six questions", () => {
   assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), 4, 1), true);
   assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), 5, 1), false);
 });
+
+test("liveLesson marks a story the characters act out, so the stage gives the picture its own room", () => {
+  const facts = (id: string) =>
+    Autoclass.liveLesson({ id, script: lessons.find((l) => l.id === id), voices: {} })
+      .beats.map((b) => b.view)
+      .filter((v: any) => v && v.kind === "fact") as any[];
+  const stories = facts("hanzi-p1-01-ren");
+  assert.ok(stories.length > 0 && stories.every((v) => v.story === true));
+  assert.ok(facts("kids-trivia-1-animals").every((v) => v.story === false), "a drawn fact with no dialogue keeps the fact layout");
+});

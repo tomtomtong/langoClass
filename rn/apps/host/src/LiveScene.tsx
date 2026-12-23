@@ -10,7 +10,7 @@ import { Image, Platform, Text, View, type LayoutChangeEvent, type ViewStyle } f
 import { Image as ExpoImage } from "expo-image";
 import { Autoclass } from "@lango/core";
 import { TOKENS, useTokens } from "@lango/ui";
-import { useLiveTommy, useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
+import { useLiveCaption, useLiveSpeaker, useLiveTommy, useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
 import { Bob, Drift, Enter, Pop, Reveal, Swap } from "./motion.tsx";
 import { prefersReducedMotion } from "./stage/Impact.tsx";
@@ -109,11 +109,15 @@ function Tommy({ view, u, origin, shot }: { view: Autoclass.LiveView; u: number;
   );
 }
 
-type SceneLayer = { id: number; kind: string; view: Autoclass.LiveView; leaving: boolean };
+// `shot`: Tommy's shot when the view came up. The next scene's shot is sent before its view, so a page keeps its own
+// until the change, or its picture would jump to a new size just before it goes.
+type SceneLayer = { id: number; kind: string; view: Autoclass.LiveView; shot: string; leaving: boolean };
 
 export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin: string }) {
   const view = useLiveView(player);
   const shot = useLiveTommy(player);
+  const speaker = useLiveSpeaker(player);
+  const caption = useLiveCaption(player);
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   const u = w / 100;
@@ -126,9 +130,9 @@ export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin
     if (layers.length) setLayers([]);
   } else if (!cur || cur.kind !== view.kind) {
     const keep = prefersReducedMotion() ? [] : layers.map((l) => ({ ...l, leaving: true }));
-    setLayers([...keep, { id: nextId.current++, kind: view.kind, view, leaving: false }]);
+    setLayers([...keep, { id: nextId.current++, kind: view.kind, view, shot, leaving: false }]);
   } else if (cur.view !== view) {
-    setLayers(layers.map((l) => (l === cur ? { ...l, view } : l)));
+    setLayers(layers.map((l) => (l === cur ? { ...l, view, shot } : l)));
   }
   const fill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
   return (
@@ -137,10 +141,10 @@ export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin
         <>
           {layers.map((l) => (
             <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
-              <Scene view={l.view} u={u} origin={origin} side={shot === "side" && l.view.kind !== "intro" && l.view.kind !== "outro"} />
+              <Scene view={l.view} u={u} origin={origin} shot={l.view.kind === "intro" || l.view.kind === "outro" ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} />
             </Swap>
           ))}
-          <Tommy view={view} u={u} origin={origin} shot={shot} />
+          <Tommy view={view} u={u} origin={origin} shot={cur?.shot ?? shot} />
         </>
       )}
     </View>
@@ -196,22 +200,62 @@ function hintParts(text: string): ReactNode {
 }
 
 // A hand-drawn animated scene (public/autoclass-scene-frame.html in an iframe, as the street is). `hold`: it shows
-// still and starts when `go` turns true (a story card's reveal). Where there is no page to show, `fallback` (the
+// still and starts when `go` turns true (a story card's reveal). `speaker`: the character to light up while they
+// talk. `answer`: a question's right option, once it is out. Where there is no page to show, `fallback` (the
 // animal as an emoji) stands in.
-function SceneArt({ scene, hold, go, origin, fallback, revealed = false }: { scene: string; hold: boolean; go: boolean; origin: string; fallback: ReactNode; revealed?: boolean }) {
+function SceneArt({ scene, hold, go, origin, fallback, revealed = false, speaker = "", answer = "" }: { scene: string; hold: boolean; go: boolean; origin: string; fallback: ReactNode; revealed?: boolean; speaker?: string; answer?: string }) {
   const frame = useRef<HTMLIFrameElement | null>(null);
-  const goes = useRef(go);
-  goes.current = go;
+  const now = useRef({ go, speaker, answer });
+  now.current = { go, speaker, answer };
+  const post = (message: object) => frame.current?.contentWindow?.postMessage(message, "*");
+  const sendGo = () => now.current.go && post({ cf: "scene", go: true });
+  const sendSpeaker = () => post({ cf: "speaker", speaker: now.current.speaker });
+  const sendAnswer = () => now.current.answer && post({ cf: "answer", answer: now.current.answer });
+  // The page may load after any of these has changed: it hears all of them then.
   const send = () => {
-    if (goes.current) frame.current?.contentWindow?.postMessage({ cf: "scene", go: true }, "*");
+    sendGo();
+    sendSpeaker();
+    sendAnswer();
   };
-  useEffect(send, [go]);
+  useEffect(() => void sendGo(), [go]);
+  useEffect(() => void sendSpeaker(), [speaker]);
+  useEffect(() => void sendAnswer(), [answer]);
   if (Platform.OS !== "web") return <>{fallback}</>;
   const src = `${Autoclass.lessonMediaUrl(origin, "/autoclass-scene-frame.html")}?scene=${encodeURIComponent(scene)}${hold ? "&hold=1" : ""}${revealed ? "&revealed=1" : ""}`;
   return createElement("iframe", { ref: (el: HTMLIFrameElement | null) => (frame.current = el), src, title: scene, onLoad: send, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any);
 }
 
-function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u: number; origin: string; side?: boolean }) {
+// Under a story scene, so nothing covers the characters: a name or label, then the words. One thing at a time: who
+// is talking and what they say, then why, then try it, then the card to remember.
+function StoryStrip({ view, u, C, speaker, words, right }: { view: Extract<Autoclass.LiveView, { kind: "fact" }>; u: number; C: typeof STANDARD; speaker: string; words: string; right: number }) {
+  const talking = view.step === 1 && !!speaker;
+  const now = talking
+    ? { tag: speaker, text: words, tone: C.purple }
+    : view.step === 2
+      ? { ...view.why, tone: C.deep }
+      : view.step === 3 && view.doIt
+        ? { ...view.doIt, tone: C.correct }
+        : view.step === 4
+          ? { ...view.card, tone: C.gold }
+          : { tag: view.badge, text: "", tone: C.gold };
+  return (
+    <View testID="live-story-strip" style={{ position: "absolute", top: STORY_ART * u, left: 0, right: 0, bottom: 0, backgroundColor: C.cream, flexDirection: "row", alignItems: "center", gap: 1.8 * u, paddingLeft: 3 * u, paddingRight: right }}>
+      <View style={{ backgroundColor: now.tone, borderRadius: 99, paddingHorizontal: 1.8 * u, paddingVertical: 0.6 * u }}>
+        <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2.2 * u }}>{now.tag}</Text>
+      </View>
+      <Text style={{ flex: 1, fontSize: (now.text.length > 60 ? 2.2 : 2.9) * u, lineHeight: (now.text.length > 60 ? 2.8 : 3.6) * u, fontWeight: "800", color: C.ink }} numberOfLines={2}>
+        {now.text}
+      </Text>
+    </View>
+  );
+}
+
+// The drawn story scenes are 1100 x 520 (public/autoclass-scenes/ai-scam.js shell); the strip takes the rest of the stage.
+const STORY_ART = (100 * 520) / 1100;
+
+function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.LiveView; u: number; origin: string; shot: string; speaker: string; words: string }) {
+  const side = shot === "side";
+  const off = shot === "off";
   const tokens = useTokens();
   const paper = tokens === TOKENS["paper-collage"];
   const C = paper ? { ...STANDARD, cream: tokens.color.surface, ink: tokens.color.ink, muted: tokens.color.muted,
@@ -278,9 +322,12 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
       </View>
     );
 
-  if (view.kind === "teach")
+  if (view.kind === "teach") {
+    // A drawn card is 4:3 and shown whole. With Tommy off the screen it grows into his place.
+    const art = (off ? 27 : 21) * u;
+    const drawn = !!view.pair?.scene;
     return (
-      <View style={pad}>
+      <View style={[pad, off && { paddingRight: 6 * u }]}>
         {eyebrow(view.tag)}
         {heading(view.title, view.hl, 4.2 * u)}
         {view.dots > 1 && (
@@ -293,7 +340,7 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
         {view.pair && (
           <Enter key={view.active} rise={2 * u} style={[card, { flexDirection: "row", alignItems: "center", gap: 2.4 * u, padding: 2 * u }]}>
             {view.pair.scene ? (
-              <View style={{ width: 30 * u, height: 16 * u, overflow: "hidden", backgroundColor: "#F3ECF2", borderRadius: 1.4 * u }}>
+              <View style={{ width: art * (4 / 3), height: art, overflow: "hidden", backgroundColor: "#F3ECF2", borderRadius: 1.4 * u }}>
                 <SceneArt scene={view.pair.scene} hold={false} go origin={origin} fallback={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>{media(view.pair.media, 13 * u)}</View>} />
               </View>
             ) : (
@@ -302,14 +349,16 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
               </View>
             )}
             <View style={{ flex: 1, gap: 0.6 * u }}>
-              <Text style={{ fontSize: 3.6 * u, fontWeight: "900", color: C.deep }}>{view.pair.big || view.pair.home}</Text>
-              <Text style={{ fontSize: 2.6 * u, fontWeight: "700", color: C.ink }}>{view.pair.sentence}</Text>
+              <Text style={{ fontSize: (drawn && off ? 5 : 3.6) * u, fontWeight: "900", color: C.deep }}>{view.pair.big || view.pair.home}</Text>
+              <Text style={{ fontSize: (drawn && off ? 3 : 2.6) * u, fontWeight: "700", color: C.ink }}>{view.pair.sentence}</Text>
+              {drawn && sayWith(view.sayWith)}
             </View>
           </Enter>
         )}
-        {sayWith(view.sayWith)}
+        {!drawn && sayWith(view.sayWith)}
       </View>
     );
+  }
 
   if (view.kind === "build")
     return (
@@ -367,9 +416,10 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
         </Text>
         <View style={{ flexDirection: "row", gap: 2.4 * u, alignItems: "center" }}>
           {(!!view.media || !!view.scene) && (
-            // the picture pops in, a photo drifts slowly closer (an emoji bobs), and it bounces when the answer shows
-            <Pop key={view.revealed ? "revealed" : "asked"} from={view.revealed ? 0.9 : 0.8} style={[card, { width: 18 * u, height: 18 * u, alignItems: "center", justifyContent: "center", overflow: "hidden" }]}>
-              {view.scene ? <SceneArt scene={view.scene} hold={false} go origin={origin} fallback={<></>} /> : isUrl(view.media) ? <Drift style={{ width: "100%", height: "100%" }}>{media(view.media, 18 * u)}</Drift> : <Bob height={0.8 * u}>{media(view.media, 15 * u)}</Bob>}
+            // the picture pops in, a photo drifts slowly closer (an emoji bobs), and it bounces when the answer shows; a
+            // drawn scene (4:3) stays as it is and settles on the answer
+            <Pop key={view.revealed && !view.scene ? "revealed" : "asked"} from={view.revealed ? 0.9 : 0.8} style={[card, { width: (view.scene ? 24 : 18) * u, height: 18 * u, alignItems: "center", justifyContent: "center", overflow: "hidden" }]}>
+              {view.scene ? <SceneArt scene={view.scene} hold={false} go origin={origin} fallback={<></>} answer={view.revealed ? view.options[view.correct]?.text : ""} /> : isUrl(view.media) ? <Drift style={{ width: "100%", height: "100%" }}>{media(view.media, 18 * u)}</Drift> : <Bob height={0.8 * u}>{media(view.media, 15 * u)}</Bob>}
             </Pop>
           )}
           <View style={{ flex: 1, gap: 1 * u }}>
@@ -399,7 +449,7 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
 
   if (view.kind === "ask")
     return (
-      <View style={[pad, { alignItems: "center" }]}>
+      <View style={[pad, { alignItems: "center" }, off && { paddingHorizontal: 17 * u }]}>
         <View style={[card, { width: "100%", padding: 3.4 * u, alignItems: "center", gap: 1.4 * u }]}>
           {eyebrow(view.badge, C.correct)}
           {view.scene ? (
@@ -526,7 +576,9 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
     // photo or emoji stays in its framed card.
     // A photo fills it too, as in the video: the photo blurred behind, the photo itself popping in at the reveal.
     const photo = !view.scene && isUrl(view.media);
-    const box: ViewStyle = view.scene || photo
+    const box: ViewStyle = view.story
+      ? { position: "absolute", top: 0, left: 0, right: 0, height: STORY_ART * u, overflow: "hidden" }
+      : view.scene || photo
       ? { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }
       : { position: "absolute", top: 4 * u, left: 5 * u, right: 22 * u, bottom: 16 * u, borderRadius: 2.4 * u, overflow: "hidden" };
     const bar = (b: { tag: string; text: string }, tone: string) => (
@@ -552,7 +604,7 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
               </Pop>
             )
           ) : view.scene ? (
-            <SceneArt scene={view.scene} hold go={view.step >= 1} origin={origin} fallback={<Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>} />
+            <SceneArt scene={view.scene} hold go={view.step >= 1} origin={origin} speaker={view.step === 1 ? speaker : ""} fallback={<Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>} />
           ) : (
           <Drift style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
             {isUrl(view.media) ? (
@@ -573,25 +625,26 @@ function Scene({ view, u, origin, side = false }: { view: Autoclass.LiveView; u:
             </Text>
           </View>
         )}
-        <View style={{ position: "absolute", top: 5.4 * u, left: 6.4 * u }}>{eyebrow(view.badge, C.gold)}</View>
+        {view.story && <StoryStrip view={view} u={u} C={C} speaker={speaker} words={words} right={off ? 3 * u : (side ? 27 : 20) * u} />}
+        {!view.story && <View style={{ position: "absolute", top: 5.4 * u, left: 6.4 * u }}>{eyebrow(view.badge, C.gold)}</View>}
         {view.kids &&
           DETECTIVES.map((src, i) => (
             <Pop key={src} delay={300 + i * 150} from={0.7} style={{ position: "absolute", bottom: 16 * u, left: (6 + i * 10) * u, width: 11 * u, height: 14 * u }}>
               <Image source={{ uri: Autoclass.lessonMediaUrl(origin, src) }} style={{ width: "100%", height: "100%" }} resizeMode="contain" />
             </Pop>
           ))}
-        {view.step >= 1 && (
+        {!view.story && view.step >= 1 && (
           <Pop from={0.7} style={{ position: "absolute", top: 6 * u, right: 24 * u, maxWidth: 34 * u }}>
             <Reveal shown={view.step !== 4} dim={0.4} rise={0} style={{ backgroundColor: "#fff", borderRadius: 2.4 * u, paddingHorizontal: 2.2 * u, paddingVertical: 1.4 * u }}>
               <Text style={{ fontSize: 3.2 * u, fontWeight: "900", color: C.deep }}>{view.bubble}</Text>
             </Reveal>
           </Pop>
         )}
-        <Reveal shown={view.step !== 4} dim={0.4} rise={0} style={{ position: "absolute", left: 5 * u, right: 22 * u, bottom: 3 * u, gap: 0.8 * u }}>
+        {!view.story && <Reveal shown={view.step !== 4} dim={0.4} rise={0} style={{ position: "absolute", left: 5 * u, right: 22 * u, bottom: 3 * u, gap: 0.8 * u }}>
           {view.step >= 2 && <Enter rise={1.4 * u}>{bar(view.why, C.deep)}</Enter>}
           {view.step >= 3 && view.doIt && <Enter rise={1.4 * u}>{bar(view.doIt, C.correct)}</Enter>}
-        </Reveal>
-        {view.step === 4 && (
+        </Reveal>}
+        {!view.story && view.step === 4 && (
           <View style={{ position: "absolute", top: 0, left: 0, right: 17 * u, bottom: 12 * u, alignItems: "center", justifyContent: "center" }}>
             <Pop from={0.5}>
               <View style={{ backgroundColor: C.gold, borderRadius: 2 * u, paddingHorizontal: 3.4 * u, paddingVertical: 2 * u, alignItems: "center", gap: 0.6 * u, transform: [{ rotate: "-3deg" }] }}>

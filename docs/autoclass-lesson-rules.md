@@ -49,7 +49,9 @@ Use the plan below as a generation and review requirement for new courses.
   needs the whole frame). Match the shot to the moment: wide when he welcomes or cheers, close when
   he asks something personal, out of the way when learners must look or listen. Change shots at scene
   boundaries, not mid-sentence, and keep at most one change inside a scene. Do not use the same shot
-  for more than three scenes in a row. Keep Tommy's design, size and voice recognizable in every
+  for more than three scenes in a row (`off` may run longer). In a lesson led by characters he is `off` in
+  the stories, the teaching cards and any page whose picture already draws him, and only his voice tells
+  them; he is on screen for the opening, the warm-up, the quizzes, Q&A and the ending. Keep Tommy's design, size and voice recognizable in every
   shot, never cover answer options or names, and give reduced motion a plain cut with no zoom.
 - **Buttons and feedback.** Carry the course's palette, icon treatment and graphics through the
   buttons and feedback states where the player supports it. Keep familiar labels, placement and
@@ -82,7 +84,8 @@ Use supported script fields to turn the plan into playable scenes (both the web 
 - `audio.credit`: one entry per file (`file`, `source`, `creator`, `license`, `downloaded`). Every file in
   `audio.bgm` and `audio.sfx` needs one; say "Lango recording" or "earshot" for our own.
 - `scene.tommy`: `full`, `bust` (the default corner bust), `side` (a larger bust with room kept for him) or
-  `off`. The intro and outro are always full body. The React host shows `full` on the web only.
+  `off`. The intro and outro are always full body. The React host shows `full` on the web only, and a
+  teaching card's picture grows into his place when he is `off`.
 - Audio files live in the shared media folder (`/uploads/autoclass/_media/<name>.mp3` or `.m4a`, upload with
   `PUT /api/autoclass/media/:name`), so a new course needs no deploy. The players stay silent for listening
   clips and recording turns by themselves, and respect the Music button.

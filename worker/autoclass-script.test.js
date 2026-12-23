@@ -628,6 +628,10 @@ test("lessonWarnings checks a course's own sound and Tommy shots, and leaves old
   samey.scenes[0].tommy = "bust";
   assert.match(check(samey)[0], /Tommy is shown "bust" for more than 3 scenes in a row/);
 
+  // A run without him is fine: a story or a set of cards may be told by his voice alone.
+  samey.scenes.forEach((scene) => (scene.tommy = "off"));
+  assert.deepEqual(check(samey), []);
+
   // One piece of music all the way through.
   const flat = base();
   flat.scenes.forEach((scene) => (scene.bgm = "tram-main"));
