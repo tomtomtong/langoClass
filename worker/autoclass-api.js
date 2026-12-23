@@ -37,6 +37,7 @@ import { autoclassEnabled } from "./autoclass-page.js";
 import { json, readJson, requireAdmin, requireTeacher, sameId } from "./d1-store.js";
 import { VOICE_CACHE_PREFIX, listLessons, publishRender, readLesson, renderFolder, scriptHash, writeLesson } from "./autoclass-lessons.js";
 import { MEDIA_FOLDER, MEDIA_NAME, isLessonId, lessonWarnings, spokenLines, validateLessonScript } from "../lib/autoclass-script.mjs";
+import { madeCover } from "./lesson-covers.js";
 import { cleanLessonRenders } from "./autoclass-cleanup.js";
 import { reportCallLine } from "./report-whatsapp.js";
 import { storeUpload } from "./course-files.js";
@@ -708,9 +709,12 @@ function lessonSummary(lesson) {
   };
 }
 
-// The lesson's poster on the host's course list: the first picture in it, in scene order (a scene's
-// own picture, its hand-drawn art, a fact card's, then a quiz option's), or null.
+// The lesson's poster on the host's course list: its own cover (the script's `cover`, else the one
+// made for it, lesson-covers.js); else the first picture in it, in scene order (a scene's own
+// picture, its hand-drawn art, a fact card's, then a quiz option's), or null.
 export function lessonCover(script) {
+  const own = script?.cover || madeCover(script?.id);
+  if (own) return own;
   const picture = (value) => (typeof value === "string" && value.startsWith("/") ? value : "");
   for (const scene of script?.scenes || []) {
     const found =

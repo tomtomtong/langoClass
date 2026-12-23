@@ -135,6 +135,7 @@ const messages: Record<string, string> = {
  "library.advanced": "高级",
  "library.exercises": "{n} 个练习",
  "library.recent": "继续上次／最近用过",
+ "library.pick": "今日推荐",
  "library.myCourses": "我的课程",
  "library.all": "全部",
  "library.open": "选班开课",

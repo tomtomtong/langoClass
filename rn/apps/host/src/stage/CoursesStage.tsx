@@ -49,7 +49,7 @@ export function CoursesStage({
                 </View>
               )}
               <View style={s.inner}>
-                <Poster course={course} height={220} style={s.thumb} />
+                <Poster course={course} height={272} style={s.thumb} />
                 <View style={s.body}>
                   <T size={28} color={C.inkStrong} lines={2} style={s.center}>
                     {course.name || t("common.course")}
@@ -87,7 +87,7 @@ const s = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 45, paddingBottom: 40 },
   card: {
     width: 500,
-    height: 500,
+    height: 550,
     padding: 8,
     borderRadius: 32,
     borderWidth: 2,
@@ -102,7 +102,7 @@ const s = StyleSheet.create({
   cardActive: { borderColor: C.primary, shadowColor: C.primary, shadowOpacity: 0.25 },
   badge: { position: "absolute", top: -12, right: 18, zIndex: 2, backgroundColor: "#FF7EB6", borderRadius: 999, paddingHorizontal: 16, paddingVertical: 4 },
   inner: { flex: 1, backgroundColor: C.surface, borderRadius: 22, paddingBottom: 12, gap: 14 },
-  thumb: { height: 220, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  thumb: { height: 272, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   body: { flex: 1, paddingHorizontal: 18, gap: 6, justifyContent: "flex-start", paddingTop: 4 },
   center: { textAlign: "center" },
   retry: { position: "absolute", top: 200, left: 830 },

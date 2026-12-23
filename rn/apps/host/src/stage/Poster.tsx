@@ -1,5 +1,6 @@
-// A course's poster on the course lists: its banner picture, or (with none) its emoji or a book on
-// a colour, teal for an autoclass lesson and purple for a course.
+// A course's poster on the course lists: its banner picture, or (with none) its emoji or its name in
+// big letters on a colour that stays the same for that name.
+import { useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -9,18 +10,33 @@ import { useHostSession } from "../HostSession.tsx";
 import { mediaUrl } from "../exerciseKit.tsx";
 import { T } from "./kit.tsx";
 
+const COLOURS = [
+  ["#7C3AED", "#DB2777"],
+  ["#0F766E", "#0369A1"],
+  ["#C2410C", "#BE123C"],
+  ["#1D4ED8", "#6D28D9"],
+] as const;
+const WAITING = ["#26304F", "#1A2140"] as const;
+const colourOf = (name: string) => COLOURS[[...name].reduce((sum, letter) => sum + (letter.codePointAt(0) || 0), 0) % COLOURS.length]!;
+
 export function Poster({ course, height, style }: { course: CourseSummary; height: number; style?: StyleProp<ViewStyle> }) {
   const { origin } = useHostSession();
   const picture = mediaUrl(origin, course.banner);
-  const lesson = !!course.lessonId;
+  // The picture that would not load; until then a picture on its way shows a quiet dark frame.
+  const [failed, setFailed] = useState("");
+  const shown = picture && failed !== picture ? picture : "";
   return (
     <View style={[s.frame, { height }, style]} accessible={false}>
-      <LinearGradient colors={lesson ? ["#34D3C5", "#0EA5E9"] : ["#D184FF", "#FF91C7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, s.colour]} />
+      <LinearGradient colors={shown ? WAITING : colourOf(course.name || "")} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, s.colour]} />
       {/* Each layer has its place, so the web draws them in this order: colour, mark, picture. */}
       <View style={s.mark}>
-        {course.emoji ? (
+        {shown ? null : course.emoji ? (
           <T size={Math.round(height * 0.42)} style={{ lineHeight: Math.round(height * 0.55) }}>
             {course.emoji}
+          </T>
+        ) : course.name ? (
+          <T size={Math.round(height * 0.2)} color="#FFFFFF" lines={2} style={[s.name, { lineHeight: Math.round(height * 0.26) }]}>
+            {course.name}
           </T>
         ) : (
           <Svg width={Math.round(height * 0.36)} height={Math.round(height * 0.36)} viewBox="0 0 64 64" fill="none">
@@ -29,8 +45,19 @@ export function Poster({ course, height, style }: { course: CourseSummary; heigh
           </Svg>
         )}
       </View>
-      {/* The picture covers the colour once it loads; a missing picture leaves the colour. */}
-      {!!picture && <Image source={{ uri: picture }} style={[StyleSheet.absoluteFill, s.picture]} contentFit="cover" accessible={false} />}
+      {!!shown && <Image source={{ uri: shown }} style={[StyleSheet.absoluteFill, s.picture]} contentFit="cover" transition={200} onError={() => setFailed(shown)} accessible={false} />}
+    </View>
+  );
+}
+
+// The colours of a course's poster as a backdrop: its picture blurred and darkened, for white text.
+export function PosterGlow({ course, style }: { course: CourseSummary; style?: StyleProp<ViewStyle> }) {
+  const { origin } = useHostSession();
+  const picture = mediaUrl(origin, course.banner);
+  return (
+    <View style={[{ overflow: "hidden" }, style]} accessible={false}>
+      {!!picture && <Image source={{ uri: picture }} style={s.glow} contentFit="cover" blurRadius={40} accessible={false} />}
+      <View style={[StyleSheet.absoluteFill, s.shade]} />
     </View>
   );
 }
@@ -39,5 +66,9 @@ const s = StyleSheet.create({
   frame: { borderRadius: 20, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   colour: { zIndex: 0 },
   mark: { zIndex: 1, alignItems: "center", justifyContent: "center" },
+  name: { textAlign: "center", paddingHorizontal: 28 },
   picture: { zIndex: 2 },
+  // Past the frame on every side, so the blur's soft edge is never seen.
+  glow: { position: "absolute", top: -80, right: -80, bottom: -80, left: -80, zIndex: 0 },
+  shade: { zIndex: 1, backgroundColor: "rgba(10,14,34,0.62)" },
 });

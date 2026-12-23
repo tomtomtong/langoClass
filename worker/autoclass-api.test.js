@@ -401,7 +401,22 @@ test("a lesson's poster is its first picture in scene order, else its first emoj
   assert.equal(lessonCover({ scenes: [{ art: { scene: "street" } }, { pairs: [{ image: "/uploads/autoclass/_media/a.png" }] }] }), "/uploads/autoclass/_media/a.png");
   assert.equal(lessonCover({ scenes: [{ image: "https://elsewhere.example/x.jpg" }] }), null);
   assert.equal(lessonCover(null), null);
+  assert.equal(lessonCover({ ...lesson, id: "animal-homes" }), "/assets/autoclass/covers/animal-homes.webp", "a cover made for the lesson comes before its pictures");
+  assert.equal(lessonCover({ ...lesson, id: "animal-homes", cover: "/uploads/autoclass/_media/own.jpg" }), "/uploads/autoclass/_media/own.jpg", "the script's own cover comes first");
   assert.equal(lessonEmoji({ scenes: [] }), "");
+});
+
+test("every cover made for a lesson is in the site's files", async () => {
+  const { existsSync } = await import("node:fs");
+  const { COVERS, madeCover } = await import("./lesson-covers.js");
+  for (const id of COVERS) assert.ok(existsSync(new URL(`../public${madeCover(id)}`, import.meta.url)), id);
+});
+
+test("a lesson script can name its own cover, only from the media folder", async () => {
+  const { validateLessonScript } = await import("../lib/autoclass-script.mjs");
+  const paths = (cover) => validateLessonScript({ cover }).errors.map((error) => error.path);
+  assert.ok(!paths("/uploads/autoclass/_media/own.jpg").includes("cover"));
+  assert.ok(paths("https://elsewhere.example/x.jpg").includes("cover"));
 });
 
 // Fakes the text-to-speech service; `calls` lists the texts it was asked for, in order.
