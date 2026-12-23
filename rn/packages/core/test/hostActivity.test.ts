@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { autoclassLessonOf, hostBuzzStage, hostModeOf, lecturePageUrl, lectureUrlOf, openRows, openStatusKey, openVerdictKey, slideIsCard, slidesBack, slidesForward, slidesGo, slidesOf, slidesStart, videoUrlOf, type HostBuzzPayload } from "../src/index.ts";
+import { autoclassExerciseHref, autoclassLessonOf, courseItemOf, hostBuzzStage, hostModeOf, lecturePageUrl, lectureUrlOf, openRows, openStatusKey, openVerdictKey, slideIsCard, slidesBack, slidesForward, slidesGo, slidesOf, slidesStart, videoUrlOf, type HostBuzzPayload } from "../src/index.ts";
 
 test("the app runs quizzes, Buzz In, Everyone Answers and plain videos", () => {
   assert.equal(hostModeOf({ id: 1, type: "mc_quiz" }), "quiz");
@@ -72,4 +72,18 @@ test("lectures play in the web page; slides step through bullets, then slides", 
   assert.deepEqual(slidesForward({ index: 1, shown: 2, ended: false }, slides, false), { index: 2, shown: 0, ended: false }, "without narration the bullets come one by one");
   assert.equal(slidesForward(s, slides, true).ended, true, "past the last slide the deck ends");
   assert.deepEqual(slidesGo(slides, 9, true), { index: 2, shown: 2, ended: false });
+});
+
+test("a course's autoclass item opens the lesson at once, and the link brings the item back", () => {
+  const item = { id: 12, type: "autoclass", items: [{ lessonId: "hanzi-p1-01-ren" }] };
+  const href = autoclassExerciseHref(item, 3);
+  assert.equal(href, "/autoclass?lesson=hanzi-p1-01-ren&go=1&exercise=12&section=3");
+  const params = Object.fromEntries(new URL(href, "https://x.test").searchParams);
+  assert.deepEqual(courseItemOf(params), { exerciseId: 12, sectionId: 3 });
+  assert.deepEqual(courseItemOf({ exercise: "12" }), { exerciseId: 12, sectionId: null });
+  assert.equal(autoclassExerciseHref(item, null), "/autoclass?lesson=hanzi-p1-01-ren&go=1&exercise=12");
+  // A lesson opened by itself (the class's course is the lesson) has no item to mark.
+  assert.equal(courseItemOf({}), null);
+  assert.equal(courseItemOf({ exercise: "" }), null);
+  assert.equal(courseItemOf({ exercise: "abc" }), null);
 });

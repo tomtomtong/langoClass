@@ -26,6 +26,8 @@ export type ExerciseRun = {
   end(): Promise<WrapUp | null>;
   // Counts the running exercise as done (once).
   markDone(): void;
+  // The same for an item that plays on its own screen (an autoclass lesson), by its id.
+  markItemDone(exerciseId: number, sectionId: number | null): void;
   // Registered by each screen's hook so it can drop its own state.
   onReset(fn: () => void): () => void;
 };
@@ -91,20 +93,25 @@ export function useExerciseRun({
     [emit, end]
   );
 
-  const markDone = useCallback(() => {
-    const { running: now, classItem: cls, course: crs } = ctx.current;
-    if (!now || !cls || !crs) return;
-    const key = `${roomId}:${now.exercise.id}`;
+  const markItemDone = useCallback((exerciseId: number, sectionId: number | null) => {
+    const { classItem: cls, course: crs } = ctx.current;
+    if (!cls || !crs) return;
+    const key = `${roomId}:${exerciseId}`;
     if (savedFor.current === key) return;
     savedFor.current = key;
     api
       .saveProgress(cls.id, crs.id, {
-        completedExerciseIds: [Number(now.exercise.id)],
-        lastExerciseId: Number(now.exercise.id),
-        ...(now.sectionId != null ? { lastSectionId: now.sectionId, visitedSectionIds: [now.sectionId] } : {}),
+        completedExerciseIds: [exerciseId],
+        lastExerciseId: exerciseId,
+        ...(sectionId != null ? { lastSectionId: sectionId, visitedSectionIds: [sectionId] } : {}),
       })
       .then(() => onProgress?.(), () => {});
   }, [api, roomId, onProgress]);
+
+  const markDone = useCallback(() => {
+    const now = ctx.current.running;
+    if (now) markItemDone(Number(now.exercise.id), now.sectionId);
+  }, [markItemDone]);
 
   const onReset = useCallback((fn: () => void) => {
     resets.current.add(fn);
@@ -121,5 +128,5 @@ export function useExerciseRun({
     ctx.current.running = null;
   }, [roomId, resetAll]);
 
-  return { roomId, socket, running, last, emit, begin, end, markDone, onReset };
+  return { roomId, socket, running, last, emit, begin, end, markDone, markItemDone, onReset };
 }
