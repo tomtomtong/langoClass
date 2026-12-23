@@ -2,7 +2,7 @@
 // class and room that are open, the language and the elderly look.
 // The room socket lives here so it survives moving between screens.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { OLD_PREFS_KEY, OLD_THEME_KEY, autoclassLessonOf, courseKey, createHostApi, createI18n, hostModeOf, localeFromOldPrefs, teacherFromOldPrefs, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
+import { OLD_PREFS_KEY, OLD_THEME_KEY, autoclassExerciseHref, courseKey, createHostApi, createI18n, hostModeOf, localeFromOldPrefs, teacherFromOldPrefs, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
 import en from "@lango/core/i18n/en";
 import yue from "@lango/core/i18n/yue";
 import zhTW from "@lango/core/i18n/zh-TW";
@@ -174,7 +174,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
       const mode = hostModeOf(exercise);
       if (!mode) return "";
       // An autoclass lesson plays in this room on its own screen, which owns the run.
-      if (mode === "autoclass") return `/autoclass?lesson=${encodeURIComponent(autoclassLessonOf(exercise))}`;
+      if (mode === "autoclass") return autoclassExerciseHref(exercise, sectionId);
       setStartBusy(true);
       setStartError("");
       try {
