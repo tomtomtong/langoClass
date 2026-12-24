@@ -144,7 +144,7 @@ function renSlimScene(p, t) {
     ${kai(`${p}-slim`, "他", X, Y, S, { idx: [0, 1], color: PINK, hidden: true })}
     ${who(p, "dan", 190, 508, 255, false, 3)}${who(p, "ryan", 870, 508, 255, true)}
     ${bubble(p, `${p}-say`, 14, 160, 210, 64, 180, `<text x="119" y="203" text-anchor="middle" font-size="31" ${FONT} fill="${INK}">迫唔入呀！</text>`)}
-    ${bubble(p, `${p}-say2`, 760, 150, 230, 64, 870, `<text x="875" y="193" text-anchor="middle" font-size="31" ${FONT} fill="${INK}">瘦啲就得！</text>`)}
+    ${bubble(p, `${p}-say2`, 738, 150, 262, 64, 870, `<text x="869" y="193" text-anchor="middle" font-size="31" ${FONT} fill="${INK}">要減肥先得啦！</text>`)}
     ${pill(p, `${p}-pill`, X + S / 2, 455, "人 變 亻（企人邊）", "#8a6bd1", 34)}
     ${burst(p, L, "bz", X + S / 2, Y + S / 2, g + 5.3, 8, 190)}`);
   drawOn(L, p, t);

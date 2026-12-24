@@ -54,18 +54,25 @@
     },
     fact(s) {
       // A drawn scene fills the whole screen with the words over it, as in the live player.
-      if (s.art?.scene && !s.art.image) return `${frame(s.art.scene, "pv-scene-full")}<div class="pv-over"><h3 class="pv-q">${edit("hook", s.hook)}</h3><p class="pv-hint">${esc(s.bubble || "")}</p><span class="pv-chip">${esc(s.card || "")}</span></div>`;
+      // Where characters talk, their lines show instead of the bubble: they are listed below the picture.
+      if (s.art?.scene && !s.art.image) return `${frame(s.art.scene, "pv-scene-full")}<div class="pv-over"><h3 class="pv-q">${edit("hook", s.hook)}</h3>${s.dialogue?.length ? "" : `<p class="pv-hint">${esc(s.bubble || "")}</p>`}<span class="pv-chip">${esc(s.card || "")}</span></div>`;
       return `<h3 class="pv-q">${edit("hook", s.hook)}</h3><p class="pv-hint">${esc(s.bubble || "")}</p><span class="pv-chip">${esc(s.card || "")}</span>`;
     },
   };
 
-  // Tommy's lines in a part: [path, value, label key], in the order he says them.
+  // The lines said in a part: [path, value, label key, the character who says it if not Tommy], in order.
   const SAYS = {
     teach: (s) => [["say", s.say, "studio.f.say"], ...(s.pairs || []).map((p, i) => [`pairs.${i}.say`, p.say, "studio.f.pairSay"])],
     quiz: (s) => [["intro", s.intro, "studio.f.intro"], ["ask", s.ask, "studio.f.ask"], ["reveal", s.reveal, "studio.f.reveal"]],
     poll: (s) => [["ask", s.ask, "studio.f.ask"], ["thanks", s.thanks, "studio.f.thanks"]],
     ask: (s) => [["ask", s.ask, "studio.f.ask"], ["reveal", s.reveal, "studio.f.reveal"]],
     speak: (s) => [["ask", s.ask, "studio.f.ask"], ["again", s.again, "studio.f.again"]],
+    fact: (s) => [
+      ["hookSay", s.hookSay, "studio.f.hookSay"],
+      ...(s.dialogue?.length ? s.dialogue.map((turn, i) => [`dialogue.${i}.text`, turn.text, "", turn.speaker]) : [["say", s.say, "studio.f.say"]]),
+      ["whySay", s.whySay, "studio.f.whySay"],
+      ["doSay", s.doSay, "studio.f.doSay"],
+    ],
     qa: (s) => [["say", s.say, "studio.f.qaSay"], ["close", s.close, "studio.f.qaClose"]],
   };
 
@@ -85,7 +92,7 @@
     const full = scene?.kind === "fact" && scene.art?.scene && !scene.art.image;
     const card = `<div class="pv" data-shot="${esc(shot)}" data-style="${esc(style)}"><div class="pv-stage${full ? " pv-stage-full" : ""}">${stage}</div>${shot === "off" ? "" : `<img class="pv-tommy pv-tommy-${esc(shot)}" src="${TOMMY}" alt="" />`}<div class="pv-badges">${badges}</div>${play}</div>`;
     const lines = (SAYS[kind]?.(scene) || []).filter(([, value]) => value != null && value !== "");
-    const says = lines.length ? `<div class="pv-says"><h4>🔊 ${esc(t("studio.pv.says"))}</h4>${lines.map(([path, value, key]) => `<div class="pv-say"><small>${esc(t(key))}</small>${edit(path, value, "div")}</div>`).join("")}</div>` : "";
+    const says = lines.length ? `<div class="pv-says"><h4>🔊 ${esc(t("studio.pv.says"))}</h4>${lines.map(([path, value, key, who]) => `<div class="pv-say"><small>${esc(who || t(key))}</small>${edit(path, value, "div")}</div>`).join("")}</div>` : "";
     return { card, says };
   }
 
