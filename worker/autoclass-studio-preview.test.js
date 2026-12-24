@@ -112,3 +112,20 @@ test("where characters talk, their lines are shown to edit, not the bubble and t
   assert.match(alone.card, /BUBBLE/);
   assert.match(alone.says, /data-edit="say"[^>]*>TELLING</);
 });
+
+test("a writing part shows its characters, and all its words can be edited", async () => {
+  const { card, says } = render({ kind: "write", title: "寫「人」「大」", characters: "人大", ask: "輪到你寫喇！", reveal: "好嘢！" }, { t });
+  assert.match(card, /data-edit="title"[^>]*>寫「人」「大」</);
+  assert.match(card, /data-edit="characters"[^>]*>人大</);
+  assert.match(says, /data-edit="ask"[^>]*>輪到你寫喇！</);
+  assert.match(says, /data-edit="reveal"/);
+  // The form has a box for every field the server checks, with its limits (lib/autoclass-script.mjs).
+  const { readFile } = await import("node:fs/promises");
+  const read = (f) => readFile(new URL(f, import.meta.url), "utf8");
+  const [studio, lib] = await Promise.all([read("../public/autoclass-studio.js"), read("../lib/autoclass-script.mjs")]);
+  const at = studio.indexOf("    write: [\n");
+  const fields = studio.slice(at, studio.indexOf("\n    ],", at));
+  for (const path of ["title", "characters", "ask", "reveal", "seconds"]) assert.ok(fields.includes(`path: "${path}"`), path);
+  const max = lib.match(/MAX_WRITE_CHARACTERS = (\d+)/)[1];
+  assert.ok(studio.includes(`(up to ${max}, nothing between them)`) && studio.includes(`（最多 ${max} 個，中間唔使分隔）`), "the label says how many characters fit");
+});

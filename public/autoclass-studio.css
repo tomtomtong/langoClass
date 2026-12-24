@@ -150,6 +150,7 @@
 .pv-option.right { border-color: #2e9e5b; background: #eafaf0; }
 .pv-option em { margin-left: auto; font-style: normal; color: #2e9e5b; }
 .pv-row { font-size: 2.6cqw; }
+.pv-write { margin: 0; font-family: "Kaiti TC", "BiauKai", "DFKai-SB", "KaiTi", serif; font-size: 13cqw; line-height: 1.2; letter-spacing: 0.15em; }
 .pv-emojis { margin: 0; font-size: 4cqw; }
 .pv-edit { outline: none; border-radius: 6px; cursor: text; }
 .pv-edit:hover { background: rgba(124, 92, 255, 0.1); }
