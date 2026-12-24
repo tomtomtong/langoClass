@@ -121,6 +121,12 @@
     "studio.kind.spell": "Spelling race",
     "studio.kind.fact": "Fun fact story",
     "studio.kind.qa": "Questions to Tommy",
+    "studio.kind.write": "Write it",
+    "studio.f.characters": "Characters to write (up to 4, nothing between them)",
+    "studio.f.writeSeconds": "Seconds to write",
+    "studio.err.noStrokes": "{chars} cannot be written yet. These can: {all}",
+    "studio.err.characters": "1 to {n} Chinese characters with nothing between them, for example 人大.",
+    "studio.w.writeSeconds": "Part {n}: give older learners at least {s} seconds for each character they write.",
     "studio.railAdd": "Add a part",
     "studio.pv.note": "An outline of the big screen. Play the lesson to see the real thing.",
     "studio.pv.says": "What Tommy says (click a line to change it)",
@@ -300,6 +306,12 @@
     "studio.kind.spell": "串字比賽",
     "studio.kind.fact": "趣味知識",
     "studio.kind.qa": "問 Tommy 時間",
+    "studio.kind.write": "寫字",
+    "studio.f.characters": "要寫嘅字（最多 4 個，中間唔使分隔）",
+    "studio.f.writeSeconds": "寫字秒數",
+    "studio.err.noStrokes": "「{chars}」暫時未寫得。寫得嘅字：{all}",
+    "studio.err.characters": "填 1 至 {n} 個中文字，中間唔使分隔，例如「人大」。",
+    "studio.w.writeSeconds": "第 {n} 個環節：寫字要俾長者每個字最少 {s} 秒。",
     "studio.railAdd": "加環節",
     "studio.pv.note": "呢個係大畫面嘅示意，要睇真實效果請播放課堂。",
     "studio.pv.says": "Tommy 會講（㩒一句就可以改）",
@@ -415,6 +427,10 @@
     "studio.f.rowHl": "重點字",
     "studio.kind.speak": "跟我說",
     "studio.kind.spell": "拼字比賽",
+    "studio.f.characters": "要寫的字（最多 4 個，中間不用分隔）",
+    "studio.err.noStrokes": "「{chars}」暫時不能寫。可以寫的字：{all}",
+    "studio.err.characters": "填 1 至 {n} 個中文字，中間不用分隔，例如「人大」。",
+    "studio.w.writeSeconds": "第 {n} 個環節：寫字要給長者每個字最少 {s} 秒。",
     "studio.part": "第 {n} 個環節",
     "studio.jsonApply": "使用這段 JSON",
     "studio.jsonBad": "無法讀取這段 JSON：{message}",
@@ -620,6 +636,13 @@
       { path: "seconds", type: "number", label: "studio.f.qaSeconds", min: 30, max: 300, optional: true },
       { path: "say", type: "line", label: "studio.f.qaSay", wide: true },
       { path: "close", type: "line", label: "studio.f.qaClose", wide: true, optional: true },
+    ],
+    write: [
+      { path: "title", type: "text", label: "studio.f.qaTitle", wide: true },
+      { path: "characters", type: "text", label: "studio.f.characters", wide: true },
+      { path: "ask", type: "line", label: "studio.f.ask", wide: true },
+      { path: "reveal", type: "line", label: "studio.f.reveal", wide: true },
+      { path: "seconds", type: "number", label: "studio.f.writeSeconds", min: 30, max: 600, optional: true },
     ],
     spell: [
       { path: "ask", type: "line", label: "studio.f.ask", wide: true },
@@ -997,7 +1020,7 @@
 
   // The editor shows one part at a time, like a slide: the rail on the left picks it. `state.sel` is
   // "settings", "intro", a scene's index or "outro".
-  const KIND_ICONS = { teach: "📖", ask: "🎤", quiz: "❓", speak: "🗣️", poll: "📊", spell: "🔤", fact: "💡", qa: "🙋" };
+  const KIND_ICONS = { teach: "📖", ask: "🎤", quiz: "❓", speak: "🗣️", poll: "📊", spell: "🔤", fact: "💡", qa: "🙋", write: "✍️" };
   function currentSel() {
     const n = state.script.scenes.length;
     if (typeof state.sel === "number") return state.sel < n ? state.sel : n ? n - 1 : "settings";
@@ -1275,7 +1298,14 @@
     }
     return null;
   }
-  const errorText = (message) => (message === "Required." ? t("studio.err.required") : message);
+  function errorText(message) {
+    if (message === "Required.") return t("studio.err.required");
+    const noStrokes = message.match(/^No stroke data for (.+?)\. Writable characters: (.+)$/);
+    if (noStrokes) return t("studio.err.noStrokes", { chars: noStrokes[1], all: noStrokes[2] });
+    const characters = message.match(/^1 to (\d+) Chinese characters/);
+    if (characters) return t("studio.err.characters", { n: characters[1] });
+    return message;
+  }
 
   // lessonWarnings() sentences, in the teacher's language where we know them.
   function warningText(w) {
@@ -1285,6 +1315,8 @@
     if (/song or sound quiz needs an `intro`/.test(w)) return t("studio.w.clipIntro", { n });
     if (/sharing question/.test(w)) return t("studio.w.sharing", { n });
     if (/must be inside <zh>/.test(w)) return t("studio.w.zh", { where: n ? t("studio.part", { n }) : "" });
+    const write = w.match(/a writing scene gives .* at least (\d+) seconds/);
+    if (write) return t("studio.w.writeSeconds", { n, s: write[1] });
     if (/at least 20 seconds/.test(w)) return t("studio.w.seconds", { n });
     if (/小朋友/.test(w)) return t("studio.w.children");
     return w;

@@ -49,6 +49,9 @@
     qa(s, { t }) {
       return `<h3 class="pv-title">${edit("title", s.title || "Q&A")}</h3><p class="pv-clock">${Math.floor((s.seconds || 90) / 60)}:${String((s.seconds || 90) % 60).padStart(2, "0")}</p><p class="pv-hint">${esc(t("studio.pv.qa"))}</p>`;
     },
+    write(s) {
+      return `<h3 class="pv-title">${edit("title", s.title)}</h3><p class="pv-write">${edit("characters", s.characters)}</p>`;
+    },
     spell(s) {
       return `<h3 class="pv-title">${esc((s.words || []).map((w) => w.emoji).join(" "))}</h3><p class="pv-hint">${esc((s.words || []).map((w) => w.word).join(" · "))}</p>`;
     },
@@ -73,6 +76,7 @@
       ["whySay", s.whySay, "studio.f.whySay"],
       ["doSay", s.doSay, "studio.f.doSay"],
     ],
+    write: (s) => [["ask", s.ask, "studio.f.ask"], ["reveal", s.reveal, "studio.f.reveal"]],
     qa: (s) => [["say", s.say, "studio.f.qaSay"], ["close", s.close, "studio.f.qaClose"]],
   };
 
