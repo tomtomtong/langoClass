@@ -1,6 +1,6 @@
 // The Classes tab: picking a class shows its students and a "Start class" button; only that
 // button opens the room.
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Redirect } from "expo-router";
 import { Text } from "react-native";
 import { teacherDisplayName, type ClassItem } from "@lango/core";
@@ -11,25 +11,22 @@ import { ClassesStage } from "../src/stage/ClassesStage.tsx";
 import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
 import { takeLinkClass } from "../src/oldHost.ts";
 import { studentCount, studentNames, useStartClass } from "../src/startClass.ts";
+import { useClassData, useClasses } from "../src/tabs/data.ts";
 
 export default function Classes() {
   const { t } = useI18n();
   const { tokens } = useStyles();
-  const { api, user, classItem, prefs } = useHostSession();
-  const [classes, setClasses] = useState<ClassItem[] | null>(null);
-  const [loadError, setLoadError] = useState("");
+  const { user, classItem, last, prefs } = useHostSession();
+  const { data: classes, error: loadError, reload: load } = useClasses();
   const [picked, setPicked] = useState<ClassItem | null>(null);
   const { start, opening, error: startError } = useStartClass();
   const error = loadError || startError;
 
-  const load = useCallback(() => {
-    setLoadError("");
-    setClasses(null);
-    api.classes().then(setClasses, (err) => setLoadError(String(err?.message || err)));
-  }, [api]);
-  useEffect(() => {
-    if (user) load();
-  }, [user, load]);
+  // The standard look shows one class beside the list: the one picked, else the last one opened,
+  // else the first.
+  const lastId = String(classItem?.id ?? last.classItem?.id ?? "");
+  const shown = picked || classes?.find((item) => String(item.id) === lastId) || classes?.[0] || null;
+  const data = useClassData(shown && !prefs.elderly ? String(shown.id) : "");
 
   // /host.html?class=5 (the CMS home page) opens that class as soon as the list is in.
   useEffect(() => {
@@ -40,19 +37,14 @@ export default function Classes() {
 
   const names = picked ? studentNames(picked) : [];
 
-  // The standard look shows one class beside the list: the one picked, else the last one opened,
-  // else the first.
   if (!prefs.elderly) {
-    const shown = picked || classes?.find((item) => String(item.id) === String(classItem?.id)) || classes?.[0] || null;
     return (
       <ClassesStage
-        teacher={teacherDisplayName(user)}
         classes={classes}
         selected={shown}
-        students={shown ? studentNames(shown) : []}
+        data={data}
         opening={opening}
         error={error}
-        activeId={classItem ? String(classItem.id) : undefined}
         studentCount={studentCount}
         onPick={setPicked}
         onStart={(item) => void start(item)}

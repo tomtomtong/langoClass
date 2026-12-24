@@ -270,6 +270,12 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
       const data = await call(`/api/cms/dashboard/progress?classId=${encodeURIComponent(String(classId))}`);
       return (data?.courses || []).map(presentCourseProgress);
     },
+    // The same for several classes in one request: class id -> its courses.
+    async classesProgress(classIds: (number | string)[]): Promise<Record<string, CourseProgress[]>> {
+      if (!classIds.length) return {};
+      const data = await call(`/api/cms/dashboard/progress?classIds=${encodeURIComponent(classIds.join(","))}`);
+      return Object.fromEntries((data?.classes || []).map((item: any) => [String(item?.classId), (item?.courses || []).map(presentCourseProgress)]));
+    },
     // Every score the class has saved, newest first (worker/d1-api.js listScores).
     async classScores(classId: number | string): Promise<ScoreRecord[]> {
       const data = await call(`/api/scores?classId=${encodeURIComponent(String(classId))}`);

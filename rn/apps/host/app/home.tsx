@@ -1,19 +1,26 @@
 // The Home tab: back to a room that is still open, carry on with the last class and course, or
 // start one of the teacher's classes with one press.
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Redirect, router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { formatRoomCode, teacherDisplayName, type ClassItem } from "@lango/core";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Path } from "react-native-svg";
+import { formatRoomCode, overallProgress, teacherDisplayName, type ClassItem } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { writingT } from "@lango/writing";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Button, Card, Heading, Screen } from "../src/kit.tsx";
-import { C, Decor, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "../src/stage/kit.tsx";
-import { Enter } from "../src/stage/Impact.tsx";
+import { C, PillButton, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
+import { Ring } from "../src/stage/charts.tsx";
+import { Poster } from "../src/stage/Poster.tsx";
 import { nav } from "../src/stage/Transition.tsx";
 import { web } from "../src/stage/css.ts";
 import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
 import { studentCount, useStartClass } from "../src/startClass.ts";
+import { LEFT, LILAC, LILAC_DEEP, PANEL_SHADOW, PageHead, RIGHT, TALL, TOP, panel } from "../src/tabs/parts.tsx";
+import { Slide, TabStage } from "../src/tabs/travel.tsx";
+import { useAllProgress, useClasses } from "../src/tabs/data.ts";
 
 // The title of the section the teacher was last on in the last course, if the server knows it.
 function useLastSection(): string {
@@ -42,28 +49,21 @@ function useLastSection(): string {
 export default function Home() {
   const { t, locale } = useI18n();
   const write = writingT(locale);
-  const { api, user, prefs, last, room, classItem, setCourse } = useHostSession();
-  const [classes, setClasses] = useState<ClassItem[] | null>(null);
-  const [loadError, setLoadError] = useState("");
+  const { user, prefs, last, room, classItem, course, setCourse } = useHostSession();
+  const { data: classes, error: loadError } = useClasses();
+  const progress = useAllProgress(prefs.elderly ? null : classes);
   const { start, opening, error: startError } = useStartClass();
   const lastSection = useLastSection();
   const error = loadError || startError;
 
-  const load = useCallback(() => {
-    setLoadError("");
-    api.classes().then(setClasses, (err) => setLoadError(String(err?.message || err)));
-  }, [api]);
-  useEffect(() => {
-    if (user) load();
-  }, [user, load]);
   if (!user) return <Redirect href="/" />;
 
   const openRoom = room.roomId ? { code: room.roomId, name: classItem?.name || "" } : null;
   const resume = () => nav.replace("/waiting");
   const carryOn = () => {
     if (!last.classItem) return;
-    const course = last.course;
-    void start(last.classItem, () => course && setCourse(course));
+    const again = last.course;
+    void start(last.classItem, () => again && setCourse(again));
   };
   const count = (item: ClassItem) => {
     const n = studentCount(item);
@@ -110,70 +110,95 @@ export default function Home() {
     );
   }
 
-  return (
-    <Stage background="sky">
-      <Decor />
-      <TopChip label={t("class.loggedInPrefix")} value={teacherDisplayName(user)} />
-      <StepTitle step={t("tabs.home")} title={t("home.title")} />
+  const hour = new Date().getHours();
+  const greeting = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening", { name: teacherDisplayName(user) });
+  const students = (classes || []).reduce((sum, item) => sum + (studentCount(item) || 0), 0);
+  const facts = classes?.length ? [{ value: classes.length, label: t("tabs.classes") }, { value: students, label: t("class.students") }] : [];
+  // The course on the big card, and how far its class got in it.
+  const heroClass = openRoom ? classItem : last.classItem;
+  const heroCourse = openRoom ? course : last.course;
+  const heroProgress = heroCourse && !heroCourse.lessonId && heroClass ? progress?.[String(heroClass.id)]?.find((item) => item.courseId === heroCourse.id) : undefined;
 
-      <Enter style={[s.panel, s.main, PANEL_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
-        {openRoom ? (
+  return (
+    <TabStage tab="home">
+      <PageHead title={greeting} facts={facts} />
+
+      <Slide style={[s.hero, PANEL_SHADOW]}>
+        <LinearGradient colors={["#8E2C93", "#4B2A86", "#241C57"]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
+        {heroCourse ? (
           <>
-            <T w={800} size={26} color="#C2410C" style={s.kicker}>
-              {t("home.resume")}
-            </T>
-            <T size={54} color={C.title} lines={2} style={{ lineHeight: 62 }}>
-              {openRoom.name || formatRoomCode(openRoom.code)}
-            </T>
-            <T w={700} size={24} color={C.ink}>
-              {t("home.resumeBody", { code: formatRoomCode(openRoom.code) })}
-            </T>
-            <View style={s.grow} />
-            <PillButton label={t("home.resume")} onPress={resume} tone="orange" height={76} size={30} next preferred testID="home-resume" />
-          </>
-        ) : last.classItem ? (
-          <>
-            <T w={800} size={26} color={C.primary} style={s.kicker}>
-              {t("home.continue")}
-            </T>
-            <T size={54} color={C.title} lines={2} style={{ lineHeight: 62 }}>
-              {last.classItem.name}
-            </T>
-            {!!last.course && (
-              <T w={800} size={30} color={C.magenta} lines={2}>
-                {last.course.name}
-              </T>
-            )}
-            {!!lastSection && (
-              <T w={700} size={24} color={C.ink} lines={2}>
-                {t("home.lastSection", { section: lastSection })}
-              </T>
-            )}
-            <View style={s.grow} />
-            <PillButton label={opening ? t("class.creating") : t("home.continue")} onPress={carryOn} disabled={!!opening} height={76} size={30} next preferred testID="home-continue" />
+            <Poster course={heroCourse} height={HERO_PICTURE} style={s.heroPoster} />
+            <LinearGradient colors={["rgba(31,22,74,0)", "rgba(31,22,74,0.9)", "#1F164A"]} locations={[0, 0.42, 0.66]} style={s.heroShade} />
           </>
         ) : (
           <>
-            <T w={800} size={30} color={C.ink} style={{ lineHeight: 42 }}>
-              {t("home.none")}
-            </T>
-            <View style={s.grow} />
-            <PillButton label={t("tabs.classes")} onPress={() => nav.replace("/classes")} height={76} size={30} next preferred testID="home-to-classes" />
+            <Rays />
+            <Image source={TOMMY} style={s.heroTommy} contentFit="contain" accessible={false} />
           </>
         )}
-      </Enter>
+        {heroProgress && (
+          <View style={s.heroRing}>
+            <Ring percent={heroProgress.percent} size={124} band={13} ink="#FFFFFF" color="#FECA57" track="rgba(255,255,255,0.2)" label={heroProgress.name} />
+          </View>
+        )}
+        <View style={[s.heroText, !heroCourse && { right: 440 }, !!heroProgress && { right: 200 }]}>
+          {heroClass ? (
+            <>
+              {/* Class and course side by side: low enough to leave the writing on a cover alone. */}
+              <View style={s.heroNames}>
+                <T size={84} color="#FFFFFF" lines={1} style={{ lineHeight: 92, letterSpacing: -1.5, flexShrink: 1, maxWidth: heroCourse ? 420 : undefined }}>
+                  {heroClass.name}
+                </T>
+                {!!heroCourse && (
+                  <View style={{ flex: 1 }}>
+                    <T w={800} size={32} color="#FFFFFF" lines={1} style={{ lineHeight: 42 }}>
+                      {heroCourse.name}
+                    </T>
+                    {(openRoom || !!lastSection) && (
+                      <T w={700} size={24} color="rgba(255,255,255,0.86)" lines={1} style={{ lineHeight: 34 }}>
+                        {openRoom ? t("home.resumeBody", { code: formatRoomCode(openRoom.code) }) : t("home.lastSection", { section: lastSection })}
+                      </T>
+                    )}
+                  </View>
+                )}
+              </View>
+              {!heroCourse && openRoom && (
+                <T w={700} size={24} color="rgba(255,255,255,0.86)" lines={1} style={{ lineHeight: 34 }}>
+                  {t("home.resumeBody", { code: formatRoomCode(openRoom.code) })}
+                </T>
+              )}
+              <View style={{ marginTop: 22, alignSelf: "flex-start" }}>
+                {openRoom ? (
+                  <PillButton label={t("home.resume")} onPress={resume} tone="orange" height={84} size={32} width={420} next preferred testID="home-resume" />
+                ) : (
+                  <PillButton label={opening ? t("class.creating") : t("home.continue")} onPress={carryOn} disabled={!!opening} tone="orange" height={84} size={32} width={420} next preferred testID="home-continue" />
+                )}
+              </View>
+            </>
+          ) : (
+            <T size={54} color="#FFFFFF" lines={3} style={{ lineHeight: 72 }}>
+              {t("home.none")}
+            </T>
+          )}
+        </View>
+      </Slide>
 
-      <Enter style={[s.panel, s.side, PANEL_SHADOW]} from={{ y: 22 }} delay={120} duration={550} ease="expo">
+      <Slide depth={1} style={[s.side, PANEL_SHADOW]}>
         <View style={s.sideHead}>
-          <T w={800} size={26} color={C.teal} style={[s.kicker, { flex: 1 }]}>
+          <T size={34} color={C.title} style={{ flex: 1 }} accessibilityRole="header">
             {t("home.myClasses")}
           </T>
-          <PillButton label={write("entry")} onPress={() => nav.replace("/write")} tone="ghost" height={52} size={22} testID="home-write" />
+          <PillButton label={write("entry")} onPress={() => nav.replace("/write")} tone="ghost" height={54} size={22} testID="home-write" />
         </View>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 26, paddingBottom: 26 }} showsVerticalScrollIndicator={false}>
           {!classes && !loadError && (
-            <T w={700} size={22} color={C.ink}>
+            <T w={700} size={24} color={C.ink}>
               {t("class.loading")}
+            </T>
+          )}
+          {classes && !classes.length && (
+            <T w={700} size={24} color={C.ink} style={{ lineHeight: 34 }}>
+              {t("class.none")}
             </T>
           )}
           {classes?.map((item) => {
@@ -186,48 +211,72 @@ export default function Home() {
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name} ${t("class.start")}`}
                 testID={`home-class-${id}`}
-                style={({ pressed, focused }: any) => [s.row, (pressed || focused) && s.rowFocus, !!opening && opening !== id && { opacity: 0.6 }]}
+                style={({ pressed, focused, hovered }: any) => [s.row, ROW_EASE, hovered && s.rowHover, (pressed || focused) && s.rowFocus, !!opening && opening !== id && { opacity: 0.5 }]}
               >
+                <Ring percent={overallProgress(progress?.[id] || []).percent} size={82} band={9} number={23} label={t("tabs.progress")} />
                 <View style={{ flex: 1 }}>
-                  <T size={28} color={C.ink} lines={1}>
+                  <T size={34} color={C.title} lines={1} style={{ lineHeight: 42 }}>
                     {item.name}
                   </T>
-                  <T w={800} size={18} color={C.inkStrong}>
+                  <T w={800} size={20} color={C.ink}>
                     {opening === id ? t("class.creating") : count(item)}
                   </T>
                 </View>
-                <View style={s.rowStart}>
-                  <T size={20} color="#FFFFFF">
-                    {t("class.start")}
-                  </T>
+                <T size={22} color={C.primaryDeep}>
+                  {t("class.start")}
+                </T>
+                <View style={s.play}>
+                  <Svg width={22} height={22} viewBox="0 0 24 24">
+                    <Path d="M7 4.6v14.8c0 1 1.1 1.6 2 1.1l12-7.4c.8-.5.8-1.7 0-2.2L9 3.5c-.9-.5-2 .1-2 1.1Z" fill="#FFFFFF" />
+                  </Svg>
                 </View>
               </Pressable>
             );
           })}
         </ScrollView>
-      </Enter>
+      </Slide>
 
       {!!error && (
-        <View style={{ position: "absolute", top: 300, left: 0, right: 0 }}>
+        <View style={{ position: "absolute", top: 20, left: 0, right: 0 }}>
           <Toast text={error} tone="wrong" />
         </View>
       )}
-      <UtilityBar onSettings />
+      <UtilityBar onSettings still />
       <StageTabBar active="home" />
-    </Stage>
+    </TabStage>
   );
 }
 
-const PANEL_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 18px 40px rgba(0,0,0,0.16)" });
+// Light behind Tommy on the first visit's card.
+function Rays() {
+  return (
+    <Svg width={900} height={900} viewBox="0 0 100 100" style={{ position: "absolute", right: -190, bottom: -330 }}>
+      {Array.from({ length: 12 }, (_, i) => {
+        const a = (i * Math.PI) / 6;
+        const b = a + Math.PI / 12;
+        return <Path key={i} d={`M50 50L${50 + Math.cos(a) * 50} ${50 + Math.sin(a) * 50}L${50 + Math.cos(b) * 50} ${50 + Math.sin(b) * 50}Z`} fill="rgba(255,255,255,0.08)" />;
+      })}
+    </Svg>
+  );
+}
+
+const TOMMY = require("../assets/stage/transition-tommy-1.webp");
+const HERO_W = 1040;
+const HERO_PICTURE = Math.round((HERO_W * 9) / 16);
+const ROW_EASE = web({ transition: "background-color 160ms, transform 160ms" });
 
 const s = StyleSheet.create({
-  panel: { position: "absolute", top: 360, height: 560, padding: 36, gap: 14, borderRadius: 32, borderWidth: 4, backgroundColor: "rgba(255,255,255,0.94)" },
-  main: { left: 200, width: 700, borderColor: "rgba(162,89,255,0.35)" },
-  side: { left: 940, width: 780, borderColor: "rgba(0,127,120,0.3)" },
-  kicker: { letterSpacing: 1, textTransform: "uppercase" },
-  grow: { flex: 1 },
-  sideHead: { flexDirection: "row", alignItems: "center", gap: 16 },
-  row: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 14, paddingHorizontal: 20, borderRadius: 22, borderWidth: 2, borderColor: C.teal, backgroundColor: C.tealSoft },
-  rowFocus: { borderColor: "#2D73B5", transform: [{ scale: 1.02 }] },
-  rowStart: { paddingHorizontal: 22, height: 48, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: C.primaryDeep },
+  hero: { ...panel, position: "absolute", left: LEFT, top: TOP, width: HERO_W, height: TALL, overflow: "hidden", backgroundColor: "#1F164A" },
+  heroPoster: { position: "absolute", top: 0, left: 0, width: HERO_W, borderRadius: 0 },
+  heroShade: { position: "absolute", left: 0, right: 0, top: 310, bottom: 0 },
+  heroText: { position: "absolute", left: 48, right: 48, bottom: 48 },
+  heroNames: { flexDirection: "row", alignItems: "center", gap: 26 },
+  heroRing: { position: "absolute", right: 44, bottom: 48 },
+  heroTommy: { position: "absolute", right: -10, bottom: -26, width: 560, height: 560 },
+  side: { ...panel, position: "absolute", left: LEFT + HERO_W + 32, top: TOP, width: RIGHT - LEFT - HERO_W - 32, height: TALL, overflow: "hidden" },
+  sideHead: { flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 34, paddingTop: 28, paddingBottom: 18 },
+  row: { flexDirection: "row", alignItems: "center", gap: 18, paddingVertical: 16, paddingHorizontal: 18, borderRadius: 26, borderWidth: 4, borderColor: "transparent", backgroundColor: LILAC },
+  rowHover: { backgroundColor: LILAC_DEEP },
+  rowFocus: { borderColor: "#2D73B5" },
+  play: { width: 56, height: 56, borderRadius: 28, paddingLeft: 3, alignItems: "center", justifyContent: "center", backgroundColor: C.primaryDeep },
 });

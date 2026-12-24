@@ -38,7 +38,7 @@
 ## 5. 主要改動
 
 - **開房時間**：由「揀班即開」改成撳「開堂」先開。`courses` 唔再需要 `roomId`；`listCourses` 本身已接受冇 `classId`。
-- **路由**：tab 係普通 route：`/home`、`/classes`、`/account`（設定 tab；`/settings` 留返畀上堂時個設定掣用）。每頁自己畫 tab bar，切 tab 唔播轉場；上堂頁照舊。冇用 `(tabs)` group，因為 host 用自己嘅 stage 同 `nav` 轉場。
+- **路由**：tab 係普通 route：`/home`、`/classes`、`/account`（設定 tab；`/settings` 留返畀上堂時個設定掣用）。每頁自己畫 tab bar，標準畫面切 tab 會播過場（見第 9 節），長者模式唔播；上堂頁照舊。冇用 `(tabs)` group，因為 host 用自己嘅 stage 同 `nav` 轉場。
 - **記住上次**：記低上次個 tab、班、課程，重開 app 揀返。
 - **返回課堂**：有房仲開緊就顯示「返回課堂」，唔好開多一間。
 - **開房快啲**：揀咗課程同班之後，背後先準備，撳「開堂」即開。
@@ -62,3 +62,10 @@ CMS 嘅編輯（改課程、出題）留喺 CMS。Host 只做「準備同上堂�
 
 - 手機直向：host 成個 1920 x 1080 stage 縮到好細，用唔到。要決定支唔支援手機（唔支援就叫人打橫部機）。
 - 長者模式要唔要睇到進度？
+
+## 9. 靚版同過場（2026-12-25，標準畫面；長者模式照舊）
+
+- **五個 tab 係同一片天空嘅五個位**：切 tab 時天空平移，內容跟方向滑走再滑入，tab bar 粒藥丸滑過去，icon 郁一下。觸控屏可以左右掃。動畫值放喺 module 度（`src/tabs/travel.tsx`），換 route 都唔會斷；`_layout` 嘅 `TravelKeeper` 唔可以拆，拆咗動畫會停喺半路。系統開咗「減少動態效果」就唔播。
+- **資料圖**（`src/stage/charts.tsx`）：完成度圓環、每堂平均分柱（撳一條睇嗰堂）、出席座位（空心虛線＝冇嚟，唔靠顏色分）。數由 `@lango/core` `host/progress.ts` 計。
+- **課程**：向下碌時 tab bar 縮細；撳封面會飛入詳情頁（`src/stage/CourseDetail.tsx`），返回時飛返原位。
+- **資料**：`src/tabs/data.ts` 喺記憶體記住每位老師睇過嘅嘢，返嚟唔使再等。
