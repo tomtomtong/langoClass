@@ -94,6 +94,9 @@
     "studio.f.hook": "Question that hooks them",
     "studio.f.hookSay": "Tommy asks it",
     "studio.f.bubble": "Speech bubble",
+    "studio.f.turn": "Character line",
+    "studio.f.speaker": "Who talks",
+    "studio.f.turnText": "What they say",
     "studio.f.why": "Why (one plain sentence)",
     "studio.f.whySay": "Tommy explains",
     "studio.f.doIt": "Something to do (on screen)",
@@ -270,6 +273,9 @@
     "studio.f.hook": "引起興趣嘅問題",
     "studio.f.hookSay": "Tommy 點問",
     "studio.f.bubble": "對話框",
+    "studio.f.turn": "角色對話",
+    "studio.f.speaker": "邊個講",
+    "studio.f.turnText": "講咩",
     "studio.f.why": "點解（一句簡單嘅話）",
     "studio.f.whySay": "Tommy 解釋",
     "studio.f.doIt": "一齊做嘅動作（畫面）",
@@ -370,6 +376,8 @@
     "studio.f.speakLanguage": "句子的語言",
     "studio.f.q": "畫面上的問題",
     "studio.f.hook": "引起興趣的問題",
+    "studio.f.speaker": "誰說",
+    "studio.f.turnText": "說什麼",
     "studio.f.bye": "畫面上的再見",
     "studio.pickTitle": "選圖",
     "studio.uploading": "上載中…",
@@ -545,6 +553,9 @@
   // type: text | line (spoken) | lines (one per line) | words (comma list) | number | bool | select |
   //       options | correct | picture | group (a repeating set of fields)
   const KINDS = ["teach", "ask", "quiz", "speak", "poll", "spell", "fact", "qa"];
+  const hasDialogue = (scene) => Boolean(scene?.dialogue?.length);
+  // Everyone who has a voice in this lesson: its cast, and whoever already talks in it.
+  const speakersOf = (script) => [...new Set([...(script?.cast || []).map((c) => c?.name), ...(script?.scenes || []).flatMap((s) => (s?.dialogue || []).map((turn) => turn?.speaker))].filter(Boolean))];
   const SCENE_FIELDS = {
     teach: [
       { path: "title", type: "words", label: "studio.f.titleWords", wide: true },
@@ -632,8 +643,23 @@
       { path: "hook", type: "text", label: "studio.f.hook", wide: true },
       { path: "hookSay", type: "line", label: "studio.f.hookSay", wide: true },
       { path: "art.image", type: "picture", label: "studio.f.picture", optional: true },
-      { path: "bubble", type: "text", label: "studio.f.bubble" },
-      { path: "say", type: "line", label: "studio.f.say", wide: true },
+      // Where characters talk, their lines play instead of the bubble and Tommy's telling (autoclass-live.js
+      // playStory), so those two are offered only where they are used.
+      { path: "bubble", type: "text", label: "studio.f.bubble", when: (scene) => !hasDialogue(scene) },
+      { path: "say", type: "line", label: "studio.f.say", wide: true, when: (scene) => !hasDialogue(scene) },
+      {
+        path: "dialogue",
+        type: "group",
+        label: "studio.f.turn",
+        min: 1,
+        max: 6,
+        when: hasDialogue,
+        add: () => ({ speaker: speakersOf(state.script)[0] || "", text: "" }),
+        item: [
+          { path: "speaker", type: "speaker", label: "studio.f.speaker" },
+          { path: "text", type: "line", label: "studio.f.turnText", wide: true },
+        ],
+      },
       { path: "why", type: "text", label: "studio.f.why", wide: true },
       { path: "whySay", type: "line", label: "studio.f.whySay", wide: true },
       { path: "doIt", type: "text", label: "studio.f.doIt", optional: true },
@@ -919,6 +945,8 @@
         const choices = [...f.choices, ...own.map((name) => [name, `${name} (${t("studio.mood.track")})`])];
         return `<label class="field"><span>${label}</span><select ${attrs}>${choices.map(([v, k]) => `<option value="${esc(v)}" ${String(value ?? "") === v ? "selected" : ""}>${esc(k.startsWith("studio.") ? t(k) : k)}</option>`).join("")}</select></label>`;
       }
+      case "speaker":
+        return `<label class="field"><span>${label}</span><select ${attrs}>${speakersOf(state.script).map((name) => `<option value="${esc(name)}" ${value === name ? "selected" : ""}>${esc(name)}</option>`).join("")}</select></label>`;
       case "language":
         return `<label class="field"><span>${label}</span><select ${attrs}>${LANGS.map((l) => `<option value="${l.code}" ${value === l.code ? "selected" : ""}>${esc(t(l.key))}</option>`).join("")}</select></label>`;
       case "picture":
@@ -1038,7 +1066,7 @@
     if (sel === "settings") section = sectionHtml(t("studio.sec.settings"), SETTINGS_FIELDS);
     else if (sel === "intro") section = sectionHtml(t("studio.sec.intro"), INTRO_FIELDS);
     else if (sel === "outro") section = sectionHtml(t("studio.sec.outro"), OUTRO_FIELDS);
-    else section = sectionHtml(t("studio.part", { n: sel + 1 }), [...(SCENE_FIELDS[s.scenes[sel]?.kind] || []), ...PLAN_FIELDS], { base: `scenes.${sel}`, kind: s.scenes[sel]?.kind, index: sel });
+    else section = sectionHtml(t("studio.part", { n: sel + 1 }), [...(SCENE_FIELDS[s.scenes[sel]?.kind] || []).filter((f) => !f.when || f.when(s.scenes[sel])), ...PLAN_FIELDS], { base: `scenes.${sel}`, kind: s.scenes[sel]?.kind, index: sel });
     $("#edit-form").innerHTML = previewHtml() + section;
     renderRail();
     showFieldErrors();
@@ -1169,35 +1197,55 @@
   }
 
   // ── Saving and checking ────────────────────────────────────────────────────────────────────
+  // The teacher can go on typing, or open another lesson, while a save is on its way. What comes back is only what was
+  // sent: it never replaces newer words, and never lands in another lesson.
   async function save({ quiet = false } = {}) {
-    if (state.saving) return;
+    if (state.saving) {
+      if (!quiet) state.saveAgain = true;
+      return;
+    }
     state.saving = true;
+    state.saveAgain = false;
     if (!quiet) renderSave(t("studio.saving"));
+    const id = state.id;
+    const sent = JSON.stringify(state.script);
     try {
-      const data = await api(`/api/autoclass/lessons/${encodeURIComponent(state.id)}`, { method: "PUT", body: state.script });
-      state.lesson = data.lesson;
-      state.errors = [];
-      const warnings = data.warnings || [];
-      // Ticks stay on warnings that are still there.
-      state.acks = new Set([...state.acks].filter((w) => warnings.includes(w)));
-      state.warnings = warnings;
-      if (!quiet || state.dirty) {
-        state.script = structuredClone(data.lesson.script);
+      const data = await api(`/api/autoclass/lessons/${encodeURIComponent(id)}`, { method: "PUT", body: state.script });
+      if (state.id === id) {
+        const edited = JSON.stringify(state.script) !== sent;
+        state.lesson = data.lesson;
+        state.errors = [];
+        const warnings = data.warnings || [];
+        // Ticks stay on warnings that are still there.
+        state.acks = new Set([...state.acks].filter((w) => warnings.includes(w)));
+        state.warnings = warnings;
+        state.dirty = edited;
+        if (!edited) {
+          clearTimeout(draftTimer);
+          localStorage.removeItem(DRAFT_KEY(id));
+          if (!quiet) {
+            state.script = structuredClone(data.lesson.script);
+            renderForm();
+          }
+        }
       }
-      state.dirty = false;
-      localStorage.removeItem(DRAFT_KEY(state.id));
-      if (!quiet) renderForm();
     } catch (err) {
-      if (err.status === 400 && err.data?.errors) {
-        state.errors = err.data.errors;
-        state.warnings = null;
-      } else setError(err.message);
+      if (state.id === id) {
+        if (err.status === 400 && err.data?.errors) {
+          state.errors = err.data.errors;
+          state.warnings = null;
+        } else setError(err.message);
+      }
     } finally {
       state.saving = false;
-      showFieldErrors();
-      renderSave();
-      renderCheck();
-      renderRender();
+      if (state.id === id) {
+        showFieldErrors();
+        renderSave();
+        renderCheck();
+        renderRender();
+        // Save was pressed again while this one was on its way.
+        if (state.saveAgain && state.dirty) save();
+      } else if (state.script?.id === state.id && !state.dirty) save({ quiet: true }); // the lesson opened meanwhile still needs its check
     }
   }
 

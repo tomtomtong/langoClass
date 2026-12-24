@@ -102,3 +102,13 @@ test("every label the studio page marks for translation has its words, and the A
   const add = studio.slice(studio.indexOf("addMessages(en, yue, zhTw)"));
   assert.ok(add.slice(0, add.indexOf("},\n")).includes("applyDom"), "addMessages draws the page labels again");
 });
+
+test("where characters talk, their lines are shown to edit, not the bubble and telling that never play", () => {
+  const scene = { kind: "fact", hook: "h", hookSay: "hs", bubble: "BUBBLE", say: "TELLING", whySay: "ws", art: { scene: "p1-ren-slim" } };
+  const talk = render({ ...scene, dialogue: [{ speaker: "Dan", text: "one" }, { speaker: "Ryan", text: "two" }] }, { t });
+  assert.doesNotMatch(talk.card + talk.says, /BUBBLE|TELLING/);
+  assert.match(talk.says, /<small>Ryan<\/small><div[^>]*data-edit="dialogue\.1\.text"[^>]*>two</);
+  const alone = render(scene, { t });
+  assert.match(alone.card, /BUBBLE/);
+  assert.match(alone.says, /data-edit="say"[^>]*>TELLING</);
+});
