@@ -16,13 +16,16 @@ import { Confirm } from "../src/kit.tsx";
 import { T } from "../src/stage/kit.tsx";
 import { Big, E, ElderlyPage, H, P, Panel } from "../src/tabs/elderly.tsx";
 import { playEffect, setSound, useSound } from "../src/sound.ts";
+import { LessonReel } from "../src/stage/LessonReel.tsx";
 import { WaitingStage } from "../src/stage/WaitingStage.tsx";
+import { previewLabel, useLessonPreview } from "../src/useLessonPreview.ts";
 
 export default function Waiting() {
   useKeepAwake();
   const { t } = useI18n();
   const { width, height } = useWindowDimensions();
   const { api, origin, user, room, classItem, course, endRoom, prefs } = useHostSession();
+  const preview = useLessonPreview();
   const joinUrl = useJoinUrl(api, origin, room.roomId, prefs.locale);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // The app-wide music (src/sound.ts); its switch is the Sound menu's music switch.
@@ -34,6 +37,7 @@ export default function Waiting() {
   if (!room.roomId) return <Redirect href="/classes" />;
 
   const wide = width >= 900;
+  const roomy = width >= 1200;
   // The room code must stay on screen under the QR code on an iPad in landscape, and on a phone.
   const qrSize = width < 600 ? 170 : Math.max(200, Math.min(wide ? 460 : 300, width - 110, height - 510));
   const shortUrl = joinUrl.replace(/^https?:\/\//, "").replace(/\?.*$/, "");
@@ -65,7 +69,7 @@ export default function Waiting() {
     />
   );
 
-  // The standard look is the old web host's; the elderly look is src/tabs/elderly.tsx's.
+  // The standard look is src/stage/WaitingStage.tsx; the elderly look is src/tabs/elderly.tsx's.
   if (!prefs.elderly) {
     return (
       <>
@@ -73,6 +77,7 @@ export default function Waiting() {
           className={classItem?.name || ""}
           roomCode={room.roomId}
           joinUrl={joinUrl}
+          preview={preview}
           rows={lobby.rows}
           joined={lobby.rosterTotal ? lobby.rosterJoined : lobby.online}
           total={lobby.rosterTotal || lobby.online}
@@ -100,7 +105,7 @@ export default function Waiting() {
       footer={
         <>
           <Foot tone={status ? "wrong" : undefined} live>
-            {status || t("waiting.studentsSubtitle")}
+            {status || (lobby.rosterTotal && lobby.rosterJoined ? t("host.joined", { joined: lobby.rosterJoined, total: lobby.rosterTotal }) : t("waiting.studentsSubtitle"))}
           </Foot>
           <Big label={music.muted ? t("host.autoclassMusicOff") : t("host.autoclassMusic")} onPress={music.toggleMusic} quiet testID="waiting-music" />
           <Big label={t("common.start")} onPress={start} preferred testID="start" style={{ minWidth: 240 }} />
@@ -122,7 +127,17 @@ export default function Waiting() {
           </View>
         </Panel>
         <View style={[{ gap: 16 }, wide && { flex: 1 }]}>
-          <WaitingClock />
+          {/* The clock stands beside the preview where there is room, so who has joined stays in view. */}
+          <View style={roomy ? { flexDirection: "row", gap: 16 } : { gap: 16 }}>
+            {!roomy && <WaitingClock />}
+            {preview && (
+              <Panel style={[{ paddingHorizontal: 12, paddingVertical: 12 }, roomy && { flex: 1 }]}>
+                {width < 600 && !!previewLabel(preview, t) && <H>{previewLabel(preview, t)}</H>}
+                <LessonReel clips={preview.clips} label={width < 600 ? "" : previewLabel(preview, t)} still style={{ width: "100%", aspectRatio: 16 / 9 }} />
+              </Panel>
+            )}
+            {roomy && <WaitingClock upright={!!preview} />}
+          </View>
           <Panel>
             <H>{t("waiting.studentsTitle")}</H>
             {!!lobby.rosterTotal && <Bar share={lobby.rosterJoined / lobby.rosterTotal} color={E.good} />}
@@ -198,7 +213,7 @@ function Joining({ row, pop }: { row: LobbyRow; pop: boolean }) {
 }
 
 // "Start in 05 : 00": five minutes from when the waiting room opens, with a ring running down.
-function WaitingClock() {
+function WaitingClock({ upright }: { upright?: boolean }) {
   const { t } = useI18n();
   const endsAt = useRef(Date.now() + WAITING_SECONDS * 1000).current;
   const [left, setLeft] = useState(WAITING_SECONDS);
@@ -208,11 +223,11 @@ function WaitingClock() {
   }, [endsAt]);
   const urgent = left > 0 && left <= WAITING_URGENT_SECONDS;
   return (
-    <Panel style={{ flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 18 }}>
+    <Panel style={upright ? { width: 260, alignItems: "center", justifyContent: "center", gap: 12 } : { flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 18 }}>
       <View style={{ width: 84, height: 84 }}>
         <Ring share={left / WAITING_SECONDS} color={urgent ? E.wrong : E.purple} size={84} />
       </View>
-      <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 20 }}>
+      <View style={upright ? { alignItems: "center" } : { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 20 }}>
         <H>{t("waiting.startIn")}</H>
         <T size={56} color={urgent ? E.wrong : E.ink} style={{ fontVariant: ["tabular-nums"] }} accessibilityLiveRegion={urgent ? "polite" : undefined} testID="waiting-clock">
           {formatWaitingTimer(left)}

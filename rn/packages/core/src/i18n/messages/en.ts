@@ -812,6 +812,7 @@ const messages: Record<string, string> = {
  "waiting.joinedMore": "{name} + {n} more joined",
  "waiting.joinedOne": "{name} joined",
  "waiting.onlinePrefix": "Online",
+ "waiting.preview": "Coming up today",
  "waiting.qrHint": "Tap for QR",
  "waiting.registeredCountLabel": "registered",
  "waiting.roomCode": "Room Code",

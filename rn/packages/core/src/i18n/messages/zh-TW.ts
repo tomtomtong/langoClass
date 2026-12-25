@@ -810,6 +810,7 @@ const messages: Record<string, string> = {
  "waiting.joinedMore": "{name} + {n} 人加入了",
  "waiting.joinedOne": "{name} 加入了",
  "waiting.onlinePrefix": "已上線",
+ "waiting.preview": "今日預告",
  "waiting.qrHint": "點擊顯示 QR code",
  "waiting.registeredCountLabel": "已註冊",
  "waiting.roomCode": "房間代碼",
