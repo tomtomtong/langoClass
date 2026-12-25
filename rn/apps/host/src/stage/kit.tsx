@@ -307,7 +307,7 @@ export function PillButton({
               colors={inv ? [INK, INK] : look.colors}
               start={look.horizontal ? { x: 0, y: 0.5 } : { x: 0.5, y: 0 }}
               end={look.horizontal ? { x: 1, y: 0.5 } : { x: 0.5, y: 1 }}
-              style={[s.face, { minHeight: height }, WEB ? ({ boxShadow: pressed ? look.pressedShadow : look.shadow } as any) : tone === "ghost" ? s.ghostFace : s.shineFace]}
+              style={[s.face, { minHeight: height }, height > 70 && { paddingHorizontal: 28 }, WEB ? ({ boxShadow: pressed ? look.pressedShadow : look.shadow } as any) : tone === "ghost" ? s.ghostFace : s.shineFace]}
             >
               {/* The arrow slots only when there is an arrow, so a short button ("Cancel") keeps its label. */}
               {balanced && !back && <View style={s.slot} />}
@@ -342,59 +342,6 @@ function withSound(onPress: () => void, back?: boolean, next?: boolean) {
     else if (back) playEffect("pageBack");
     onPress();
   };
-}
-
-// The 3D purple and orange buttons on the quiz results (.host-mcq-result-footer .host-mcq-footer-btn).
-const GAME = {
-  purple: {
-    colors: ["#D8B4FE", "#A855F7", "#9333EA", "#7E22CE"],
-    locations: [0, 0.38, 0.72, 1],
-    shadow: "inset 0 3px 0 rgba(255,255,255,0.38), inset 0 -5px 0 rgba(76,29,149,0.42), 0 10px 0 #5b21b6, 0 16px 26px rgba(88,28,135,0.38)",
-    pressed: "inset 0 3px 0 rgba(255,255,255,0.38), inset 0 -5px 0 rgba(76,29,149,0.42), 0 4px 0 #5b21b6, 0 8px 14px rgba(88,28,135,0.38)",
-    edge: "#5B21B6",
-    text: "0 2px 0 rgba(76,29,149,0.45)",
-  },
-  orange: {
-    colors: ["#FFE082", "#FFC947", "#FF9F43", "#F97316"],
-    locations: [0, 0.4, 0.78, 1],
-    shadow: "inset 0 4px 0 rgba(255,255,255,0.42), inset 0 -6px 0 rgba(234,88,12,0.38), 0 11px 0 #c2410c, 0 18px 30px rgba(249,115,22,0.42)",
-    pressed: "inset 0 4px 0 rgba(255,255,255,0.42), inset 0 -6px 0 rgba(234,88,12,0.38), 0 4px 0 #c2410c, 0 8px 16px rgba(249,115,22,0.42)",
-    edge: "#C2410C",
-    text: "0 2px 0 rgba(194,65,12,0.4)",
-  },
-} as const;
-export function GameButton({ tone, label, onPress, back, next, disabled, testID, preferred }: { tone: "purple" | "orange"; label: string; onPress: () => void; back?: boolean; next?: boolean; disabled?: boolean; testID?: string; preferred?: boolean }) {
-  const look = GAME[tone];
-  const tv = preferred ? ({ hasTVPreferredFocus: true } as object) : {};
-  const squash = useSquash();
-  const frame = useImpactFrame();
-  const { bursts, fire } = useFire(withSound(onPress, back, next), () => (frame.flash(), squash.kick()));
-  const inv = frame.inverted;
-  return (
-    <Pressable {...tv} onPress={fire} onPressIn={squash.press} onPressOut={squash.release} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} testID={testID} style={{ opacity: disabled ? 0.5 : tone === "orange" ? 0.95 : 1 }}>
-      {({ pressed, focused }: any) => (
-        <Animated.View style={squash.style}>
-          <LinearGradient
-            colors={inv ? [INK, INK] : (look.colors as unknown as [string, string, ...string[]])}
-            locations={inv ? [0, 1] : (look.locations as unknown as [number, number, ...number[]])}
-            style={[s.game, back ? { paddingLeft: 22, paddingRight: 41 } : { paddingLeft: 66, paddingRight: 22 }, { transform: [{ translateY: pressed ? 6 : 0 }] }, WEB ? ({ boxShadow: pressed ? look.pressed : look.shadow } as any) : { borderBottomWidth: 8, borderBottomColor: look.edge }, focused && s.focusRing]}
-          >
-            {back && (
-              <LinearGradient colors={["#F3E8FF", "#C084FC", "#9333EA"]} locations={[0, 0.55, 1]} style={[s.gameFace, WEB ? ({ boxShadow: "inset 0 2px 0 rgba(255,255,255,0.55), inset 0 -3px 0 rgba(91,33,182,0.35), 0 4px 0 rgba(91,33,182,0.55)" } as any) : null]}>
-                <Arrow size={22} />
-              </LinearGradient>
-            )}
-            <Text style={[nunito(900), { fontSize: 28, color: "#FFFFFF", letterSpacing: 0.56 }, WEB ? ({ textShadow: look.text } as any) : null]} numberOfLines={1}>
-              {label}
-            </Text>
-            {next && <Arrow size={22} flip />}
-            <Wedges shown={pressed && !disabled && !inv} ink="#FFFFFF" />
-          </LinearGradient>
-          <Burst bursts={bursts} color={tone === "orange" ? "#FFE08A" : "#E9B8FF"} size={210} />
-        </Animated.View>
-      )}
-    </Pressable>
-  );
 }
 
 // The frosted pill in the bottom-left corner that holds Back / Start (.course-toolbar,
@@ -700,8 +647,6 @@ const s = StyleSheet.create({
   edge: { borderRadius: 999 },
   face: { borderRadius: 999, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16 },
   slot: { width: 36, alignItems: "flex-start", justifyContent: "center" },
-  game: { height: 70, borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 14, paddingTop: 4, paddingBottom: 2 },
-  gameFace: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   shineFace: { borderWidth: 2, borderColor: "rgba(255,255,255,0.35)" },
   ghostFace: { borderWidth: 2, borderColor: C.primary, paddingLeft: 12 },
   arrowFace: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },

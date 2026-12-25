@@ -13,20 +13,21 @@ import { SLIDE_ADVANCE_MS, slideIsCard, slidesBack, slidesForward, slidesGo, sli
 import { useI18n, type Tokens } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
-import { Button, useStyles } from "../src/kit.tsx";
+import { useStyles } from "../src/kit.tsx";
 import { Bar, usePictureWidth } from "../src/elderlyRoom.tsx";
 import { Big, P } from "../src/tabs/elderly.tsx";
-import { ExerciseFrame, WrapUpBoards, exerciseStyles } from "../src/exerciseKit.tsx";
+import { ExerciseFrame, WrapUpBoards } from "../src/exerciseKit.tsx";
 import { mediaUrl } from "../src/mediaUrl.ts";
+import { ExerciseStageFrame } from "../src/stage/ExerciseStage.tsx";
 import { WrapUpStage } from "../src/stage/Podium.tsx";
+import { SlideMarks, SlideStage } from "../src/stage/SlideStage.tsx";
+import { PillButton } from "../src/stage/kit.tsx";
 import { playUrl, stopSpeech } from "../src/audio/playSpeech";
 import type { WrapUp } from "../src/useExerciseRun.ts";
 
 export default function Slides() {
   useKeepAwake();
   const { t } = useI18n();
-  const { tokens } = useStyles();
-  const s = exerciseStyles(tokens);
   const { user, room, run, origin, prefs } = useHostSession();
   const [wrap, setWrap] = useState<WrapUp | null>(null);
   const [finishing, setFinishing] = useState(false);
@@ -35,10 +36,8 @@ export default function Slides() {
   const narrate = slidesNarrated(exercise);
   const [deck, setDeck] = useState<SlidesState>(() => slidesStart(slides, narrate));
   const forward = () => setDeck((d) => slidesForward(d, slides, narrate));
-  // The whole slide, its dots and the buttons fit on the screen (an iPad in landscape).
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const pictureWidth = usePictureWidth();
-  const stageWidth = prefs.elderly ? pictureWidth : Math.max(320, ((height - 250) * 16) / 9);
   const back = () => setDeck((d) => slidesBack(d, slides, narrate));
 
   // The slide's voice, once per slide shown; with it the deck turns the page by itself. Any press
@@ -103,10 +102,34 @@ export default function Slides() {
 
   const slide = slides[deck.index];
   const atStart = deck.index === 0 && (deck.shown === 0 || !!(narrate && slide?.audioUrl));
-  const place = t("slides.progress", { n: deck.index + 1, total: slides.length });
+  const picture = mediaUrl(origin, slide?.image);
+  if (!prefs.elderly) {
+    return (
+      <ExerciseStageFrame
+        title={String(exercise?.title || t("exercise.slidesFallback"))}
+        onStop={stop}
+        status={<SlideMarks index={deck.index} total={slides.length} onGo={(i) => setDeck(slidesGo(slides, i, narrate))} />}
+        actions={
+          <>
+            {!deck.ended && <PillButton label={t("openAnswer.finish")} onPress={finish} disabled={finishing} tone="ghost" height={76} size={30} testID="finish-early" />}
+            <PillButton label={t("slides.prev")} onPress={back} disabled={atStart || finishing} tone="ghost" height={76} size={30} testID="slides-prev" />
+            {deck.ended ? (
+              <PillButton label={t("openAnswer.finish")} onPress={finish} disabled={finishing} tone="gold" height={76} size={30} next preferred testID="finish" />
+            ) : (
+              <PillButton label={t("slides.next")} onPress={forward} disabled={finishing} tone="gold" height={76} size={30} next preferred testID="slides-next" />
+            )}
+          </>
+        }
+      >
+        <SlideStage slide={slide} index={deck.index} shown={deck.shown} picture={picture} onForward={forward} />
+      </ExerciseStageFrame>
+    );
+  }
+
   // The elderly look says and draws how far along the deck is beside the buttons; its dots would be
   // too small to press.
-  const footer = prefs.elderly ? (
+  const place = t("slides.progress", { n: deck.index + 1, total: slides.length });
+  const footer = (
     <>
       <View style={{ flex: 1, minWidth: 220, paddingHorizontal: 18, gap: 6 }}>
         <P live>{place}</P>
@@ -116,49 +139,13 @@ export default function Slides() {
       {!deck.ended && <Big label={t("openAnswer.finish")} onPress={finish} quiet testID="finish-early" />}
       {deck.ended ? <Big label={t("openAnswer.finish")} onPress={finish} still testID="finish" /> : <Big label={t("slides.next")} onPress={forward} preferred testID="slides-next" />}
     </>
-  ) : (
-    <View style={s.footerRow}>
-      <View style={{ flex: 1 }}>
-        <Button label={t("slides.prev")} back onPress={back} disabled={atStart} quiet testID="slides-prev" />
-      </View>
-      <View style={{ flex: 1 }}>
-        {deck.ended ? (
-          <Button label={t("openAnswer.finish")} onPress={finish} testID="finish" />
-        ) : (
-          <Button label={t("slides.next")} next onPress={forward} preferred testID="slides-next" />
-        )}
-      </View>
-      {!deck.ended && (
-        <View style={{ flex: 1 }}>
-          <Button label={t("openAnswer.finish")} onPress={finish} quiet testID="finish-early" />
-        </View>
-      )}
-    </View>
   );
 
   return (
     <ExerciseFrame meta={String(exercise?.title || t("exercise.slidesFallback"))} canStop onStop={stop} footer={footer} bar>
-      <View style={{ gap: tokens.space.md }}>
-        <FocusPressable onPress={forward} accessibilityRole="button" accessibilityLabel={t("slides.next")} style={{ width: "100%", maxWidth: stageWidth, alignSelf: "center" }} testID="slides-stage">
-          <SlideView key={deck.index} slide={slide} shown={deck.shown} origin={origin} tall={prefs.elderly && width < 600} />
-        </FocusPressable>
-        {!prefs.elderly && <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: tokens.space.sm, flexWrap: "wrap" }}>
-          {slides.map((_, i) => (
-            <FocusPressable
-              key={i}
-              onPress={() => setDeck(slidesGo(slides, i, narrate))}
-              accessibilityRole="button"
-              accessibilityLabel={t("slides.goTo", { n: i + 1 })}
-              hitSlop={10}
-              style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: i === deck.index ? tokens.color.primary : tokens.color.line }}
-            />
-          ))}
-          <Text style={[s.status, { marginLeft: tokens.space.sm }]} accessibilityLiveRegion="polite" testID="slides-progress">
-            {place}
-          </Text>
-        </View>}
-        {!!exercise?.subTitle && !prefs.elderly && <Text style={s.status}>{String(exercise.subTitle)}</Text>}
-      </View>
+      <FocusPressable onPress={forward} accessibilityRole="button" accessibilityLabel={t("slides.next")} style={{ width: "100%", maxWidth: pictureWidth, alignSelf: "center" }} testID="slides-stage">
+        <SlideView key={deck.index} slide={slide} shown={deck.shown} origin={origin} tall={width < 600} />
+      </FocusPressable>
     </ExerciseFrame>
   );
 }

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
 import { View, useWindowDimensions } from "react-native";
-import { answerSpread } from "@lango/core";
+import { answerSpread, lobbyRows } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { Board, BoardsTitle, ExerciseFrame, scoreRows, useSecondsLeft } from "../src/exerciseKit.tsx";
 import { mediaUrl } from "../src/mediaUrl.ts";
@@ -16,9 +16,9 @@ import { Answer, Name, Names, Now, Option, Pair, Picture, Question, Share } from
 import { Confirm, useStyles } from "../src/kit.tsx";
 import { Big, H, P, Panel } from "../src/tabs/elderly.tsx";
 import { PillButton } from "../src/stage/kit.tsx";
-import { AnswerPills, CorrectBoard, Countdown, QuestionCard, QuizFrame, QuizTitle, ResultsCards, ResultsFooter, quizStyles } from "../src/stage/QuizStage.tsx";
-import { T } from "../src/stage/kit.tsx";
-import { BoardsFooter, RoundComplete, toPodiumRows } from "../src/stage/Podium.tsx";
+import { LETTERS, QuizQuestion, WhoWasRight } from "../src/stage/QuizStage.tsx";
+import { RightAnswer, Seats, ShowStage, StatusLine, TommySays } from "../src/stage/show.tsx";
+import { RoundComplete, toPodiumRows } from "../src/stage/Podium.tsx";
 import { useSoundHold } from "../src/sound.ts";
 
 export default function Quiz() {
@@ -51,7 +51,7 @@ export default function Quiz() {
   const wide = width >= 900;
   const isLast = !!q && q.index + 1 >= q.total;
 
-  // The standard look is the old web host's; the elderly look (src/elderlyRoom.tsx) follows.
+  // The standard look (src/stage/); the elderly look (src/elderlyRoom.tsx) follows.
   if (!prefs.elderly) {
     return (
       <>
@@ -206,32 +206,23 @@ export default function Quiz() {
   );
 }
 
-// The quiz in the old web host's look (src/stage/QuizStage.tsx).
+// The quiz in the standard look (src/stage/QuizStage.tsx).
 function QuizStageScreen({ leave, askStop, left, isLast }: { leave: () => void; askStop: () => void; left: number | null; isLast: boolean }) {
   const { t } = useI18n();
-  const { quiz, origin } = useHostSession();
+  const { quiz, origin, room, classItem } = useHostSession();
   const { state } = quiz;
   const q = state.question;
   const finished = state.phase === "finished";
-  const dashboard = <PillButton label={t("common.dashboard")} onPress={finished ? leave : askStop} tone="ghost" back balanced testID={finished ? "back-sections" : "stop"} />;
-  const progress = q ? (q.index + (state.phase === "results" || state.phase === "between" ? 1 : 0)) / Math.max(1, q.total) : undefined;
+  const home = <PillButton label={t("common.dashboard")} onPress={finished ? leave : askStop} tone="ghost" height={76} size={30} back testID={finished ? "back-sections" : "stop"} />;
 
   if (state.endedReason) {
-    return (
-      <QuizFrame footer={<PillButton label={t("host.backToSections")} onPress={leave} testID="back-sections" />}>
-        <View style={quizStyles.big}>
-          <T size={64} color="#FFFFFF">
-            {t("status.quizEnded")}
-          </T>
-        </View>
-      </QuizFrame>
-    );
+    return <ShowStage title={t("status.quizEnded")} actions={<PillButton label={t("host.backToSections")} onPress={leave} tone="gold" height={76} size={30} testID="back-sections" />} />;
   }
   if (state.phase === "starting" || !q) {
     return (
-      <QuizFrame footer={dashboard} onBack={askStop}>
-        <QuizTitle>{t("mcq.getReady")}</QuizTitle>
-      </QuizFrame>
+      <ShowStage title="" home={home} onBack={askStop}>
+        <TommySays text={t("mcq.getReady")} width={300} top={290} live />
+      </ShowStage>
     );
   }
   if (finished && state.finished) {
@@ -252,48 +243,52 @@ function QuizStageScreen({ leave, askStop, left, isLast }: { leave: () => void; 
       return (
         <RoundComplete
           title={t("fast.accuracyTitle")}
-          current={rows.map((row) => ({ id: row.id, name: row.name, score: row.percent, label: `${row.percent}%` }))}
-          chips={rows.length ? [{ value: String(perfect), label: t("fast.perfectCount") }, { value: `${average}%`, label: t("fast.classAvg") }] : undefined}
+          current={rows.map((row) => ({ id: row.id, name: row.name, score: row.percent }))}
+          percent
+          facts={rows.length ? [{ value: String(perfect), label: t("fast.perfectCount") }, { value: `${average}%`, label: t("fast.classAvg") }] : undefined}
           empty={t("fast.noResponses")}
           onBack={leave}
-          footer={<BoardsFooter onBack={leave} />}
         />
       );
     }
-    return <RoundComplete current={toPodiumRows(f.exerciseLeaderboard)} overall={toPodiumRows(f.semesterLeaderboard)} onBack={leave} footer={<BoardsFooter onBack={leave} />} />;
+    return <RoundComplete current={toPodiumRows(f.exerciseLeaderboard)} overall={toPodiumRows(f.semesterLeaderboard)} onBack={leave} />;
   }
-  if (state.phase === "results" && state.results) {
-    const r = state.results;
-    const footer = <ResultsFooter onHome={askStop} onNext={quiz.next} nextLabel={state.resultsStep === 1 ? t("common.next") : isLast ? t("quiz.showFinalResults") : t("quiz.nextQuestion")} homeTestID="stop" />;
-    if (state.resultsStep === 1) {
-      return (
-        <QuizFrame onBack={askStop} footer={footer} dock={false}>
-          <QuizTitle results>{t("mcq.resultsTitle")}</QuizTitle>
-          <ResultsCards q={q} points={q.points} correctIndex={r.correctIndex} spread={answerSpread(q.options, r.answerCounts, r.correctIndex)} />
-        </QuizFrame>
-      );
-    }
-    // Faster right answers earn more points, so they lead.
-    const right = r.results.filter((row) => row.correct).sort((a, b) => (b.points || 0) - (a.points || 0));
+
+  const r = state.phase === "results" ? state.results : null;
+  const answer = r ? q.options[r.correctIndex] || "" : "";
+  const letter = r ? LETTERS[r.correctIndex] || "" : "";
+  const frame = { title: t("mcq.questionN", { n: q.index + 1 }), points: t("mcq.pts", { n: q.points }), step: q.index, steps: q.total, home, onBack: askStop };
+  const next = r && <PillButton label={state.resultsStep === 1 ? t("common.next") : isLast ? t("quiz.showFinalResults") : t("quiz.nextQuestion")} onPress={quiz.next} tone="gold" height={76} size={30} next preferred testID="next" />;
+  if (r && state.resultsStep === 2) {
     return (
-      <QuizFrame onBack={askStop} footer={footer} dock={false}>
-        <QuizTitle results>{t("mcq.resultsTitle")}</QuizTitle>
-        <CorrectBoard answer={q.options[r.correctIndex] || ""} letter={`${"ABCDEFGH"[r.correctIndex] || ""}.`} names={right.map((row) => row.name)} empty={t("mcq.noCorrectYet")} />
-      </QuizFrame>
+      <ShowStage {...frame} actions={next}>
+        <WhoWasRight answer={`${letter}. ${answer}`} results={r.results} empty={t("mcq.noCorrectYet")} />
+      </ShowStage>
     );
   }
-  // speaking, preview: Uncle Tommy reads the question on the bigger card; then the answers and the clock.
-  const reading = state.phase === "speaking" || state.phase === "preview";
-  // Disabled while the question runs, but full colour, like the old page (style.css .host-mcq-next-btn:disabled).
-  const skip = <PillButton label={t("common.next")} onPress={() => {}} next balanced disabled style={{ opacity: 1 }} testID="skip" />;
+  // From the reading to the filled tiles it is one screen, so nothing jumps in between.
+  // Until the first answer the server has not said how many can answer: the students who are here.
+  const here = state.players || lobbyRows(classItem?.studentList || [], room.participants).rosterJoined;
+  const seats = <Seats n={state.answered} total={here} big={state.fastMode} label={state.players ? t("host.answeredOf", { answered: state.answered, total: state.players }) : t("mcq.studentsAnswering")} />;
+  let status = null;
+  if (r) status = <RightAnswer text={`${t("mcq.correctAnswer")} ${letter}. ${answer}`} testID="correct-answer" />;
+  else if (state.phase === "between") status = <StatusLine>{t(state.isLastBetween ? "fast.calculatingFinal" : "mcq.nextComing")}</StatusLine>;
+  else if (state.phase === "question" && !state.fastMode) status = seats;
+  const phase = state.phase === "speaking" || state.phase === "preview" || state.phase === "between" || state.phase === "results" ? state.phase : "question";
   return (
-    <QuizFrame progress={reading ? undefined : progress} onBack={askStop} footer={<>{dashboard}{skip}</>}>
-      <QuizTitle key={`t${q.index}`}>{t("mcq.questionN", { n: q.index + 1 })}</QuizTitle>
-      <QuestionCard key={`q${q.index}${reading ? "r" : ""}`} q={q} image={mediaUrl(origin, q.image)} points={q.points} reading={reading} readShare={readShare(state.phase, left)} fast={state.fastMode} />
-      {/* Fast MC keeps the answers on the phones only (style.css .fast-mode .host-mcq-options). */}
-      {!reading && !state.fastMode && <AnswerPills key={`a${q.index}`} options={q.options} />}
-      {state.phase === "question" && left != null && <Countdown seconds={left} fast={state.fastMode} />}
-    </QuizFrame>
+    <ShowStage {...frame} status={status} actions={next}>
+      <QuizQuestion
+        key={q.index}
+        q={q}
+        image={mediaUrl(origin, q.image)}
+        phase={phase}
+        left={left}
+        read={readShare(state.phase, left)}
+        fast={state.fastMode}
+        seats={seats}
+        reveal={r ? { spread: answerSpread(q.options, r.answerCounts, r.correctIndex), results: r.results } : null}
+      />
+    </ShowStage>
   );
 }
 
