@@ -3,14 +3,14 @@
 import { useMemo, useState } from "react";
 import { Redirect } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { absentFrom, lessonsFrom, missedLastLesson, overallProgress, studentName, teacherDisplayName, type ClassItem, type CourseProgress, type LessonRecord } from "@lango/core";
+import { absentFrom, lessonsFrom, missedLastLesson, overallProgress, studentName, type ClassItem, type CourseProgress, type LessonRecord } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
-import { Body, Card, Chip, Heading, Screen } from "../src/kit.tsx";
 import { C, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
 import { Pips, Ring, ScoreColumns, Seat, Tick } from "../src/stage/charts.tsx";
 import { web } from "../src/stage/css.ts";
-import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
+import { StageTabBar } from "../src/HomeTabs.tsx";
+import { Choice, E, ElderlyTab, H, P, Panel, Wrong } from "../src/tabs/elderly.tsx";
 import { LEFT, LILAC, PANEL_SHADOW, PageHead, RIGHT, TALL, TOP, panel } from "../src/tabs/parts.tsx";
 import { Slide, TabStage } from "../src/tabs/travel.tsx";
 import { useClassData, useClasses } from "../src/tabs/data.ts";
@@ -55,42 +55,49 @@ export default function Progress() {
 
   if (prefs.elderly) {
     return (
-      <Screen kicker={`${t("class.loggedInPrefix")} ${teacherDisplayName(user)}`} title={t("progress.title")} footer={<PlainTabBar active="progress" />}>
-        {!!error && (
-          <Body tone="wrong" live>
-            {error}
-          </Body>
-        )}
-        {!classes && !error && <Body tone="muted">{t("class.loading")}</Body>}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      <ElderlyTab tab="progress" title={t("progress.title")}>
+        {!!error && <Wrong>{error}</Wrong>}
+        {!classes && !error && <P>{t("class.loading")}</P>}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }} accessibilityRole="radiogroup">
           {classes?.map((item) => (
-            <Chip key={String(item.id)} label={item.name} active={String(item.id) === shownId} onPress={() => pick(item)} testID={`progress-class-${item.id}`} />
+            <Choice key={String(item.id)} label={item.name} on={String(item.id) === shownId} onPress={() => pick(item)} testID={`progress-class-${item.id}`} />
           ))}
         </View>
-        {shown && !data && <Body tone="muted">{t("class.loading")}</Body>}
+        {shown && !data && <P>{t("class.loading")}</P>}
         {data && (
           <>
-            <Heading>{t("progress.followUp")}</Heading>
-            <Body tone={missed.length ? undefined : "muted"}>{lessons.length ? (missed.length ? missed.join("、") : t("progress.followUpNone")) : t("progress.noLessons")}</Body>
-            <Heading>{t("progress.courses")}</Heading>
-            {!data.courses.length && <Body tone="muted">{t("progress.noCourses")}</Body>}
-            {data.courses.map((course) => (
-              <Card key={course.courseId}>
-                <Heading>{`${course.name} · ${course.percent}%`}</Heading>
-                <Body tone="muted">{[courseLine(course), course.lastSectionTitle ? t("progress.lastSection", { section: course.lastSectionTitle }) : ""].filter(Boolean).join(" · ")}</Body>
-              </Card>
-            ))}
-            <Heading>{t("progress.lessons")}</Heading>
-            {!lessons.length && <Body tone="muted">{t("progress.noLessons")}</Body>}
-            {lessons.slice(0, LESSONS_SHOWN).map((lesson) => (
-              <Card key={lesson.roomId}>
-                <Heading>{[when(lesson.at), courseName(lesson.courseId)].filter(Boolean).join(" · ")}</Heading>
-                <Body tone="muted">{lessonLine(lesson)}</Body>
-              </Card>
-            ))}
+            <Panel>
+              <H>{t("progress.followUp")}</H>
+              <P>{lessons.length ? (missed.length ? missed.join("、") : t("progress.followUpNone")) : t("progress.noLessons")}</P>
+            </Panel>
+            <Panel>
+              <H>{t("progress.courses")}</H>
+              {!data.courses.length && <P>{t("progress.noCourses")}</P>}
+              {data.courses.map((course) => (
+                <View key={course.courseId} style={{ gap: 6 }}>
+                  <T size={28} color={E.ink} style={{ lineHeight: 40 }}>{`${course.name} · ${course.percent}%`}</T>
+                  <View style={s.bar}>
+                    <View style={{ width: `${course.percent}%`, height: "100%", borderRadius: 12, backgroundColor: E.purple }} />
+                  </View>
+                  <P>{[courseLine(course), course.lastSectionTitle ? t("progress.lastSection", { section: course.lastSectionTitle }) : ""].filter(Boolean).join(" · ")}</P>
+                </View>
+              ))}
+            </Panel>
+            <Panel>
+              <H>{t("progress.lessons")}</H>
+              {!lessons.length && <P>{t("progress.noLessons")}</P>}
+              {lessons.slice(0, LESSONS_SHOWN).map((lesson) => (
+                <View key={lesson.roomId}>
+                  <T size={28} color={E.ink} style={{ lineHeight: 40 }}>
+                    {[when(lesson.at), courseName(lesson.courseId)].filter(Boolean).join(" · ")}
+                  </T>
+                  <P>{lessonLine(lesson)}</P>
+                </View>
+              ))}
+            </Panel>
           </>
         )}
-      </Screen>
+      </ElderlyTab>
     );
   }
 
@@ -246,6 +253,7 @@ const SIDE = { left: LEFT + SPLIT + 28, width: RIGHT - LEFT - SPLIT - 28 };
 const CHART = 346;
 
 const s = StyleSheet.create({
+  bar: { height: 24, borderRadius: 12, overflow: "hidden", backgroundColor: "#D9CBE6" },
   // The classes sit at the right of the title.
   picker: { position: "absolute", top: 112, left: 860, width: RIGHT - 860, height: 88 },
   pickerRow: { flexGrow: 1, justifyContent: "flex-end", alignItems: "center", gap: 12, paddingLeft: 12, paddingVertical: 10 },

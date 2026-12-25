@@ -13,8 +13,8 @@ import { nav } from "./stage/Transition.tsx";
 import { C, Dock, PillButton, Stage, T, UtilityBar } from "./stage/kit.tsx";
 import { prefersReducedMotion } from "./stage/Impact.tsx";
 import { web } from "./stage/css.ts";
-import { Body, Button, Card as PlainCard, Heading, Screen } from "./kit.tsx";
-import { PlainTabBar, StageTabBar } from "./HomeTabs.tsx";
+import { StageTabBar } from "./HomeTabs.tsx";
+import { Big, Choice, E, ElderlyTab, Fit, H as Head, OnOff, P, Panel, useFit } from "./tabs/elderly.tsx";
 import { Slide, TabStage } from "./tabs/travel.tsx";
 import { LILAC, LILAC_DEEP, PANEL_SHADOW, panel } from "./tabs/parts.tsx";
 
@@ -23,23 +23,42 @@ import { LILAC, LILAC_DEEP, PANEL_SHADOW, panel } from "./tabs/parts.tsx";
 export function SettingsScreen({ tab = false }: { tab?: boolean }) {
   const { t } = useI18n();
   const { prefs, setPrefs, classItem, room, signOut, user } = useHostSession();
+  const columns = useFit(460, 2);
   // Back to where Settings was opened; after a reload, to the room or the classes.
   const back = () => (router.canGoBack() ? nav.back() : nav.replace(room.roomId ? "/waiting" : "/home"));
-  // The elderly look keeps its language, look and Log out in the screen's header (src/kit.tsx).
   if (tab && prefs.elderly) {
+    const cards = [
+      { key: "audio-isolation", on: prefs.audioIsolation, title: t("settings.audioIsolation.title"), desc: t(prefs.audioIsolation ? "settings.audioIsolation.descOn" : "settings.audioIsolation.descOff"), press: () => setPrefs({ audioIsolation: !prefs.audioIsolation }) },
+      { key: "up-next-cards", on: prefs.upNextCards, title: t("settings.exerciseTransition.title"), desc: t(prefs.upNextCards ? "settings.exerciseTransition.descOn" : "settings.exerciseTransition.descOff"), press: () => setPrefs({ upNextCards: !prefs.upNextCards }) },
+      { key: "elderly", on: prefs.elderly, title: t("settings.theme.title"), desc: t("settings.theme.desc"), press: () => setPrefs({ elderly: !prefs.elderly }) },
+    ];
     return (
-      <Screen title={t("settings.title")} footer={<PlainTabBar active="account" />}>
-        <PlainCard>
-          <Heading>{t("settings.audioIsolation.title")}</Heading>
-          <Body tone="muted">{t(prefs.audioIsolation ? "settings.audioIsolation.descOn" : "settings.audioIsolation.descOff")}</Body>
-          <Button label={prefs.audioIsolation ? t("settings.on") : t("settings.off")} onPress={() => setPrefs({ audioIsolation: !prefs.audioIsolation })} quiet={!prefs.audioIsolation} testID="audio-isolation" />
-        </PlainCard>
-        <PlainCard>
-          <Heading>{t("settings.exerciseTransition.title")}</Heading>
-          <Body tone="muted">{t(prefs.upNextCards ? "settings.exerciseTransition.descOn" : "settings.exerciseTransition.descOff")}</Body>
-          <Button label={prefs.upNextCards ? t("settings.on") : t("settings.off")} onPress={() => setPrefs({ upNextCards: !prefs.upNextCards })} quiet={!prefs.upNextCards} testID="up-next-cards" />
-        </PlainCard>
-      </Screen>
+      <ElderlyTab tab="account" title={t("settings.title")}>
+        <Fit columns={columns}>
+          {[
+            <Panel key="language" style={{ flexGrow: 1 }}>
+              <Head>{t("settings.language.title")}</Head>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }} accessibilityRole="radiogroup">
+                {HOST_LOCALES.map((item) => (
+                  <Choice key={item.code} label={item.label} on={item.code === prefs.locale} onPress={() => setPrefs({ locale: item.code })} testID={`lang-${item.code}`} style={{ flexGrow: 1, flexBasis: 200 }} />
+                ))}
+              </View>
+            </Panel>,
+            ...cards.map((card) => (
+              <Panel key={card.key} style={{ flexGrow: 1 }}>
+                <Head>{card.title}</Head>
+                <P>{card.desc}</P>
+                <View style={{ flexGrow: 1 }} />
+                <OnOff on={card.on} label={card.title} onPress={card.press} testID={card.key} />
+              </Panel>
+            )),
+          ]}
+        </Fit>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+          <P color={E.ink}>{user ? `${t("class.loggedInPrefix")} ${teacherDisplayName(user)}` : ""}</P>
+          <Big label={t("common.logout")} onPress={() => void signOut()} quiet testID="logout" />
+        </View>
+      </ElderlyTab>
     );
   }
   const tiles = (

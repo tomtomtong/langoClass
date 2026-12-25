@@ -2,21 +2,22 @@
 // lesson is one of them, a course with no units. A course shows what is inside it before the class
 // starts; then the teacher picks the class and starts it, and the course is already chosen in the
 // waiting room, where Start opens its units or plays the lesson. The standard look lists them in
-// rows like a streaming app (src/stage/CourseRows.tsx); the elderly look keeps one plain list.
+// rows like a streaming app (src/stage/CourseRows.tsx); the elderly look has big cards with covers.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Redirect } from "expo-router";
 import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
 import { Autoclass, autoclassCourse, courseKey, exerciseSubtitleKey, sectionExercises, type ClassItem, type CmsExercise, type CmsSection, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
-import { Body, Button, Card, Chip, Field, Grid, Heading, Screen } from "../src/kit.tsx";
+import { Field } from "../src/kit.tsx";
 import { PillButton, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
 import { prefersReducedMotion } from "../src/stage/Impact.tsx";
 import { web } from "../src/stage/css.ts";
 import { CourseRows, type Box, type CourseRow } from "../src/stage/CourseRows.tsx";
 import { CourseDetail } from "../src/stage/CourseDetail.tsx";
-import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
+import { StageTabBar } from "../src/HomeTabs.tsx";
 import { useStartClass } from "../src/startClass.ts";
+import { Big, Choice, CourseCard, Cover, E, ElderlyTab, Fit, H, P, Panel, Wrong, useFit } from "../src/tabs/elderly.tsx";
 import { Slide, TabStage } from "../src/tabs/travel.tsx";
 import { useClasses, useKept } from "../src/tabs/data.ts";
 
@@ -50,6 +51,10 @@ export default function Library() {
   const [classId, setClassId] = useState("");
   const { start, opening, error: startError } = useStartClass();
   const error = loadError || startError;
+  // The elderly look: the cards in a row, and a course's cover beside its classes.
+  const cardColumns = useFit(320, 3);
+  const recentColumns = useFit(460, 2);
+  const wide = useFit(420, 2) > 1;
 
   // The standard look: 0 on the rows, 1 on the opened course, whose picture flies between the two.
   const open = useRef(new Animated.Value(0)).current;
@@ -112,72 +117,6 @@ export default function Library() {
     return sub.text || (sub.key ? t(sub.key) : "");
   };
 
-  if (prefs.elderly) {
-    if (picked) {
-      return (
-        <Screen title={title} onBack={() => setPicked(null)} footer={<PlainTabBar active="courses" />}>
-          {!isLesson ? (
-            <>
-              {!!picked.description && <Body tone="muted">{picked.description}</Body>}
-              <Heading>{t("library.preview")}</Heading>
-              {!sections && <Body tone="muted">{t("section.loading")}</Body>}
-              {sections && !sections.length && <Body tone="muted">{t("section.none")}</Body>}
-              {sections?.map((section, index) => (
-                <Card key={section.id}>
-                  <Heading>{`${index + 1}. ${section.title || ""}`}</Heading>
-                  <Body tone="muted">{sectionExercises(section).map((exercise) => exercise.title || exerciseLabel(exercise)).join("、")}</Body>
-                </Card>
-              ))}
-            </>
-          ) : (
-            <>
-              <Body tone="muted">{`${t("host.autoclass")} · ${t("library.scenes", { n: picked.sceneCount || 0 })}`}</Body>
-              <Field label={t("host.autoclassGroupCode")} value={groupCode} onChangeText={setGroupCode} placeholder="1234" autoCapitalize="none" autoCorrect={false} maxLength={4} testID="library-group" />
-              <Body tone={groupOk ? "muted" : "wrong"}>{t("host.autoclassGroupHint")}</Body>
-            </>
-          )}
-          <Heading>{t("library.pickClass")}</Heading>
-          {!choices.length && <Body tone="muted">{t("library.noClass")}</Body>}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {choices.map((item) => (
-              <Chip key={String(item.id)} label={item.name} active={String(item.id) === classId} onPress={() => setClassId(String(item.id))} testID={`pick-class-${item.id}`} />
-            ))}
-          </View>
-          {!!error && (
-            <Body tone="wrong" live>
-              {error}
-            </Body>
-          )}
-          <Button label={opening ? t("class.creating") : t("class.start")} onPress={startPicked} disabled={!chosenClass || !groupOk || !!opening} preferred testID="library-start" />
-        </Screen>
-      );
-    }
-    return (
-      <Screen title={t("library.title")} footer={<PlainTabBar active="courses" />}>
-        {!courses && !error && <Body tone="muted">{t("course.loading")}</Body>}
-        {!!error && (
-          <>
-            <Body tone="wrong" live>
-              {error}
-            </Body>
-            <Button label={t("host.retry")} onPress={load} quiet />
-          </>
-        )}
-        {courses && !courses.length && <Body tone="muted">{t("library.none")}</Body>}
-        {courses && courses.length > 0 && (
-          <Grid>
-            {courses.map((course) => (
-              <Card key={courseKey(course)} onPress={() => setPicked(course)} testID={`library-course-${courseKey(course)}`}>
-                <Heading>{course.name || t("common.course")}</Heading>
-                <Body tone="muted">{course.lessonId ? `${t("host.autoclass")} · ${countLine(course)}` : countLine(course)}</Body>
-              </Card>
-            ))}
-          </Grid>
-        )}
-      </Screen>
-    );
-  }
-
   // The rows: what was used lately, the autoclass lessons, the teacher's own, then everything.
   const byKey = new Map((courses || []).map((course) => [courseKey(course), course] as const));
   // Before the list of recent courses was kept, only the last course was.
@@ -191,6 +130,87 @@ export default function Library() {
         { key: "all", title: t("library.all"), courses },
       ].filter((row) => row.courses.length)
     : [];
+
+  if (prefs.elderly) {
+    if (picked) {
+      return (
+        <ElderlyTab key="course" tab="courses" onBack={() => setPicked(null)}>
+          <View style={[{ gap: 24 }, wide && { flexDirection: "row", alignItems: "flex-start" }]}>
+            <View style={[{ gap: 16 }, wide && { flex: 1.15 }]}>
+              <Cover course={picked} style={{ borderRadius: 32 }} />
+              <T size={42} color={E.ink} style={{ lineHeight: 56 }} accessibilityRole="header">
+                {title || t("common.course")}
+              </T>
+              <P>{isLesson ? `${t("host.autoclass")} · ${countLine(picked)}` : countLine(picked)}</P>
+              {!!picked.description && <P>{picked.description}</P>}
+            </View>
+            <Panel style={wide && { flex: 1 }}>
+              <H>{t("library.pickClass")}</H>
+              {!choices.length && <P>{t("library.noClass")}</P>}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }} accessibilityRole="radiogroup">
+                {choices.map((item) => (
+                  <Choice key={String(item.id)} label={item.name} on={String(item.id) === classId} onPress={() => setClassId(String(item.id))} testID={`pick-class-${item.id}`} style={{ flexGrow: 1, flexBasis: choices.length > 4 ? "40%" : "100%" }} />
+                ))}
+              </View>
+              {!!error && (
+                <P color={E.wrong} live>
+                  {error}
+                </P>
+              )}
+              <Big label={opening ? t("class.creating") : t("class.start")} onPress={startPicked} disabled={!chosenClass || !groupOk || !!opening} preferred testID="library-start" />
+              {/* The group code is rarely needed: rooms on the same lesson today join on their own. */}
+              {isLesson && <Big label={`${t("library.advanced")} ${advanced ? "−" : "+"}`} onPress={() => setAdvanced((v) => !v)} quiet testID="library-advanced" />}
+              {isLesson && advanced && (
+                <>
+                  <Field label={t("host.autoclassGroupCode")} value={groupCode} onChangeText={setGroupCode} placeholder="1234" autoCapitalize="none" autoCorrect={false} maxLength={4} testID="library-group" />
+                  <P color={groupOk ? undefined : E.wrong}>{t("host.autoclassGroupHint")}</P>
+                </>
+              )}
+            </Panel>
+          </View>
+          {!isLesson && (
+            <Panel>
+              <H>{t("library.preview")}</H>
+              {!sections && <P>{t("section.loading")}</P>}
+              {sections && !sections.length && <P>{t("section.none")}</P>}
+              {sections?.map((section, index) => (
+                <View key={section.id} style={s.unit}>
+                  <T size={30} color={E.ink} style={{ lineHeight: 42 }}>{`${index + 1}. ${section.title || ""}`}</T>
+                  <P>{sectionExercises(section).map((exercise) => exercise.title || exerciseLabel(exercise)).filter(Boolean).join("、")}</P>
+                </View>
+              ))}
+            </Panel>
+          )}
+        </ElderlyTab>
+      );
+    }
+    return (
+      <ElderlyTab key="courses" tab="courses" title={t("library.title")}>
+        {!courses && !error && <P>{t("course.loading")}</P>}
+        {!!error && (
+          <>
+            <Wrong>{error}</Wrong>
+            <Big label={t("host.retry")} onPress={load} quiet />
+          </>
+        )}
+        {courses && !courses.length && <P>{t("library.none")}</P>}
+        {/* The same rows as the standard look, laid out in full: no sideways scrolling. "All" would only repeat them. */}
+        {rows
+          .filter((row) => row.key !== "all")
+          .map((row) => (
+            <View key={row.key} style={{ gap: 16 }}>
+              <H>{row.title}</H>
+              <Fit columns={row.key === "recent" ? recentColumns : cardColumns}>
+                {(row.key === "recent" ? row.courses.slice(0, 2) : row.courses).map((course) => (
+                  <CourseCard key={courseKey(course)} course={course} flat={row.key === "recent" && cardColumns > 1} note={countLine(course)} onPress={() => setPicked(course)} testID={`library-course-${row.key}-${courseKey(course)}`} />
+                ))}
+              </Fit>
+            </View>
+          ))}
+      </ElderlyTab>
+    );
+  }
+
   // Today's pick up top: a lesson with a cover that was not used lately, another one each day.
   const picks = (courses || []).filter((course) => !!course.lessonId && !!course.banner && !recent.includes(course));
   const pick = picks.length ? picks[dayNumber() % picks.length] : null;
@@ -253,5 +273,6 @@ export default function Library() {
 const HIDDEN = Platform.OS === "web" ? web({ visibility: "hidden" }) : ({ display: "none" } as const);
 
 const s = StyleSheet.create({
+  unit: { borderRadius: 22, paddingHorizontal: 22, paddingVertical: 14, backgroundColor: E.lilac },
   message: { position: "absolute", top: 420, left: 0, right: 0, alignItems: "center" },
 });
