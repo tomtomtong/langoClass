@@ -10,7 +10,7 @@ import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Answer, Mark, Now, Picture, Question } from "../src/elderlyRoom.tsx";
-import { ExerciseFrame, WrapUpBoards, useSecondsLeft } from "../src/exerciseKit.tsx";
+import { ExerciseFrame, WrapUpBoards, useKept, useSecondsLeft } from "../src/exerciseKit.tsx";
 import { mediaUrl } from "../src/mediaUrl.ts";
 import { Big, E, H, P, Panel, Play, Press } from "../src/tabs/elderly.tsx";
 import type { WrapUp } from "../src/useExerciseRun.ts";
@@ -20,10 +20,11 @@ import { WrapUpStage } from "../src/stage/Podium.tsx";
 export default function OpenAnswer() {
   useKeepAwake();
   const { t } = useI18n();
-  const { user, room, run, open, origin, prefs } = useHostSession();
+  const { user, room, run, open: live, origin, prefs } = useHostSession();
   const [wrap, setWrap] = useState<WrapUp | null>(null);
   // Finish closes the exercise first, then shows the boards; no redirect in between.
   const [finishing, setFinishing] = useState(false);
+  const open = useKept(live, finishing);
   const p = open.payload;
   const answering = p?.phase === "answering";
   const left = useSecondsLeft(answering && p?.endsAt ? open.clock.toLocal(p.endsAt) : null);
@@ -56,7 +57,7 @@ export default function OpenAnswer() {
         }}
       />
     );
-  if (!prefs.elderly) return <OpenStage onStop={stop} onFinish={finish} left={left} />;
+  if (!prefs.elderly) return <OpenStage open={open} onStop={stop} onFinish={finish} left={left} />;
   if (wrap) {
     return (
       <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Big label={t("host.backToSections")} onPress={() => nav.replace("/sections")} preferred testID="back-sections" />}>
