@@ -5,25 +5,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
-import { AccessibilityInfo, Animated, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import { AccessibilityInfo, Animated, View, useWindowDimensions } from "react-native";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { WAITING_SECONDS, WAITING_URGENT_SECONDS, autoclassHref, formatRoomCode, formatWaitingTimer, lobbyRows, newlyJoined, waitingLeft, type LobbyRow } from "@lango/core";
-import { QrCode, useI18n, type Tokens } from "@lango/ui";
+import { QrCode, useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useJoinUrl } from "../src/useJoinUrl.ts";
-import { Image } from "expo-image";
-import { Body, Button, Card, Confirm, Heading, Screen, useScene, useStyles } from "../src/kit.tsx";
-
-const TOMMY = require("../assets/tommy/tommy-happy.webp");
+import { Bar, Foot, Name, Names, Ring, RoomTag } from "../src/elderlyRoom.tsx";
+import { Confirm } from "../src/kit.tsx";
+import { T } from "../src/stage/kit.tsx";
+import { Big, E, ElderlyPage, H, P, Panel } from "../src/tabs/elderly.tsx";
 import { playEffect, setSound, useSound } from "../src/sound.ts";
 import { WaitingStage } from "../src/stage/WaitingStage.tsx";
 
 export default function Waiting() {
   useKeepAwake();
   const { t } = useI18n();
-  const { tokens } = useStyles();
-  const s = makeStyles(tokens);
   const { width, height } = useWindowDimensions();
   const { api, origin, user, room, classItem, course, endRoom, prefs } = useHostSession();
   const joinUrl = useJoinUrl(api, origin, room.roomId, prefs.locale);
@@ -33,13 +30,12 @@ export default function Waiting() {
   const music = { muted: !sound.bgmOn, toggleMusic: () => setSound({ bgmOn: !sound.bgmOn }) };
   const lobby = lobbyRows(classItem?.studentList || [], room.participants);
   const { fresh, notice } = useJoins(lobby.rows);
-  const tommyScene = useScene("classroom");
   if (!user) return <Redirect href="/" />;
   if (!room.roomId) return <Redirect href="/classes" />;
 
   const wide = width >= 900;
-  // The room code must stay on screen under the QR code on an iPad in landscape.
-  const qrSize = Math.max(200, Math.min(wide ? 360 : 300, width - 96, height - 580));
+  // The room code must stay on screen under the QR code on an iPad in landscape, and on a phone.
+  const qrSize = width < 600 ? 170 : Math.max(200, Math.min(wide ? 460 : 300, width - 110, height - 510));
   const shortUrl = joinUrl.replace(/^https?:\/\//, "").replace(/\?.*$/, "");
 
   const end = async () => {
@@ -57,7 +53,19 @@ export default function Waiting() {
     nav.replace((course?.lessonId ? autoclassHref(course) : course ? "/sections" : "/courses") as any);
   };
 
-  // The standard look is the old web host's; the elderly look keeps the plain screen.
+  const confirm = (
+    <Confirm
+      open={confirmEnd}
+      title={t("host.endTitle")}
+      body={t("host.endBody")}
+      confirmLabel={t("host.endConfirm")}
+      cancelLabel={t("host.stay")}
+      onConfirm={end}
+      onCancel={() => setConfirmEnd(false)}
+    />
+  );
+
+  // The standard look is the old web host's; the elderly look is src/tabs/elderly.tsx's.
   if (!prefs.elderly) {
     return (
       <>
@@ -75,93 +83,72 @@ export default function Waiting() {
           onBack={() => setConfirmEnd(true)}
           onStart={start}
         />
-        <Confirm
-          open={confirmEnd}
-          title={t("host.endTitle")}
-          body={t("host.endBody")}
-          confirmLabel={t("host.endConfirm")}
-          cancelLabel={t("host.stay")}
-          onConfirm={end}
-          onCancel={() => setConfirmEnd(false)}
-        />
+        {confirm}
       </>
     );
   }
 
+  const status = room.error || (room.connected ? "" : t("join.reconnecting"));
+  // Who is in first, so they are on the screen without scrolling.
+  const rows = [...lobby.rows].sort((a, b) => Number(b.joined) - Number(a.joined));
   return (
-    <Screen
-      kicker={classItem?.name ? t("course.classDash", { name: classItem.name }) : undefined}
-      title={t("waiting.title")}
+    <ElderlyPage
+      title={classItem?.name ? `${t("waiting.title")} ${classItem.name}` : t("waiting.title")}
       onBack={() => setConfirmEnd(true)}
-      wide
-      scene="classroom"
+      trailing={<RoomTag settings code={false} />}
+      bar
       footer={
-        <View style={s.footerRow}>
-          <Body tone={room.connected ? "muted" : "wrong"} live>
-            {room.error || (room.connected ? t("waiting.studentsSubtitle") : t("join.reconnecting"))}
-          </Body>
-          <View style={{ minWidth: 160 }}>
-            <Button label={music.muted ? t("host.autoclassMusicOff") : t("host.autoclassMusic")} onPress={music.toggleMusic} quiet testID="waiting-music" />
-          </View>
-          <View style={{ minWidth: 220 }}>
-            <Button label={`${t("common.start")} ›`} onPress={start} preferred testID="start" />
-          </View>
-        </View>
+        <>
+          <Foot tone={status ? "wrong" : undefined} live>
+            {status || t("waiting.studentsSubtitle")}
+          </Foot>
+          <Big label={music.muted ? t("host.autoclassMusicOff") : t("host.autoclassMusic")} onPress={music.toggleMusic} quiet testID="waiting-music" />
+          <Big label={t("common.start")} onPress={start} preferred testID="start" style={{ minWidth: 240 }} />
+        </>
       }
     >
-      <View style={[s.split, wide && s.splitWide]}>
-        <Card>
-          <View style={s.join}>
-            <Text style={s.label}>{t("waiting.scanToJoin")}</Text>
-            {!!joinUrl && <QrCode value={joinUrl} size={qrSize} label={joinUrl} />}
-            <Text style={s.label}>{t("waiting.roomCode")}</Text>
-            <Text style={s.code} selectable testID="room-code">
+      <View style={[{ gap: 16 }, wide && { flexDirection: "row", alignItems: "flex-start" }]}>
+        <Panel style={{ alignItems: "center", gap: 10 }}>
+          <H>{t("waiting.scanToJoin")}</H>
+          {!!joinUrl && <QrCode value={joinUrl} size={qrSize} label={joinUrl} />}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 16 }}>
+            <P>{t("waiting.roomCode")}</P>
+            <T size={60} color={E.purple} style={{ lineHeight: 72, letterSpacing: 5 }} testID="room-code">
               {formatRoomCode(room.roomId)}
-            </Text>
-            <Body tone="muted">{t("host.scanOrType", { url: shortUrl })}</Body>
+            </T>
           </View>
-        </Card>
-        <View style={{ flex: 1, gap: tokens.space.md }}>
-          <View style={s.clockRow}>
-            <View style={{ flex: 1 }}>
-              <WaitingClock />
-            </View>
-            {/* Uncle Tommy waits with the class, as in the old host's waiting room (not in the plain elderly look). */}
-            {wide && tommyScene && <Image source={TOMMY} style={s.tommy} contentFit="contain" autoplay accessible={false} testID="tommy" />}
+          <View style={{ maxWidth: Math.max(390, qrSize) }}>
+            <P>{t("host.scanOrType", { url: shortUrl })}</P>
           </View>
-          <Card>
-            <Heading>{t("waiting.studentsTitle")}</Heading>
-            <Body live>
+        </Panel>
+        <View style={[{ gap: 16 }, wide && { flex: 1 }]}>
+          <WaitingClock />
+          <Panel>
+            <H>{t("waiting.studentsTitle")}</H>
+            {!!lobby.rosterTotal && <Bar share={lobby.rosterJoined / lobby.rosterTotal} color={E.good} />}
+            <P live>
               {lobby.rosterTotal
                 ? t("host.joined", { joined: lobby.rosterJoined, total: lobby.rosterTotal }) +
-                  (lobby.guests ? ` · ${t(lobby.guests === 1 ? "waiting.guestsOnline" : "waiting.guestsOnlinePlural", { n: lobby.guests })}` : "")
+                  (lobby.guests ? ` ${t(lobby.guests === 1 ? "waiting.guestsOnline" : "waiting.guestsOnlinePlural", { n: lobby.guests })}` : "")
                 : lobby.online
                   ? `${t("waiting.onlinePrefix")} ${lobby.online}`
                   : t("waiting.forStudents")}
-            </Body>
-            {!!notice && (
-              <Text style={s.notice} accessibilityLiveRegion="polite" testID="waiting-joined">
-                {notice.length === 1 ? t("waiting.joinedOne", { name: notice[0] }) : t("waiting.joinedMore", { name: notice[0], n: notice.length - 1 })}
-              </Text>
+            </P>
+            {!!noticeText && (
+              <T size={28} color={E.good} accessibilityLiveRegion="polite" testID="waiting-joined">
+                {noticeText}
+              </T>
             )}
-            <View style={s.names}>
-              {lobby.rows.map((row) => (
-                <NameChip key={row.key} row={row} pop={fresh.has(row.key)} />
+            <Names>
+              {rows.map((row) => (
+                <Joining key={row.key} row={row} pop={fresh.has(row.key)} />
               ))}
-            </View>
-          </Card>
+            </Names>
+          </Panel>
         </View>
       </View>
-      <Confirm
-        open={confirmEnd}
-        title={t("host.endTitle")}
-        body={t("host.endBody")}
-        confirmLabel={t("host.endConfirm")}
-        cancelLabel={t("host.stay")}
-        onConfirm={end}
-        onCancel={() => setConfirmEnd(false)}
-      />
-    </Screen>
+      {confirm}
+    </ElderlyPage>
   );
 }
 
@@ -194,97 +181,43 @@ function useReducedMotion() {
   return reduced;
 }
 
-// A student's name: joined ones are filled in; one who has just joined pops in.
-function NameChip({ row, pop }: { row: LobbyRow; pop: boolean }) {
-  const { tokens } = useStyles();
-  const s = makeStyles(tokens);
+// A student's name: joined ones are filled in; one who has just joined comes up in place.
+function Joining({ row, pop }: { row: LobbyRow; pop: boolean }) {
   const reduced = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (!pop || !row.joined || reduced) return;
-    scale.setValue(0.4);
-    Animated.spring(scale, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }).start();
+    scale.setValue(0.8);
+    Animated.timing(scale, { toValue: 1, duration: 240, useNativeDriver: true }).start();
   }, [pop, row.joined, reduced, scale]);
   return (
-    <Animated.View style={[s.name, row.joined ? s.nameJoined : s.nameAway, { transform: [{ scale }] }]} accessibilityLabel={row.name} testID={pop ? "waiting-pop" : undefined}>
-      <Text style={[s.nameText, row.joined && s.nameTextJoined]} numberOfLines={1}>
-        {row.joined ? "● " : ""}
-        {row.name}
-      </Text>
+    <Animated.View style={{ transform: [{ scale }] }} accessibilityLabel={row.name} testID={pop ? "waiting-pop" : undefined}>
+      <Name on={row.joined}>{row.name}</Name>
     </Animated.View>
   );
 }
 
-// "Start in 05 : 00": five minutes from when the waiting room opens, a ring running down, and a
-// pulse on each of the last ten seconds.
+// "Start in 05 : 00": five minutes from when the waiting room opens, with a ring running down.
 function WaitingClock() {
   const { t } = useI18n();
-  const { tokens } = useStyles();
-  const s = makeStyles(tokens);
-  const reduced = useReducedMotion();
   const endsAt = useRef(Date.now() + WAITING_SECONDS * 1000).current;
   const [left, setLeft] = useState(WAITING_SECONDS);
-  const pulse = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     const timer = setInterval(() => setLeft(waitingLeft(endsAt, Date.now())), 250);
     return () => clearInterval(timer);
   }, [endsAt]);
   const urgent = left > 0 && left <= WAITING_URGENT_SECONDS;
-  useEffect(() => {
-    if (!urgent || reduced) return;
-    pulse.setValue(1.15);
-    Animated.spring(pulse, { toValue: 1, friction: 5, useNativeDriver: true }).start();
-  }, [left, urgent, reduced, pulse]);
-  const size = 96;
-  const stroke = 9;
-  const r = (size - stroke) / 2;
-  const round = 2 * Math.PI * r;
   return (
-    <Card>
-      <View style={s.clock}>
-        <Svg width={size} height={size} style={{ transform: [{ rotate: "-90deg" }] }}>
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke={tokens.color.line} strokeWidth={stroke} fill="none" />
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            stroke={tokens.color.primary}
-            strokeWidth={stroke}
-            fill="none"
-            strokeLinecap="round"
-            strokeDasharray={`${round} ${round}`}
-            strokeDashoffset={round * (1 - left / WAITING_SECONDS)}
-          />
-        </Svg>
-        <View style={{ gap: 2 }}>
-          <Text style={s.label}>{t("waiting.startIn")}</Text>
-          <Animated.Text style={[s.clockValue, urgent && { color: tokens.color.primary }, { transform: [{ scale: pulse }] }]} accessibilityLiveRegion={urgent ? "polite" : "none"} testID="waiting-clock">
-            {formatWaitingTimer(left)}
-          </Animated.Text>
-        </View>
+    <Panel style={{ flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 18 }}>
+      <View style={{ width: 84, height: 84 }}>
+        <Ring share={left / WAITING_SECONDS} color={urgent ? E.wrong : E.purple} size={84} />
       </View>
-    </Card>
+      <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 20 }}>
+        <H>{t("waiting.startIn")}</H>
+        <T size={56} color={urgent ? E.wrong : E.ink} style={{ fontVariant: ["tabular-nums"] }} accessibilityLiveRegion={urgent ? "polite" : undefined} testID="waiting-clock">
+          {formatWaitingTimer(left)}
+        </T>
+      </View>
+    </Panel>
   );
-}
-
-function makeStyles(t: Tokens) {
-  return StyleSheet.create({
-    split: { gap: t.space.md },
-    splitWide: { flexDirection: "row", alignItems: "flex-start" },
-    join: { alignItems: "center", gap: t.space.md },
-    label: { fontSize: t.font.body, fontWeight: "800", color: t.color.muted, textTransform: "uppercase" },
-    code: { fontSize: t.font.display * 1.2, fontWeight: "900", color: t.color.ink, letterSpacing: 4 },
-    clockRow: { flexDirection: "row", alignItems: "flex-end", gap: t.space.sm },
-    tommy: { height: 150, aspectRatio: 504 / 540 },
-    names: { flexDirection: "row", flexWrap: "wrap", gap: t.space.sm },
-    name: { borderRadius: 999, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, borderWidth: 2, maxWidth: 260 },
-    nameJoined: { backgroundColor: t.color.correct, borderColor: t.color.correct },
-    nameAway: { backgroundColor: t.color.surface, borderColor: t.color.line, borderStyle: "dashed" },
-    nameText: { fontSize: t.font.body, fontWeight: "700", color: t.color.muted },
-    nameTextJoined: { color: "#FFFFFF" },
-    notice: { fontSize: t.font.body, fontWeight: "800", color: t.color.primary },
-    clock: { flexDirection: "row", alignItems: "center", gap: t.space.lg },
-    clockValue: { fontSize: t.font.display, fontWeight: "900", color: t.color.ink, fontVariant: ["tabular-nums"] },
-    footerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, flexWrap: "wrap", maxWidth: 1400, width: "100%", alignSelf: "center" },
-  });
 }

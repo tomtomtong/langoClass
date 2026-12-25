@@ -62,7 +62,7 @@ export default function AutoclassScreen() {
     <Screen
       title={t("host.autoclass")}
       onBack={() => router.replace("/waiting")}
-      footer={<Button label={`${t("common.start")} ›`} onPress={go} disabled={!lessonId.trim() || !groupOk} testID="lesson-go" />}
+      footer={<Button label={t("common.start")} next onPress={go} disabled={!lessonId.trim() || !groupOk} testID="lesson-go" />}
     >
       <Card>
         <Field label={t("host.autoclassLesson")} value={lessonId} onChangeText={setLessonId} autoCapitalize="none" autoCorrect={false} onSubmitEditing={go} testID="lesson-id" />

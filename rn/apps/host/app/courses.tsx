@@ -1,11 +1,13 @@
 // Pick the course for the class (public/host.js enterCourseStep).
 import { useCallback, useEffect, useState } from "react";
 import { Redirect } from "expo-router";
+import { useWindowDimensions } from "react-native";
 import { nav } from "../src/stage/Transition.tsx";
 import { autoclassCourse, autoclassHref, courseKey, lobbyRows, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
-import { Body, Button, Card, Grid, Heading, Screen } from "../src/kit.tsx";
+import { RoomTag } from "../src/elderlyRoom.tsx";
+import { Big, CourseCard, ElderlyPage, Fit, P, Panel, Wrong, useFit } from "../src/tabs/elderly.tsx";
 import { CoursesStage } from "../src/stage/CoursesStage.tsx";
 import { takeLinkCourse } from "../src/oldHost.ts";
 
@@ -36,9 +38,11 @@ export default function Courses() {
     const linked = courses && takeLinkCourse(courses);
     if (linked) pick(linked);
   }, [courses]);
+  const columns = useFit(340, 3);
+  const { width } = useWindowDimensions();
   if (!user) return <Redirect href="/" />;
   if (!room.roomId || !classItem) return <Redirect href="/classes" />;
-  // The standard look is the old web host's; the elderly look keeps the plain screen.
+  // The standard look is the old web host's; the elderly look is src/tabs/elderly.tsx's.
   if (!prefs.elderly) {
     const lobby = lobbyRows(classItem.studentList || [], room.participants);
     return (
@@ -56,35 +60,29 @@ export default function Courses() {
     );
   }
 
+  const note = (item: CourseSummary) =>
+    item.lessonId ? `${t("host.autoclass")} · ${t("library.scenes", { n: item.sceneCount || 0 })}` : t(item.exerciseCount === 1 ? "course.exerciseCountOne" : "course.exerciseCount", { n: item.exerciseCount });
   return (
-    <Screen kicker={t("course.step")} title={t("course.title")} onBack={() => nav.replace("/waiting")} scene="classroom">
-      {!courses && !error && <Body tone="muted">{t("course.loading")}</Body>}
+    <ElderlyPage title={t("course.title")} onBack={() => nav.replace("/waiting")} trailing={<RoomTag settings />}>
+      {!courses && !error && (
+        <Panel>
+          <P live>{t("course.loading")}</P>
+        </Panel>
+      )}
       {!!error && (
         <>
-          <Body tone="wrong" live>
-            {error}
-          </Body>
-          <Button label={t("host.retry")} onPress={load} quiet />
+          <Wrong>{error}</Wrong>
+          <Big label={t("host.retry")} onPress={load} quiet testID="retry" style={{ alignSelf: "flex-start" }} />
         </>
       )}
       {courses && (
-        <Grid>
-          {courses.map((item) => (
-            <Card
-              key={courseKey(item)}
-              active={!!course && courseKey(course) === courseKey(item)}
-              onPress={() => pick(item)}
-              testID={`course-${courseKey(item)}`}
-            >
-              <Heading>{item.name || t("common.course")}</Heading>
-              {!!item.description && <Body tone="muted">{item.description}</Body>}
-              <Body tone="muted">
-                {item.lessonId ? `${t("host.autoclass")} · ${t("library.scenes", { n: item.sceneCount || 0 })}` : item.exerciseCount === 1 ? t("course.exerciseCountOne", { n: 1 }) : t("course.exerciseCount", { n: item.exerciseCount })}
-              </Body>
-            </Card>
-          ))}
-        </Grid>
+        <Fit columns={columns}>
+          {courses.map((item) => {
+            const on = !!course && courseKey(course) === courseKey(item);
+            return <CourseCard key={courseKey(item)} course={item} note={on ? `${t("course.lastUsed")} · ${note(item)}` : note(item)} on={on} flat={columns === 1 && width >= 620} onPress={() => pick(item)} testID={`course-${courseKey(item)}`} />;
+          })}
+        </Fit>
       )}
-    </Screen>
+    </ElderlyPage>
   );
 }

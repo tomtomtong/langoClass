@@ -4,18 +4,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { autoclassHref, emptyHostProgress, exerciseDone, exerciseSubtitleKey, hostModeOf, lobbyRows, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress } from "@lango/core";
-import { useI18n, type Tokens } from "@lango/ui";
+import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
-import { Body, Button, Card, Chip, Grid, Heading, Screen, useStyles } from "../src/kit.tsx";
+import { Bar, Foot, RoomTag } from "../src/elderlyRoom.tsx";
+import { Big, E, ElderlyPage, H, Lock, P, Panel, Pick, Wrong } from "../src/tabs/elderly.tsx";
 import { SectionsStage } from "../src/stage/SectionsStage.tsx";
 import { takeSectionUnlock } from "../src/stage/UpNext.tsx";
 
 export default function Sections() {
   const { t } = useI18n();
-  const { tokens } = useStyles();
-  const s = makeStyles(tokens);
+  const wide = useWindowDimensions().width >= 1000;
   const { api, user, room, classItem, course, startExercise, startBusy, startError, progressVersion, prefs } = useHostSession();
   // The standard look shows the exercises in a panel over the map once a section is tapped.
   const [panelOpen, setPanelOpen] = useState(false);
@@ -72,7 +72,7 @@ export default function Sections() {
   };
   const doneSections = cards.filter((card) => card.complete).length;
 
-  // The standard look is the old web host's; the elderly look keeps the plain screen.
+  // The standard look is the old web host's; the elderly look is src/tabs/elderly.tsx's.
   if (!prefs.elderly) {
     const lobby = lobbyRows(classItem.studentList || [], room.participants);
     return (
@@ -106,103 +106,93 @@ export default function Sections() {
     );
   }
 
+  // What Start will start, as the one chosen can be further down than the screen shows.
+  const message = startError || (chosen && !hostModeOf(chosen) ? t("host.exerciseSoon") : chosen?.title || "");
   return (
-    <Screen kicker={`${t("section.coursePrefix")} · ${course.name}`} title={t("section.title")} onBack={() => nav.replace("/courses")} wide>
-      <View style={s.topRow}>
-        <Chip label={`‹ ${t("common.waitingRoom")}`} onPress={() => nav.replace("/waiting")} testID="to-waiting" />
-        {cards.length > 0 && (
-          <Body tone="muted">
-            {t("section.progressLabel")}: {doneSections} {t("section.progressOutOf")} {cards.length}
-          </Body>
-        )}
-      </View>
-      {!sections && !error && <Body tone="muted">{t("section.loading")}</Body>}
+    <ElderlyPage
+      title={course.name || t("section.title")}
+      onBack={() => nav.replace("/courses")}
+      trailing={<RoomTag settings />}
+      bar
+      footer={
+        <>
+          <Foot tone={startError ? "wrong" : undefined} live>
+            {message}
+          </Foot>
+          <Big label={t("common.waitingRoom")} onPress={() => nav.replace("/waiting")} quiet back testID="to-waiting" />
+          {cards.length > 0 && <Big label={startBusy ? t("section.starting") : t("section.startExercise")} onPress={startChosen} disabled={!canStart} preferred testID="start-exercise" />}
+        </>
+      }
+    >
+      {!sections && !error && (
+        <Panel>
+          <P live>{t("section.loading")}</P>
+        </Panel>
+      )}
       {!!error && (
         <>
-          <Body tone="wrong" live>
-            {error}
-          </Body>
-          <Button label={t("host.retry")} onPress={() => void load()} quiet />
+          <Wrong>{error}</Wrong>
+          <Big label={t("host.retry")} onPress={() => void load()} quiet testID="retry" style={{ alignSelf: "flex-start" }} />
         </>
       )}
-      {sections && !cards.length && <Body tone="muted">{t("section.none")}</Body>}
+      {sections && !cards.length && (
+        <Panel>
+          <P>{t("section.none")}</P>
+        </Panel>
+      )}
       {cards.length > 0 && (
-        <Grid min={240}>
-          {cards.map((card) => (
-            <Card
-              key={card.section.id}
-              onPress={
-                card.unlocked
-                  ? () => {
-                      setSelectedId(Number(card.section.id));
-                      setExerciseId(null);
-                    }
-                  : undefined
-              }
-              active={Number(card.section.id) === selectedId}
-              testID={`section-${card.section.id}`}
-            >
-              <Text style={s.kicker}>{t("section.transitionKicker", { n: card.number })}</Text>
-              <Heading>
-                {card.complete ? "✓ " : card.unlocked ? "" : "🔒 "}
-                {card.section.title || t("host.sectionFallback")}
-              </Heading>
-              <Body tone="muted">
-                {card.unlocked
-                  ? `${card.doneCount} / ${card.exerciseCount}`
-                  : t("host.locked")}
-              </Body>
-            </Card>
-          ))}
-        </Grid>
-      )}
-      {selected && (
-        <Card>
-          <Heading>{selected.section.title || t("host.sectionFallback")}</Heading>
-          {exercises.map((exercise, index) => {
-            const sub = exerciseSubtitleKey(exercise);
-            const done = exerciseDone(progress, exercise.id);
-            const picked = chosen?.id === exercise.id;
-            return (
-              <Pressable
-                key={exercise.id}
-                onPress={() => setExerciseId(Number(exercise.id))}
-                accessibilityRole="button"
-                accessibilityState={{ selected: picked }}
-                style={({ pressed, focused }: any) => [s.exercise, picked && s.exercisePicked, (pressed || focused) && s.exerciseFocus]}
-                testID={`exercise-${exercise.id}`}
-              >
-                <Text style={s.number}>{done ? "✓" : index + 1}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.exerciseTitle}>{exercise.title || t("section.upNextFallback")}</Text>
-                  {!!(sub.text || sub.key) && <Body tone="muted">{sub.text || t(sub.key!)}</Body>}
-                </View>
-                {done && <Text style={s.done}>{t("host.done")}</Text>}
-              </Pressable>
-            );
-          })}
-          <Button label={startBusy ? t("section.starting") : t("section.startExercise")} onPress={startChosen} disabled={!canStart} preferred testID="start-exercise" />
-          {!!startError && (
-            <Body tone="wrong" live>
-              {startError}
-            </Body>
+        <View style={{ gap: 16, ...(wide ? { flexDirection: "row" as const, alignItems: "flex-start" as const } : {}) }}>
+          <Panel style={wide ? { width: "42%" } : undefined}>
+            <View style={{ gap: 10 }}>
+              <P>{`${t("section.progressLabel")} ${doneSections} ${t("section.progressOutOf")} ${cards.length}`}</P>
+              <Bar share={doneSections / cards.length} color={E.good} />
+            </View>
+            <View style={{ gap: 12 }} accessibilityRole="radiogroup">
+              {cards.map((card) => (
+                <Pick
+                  key={card.section.id}
+                  on={Number(card.section.id) === selectedId}
+                  done={card.complete}
+                  number={card.number}
+                  icon={card.unlocked ? undefined : <Lock />}
+                  title={card.section.title || t("host.sectionFallback")}
+                  note={card.unlocked ? `${card.doneCount} / ${card.exerciseCount}` : t("host.locked")}
+                  disabled={!card.unlocked}
+                  onPress={() => {
+                    setSelectedId(Number(card.section.id));
+                    setExerciseId(null);
+                  }}
+                  testID={`section-${card.section.id}`}
+                />
+              ))}
+            </View>
+          </Panel>
+          {selected && (
+            <Panel style={wide ? { flex: 1 } : undefined}>
+              <H>{selected.section.title || t("host.sectionFallback")}</H>
+              <View style={{ gap: 12 }} accessibilityRole="radiogroup">
+                {exercises.map((exercise, index) => {
+                  const sub = exerciseSubtitleKey(exercise);
+                  const done = exerciseDone(progress, exercise.id);
+                  return (
+                    <Pick
+                      key={exercise.id}
+                      on={chosen?.id === exercise.id}
+                      done={done}
+                      number={index + 1}
+                      title={exercise.title || t("section.upNextFallback")}
+                      note={[sub.text || (sub.key ? t(sub.key) : ""), done ? t("host.done") : ""].filter(Boolean).join(" · ")}
+                      onPress={() => setExerciseId(Number(exercise.id))}
+                      testID={`exercise-${exercise.id}`}
+                    />
+                  );
+                })}
+              </View>
+              {!exercises.length && <P>{t("section.exercisesEmpty")}</P>}
+            </Panel>
           )}
-          {!!chosen && !hostModeOf(chosen) && <Body tone="muted">{t("host.exerciseSoon")}</Body>}
-        </Card>
+        </View>
       )}
-    </Screen>
+    </ElderlyPage>
   );
-}
-
-function makeStyles(t: Tokens) {
-  return StyleSheet.create({
-    topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: t.space.md },
-    kicker: { fontSize: Math.max(14, t.font.body * 0.8), fontWeight: "800", color: t.color.muted, textTransform: "uppercase" },
-    exercise: { flexDirection: "row", alignItems: "center", gap: t.space.md, padding: t.space.sm, borderRadius: t.radius.md, borderWidth: 2, borderColor: "transparent", minHeight: t.minTouch },
-    exercisePicked: { borderColor: t.color.primary, backgroundColor: t.color.page },
-    exerciseFocus: { borderColor: t.color.selection },
-    number: { width: 40, height: 40, borderRadius: 20, textAlign: "center", lineHeight: 40, fontSize: t.font.body, fontWeight: "800", color: t.color.onPrimary, backgroundColor: t.color.primary, overflow: "hidden" },
-    exerciseTitle: { fontSize: t.font.body, fontWeight: "800", color: t.color.ink },
-    done: { fontSize: t.font.body, fontWeight: "800", color: t.color.correct },
-  });
 }

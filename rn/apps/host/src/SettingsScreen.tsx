@@ -14,7 +14,7 @@ import { C, Dock, PillButton, Stage, T, UtilityBar } from "./stage/kit.tsx";
 import { prefersReducedMotion } from "./stage/Impact.tsx";
 import { web } from "./stage/css.ts";
 import { StageTabBar } from "./HomeTabs.tsx";
-import { Big, Choice, E, ElderlyTab, Fit, H as Head, OnOff, P, Panel, useFit } from "./tabs/elderly.tsx";
+import { Big, Choice, E, ElderlyPage, ElderlyTab, Fit, H as Head, OnOff, P, Panel, useFit } from "./tabs/elderly.tsx";
 import { Slide, TabStage } from "./tabs/travel.tsx";
 import { LILAC, LILAC_DEEP, PANEL_SHADOW, panel } from "./tabs/parts.tsx";
 
@@ -26,34 +26,43 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
   const columns = useFit(460, 2);
   // Back to where Settings was opened; after a reload, to the room or the classes.
   const back = () => (router.canGoBack() ? nav.back() : nav.replace(room.roomId ? "/waiting" : "/home"));
-  if (tab && prefs.elderly) {
+  if (prefs.elderly) {
     const cards = [
       { key: "audio-isolation", on: prefs.audioIsolation, title: t("settings.audioIsolation.title"), desc: t(prefs.audioIsolation ? "settings.audioIsolation.descOn" : "settings.audioIsolation.descOff"), press: () => setPrefs({ audioIsolation: !prefs.audioIsolation }) },
       { key: "up-next-cards", on: prefs.upNextCards, title: t("settings.exerciseTransition.title"), desc: t(prefs.upNextCards ? "settings.exerciseTransition.descOn" : "settings.exerciseTransition.descOff"), press: () => setPrefs({ upNextCards: !prefs.upNextCards }) },
       { key: "elderly", on: prefs.elderly, title: t("settings.theme.title"), desc: t("settings.theme.desc"), press: () => setPrefs({ elderly: !prefs.elderly }) },
     ];
+    const choices = (
+      <Fit columns={columns}>
+        {[
+          <Panel key="language" style={{ flexGrow: 1 }}>
+            <Head>{t("settings.language.title")}</Head>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }} accessibilityRole="radiogroup">
+              {HOST_LOCALES.map((item) => (
+                <Choice key={item.code} label={item.label} on={item.code === prefs.locale} onPress={() => setPrefs({ locale: item.code })} testID={`lang-${item.code}`} style={{ flexGrow: 1, flexBasis: 200 }} />
+              ))}
+            </View>
+          </Panel>,
+          ...cards.map((card) => (
+            <Panel key={card.key} style={{ flexGrow: 1 }}>
+              <Head>{card.title}</Head>
+              <P>{card.desc}</P>
+              <View style={{ flexGrow: 1 }} />
+              <OnOff on={card.on} label={card.title} onPress={card.press} testID={card.key} />
+            </Panel>
+          )),
+        ]}
+      </Fit>
+    );
+    if (!tab)
+      return (
+        <ElderlyPage title={t("settings.title")} onBack={back}>
+          {choices}
+        </ElderlyPage>
+      );
     return (
       <ElderlyTab tab="account" title={t("settings.title")}>
-        <Fit columns={columns}>
-          {[
-            <Panel key="language" style={{ flexGrow: 1 }}>
-              <Head>{t("settings.language.title")}</Head>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }} accessibilityRole="radiogroup">
-                {HOST_LOCALES.map((item) => (
-                  <Choice key={item.code} label={item.label} on={item.code === prefs.locale} onPress={() => setPrefs({ locale: item.code })} testID={`lang-${item.code}`} style={{ flexGrow: 1, flexBasis: 200 }} />
-                ))}
-              </View>
-            </Panel>,
-            ...cards.map((card) => (
-              <Panel key={card.key} style={{ flexGrow: 1 }}>
-                <Head>{card.title}</Head>
-                <P>{card.desc}</P>
-                <View style={{ flexGrow: 1 }} />
-                <OnOff on={card.on} label={card.title} onPress={card.press} testID={card.key} />
-              </Panel>
-            )),
-          ]}
-        </Fit>
+        {choices}
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <P color={E.ink}>{user ? `${t("class.loggedInPrefix")} ${teacherDisplayName(user)}` : ""}</P>
           <Big label={t("common.logout")} onPress={() => void signOut()} quiet testID="logout" />

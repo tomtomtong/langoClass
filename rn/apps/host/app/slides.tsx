@@ -14,7 +14,10 @@ import { useI18n, type Tokens } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Button, useStyles } from "../src/kit.tsx";
-import { ExerciseFrame, WrapUpBoards, exerciseStyles, mediaUrl } from "../src/exerciseKit.tsx";
+import { Bar, usePictureWidth } from "../src/elderlyRoom.tsx";
+import { Big, P } from "../src/tabs/elderly.tsx";
+import { ExerciseFrame, WrapUpBoards, exerciseStyles } from "../src/exerciseKit.tsx";
+import { mediaUrl } from "../src/mediaUrl.ts";
 import { WrapUpStage } from "../src/stage/Podium.tsx";
 import { playUrl, stopSpeech } from "../src/audio/playSpeech";
 import type { WrapUp } from "../src/useExerciseRun.ts";
@@ -33,8 +36,9 @@ export default function Slides() {
   const [deck, setDeck] = useState<SlidesState>(() => slidesStart(slides, narrate));
   const forward = () => setDeck((d) => slidesForward(d, slides, narrate));
   // The whole slide, its dots and the buttons fit on the screen (an iPad in landscape).
-  const { height } = useWindowDimensions();
-  const stageWidth = Math.max(320, ((height - 250) * 16) / 9);
+  const { width, height } = useWindowDimensions();
+  const pictureWidth = usePictureWidth();
+  const stageWidth = prefs.elderly ? pictureWidth : Math.max(320, ((height - 250) * 16) / 9);
   const back = () => setDeck((d) => slidesBack(d, slides, narrate));
 
   // The slide's voice, once per slide shown; with it the deck turns the page by itself. Any press
@@ -91,7 +95,7 @@ export default function Slides() {
     );
   if (wrap) {
     return (
-      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => nav.replace("/sections")} testID="back-sections" />}>
+      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Big label={t("host.backToSections")} onPress={() => nav.replace("/sections")} preferred testID="back-sections" />}>
         <WrapUpBoards wrap={wrap} />
       </ExerciseFrame>
     );
@@ -99,16 +103,29 @@ export default function Slides() {
 
   const slide = slides[deck.index];
   const atStart = deck.index === 0 && (deck.shown === 0 || !!(narrate && slide?.audioUrl));
-  const footer = (
+  const place = t("slides.progress", { n: deck.index + 1, total: slides.length });
+  // The elderly look says and draws how far along the deck is beside the buttons; its dots would be
+  // too small to press.
+  const footer = prefs.elderly ? (
+    <>
+      <View style={{ flex: 1, minWidth: 220, paddingHorizontal: 18, gap: 6 }}>
+        <P live>{place}</P>
+        <Bar share={(deck.index + 1) / Math.max(1, slides.length)} height={14} />
+      </View>
+      <Big label={t("slides.prev")} onPress={back} disabled={atStart} quiet back testID="slides-prev" />
+      {!deck.ended && <Big label={t("openAnswer.finish")} onPress={finish} quiet testID="finish-early" />}
+      {deck.ended ? <Big label={t("openAnswer.finish")} onPress={finish} still testID="finish" /> : <Big label={t("slides.next")} onPress={forward} preferred testID="slides-next" />}
+    </>
+  ) : (
     <View style={s.footerRow}>
       <View style={{ flex: 1 }}>
-        <Button label={`‹ ${t("slides.prev")}`} onPress={back} disabled={atStart} quiet testID="slides-prev" />
+        <Button label={t("slides.prev")} back onPress={back} disabled={atStart} quiet testID="slides-prev" />
       </View>
       <View style={{ flex: 1 }}>
         {deck.ended ? (
           <Button label={t("openAnswer.finish")} onPress={finish} testID="finish" />
         ) : (
-          <Button label={`${t("slides.next")} ›`} onPress={forward} preferred testID="slides-next" />
+          <Button label={t("slides.next")} next onPress={forward} preferred testID="slides-next" />
         )}
       </View>
       {!deck.ended && (
@@ -120,12 +137,12 @@ export default function Slides() {
   );
 
   return (
-    <ExerciseFrame meta={String(exercise?.title || t("exercise.slidesFallback"))} canStop onStop={stop} footer={footer}>
+    <ExerciseFrame meta={String(exercise?.title || t("exercise.slidesFallback"))} canStop onStop={stop} footer={footer} bar>
       <View style={{ gap: tokens.space.md }}>
         <FocusPressable onPress={forward} accessibilityRole="button" accessibilityLabel={t("slides.next")} style={{ width: "100%", maxWidth: stageWidth, alignSelf: "center" }} testID="slides-stage">
-          <SlideView key={deck.index} slide={slide} shown={deck.shown} origin={origin} />
+          <SlideView key={deck.index} slide={slide} shown={deck.shown} origin={origin} tall={prefs.elderly && width < 600} />
         </FocusPressable>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: tokens.space.sm, flexWrap: "wrap" }}>
+        {!prefs.elderly && <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: tokens.space.sm, flexWrap: "wrap" }}>
           {slides.map((_, i) => (
             <FocusPressable
               key={i}
@@ -137,10 +154,10 @@ export default function Slides() {
             />
           ))}
           <Text style={[s.status, { marginLeft: tokens.space.sm }]} accessibilityLiveRegion="polite" testID="slides-progress">
-            {t("slides.progress", { n: deck.index + 1, total: slides.length })}
+            {place}
           </Text>
-        </View>
-        {!!exercise?.subTitle && <Text style={s.status}>{String(exercise.subTitle)}</Text>}
+        </View>}
+        {!!exercise?.subTitle && !prefs.elderly && <Text style={s.status}>{String(exercise.subTitle)}</Text>}
       </View>
     </ExerciseFrame>
   );
@@ -170,9 +187,9 @@ function Rise({ children, delay = 0 }: { children: React.ReactNode; delay?: numb
   return <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>{children}</Animated.View>;
 }
 
-function SlideView({ slide, shown, origin }: { slide: Slide | undefined; shown: number; origin: string }) {
+function SlideView({ slide, shown, origin, tall }: { slide: Slide | undefined; shown: number; origin: string; tall?: boolean }) {
   const { tokens } = useStyles();
-  const st = slideStyles(tokens);
+  const st = slideStyles(tokens, tall);
   if (!slide) return <View style={st.stage} />;
   if (slideIsCard(slide)) {
     return (
@@ -195,7 +212,7 @@ function SlideView({ slide, shown, origin }: { slide: Slide | undefined; shown: 
         </Rise>
       )}
       <View style={st.body}>
-        <View style={{ flex: 1, gap: tokens.space.md }}>
+        <View style={[{ gap: tokens.space.md }, !tall && { flex: 1 }]}>
           {slide.bullets.slice(0, shown).map((line, i) => (
             <Rise key={i} delay={i < shown - 1 ? 0 : 100}>
               <View style={st.bulletRow} testID="slide-bullet">
@@ -211,15 +228,17 @@ function SlideView({ slide, shown, origin }: { slide: Slide | undefined; shown: 
   );
 }
 
-function slideStyles(t: Tokens) {
+// tall: on a phone the big type does not fit a 16:9 slide, so the slide is as tall as its words and the
+// picture goes under them.
+function slideStyles(t: Tokens, tall?: boolean) {
   return {
-    stage: { width: "100%", aspectRatio: 16 / 9, borderRadius: t.radius.lg, backgroundColor: t.color.surface, borderWidth: 2, borderColor: t.color.line, padding: "4%", gap: t.space.lg, overflow: "hidden" },
+    stage: { width: "100%", aspectRatio: tall ? undefined : 16 / 9, minHeight: tall ? 260 : undefined, borderRadius: t.radius.lg, backgroundColor: t.color.surface, borderWidth: 2, borderColor: t.color.line, padding: tall ? t.space.lg : "4%", gap: t.space.lg, overflow: "hidden" },
     cardTitle: { fontSize: t.font.display * 1.4, fontWeight: "900", color: t.color.primary, textAlign: "center" },
     title: { fontSize: t.font.display, fontWeight: "900", color: t.color.ink },
-    body: { flex: 1, flexDirection: "row", gap: t.space.lg },
+    body: { flex: tall ? undefined : 1, flexDirection: tall ? "column" : "row", gap: t.space.lg },
     bulletRow: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md },
     dot: { width: 14, height: 14, borderRadius: 7, backgroundColor: t.color.primary, marginTop: t.font.title * 0.45 },
     bullet: { flex: 1, fontSize: t.font.title, fontWeight: "700", color: t.color.ink, lineHeight: t.font.title * 1.35 },
-    image: { flex: 1, height: "100%", borderRadius: t.radius.md },
+    image: { flex: tall ? undefined : 1, width: tall ? "100%" : undefined, height: tall ? undefined : "100%", aspectRatio: tall ? 16 / 9 : undefined, borderRadius: t.radius.md },
   } as const;
 }

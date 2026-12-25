@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
 import type { CourseSummary } from "@lango/core";
 import { useHostSession } from "../HostSession.tsx";
-import { mediaUrl } from "../exerciseKit.tsx";
+import { mediaUrl } from "../mediaUrl.ts";
 import { T } from "./kit.tsx";
 
 const COLOURS = [

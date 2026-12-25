@@ -11,6 +11,8 @@ import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Button, useStyles } from "../src/kit.tsx";
+import { Foot, usePictureWidth } from "../src/elderlyRoom.tsx";
+import { Big } from "../src/tabs/elderly.tsx";
 import { ExerciseFrame, WrapUpBoards, exerciseStyles } from "../src/exerciseKit.tsx";
 import { WrapUpStage } from "../src/stage/Podium.tsx";
 import { LectureView, canPlayLecture } from "../src/lecture/LectureView";
@@ -24,6 +26,7 @@ export default function Lecture() {
   const { user, room, run, origin, prefs } = useHostSession();
   const [wrap, setWrap] = useState<WrapUp | null>(null);
   const [finishing, setFinishing] = useState(false);
+  const pictureWidth = usePictureWidth();
   const exercise = run.running?.exercise || null;
   const lecture = lectureUrlOf(exercise);
 
@@ -58,7 +61,7 @@ export default function Lecture() {
     );
   if (wrap) {
     return (
-      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => nav.replace("/sections")} testID="back-sections" />}>
+      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Big label={t("host.backToSections")} onPress={() => nav.replace("/sections")} preferred testID="back-sections" />}>
         <WrapUpBoards wrap={wrap} />
       </ExerciseFrame>
     );
@@ -70,16 +73,22 @@ export default function Lecture() {
       meta={`${title} · ${t("mcq.pts", { n: 200 })}`}
       canStop
       onStop={stop}
+      bar
       // Nothing was watched on an Apple TV, so it only goes back: Finish would give everyone the points.
       footer={
-        canPlayLecture ? (
+        prefs.elderly ? (
+          <>
+            <Foot>{String(exercise?.subTitle || "")}</Foot>
+            {canPlayLecture ? <Big label={t("openAnswer.finish")} onPress={finish} disabled={finishing} still testID="finish" /> : <Big label={t("host.backToSections")} onPress={stop} preferred testID="back-sections" />}
+          </>
+        ) : canPlayLecture ? (
           <Button label={t("openAnswer.finish")} onPress={finish} disabled={finishing} testID="finish" />
         ) : (
           <Button label={t("host.backToSections")} onPress={stop} preferred testID="back-sections" />
         )
       }
     >
-      <View style={{ gap: tokens.space.md }}>
+      <View style={[{ gap: tokens.space.md }, prefs.elderly && { width: pictureWidth, alignSelf: "center" }]}>
         <View style={[s.video, { backgroundColor: "#f3eefa" }]}>
           {!canPlayLecture ? (
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: tokens.space.lg }}>
@@ -89,7 +98,7 @@ export default function Lecture() {
             !!lecture && !finishing && <LectureView url={lecturePageUrl(origin, lecture)} title={title} />
           )}
         </View>
-        {!!exercise?.subTitle && <Text style={s.status}>{String(exercise.subTitle)}</Text>}
+        {!!exercise?.subTitle && !prefs.elderly && <Text style={s.status}>{String(exercise.subTitle)}</Text>}
       </View>
     </ExerciseFrame>
   );
