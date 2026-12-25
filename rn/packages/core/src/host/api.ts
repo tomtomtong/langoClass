@@ -237,6 +237,10 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
         emoji: typeof lesson.emoji === "string" ? lesson.emoji : "",
       }));
     },
+    // The script of a lesson this teacher can play, for the waiting room's preview (preview.ts).
+    async autoclassScript(lessonId: string): Promise<any> {
+      return (await call(`/api/autoclass/lessons/${encodeURIComponent(lessonId)}/template`))?.script || null;
+    },
     // Signing a TV in with a phone (worker/pairing.js): the TV asks for a code and waits; a phone
     // that is signed in confirms it, and the TV collects the sign-in.
     async pairStart(): Promise<{ code: string; pairId: string; expiresIn: number }> {

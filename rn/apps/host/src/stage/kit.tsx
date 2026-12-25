@@ -25,7 +25,6 @@ export const STAGE_H = 1080;
 export const BACKGROUNDS = {
   sky: require("../../assets/scene/sky.webp"),
   classroom: require("../../assets/scene/classroom.webp"),
-  classroomBlur: require("../../assets/scene/classroom-blur.webp"),
   login: require("../../assets/login/bg.webp"),
 };
 export type Background = keyof typeof BACKGROUNDS;
@@ -344,17 +343,6 @@ export function RoomBar({ withClass }: { withClass?: boolean }) {
   return <UtilityBar className={withClass ? classItem?.name : undefined} roomCode={room.roomId} online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }} />;
 }
 
-// The title in the top-left corner: "Waiting Room".
-export function CornerTitle({ children }: { children: string }) {
-  return (
-    <Enter style={s.cornerTitle} from={{ y: -12 }} duration={500} ease="expo" pointerEvents="none">
-      <T size={64} color={C.ink} style={[s.glow, { letterSpacing: -1.28, lineHeight: 61 }]} accessibilityRole="header">
-        {children}
-      </T>
-    </Enter>
-  );
-}
-
 // The dock in the top-right corner (.host-utility-dock): class, room code, who is online, and the
 // Settings and Sound buttons.
 // still: no entrance of its own (the tabs, where it stays put while the pages change).
@@ -617,8 +605,6 @@ const s = StyleSheet.create({
     shadowRadius: 32,
     shadowOffset: { width: 0, height: 16 },
   },
-  glow: { textShadowColor: "rgba(255,255,255,0.9)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 14 },
-  cornerTitle: { position: "absolute", left: 36, top: 23 },
   utility: {
     position: "absolute",
     top: 22,

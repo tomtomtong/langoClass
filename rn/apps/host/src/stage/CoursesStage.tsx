@@ -2,13 +2,12 @@
 // sky and rows of covers (src/stage/CourseRows.tsx). The course this class used last is the big one
 // up top, so carrying on is one press; the bar on a cover is how far this class got in it.
 import { StyleSheet, View } from "react-native";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
-import { courseKey, type CourseProgress, type CourseSummary } from "@lango/core";
+import { courseKey, courseToContinue, type CourseProgress, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { CourseRows, type CourseRow, type CourseShare } from "./CourseRows.tsx";
-import { BACKGROUNDS, C, PillButton, RoomBar, Stage, T, Toast } from "./kit.tsx";
+import { C, PillButton, RoomBar, Stage, T, Toast } from "./kit.tsx";
 import { Enter } from "./Impact.tsx";
+import { Night } from "./Night.tsx";
 import { SHOW } from "./show.tsx";
 
 export function CoursesStage({
@@ -43,9 +42,7 @@ export function CoursesStage({
     return { share: Math.min(1, far.completedCount / far.totalExercises), line: t("progress.done", { done: far.completedCount, total: far.totalExercises }) };
   };
   const recent = recentKeys.map((key) => byKey.get(key)).filter((course): course is CourseSummary => !!course);
-  // What this class did last, whoever taught it.
-  const latest = list.filter((course) => progressOf(course)?.updatedAt).sort((a, b) => (progressOf(a)!.updatedAt! < progressOf(b)!.updatedAt! ? 1 : -1))[0];
-  const used = byKey.get(activeKey) || latest || recent[0];
+  const used = byKey.get(activeKey) || courseToContinue(list, progress, recentKeys);
   const hero = used || list[0] || null;
   // The big one is not repeated as the only card of "recently used".
   const others = recent.filter((course) => course !== hero);
@@ -105,16 +102,6 @@ export function CoursesStage({
       </View>
       <RoomBar />
     </Stage>
-  );
-}
-
-// The same night as the Courses tab (src/tabs/travel.tsx World).
-function Night() {
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Image source={BACKGROUNDS.sky} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
-      <LinearGradient colors={["#0B1030", "#171A44", "#35205F"]} style={[StyleSheet.absoluteFill, { opacity: 0.95 }]} />
-    </View>
   );
 }
 

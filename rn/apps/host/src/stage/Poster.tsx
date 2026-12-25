@@ -17,7 +17,7 @@ const COLOURS = [
   ["#1D4ED8", "#6D28D9"],
 ] as const;
 const WAITING = ["#26304F", "#1A2140"] as const;
-const colourOf = (name: string) => COLOURS[[...name].reduce((sum, letter) => sum + (letter.codePointAt(0) || 0), 0) % COLOURS.length]!;
+export const colourOf = (name: string) => COLOURS[[...name].reduce((sum, letter) => sum + (letter.codePointAt(0) || 0), 0) % COLOURS.length]!;
 
 export function Poster({ course, height, style }: { course: CourseSummary; height: number; style?: StyleProp<ViewStyle> }) {
   const { origin } = useHostSession();
