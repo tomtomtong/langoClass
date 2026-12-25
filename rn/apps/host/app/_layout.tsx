@@ -5,6 +5,7 @@ import { useFonts, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from "
 import { HostSessionProvider, useHostSession } from "../src/HostSession.tsx";
 import { ScreenTransition } from "../src/stage/Transition.tsx";
 import { UpNextLayer } from "../src/stage/UpNext.tsx";
+import { TravelKeeper } from "../src/tabs/travel.tsx";
 import { useBackgroundMusic } from "../src/sound.ts";
 
 // The web host uses the same Google Fonts Nunito as the old page (public/host.html).
@@ -27,6 +28,7 @@ export default function RootLayout() {
           room always goes through "End this class?". */}
       <View style={{ flex: 1 }}>
         <Stack screenOptions={{ headerShown: false, animation: "none", gestureEnabled: false }} />
+        <TravelKeeper />
         <UpNextLayer />
         <TransitionLayer />
         <Music />

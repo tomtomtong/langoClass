@@ -33,10 +33,10 @@ export type Background = keyof typeof BACKGROUNDS;
 export const ART = {
   road1: require("../../assets/stage/road-1.svg"),
   road2: require("../../assets/stage/road-2.svg"),
-  star1: require("../../assets/stage/star-1.png"),
-  star2: require("../../assets/stage/star-2.png"),
-  sparkle: require("../../assets/stage/sparkle.png"),
-  gift: require("../../assets/stage/gift.png"),
+  star1: require("../../assets/stage/star-1.svg"),
+  star2: require("../../assets/stage/star-2.svg"),
+  sparkle: require("../../assets/stage/sparkle.svg"),
+  gift: require("../../assets/stage/gift.svg"),
   tommyIdle: require("../../assets/stage/tommy-idle.webp"),
 };
 
@@ -85,7 +85,7 @@ export function Stage({ background, backdrop, children, onBack }: { background?:
   const scale = Math.min(width / STAGE_W, height / STAGE_H);
   const upright = height > width && width < PHONE_UPRIGHT_MAX_WIDTH;
   return (
-    <View style={s.window}>
+    <View style={[s.window, NO_SCROLL]}>
       {background && <Image source={BACKGROUNDS[background]} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />}
       {backdrop}
       <View style={[s.stage, { left: (width - STAGE_W) / 2, top: (height - STAGE_H) / 2, transform: [{ scale }] }]} importantForAccessibility={upright ? "no-hide-descendants" : "auto"} aria-hidden={upright}>
@@ -462,7 +462,8 @@ export function TopChip({ label, value }: { label: string; value: string }) {
 
 // The dock in the top-right corner (.host-utility-dock): class, room code, who is online, and the
 // Settings and Sound buttons.
-export function UtilityBar({ className, roomCode, online, onSettings = false }: { className?: string; roomCode?: string; online?: { joined: number; total: number }; onSettings?: boolean }) {
+// still: no entrance of its own (the tabs, where it stays put while the pages change).
+export function UtilityBar({ className, roomCode, online, onSettings = false, still = false }: { className?: string; roomCode?: string; online?: { joined: number; total: number }; onSettings?: boolean; still?: boolean }) {
   const { t } = useI18n();
   // Without the room code the buttons carry their names, as on the old page. On Settings itself
   // the old dock drops the Settings button and keeps a plain round Sound button.
@@ -472,7 +473,7 @@ export function UtilityBar({ className, roomCode, online, onSettings = false }: 
   const sound = useSound();
   const soundOff = !sound.bgmOn && !sound.effectsOn;
   return (
-    <Enter style={s.utility} from={{ y: -18, scale: 0.94 }} duration={420}>
+    <Enter style={s.utility} from={{ y: -18, scale: 0.94 }} duration={420} still={still}>
       {!!className && (
         <View style={s.metaPill}>
           <T w={800} size={11} color="#7C3AED" style={{ letterSpacing: 1.5 }}>
@@ -676,6 +677,9 @@ export function Toast({ text, tone = "info" }: { text: string; tone?: "info" | "
 }
 
 const SHADOW = { shadowColor: "#344356", shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 4 };
+
+// "hidden" still lets a browser scroll the stage by itself, to bring a focused button into view.
+const NO_SCROLL = web({ overflow: "clip" });
 
 const s = StyleSheet.create({
   // .host-sound-menu: 248 wide with a purple edge, under the dock.

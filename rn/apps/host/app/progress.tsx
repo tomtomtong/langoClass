@@ -1,50 +1,40 @@
 // The Progress tab (docs/host-tabs-plan.md, Phase 3): pick a class to see how far it got in each
-// course, its recent lessons (from the saved scores) and who missed the last one.
-import { useCallback, useEffect, useMemo, useState } from "react";
+// course, the average score of its recent lessons (from the saved scores) and who came to each.
+import { useMemo, useState } from "react";
 import { Redirect } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { lessonsFrom, missedLastLesson, teacherDisplayName, type ClassItem, type CourseProgress, type LessonRecord, type ScoreRecord } from "@lango/core";
+import { absentFrom, lessonsFrom, missedLastLesson, overallProgress, studentName, teacherDisplayName, type ClassItem, type CourseProgress, type LessonRecord } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Body, Card, Chip, Heading, Screen } from "../src/kit.tsx";
-import { C, Decor, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "../src/stage/kit.tsx";
-import { Enter } from "../src/stage/Impact.tsx";
+import { C, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
+import { Pips, Ring, ScoreColumns, Seat, Tick } from "../src/stage/charts.tsx";
 import { web } from "../src/stage/css.ts";
 import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
+import { LEFT, LILAC, PANEL_SHADOW, PageHead, RIGHT, TALL, TOP, panel } from "../src/tabs/parts.tsx";
+import { Slide, TabStage } from "../src/tabs/travel.tsx";
+import { useClassData, useClasses } from "../src/tabs/data.ts";
 
 const LESSONS_SHOWN = 4;
-
-type ClassData = { courses: CourseProgress[]; scores: ScoreRecord[] };
+// The lessons on the score chart.
+const CHARTED = 10;
 
 export default function Progress() {
   const { t, locale } = useI18n();
-  const { api, user, prefs, last } = useHostSession();
-  const [classes, setClasses] = useState<ClassItem[] | null>(null);
+  const { user, prefs, last } = useHostSession();
+  const { data: classes, error } = useClasses();
   const [picked, setPicked] = useState<ClassItem | null>(null);
-  const [data, setData] = useState<ClassData | null>(null);
-  const [error, setError] = useState("");
-
-  const load = useCallback(() => {
-    setError("");
-    api.classes().then(setClasses, (err) => setError(String(err?.message || err)));
-  }, [api]);
-  useEffect(() => {
-    if (user) load();
-  }, [user, load]);
+  // The lesson picked on the chart; "" is the newest.
+  const [lessonId, setLessonId] = useState("");
+  const pick = (item: ClassItem) => {
+    setPicked(item);
+    setLessonId("");
+  };
 
   // The class picked, else the last one opened, else the first.
   const shown = picked || classes?.find((item) => String(item.id) === String(last.classItem?.id)) || classes?.[0] || null;
   const shownId = shown ? String(shown.id) : "";
-  useEffect(() => {
-    setData(null);
-    if (!shownId) return;
-    let live = true;
-    // Either half can fail alone: the courses still show without the scores, and the other way round.
-    Promise.all([api.classProgress(shownId).catch(() => []), api.classScores(shownId).catch(() => [])]).then(([courses, scores]) => live && setData({ courses, scores }));
-    return () => {
-      live = false;
-    };
-  }, [api, shownId]);
+  const data = useClassData(shownId);
 
   const lessons = useMemo(() => (data ? lessonsFrom(data.scores) : []), [data]);
   const missed = useMemo(() => (shown && data ? missedLastLesson(shown.studentList || [], lessons, data.scores) : []), [shown, data, lessons]);
@@ -54,6 +44,10 @@ export default function Progress() {
   const when = (at: string) => {
     const date = new Date(at);
     return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(locale, { month: "short", day: "numeric", weekday: "short" });
+  };
+  const day = (at: string) => {
+    const date = new Date(at);
+    return Number.isNaN(date.getTime()) ? "" : `${date.getMonth() + 1}/${date.getDate()}`;
   };
   const lessonLine = (lesson: LessonRecord) => t("progress.lessonLine", { n: lesson.students.length, avg: lesson.average });
   const courseLine = (course: CourseProgress) =>
@@ -70,7 +64,7 @@ export default function Progress() {
         {!classes && !error && <Body tone="muted">{t("class.loading")}</Body>}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {classes?.map((item) => (
-            <Chip key={String(item.id)} label={item.name} active={String(item.id) === shownId} onPress={() => setPicked(item)} testID={`progress-class-${item.id}`} />
+            <Chip key={String(item.id)} label={item.name} active={String(item.id) === shownId} onPress={() => pick(item)} testID={`progress-class-${item.id}`} />
           ))}
         </View>
         {shown && !data && <Body tone="muted">{t("class.loading")}</Body>}
@@ -100,158 +94,167 @@ export default function Progress() {
     );
   }
 
-  return (
-    <Stage background="sky">
-      <Decor />
-      <TopChip label={t("class.loggedInPrefix")} value={teacherDisplayName(user)} />
-      <StepTitle step={t("tabs.progress")} title={t("progress.title")} />
+  const overall = overallProgress(data?.courses || []);
+  const roster = shown?.studentList || [];
+  // The chart reads left to right, oldest lesson first; the newest one is picked at first.
+  const charted = lessons.slice(0, CHARTED).reverse();
+  const lesson = charted.find((item) => item.roomId === lessonId) || lessons[0];
+  const absent = absentFrom(roster, lesson, data?.scores || []);
+  const absentNames = roster.filter((_, index) => absent.has(index)).map(studentName);
+  const facts = data ? [{ value: lessons.length, label: t("progress.lessonsLabel") }, { value: roster.length, label: t("class.students") }] : [];
 
-      <Enter style={[s.panel, s.classes, PANEL_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
-          {!classes && !error && (
-            <T w={700} size={24} color={C.ink}>
-              {t("class.loading")}
-            </T>
-          )}
-          {classes && !classes.length && (
-            <T w={700} size={24} color={C.ink}>
-              {t("class.none")}
-            </T>
-          )}
+  return (
+    <TabStage tab="progress">
+      <PageHead title={t("progress.title")} facts={facts} />
+
+      <Slide depth={0.4} style={s.picker} pointerEvents="box-none">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.pickerRow}>
           {classes?.map((item) => {
             const id = String(item.id);
             const on = id === shownId;
             return (
               <Pressable
                 key={id}
-                onPress={() => setPicked(item)}
+                onPress={() => pick(item)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={item.name}
                 testID={`progress-class-${id}`}
-                style={({ pressed, focused }: any) => [s.row, on && s.rowOn, (pressed || focused) && s.rowFocus]}
+                style={({ pressed, focused, hovered }: any) => [s.chip, CHIP_SHADOW, hovered && !on && { backgroundColor: "#F3E8F7" }, on && s.chipOn, (pressed || focused) && s.chipFocus]}
               >
-                <T size={30} color={on ? "#FFFFFF" : C.ink} lines={1}>
+                <T size={26} color={on ? "#FFFFFF" : C.title} lines={1}>
                   {item.name}
                 </T>
               </Pressable>
             );
           })}
         </ScrollView>
-      </Enter>
+      </Slide>
 
-      <Enter style={[s.panel, s.courses, PANEL_SHADOW]} from={{ y: 22 }} delay={100} duration={550} ease="expo">
-        <T size={34} color={C.magenta} accessibilityRole="header">
-          {t("progress.courses")}
-        </T>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 14, paddingVertical: 4 }}>
-          {shown && !data && (
-            <T w={700} size={22} color={C.ink}>
+      <Slide style={[s.courses, PANEL_SHADOW]}>
+        <View style={s.overall}>
+          <Ring key={shownId} percent={overall.percent} size={190} band={22} number={56} label={t("progress.overall")} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <T size={30} color={C.title} lines={2} style={{ lineHeight: 40 }}>
+              {t("progress.overall")}
+            </T>
+            <T w={800} size={22} color={C.ink}>
+              {t("progress.done", { done: overall.done, total: overall.total })}
+            </T>
+          </View>
+        </View>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 26, paddingHorizontal: 36, paddingTop: 26, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+          {!data && !error && (
+            <T w={700} size={24} color={C.ink}>
               {t("class.loading")}
             </T>
           )}
-          {data && !data.courses.length && (
-            <T w={700} size={22} color={C.ink}>
-              {t("progress.noCourses")}
+          {((classes && !classes.length) || (data && !data.courses.length)) && (
+            <T w={700} size={24} color={C.ink} style={{ lineHeight: 34 }}>
+              {t(classes?.length ? "progress.noCourses" : "class.none")}
             </T>
           )}
           {data?.courses.map((course) => (
-            <View key={course.courseId} style={s.course} accessible accessibilityLabel={`${course.name} ${course.percent}%`}>
-              <View style={{ flexDirection: "row", alignItems: "baseline", gap: 12 }}>
-                <T size={26} color={C.ink} lines={1} style={{ flex: 1 }}>
+            <View key={`${shownId}:${course.courseId}`} style={{ gap: 9 }} accessible accessibilityLabel={`${course.name} ${course.percent}%`}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <T size={26} color={C.title} lines={1} style={{ flex: 1 }}>
                   {course.name}
                 </T>
-                <T size={30} color={course.status === "completed" ? C.teal : C.primary}>
-                  {`${course.percent}%`}
-                </T>
+                {course.status === "completed" && <Tick />}
+                <T size={26} color={C.title}>{`${course.percent}%`}</T>
               </View>
-              <View style={s.track}>
-                <View style={[s.fill, { width: `${course.percent}%`, backgroundColor: course.status === "completed" ? C.teal : C.primary }]} />
-              </View>
-              <T w={800} size={18} color={C.inkStrong} lines={1}>
-                {[courseLine(course), course.lastSectionTitle ? t("progress.lastSection", { section: course.lastSectionTitle }) : ""].filter(Boolean).join(" · ")}
+              <Pips done={course.completedCount} total={course.totalExercises} />
+              <T w={700} size={19} color={C.ink} lines={1}>
+                {course.lastSectionTitle ? t("progress.lastSection", { section: course.lastSectionTitle }) : courseLine(course)}
               </T>
             </View>
           ))}
         </ScrollView>
-      </Enter>
+      </Slide>
 
-      <Enter style={[s.panel, s.lessons, PANEL_SHADOW]} from={{ y: 22 }} delay={200} duration={550} ease="expo">
-        <T size={34} color={C.teal} accessibilityRole="header">
-          {t("progress.lessons")}
+      <Slide depth={1} style={[s.scores, PANEL_SHADOW]}>
+        <T size={30} color={C.title} accessibilityRole="header">
+          {t("progress.scores")}
         </T>
-        <View style={{ gap: 10 }}>
-          {data && !lessons.length && (
-            <T w={700} size={22} color={C.ink}>
+        <View style={{ flex: 1, justifyContent: "flex-end" }}>
+          {data && !lessons.length ? (
+            <T w={700} size={24} color={C.ink} style={{ marginBottom: "auto", marginTop: 18 }}>
               {t("progress.noLessons")}
             </T>
+          ) : (
+            <ScoreColumns
+              key={shownId}
+              height={196}
+              picked={lesson?.roomId || ""}
+              onPick={setLessonId}
+              columns={charted.map((item) => ({ key: item.roomId, label: day(item.at), value: item.average, name: courseName(item.courseId) || t("common.course") }))}
+            />
           )}
-          {lessons.slice(0, LESSONS_SHOWN).map((lesson) => (
-            <View key={lesson.roomId} style={s.lesson}>
-              <T w={800} size={20} color={C.inkStrong} style={{ width: 150 }} lines={1}>
-                {when(lesson.at)}
-              </T>
-              <View style={{ flex: 1 }}>
-                <T size={22} color={C.ink} lines={1}>
-                  {courseName(lesson.courseId) || t("common.course")}
-                </T>
-                <T w={800} size={17} color={C.inkStrong}>
-                  {lessonLine(lesson)}
-                </T>
-              </View>
-            </View>
-          ))}
         </View>
-        {data && lessons.length > 0 && (
-          <View style={s.followUp}>
-            <T size={26} color="#C2410C" accessibilityRole="header">
-              {t("progress.followUp")}
+      </Slide>
+
+      <Slide depth={1.8} style={[s.attendance, PANEL_SHADOW]}>
+        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 18 }}>
+          <T size={30} color={C.title} accessibilityRole="header">
+            {t("progress.attendance")}
+          </T>
+          {lesson && (
+            <T w={800} size={22} color={C.ink} lines={1} style={{ flex: 1 }}>
+              {[when(lesson.at), courseName(lesson.courseId)].filter(Boolean).join("  ")}
             </T>
-            {missed.length ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {missed.map((name, index) => (
-                  <View key={index} style={s.missed}>
-                    <T w={800} size={18} color="#9A3412" lines={1}>
-                      {name}
-                    </T>
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <T w={700} size={20} color={C.ink}>
-                {t("progress.followUpNone")}
-              </T>
-            )}
-          </View>
+          )}
+          {lesson && roster.length > 0 && (
+            <T w={800} size={22} color={C.title}>
+              {t("progress.came", { n: roster.length - absent.size, total: roster.length })}
+            </T>
+          )}
+        </View>
+        {lesson ? (
+          <>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={s.seats} showsVerticalScrollIndicator={false}>
+              {roster.map((student, index) => (
+                <Seat key={index} name={studentName(student)} absent={absent.has(index)} size={roster.length > 30 ? 46 : roster.length > 12 ? 58 : 88} named={roster.length <= 12} label={absent.has(index) ? t("progress.absent", { names: studentName(student) }) : studentName(student)} />
+              ))}
+            </ScrollView>
+            <T w={800} size={21} color={C.inkStrong} lines={2} style={{ lineHeight: 29 }}>
+              {absentNames.length ? t("progress.absent", { names: absentNames.join("、") }) : t("progress.allCame")}
+            </T>
+          </>
+        ) : (
+          data && (
+            <T w={700} size={24} color={C.ink} style={{ marginTop: 10 }}>
+              {t("progress.noLessons")}
+            </T>
+          )
         )}
-      </Enter>
+      </Slide>
 
       {!!error && (
-        <View style={{ position: "absolute", top: 300, left: 0, right: 0 }}>
+        <View style={{ position: "absolute", top: 20, left: 0, right: 0 }}>
           <Toast text={error} tone="wrong" />
         </View>
       )}
-      <UtilityBar onSettings />
+      <UtilityBar onSettings still />
       <StageTabBar active="progress" />
-    </Stage>
+    </TabStage>
   );
 }
 
-const PANEL_SHADOW = web({ boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.55), 0 18px 40px rgba(0,0,0,0.16)" });
+const CHIP_SHADOW = web({ boxShadow: "0 8px 20px rgba(43,38,96,0.16)", transition: "background-color 160ms" });
+const SPLIT = 620;
+const SIDE = { left: LEFT + SPLIT + 28, width: RIGHT - LEFT - SPLIT - 28 };
+const CHART = 346;
 
 const s = StyleSheet.create({
-  // The Home tab's panels (app/home.tsx), three across.
-  panel: { position: "absolute", top: 360, height: 560, padding: 28, gap: 14, borderRadius: 32, borderWidth: 4, backgroundColor: "rgba(255,255,255,0.94)" },
-  classes: { left: 100, width: 360, borderColor: "rgba(0,127,120,0.3)" },
-  courses: { left: 490, width: 640, borderColor: "rgba(162,89,255,0.35)" },
-  lessons: { left: 1160, width: 660, borderColor: "rgba(0,127,120,0.3)" },
-  row: { paddingVertical: 16, paddingHorizontal: 22, borderRadius: 22, borderWidth: 2, borderColor: C.teal, backgroundColor: C.tealSoft },
-  rowOn: { borderColor: C.primaryDeep, backgroundColor: C.primaryDeep },
-  rowFocus: { borderColor: "#2D73B5", borderWidth: 4, transform: [{ scale: 1.02 }] },
-  course: { gap: 8, padding: 16, borderRadius: 20, backgroundColor: "rgba(162,89,255,0.06)", borderWidth: 2, borderColor: "rgba(162,89,255,0.14)" },
-  track: { height: 14, borderRadius: 7, backgroundColor: "rgba(52,67,86,0.12)", overflow: "hidden" },
-  fill: { height: 14, borderRadius: 7 },
-  lesson: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.tealSoft },
-  followUp: { marginTop: "auto", gap: 10, padding: 16, borderRadius: 20, backgroundColor: "#FFF7ED", borderWidth: 2, borderColor: "rgba(234,88,12,0.2)" },
-  missed: { maxWidth: 300, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, backgroundColor: "#FFEDD5" },
+  // The classes sit at the right of the title.
+  picker: { position: "absolute", top: 112, left: 860, width: RIGHT - 860, height: 88 },
+  pickerRow: { flexGrow: 1, justifyContent: "flex-end", alignItems: "center", gap: 12, paddingLeft: 12, paddingVertical: 10 },
+  chip: { height: 62, minWidth: 108, paddingHorizontal: 28, borderRadius: 31, borderWidth: 4, borderColor: "transparent", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFDF8" },
+  chipOn: { backgroundColor: C.primaryDeep },
+  chipFocus: { borderColor: "#2D73B5" },
+  courses: { ...panel, position: "absolute", left: LEFT, top: TOP, width: SPLIT, height: TALL, overflow: "hidden" },
+  overall: { flexDirection: "row", alignItems: "center", gap: 28, padding: 34, paddingBottom: 28, backgroundColor: LILAC },
+  scores: { ...panel, ...SIDE, position: "absolute", top: TOP, height: CHART, paddingHorizontal: 34, paddingTop: 26, paddingBottom: 22 },
+  attendance: { ...panel, ...SIDE, position: "absolute", top: TOP + CHART + 26, height: TALL - CHART - 26, paddingHorizontal: 34, paddingTop: 26, paddingBottom: 26, gap: 14 },
+  seats: { flexDirection: "row", flexWrap: "wrap", gap: 12, paddingVertical: 4 },
 });

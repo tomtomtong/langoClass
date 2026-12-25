@@ -86,18 +86,58 @@ export function lessonsFrom(scores: ScoreRecord[]): LessonRecord[] {
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 }
 
-// The students on the class list who have no score in the last lesson: the ones to follow up.
+// How far a class got over the courses it has started; a course nobody opened yet is not behind.
+export type OverallProgress = { done: number; total: number; percent: number; started: number; completed: number };
+export function overallProgress(courses: CourseProgress[]): OverallProgress {
+  const started = courses.filter((course) => course.status !== "not_started");
+  const done = started.reduce((sum, course) => sum + course.completedCount, 0);
+  const total = started.reduce((sum, course) => sum + course.totalExercises, 0);
+  return {
+    done,
+    total,
+    percent: total ? Math.min(100, Math.round((done / total) * 100)) : 0,
+    started: started.length,
+    completed: started.filter((course) => course.status === "completed").length,
+  };
+}
+
+// The top of the score chart: a round number just above the best lesson, never under 10.
+export function scoreCeiling(values: number[]): number {
+  const best = Math.max(0, ...values);
+  if (best <= 10) return 10;
+  const unit = 10 ** Math.floor(Math.log10(best));
+  return [1, 2, 4, 5, 8, 10].map((step) => step * unit).find((top) => top >= best) || best;
+}
+
+// The students on the class list who have no score in a lesson, as their places on the list.
 // A student is matched by id, else by name (older scores have no id that matches the list).
+export function absentFrom(roster: ClassStudent[], lesson: LessonRecord | undefined, scores: ScoreRecord[]): Set<number> {
+  const absent = new Set<number>();
+  if (!lesson) return absent;
+  const here = new Set(lesson.students);
+  const namesHere = new Set(scores.filter((record) => record.roomId === lesson.roomId).map((record) => record.displayName.trim().toLowerCase()));
+  roster.forEach((student, index) => {
+    const id = student.id != null ? String(student.id) : "";
+    if ((id && here.has(id)) || namesHere.has(studentName(student).trim().toLowerCase())) return;
+    absent.add(index);
+  });
+  return absent;
+}
+
+// The students to follow up: the ones who missed the last lesson.
 export function missedLastLesson(roster: ClassStudent[], lessons: LessonRecord[], scores: ScoreRecord[]): string[] {
-  const last = lessons[0];
-  if (!last) return [];
-  const here = new Set(last.students);
-  const namesHere = new Set(scores.filter((record) => record.roomId === last.roomId).map((record) => record.displayName.trim().toLowerCase()));
-  return roster
-    .filter((student) => {
-      const id = student.id != null ? String(student.id) : "";
-      if (id && here.has(id)) return false;
-      return !namesHere.has(studentName(student).trim().toLowerCase());
-    })
-    .map(studentName);
+  const absent = absentFrom(roster, lessons[0], scores);
+  return roster.filter((_, index) => absent.has(index)).map(studentName);
+}
+
+// What a student's round badge says: the number of "5A Student 07", the last two letters of a
+// Chinese name, or the initials of any other.
+export function studentInitials(name: string): string {
+  const text = name.trim();
+  const number = text.match(/(\d{1,2})$/);
+  if (number) return number[1]!;
+  if (/^[\u3400-\u9fff]+$/.test(text)) return text.slice(-2);
+  const words = text.split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? [words[0]!, words[words.length - 1]!] : words;
+  return letters.map((word) => [...word][0]!.toUpperCase()).join("") || "?";
 }

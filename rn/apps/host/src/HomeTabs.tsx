@@ -1,9 +1,11 @@
 // The tabs before a class starts (docs/host-tabs-plan.md): Home, Courses, Classes, Progress and Settings. Once a room
 // is open the class screens are full screen and show no tabs.
 // The standard look draws the bar on the 1920 x 1080 stage, a glass pill at the bottom like the
-// Lango 3.0 app's tab bar; the elderly look puts big plain buttons in the screen's footer.
+// Lango 3.0 app's tab bar: its purple pill slides to the tab pressed, that tab's icon plays, and the
+// bar shrinks to its icons while the course rows are scrolled (src/tabs/travel.tsx). The elderly look
+// puts big plain buttons in the screen's footer.
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
@@ -12,22 +14,17 @@ import { useHostSession, type HomeTab } from "./HostSession.tsx";
 import { useStyles } from "./kit.tsx";
 import { T } from "./stage/kit.tsx";
 import { web } from "./stage/css.ts";
+import { TAB_ORDER, TAB_PATHS, compact, goTab, iconPlay, night, place } from "./tabs/travel.tsx";
 
-// The Courses tab is /library: /courses is the class's course picker once a room is open.
-export const TAB_PATHS: Record<HomeTab, "/home" | "/library" | "/classes" | "/progress" | "/account"> = {
-  home: "/home",
-  courses: "/library",
-  classes: "/classes",
-  progress: "/progress",
-  account: "/account",
+export { TAB_PATHS } from "./tabs/travel.tsx";
+
+const LABELS: Record<HomeTab, string> = {
+  home: "tabs.home",
+  courses: "tabs.courses",
+  classes: "tabs.classes",
+  progress: "tabs.progress",
+  account: "tabs.settings",
 };
-const TABS: { key: HomeTab; label: string }[] = [
-  { key: "home", label: "tabs.home" },
-  { key: "courses", label: "tabs.courses" },
-  { key: "classes", label: "tabs.classes" },
-  { key: "progress", label: "tabs.progress" },
-  { key: "account", label: "tabs.settings" },
-];
 
 // The elderly look keeps three tabs (docs/host-tabs-plan.md): classes start from Home's list.
 export const ELDERLY_TABS: HomeTab[] = ["home", "courses", "account"];
@@ -38,55 +35,118 @@ function useRememberTab(active: HomeTab) {
   useEffect(() => setLastTab(active), [active, setLastTab]);
 }
 
-// Tabs change at once, without the swirl between class screens.
-function go(tab: HomeTab, active: HomeTab) {
-  if (tab !== active) router.replace(TAB_PATHS[tab]);
-}
-
-function Icon({ tab, color }: { tab: HomeTab; color: string }) {
-  const d = {
-    home: "M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3L12 3Z",
-    courses: "M4 4.5C4 3.7 4.7 3 5.5 3H11v16H5.5A1.5 1.5 0 0 0 4 20.5v-16ZM13 3h5.5c.8 0 1.5.7 1.5 1.5v16a1.5 1.5 0 0 0-1.5-1.5H13V3Z",
-    classes: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7.5 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM1 20c0-3.6 3.6-6.5 8-6.5s8 2.9 8 6.5v1H1v-1Zm17.2 1v-1c0-2.2-1-4.2-2.6-5.6 4 .1 7.4 2.5 7.4 5.6v1h-4.8Z",
-    progress: "M4 20V10h3.5v10H4Zm6.25 0V4h3.5v16h-3.5ZM16.5 20v-7H20v7h-3.5Z",
-    account:
-      "M19.4 13.1c.04-.36.06-.73.06-1.1s-.02-.74-.06-1.1l2.04-1.58a.5.5 0 0 0 .12-.64l-1.93-3.34a.5.5 0 0 0-.6-.22l-2.4.96a8.2 8.2 0 0 0-1.9-1.1l-.36-2.55A.5.5 0 0 0 13.87 2h-3.74a.5.5 0 0 0-.5.43l-.36 2.55c-.68.27-1.32.63-1.9 1.1l-2.4-.96a.5.5 0 0 0-.6.22L2.44 8.68a.5.5 0 0 0 .12.64L4.6 10.9c-.04.36-.06.73-.06 1.1s.02.74.06 1.1L2.56 14.68a.5.5 0 0 0-.12.64l1.93 3.34a.5.5 0 0 0 .6.22l2.4-.96c.58.47 1.22.83 1.9 1.1l.36 2.55a.5.5 0 0 0 .5.43h3.74a.5.5 0 0 0 .5-.43l.36-2.55c.68-.27 1.32-.63 1.9-1.1l2.4.96a.5.5 0 0 0 .6-.22l1.93-3.34a.5.5 0 0 0-.12-.64L19.4 13.1ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z",
-  }[tab];
+// Each icon is drawn in parts, and each part has its own small move when its tab is opened: the
+// house lands, the book opens, the people hop, the bars grow and the gear turns.
+type Part = { d: string; origin: string; move: (v: Animated.Value) => object[] };
+const at = (v: Animated.Value, inputRange: number[], outputRange: (number | string)[]) => v.interpolate({ inputRange, outputRange: outputRange as number[], extrapolate: "clamp" });
+const hop = (from: number) => (v: Animated.Value) => [{ translateY: at(v, [from, from + 0.2, from + 0.42, from + 0.55], [0, -7, 1.5, 0]) }];
+const grow = (from: number) => (v: Animated.Value) => [{ scaleY: at(v, [from, from + 0.32, from + 0.5], [0.15, 1.14, 1]) }];
+const GEAR =
+  "M19.4 13.1c.04-.36.06-.73.06-1.1s-.02-.74-.06-1.1l2.04-1.58a.5.5 0 0 0 .12-.64l-1.93-3.34a.5.5 0 0 0-.6-.22l-2.4.96a8.2 8.2 0 0 0-1.9-1.1l-.36-2.55A.5.5 0 0 0 13.87 2h-3.74a.5.5 0 0 0-.5.43l-.36 2.55c-.68.27-1.32.63-1.9 1.1l-2.4-.96a.5.5 0 0 0-.6.22L2.44 8.68a.5.5 0 0 0 .12.64L4.6 10.9c-.04.36-.06.73-.06 1.1s.02.74.06 1.1L2.56 14.68a.5.5 0 0 0-.12.64l1.93 3.34a.5.5 0 0 0 .6.22l2.4-.96c.58.47 1.22.83 1.9 1.1l.36 2.55a.5.5 0 0 0 .5.43h3.74a.5.5 0 0 0 .5-.43l.36-2.55c.68-.27 1.32-.63 1.9-1.1l2.4.96a.5.5 0 0 0 .6-.22l1.93-3.34a.5.5 0 0 0-.12-.64L19.4 13.1ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z";
+const ICONS: Record<HomeTab, Part[]> = {
+  home: [
+    {
+      d: "M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3L12 3Z",
+      origin: "50% 88%",
+      move: (v) => [{ translateY: at(v, [0, 0.28, 0.5], [0, -8, 0]) }, { scaleY: at(v, [0.45, 0.58, 0.78, 1], [1, 0.76, 1.08, 1]) }, { scaleX: at(v, [0.45, 0.58, 0.78, 1], [1, 1.12, 0.97, 1]) }],
+    },
+  ],
+  courses: [
+    { d: "M4 4.5C4 3.7 4.7 3 5.5 3H11v16H5.5A1.5 1.5 0 0 0 4 20.5v-16Z", origin: "50% 50%", move: (v) => [{ scaleX: at(v, [0, 0.4, 0.62, 0.85], [0.05, 1.12, 0.94, 1]) }] },
+    { d: "M13 3h5.5c.8 0 1.5.7 1.5 1.5v16a1.5 1.5 0 0 0-1.5-1.5H13V3Z", origin: "50% 50%", move: (v) => [{ scaleX: at(v, [0.08, 0.48, 0.7, 0.92], [0.05, 1.12, 0.94, 1]) }] },
+  ],
+  classes: [
+    { d: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM1 20c0-3.6 3.6-6.5 8-6.5s8 2.9 8 6.5v1H1v-1Z", origin: "50% 100%", move: hop(0) },
+    { d: "M16.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm1.7 10v-1c0-2.2-1-4.2-2.6-5.6 4 .1 7.4 2.5 7.4 5.6v1h-4.8Z", origin: "50% 100%", move: hop(0.24) },
+  ],
+  progress: [
+    { d: "M4 20V10h3.5v10H4Z", origin: "50% 83.3%", move: grow(0) },
+    { d: "M10.25 20V4h3.5v16h-3.5Z", origin: "50% 83.3%", move: grow(0.14) },
+    { d: "M16.5 20v-7H20v7h-3.5Z", origin: "50% 83.3%", move: grow(0.28) },
+  ],
+  account: [{ d: GEAR, origin: "50% 50%", move: (v) => [{ rotate: at(v, [0, 0.7, 1], ["-120deg", "10deg", "0deg"]) }] }],
+};
+const ICON = 32;
+function Icon({ tab, color, playing }: { tab: HomeTab; color: string; playing: boolean }) {
   return (
-    <Svg width={30} height={30} viewBox="0 0 24 24">
-      <Path fill={color} d={d} />
-    </Svg>
+    <View style={{ width: ICON, height: ICON }}>
+      {ICONS[tab].map((part, index) => (
+        <Animated.View key={index} style={[StyleSheet.absoluteFill, { transformOrigin: part.origin } as object, playing && ({ transform: part.move(iconPlay) } as object)]}>
+          <Svg width={ICON} height={ICON} viewBox="0 0 24 24">
+            <Path fill={color} d={part.d} />
+          </Svg>
+        </Animated.View>
+      ))}
+    </View>
   );
 }
 
-// The bar on the stage (place it inside <Stage>).
+// The bar's measures: a tab's step along it, open (icon and name) and shrunk (icon only).
+const STEP = { open: 198, small: 92 };
+const PAD = 10;
+const COUNT = TAB_ORDER.length;
+const step = compact.interpolate({ inputRange: [0, 1], outputRange: [STEP.open, STEP.small] });
+const barWidth = compact.interpolate({ inputRange: [0, 1], outputRange: [STEP.open * COUNT + PAD * 2, STEP.small * COUNT + PAD * 2] });
+const pillX = Animated.multiply(place, step);
+const labelOpen = compact.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" });
+const labelWidth = compact.interpolate({ inputRange: [0, 1], outputRange: [140, 0] });
+const lefts = TAB_ORDER.map((_, index) => Animated.multiply(step, index));
+
+// The icons and names in one colour. The bar draws them twice: once on the glass, and once in white
+// inside the pill, so a name turns white exactly as far as the pill has reached it.
+function Row({ active, color }: { active: HomeTab; color: string }) {
+  const { t } = useI18n();
+  return (
+    <>
+      {TAB_ORDER.map((tab, index) => (
+        <Animated.View key={tab} style={[s.cell, { left: lefts[index], width: step }]}>
+          <Icon tab={tab} color={color} playing={tab === active} />
+          <Animated.View style={{ maxWidth: labelWidth, opacity: labelOpen, overflow: "hidden" }}>
+            <T size={25} color={color} lines={1} style={{ paddingLeft: 11 }}>
+              {t(LABELS[tab])}
+            </T>
+          </Animated.View>
+        </Animated.View>
+      ))}
+    </>
+  );
+}
+
+// The bar on the stage (place it inside <TabStage>).
 export function StageTabBar({ active }: { active: HomeTab }) {
   const { t } = useI18n();
   useRememberTab(active);
+  const dark = active === "courses";
   return (
-    <View style={[s.bar, web({ boxShadow: "inset 0 0 0 2px rgba(255,255,255,0.7), 0 18px 40px rgba(52,67,86,0.22)", backdropFilter: "blur(18px)" })]} accessibilityRole="tablist">
-      {TABS.map((tab) => {
-        const on = tab.key === active;
-        return (
-          <Pressable
-            key={tab.key}
-            onPress={() => go(tab.key, active)}
-            accessibilityRole="tab"
-            accessibilityLabel={t(tab.label)}
-            accessibilityState={{ selected: on }}
-            testID={`tab-${tab.key}`}
-            style={({ pressed, focused }: any) => [s.tab, (pressed || focused) && !on && s.tabFocus, focused && s.tabRing]}
-          >
-            {on && <LinearGradient colors={["#A1268E", "#743C9B"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />}
-            <View style={s.tabFace}>
-              <Icon tab={tab.key} color={on ? "#FFFFFF" : "#743C9B"} />
-              <T size={24} color={on ? "#FFFFFF" : "#4B2A6B"}>
-                {t(tab.label)}
-              </T>
-            </View>
-          </Pressable>
-        );
-      })}
+    <View style={s.dock} pointerEvents="box-none">
+      <Animated.View style={[s.bar, { width: barWidth }]} accessibilityRole="tablist">
+        {/* Light glass by day, dark glass at night (the Courses tab). */}
+        <View style={[s.glass, DAY]} pointerEvents="none" />
+        <Animated.View style={[s.glass, NIGHT, { opacity: night }]} pointerEvents="none" />
+        <View style={s.track} pointerEvents="none" importantForAccessibility="no-hide-descendants" aria-hidden>
+          <Row active={active} color={dark ? "rgba(255,255,255,0.86)" : "#4B2A6B"} />
+        </View>
+        <Animated.View style={[s.pill, PILL_SHADOW, { width: step, transform: [{ translateX: pillX }] }]} pointerEvents="none" importantForAccessibility="no-hide-descendants" aria-hidden>
+          <LinearGradient colors={["#B02A9B", "#743C9B"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: Animated.multiply(pillX, -1) }] }]}>
+            <Row active={active} color="#FFFFFF" />
+          </Animated.View>
+        </Animated.View>
+        <View style={s.track}>
+          {TAB_ORDER.map((tab, index) => (
+            <Animated.View key={tab} style={[s.cell, { left: lefts[index], width: step }]}>
+              <Pressable
+                onPress={() => goTab(tab, active)}
+                accessibilityRole="tab"
+                accessibilityLabel={t(LABELS[tab])}
+                accessibilityState={{ selected: tab === active }}
+                testID={`tab-${tab}`}
+                style={({ pressed, focused, hovered }: any) => [s.press, (pressed || hovered) && tab !== active && (dark ? s.pressDark : s.pressLight), focused && FOCUS]}
+              />
+            </Animated.View>
+          ))}
+        </View>
+      </Animated.View>
     </View>
   );
 }
@@ -98,18 +158,18 @@ export function PlainTabBar({ active }: { active: HomeTab }) {
   useRememberTab(active);
   return (
     <View style={{ flexDirection: "row", gap: tokens.space.md }} accessibilityRole="tablist">
-      {TABS.filter((tab) => ELDERLY_TABS.includes(tab.key)).map((tab) => {
-        const on = tab.key === active;
+      {ELDERLY_TABS.map((tab) => {
+        const on = tab === active;
         return (
           <Pressable
-            key={tab.key}
-            onPress={() => go(tab.key, active)}
+            key={tab}
+            onPress={() => !on && router.replace(TAB_PATHS[tab])}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            testID={`tab-${tab.key}`}
+            testID={`tab-${tab}`}
             style={({ pressed, focused }: any) => [ks.button, { flex: 1, alignItems: "center" }, !on && ks.buttonQuiet, (pressed || focused) && ks.focus]}
           >
-            <Text style={[ks.buttonText, !on && ks.buttonQuietText]}>{t(tab.label)}</Text>
+            <Text style={[ks.buttonText, !on && ks.buttonQuietText]}>{t(LABELS[tab])}</Text>
           </Pressable>
         );
       })}
@@ -117,24 +177,20 @@ export function PlainTabBar({ active }: { active: HomeTab }) {
   );
 }
 
+const DAY = [{ backgroundColor: "rgba(255,253,248,0.9)" }, web({ boxShadow: "inset 0 1px 0 #FFFFFF, 0 2px 6px rgba(43,38,96,0.12), 0 22px 48px rgba(43,38,96,0.26)", backdropFilter: "blur(20px)" })];
+const NIGHT = [{ backgroundColor: "rgba(38,33,82,0.96)" }, web({ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 22px 48px rgba(0,0,0,0.5)" })];
+const PILL_SHADOW = web({ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4), 0 6px 16px rgba(116,60,155,0.42)" });
+// A TV remote or the keyboard; a mouse press does not draw it on the web.
+const FOCUS = Platform.isTV ? { borderWidth: 5, borderColor: "#2D73B5" } : web({ outlineColor: "#2D73B5" });
+
 const s = StyleSheet.create({
-  bar: {
-    position: "absolute",
-    top: 952,
-    left: 460,
-    width: 1000,
-    height: 100,
-    padding: 10,
-    gap: 8,
-    flexDirection: "row",
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: "rgba(162,89,255,0.25)",
-    backgroundColor: "rgba(255,255,255,0.82)",
-  },
-  tab: { flex: 1, borderRadius: 999, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
-  // Above the active tab's gradient.
-  tabFace: { zIndex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
-  tabFocus: { backgroundColor: "rgba(162,89,255,0.12)" },
-  tabRing: { borderWidth: 4, borderColor: "#2D73B5" },
+  dock: { position: "absolute", top: 950, left: 0, right: 0, height: 100, alignItems: "center" },
+  bar: { height: 98 },
+  glass: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: 999 },
+  track: { position: "absolute", top: PAD, right: PAD, bottom: PAD, left: PAD },
+  pill: { position: "absolute", top: PAD, bottom: PAD, left: PAD, borderRadius: 999, overflow: "hidden" },
+  cell: { position: "absolute", top: 0, bottom: 0, flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  press: { position: "absolute", top: 0, right: 3, bottom: 0, left: 3, borderRadius: 999 },
+  pressLight: { backgroundColor: "rgba(116,60,155,0.1)" },
+  pressDark: { backgroundColor: "rgba(255,255,255,0.12)" },
 });

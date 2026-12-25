@@ -12,8 +12,15 @@ import { C, PillButton, T } from "./kit.tsx";
 import { Enter, prefersReducedMotion } from "./Impact.tsx";
 import { Poster, PosterGlow } from "./Poster.tsx";
 import { web } from "./css.ts";
+import { shrinkBar } from "../tabs/travel.tsx";
 
 export type CourseRow = { key: string; title: string; courses: CourseSummary[] };
+
+export type Box = { x: number; y: number; width: number; height: number };
+function measure(view: View | null | undefined, then: (box: Box | null) => void) {
+  if (!view) return then(null);
+  view.measureInWindow((x, y, width, height) => then(width > 0 ? { x, y, width, height } : null));
+}
 
 // The picture is the card: 16:9 like a lesson's cover, so the lettering on it is never cut off.
 const CARD = 400;
@@ -35,9 +42,20 @@ export function CourseRows({
   heroLabel: string;
   rows: CourseRow[];
   countLine: (course: CourseSummary) => string;
-  onOpen: (course: CourseSummary) => void;
+  // `from`: the pressed picture's place in the window, for it to fly from (src/stage/CourseDetail.tsx).
+  onOpen: (course: CourseSummary, from: Box | null) => void;
 }) {
   const { t } = useI18n();
+  const heroPicture = useRef<View>(null);
+  // Scrolling down shrinks the tab bar to its icons; scrolling up, or back at the top, opens it.
+  const lastY = useRef(0);
+  const onScrolled = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const now = event.nativeEvent.contentOffset.y;
+    const moved = now - lastY.current;
+    if (Math.abs(moved) < 8 && now > 40) return;
+    lastY.current = now;
+    shrinkBar(now > 40 && moved > 0);
+  };
   const y = useRef(new Animated.Value(0)).current;
   // What is inside, and that it is an autoclass lesson: the card has no badge over its picture.
   const metaLine = (course: CourseSummary) => (course.lessonId ? `${t("host.autoclass")} · ${countLine(course)}` : countLine(course));
@@ -56,7 +74,7 @@ export function CourseRows({
     <Animated.ScrollView
       style={[s.scroller, FADE_Y]}
       contentContainerStyle={{ paddingTop: EDGE, paddingBottom: 72 }}
-      onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: false })}
+      onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: false, listener: onScrolled })}
       scrollEventThrottle={16}
       showsVerticalScrollIndicator={false}
     >
@@ -65,7 +83,7 @@ export function CourseRows({
           <Enter style={[s.hero, HERO_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
             {/* The banner takes its colour from the picture: a blurred, darkened copy behind it. */}
             <PosterGlow course={hero} style={s.heroGlow} />
-            <View style={[s.heroPoster, HERO_EDGE]}>
+            <View ref={heroPicture} collapsable={false} style={[s.heroPoster, HERO_EDGE]}>
               <Poster course={hero} height={HERO} style={{ borderRadius: 0 }} />
             </View>
             <View style={s.heroText}>
@@ -86,7 +104,7 @@ export function CourseRows({
                 </T>
               )}
               <View style={{ marginTop: 18 }}>
-                <PillButton label={t("library.open")} onPress={() => onOpen(hero)} height={76} size={30} width={400} next preferred testID="library-hero" />
+                <PillButton label={t("library.open")} onPress={() => measure(heroPicture.current, (from) => onOpen(hero, from))} height={76} size={30} width={400} next preferred testID="library-hero" />
               </View>
             </View>
           </Enter>
@@ -101,7 +119,8 @@ export function CourseRows({
   );
 }
 
-function Row({ row, index, metaLine, onOpen }: { row: CourseRow; index: number; metaLine: (course: CourseSummary) => string; onOpen: (course: CourseSummary) => void }) {
+function Row({ row, index, metaLine, onOpen }: { row: CourseRow; index: number; metaLine: (course: CourseSummary) => string; onOpen: (course: CourseSummary, from: Box | null) => void }) {
+  const pictures = useRef(new Map<string, View | null>());
   const { t } = useI18n();
   const list = useRef<ScrollView>(null);
   const [x, setX] = useState(0);
@@ -145,7 +164,7 @@ function Row({ row, index, metaLine, onOpen }: { row: CourseRow; index: number; 
         {row.courses.map((course) => (
           <Pressable
             key={courseKey(course)}
-            onPress={() => onOpen(course)}
+            onPress={() => measure(pictures.current.get(courseKey(course)), (from) => onOpen(course, from))}
             accessibilityRole="button"
             accessibilityLabel={course.lessonId ? `${course.name} · ${t("host.autoclass")}` : course.name}
             testID={`library-course-${row.key}-${courseKey(course)}`}
@@ -153,7 +172,7 @@ function Row({ row, index, metaLine, onOpen }: { row: CourseRow; index: number; 
           >
             {({ pressed, focused }: any) => (
               <>
-                <View style={[s.picture, PICTURE_SHADOW, (pressed || focused) && s.pictureFocus]}>
+                <View ref={(view) => void pictures.current.set(courseKey(course), view)} collapsable={false} style={[s.picture, PICTURE_SHADOW, (pressed || focused) && s.pictureFocus]}>
                   <Poster course={course} height={CARD_PICTURE} style={s.cardPoster} />
                 </View>
                 <View style={{ gap: 2, paddingHorizontal: 4 }}>

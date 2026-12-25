@@ -184,7 +184,10 @@ export function Enter({
   children,
   pointerEvents,
   testID,
+  still = false,
 }: {
+  // Already in place: nothing moves.
+  still?: boolean;
   from?: EnterFrom;
   delay?: number;
   duration?: number;
@@ -194,9 +197,9 @@ export function Enter({
   pointerEvents?: "box-none" | "none" | "auto" | "box-only";
   testID?: string;
 }) {
-  const v = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const v = useRef(new Animated.Value(reduceMotion || still ? 1 : 0)).current;
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || still) {
       v.setValue(1);
       return;
     }
@@ -204,7 +207,7 @@ export function Enter({
     const anim = Animated.timing(v, { toValue: 1, duration, delay, easing, useNativeDriver: true });
     anim.start();
     return () => anim.stop();
-  }, [v, delay, duration, ease]);
+  }, [v, delay, duration, ease, still]);
   const transform: any[] = [];
   if (from.x) transform.push({ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [from.x, 0] }) });
   if (from.y) transform.push({ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from.y, 0] }) });
