@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { AccessibilityInfo, Animated, StyleSheet, Text, View } from "react-native";
 import { useI18n } from "@lango/ui";
 import type { RewardRoom } from "../activities/useReward.ts";
-import { Card } from "./kit.tsx";
 
 export function RewardPop({ room }: { room: RewardRoom }) {
   const { t } = useI18n();
@@ -42,11 +41,9 @@ export function RewardTotalCard({ room }: { room: RewardRoom }) {
   const { t } = useI18n();
   if (room.total <= 0) return null;
   return (
-    <Card>
-      <View style={s.total} testID="reward-total">
-        <Text style={s.totalText}>🌽 {t("join.rewardTotal", { n: room.total })}</Text>
-      </View>
-    </Card>
+    <View style={s.total} testID="reward-total">
+      <Text style={s.totalText}>🌽 {t("join.rewardTotal", { n: room.total })}</Text>
+    </View>
   );
 }
 
@@ -71,6 +68,6 @@ const s = StyleSheet.create({
   },
   icon: { fontSize: 44, lineHeight: 52 },
   text: { color: "#5A3D00", fontSize: 34, lineHeight: 42, fontWeight: "900" },
-  total: { borderRadius: 16, backgroundColor: "#FFF6D6", paddingVertical: 12, paddingHorizontal: 16 },
+  total: { borderRadius: 28, backgroundColor: "#FFF6D6", borderWidth: 3, borderColor: "#F2B705", paddingVertical: 18, paddingHorizontal: 16 },
   totalText: { color: "#5A3D00", fontSize: 22, lineHeight: 30, fontWeight: "900", textAlign: "center" },
 });

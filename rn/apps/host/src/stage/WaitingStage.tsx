@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, studentInitials, waitingLeft, type LobbyRow } from "@lango/core";
+import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, studentHue, studentInitials, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n } from "@lango/ui";
 import { FocusPressable } from "../FocusPressable.tsx";
 import { previewLabel, type LessonPreview } from "../useLessonPreview.ts";
@@ -162,18 +162,10 @@ function Student({ row, width, height, face, size, pop }: { row: LobbyRow; width
   );
 }
 
-// Each student's bubble colour comes from their name, like the old page (public/host.js
-// waitingAvatarHue), so a child keeps the same colour on every screen and visit.
-function avatarHue(name: string): number {
-  let hash = 0;
-  for (const character of name) hash = (hash * 31 + (character.codePointAt(0) || 0)) % 360;
-  return hash;
-}
-
 // A white highlight top left fading into the name's colour, with a green dot once the student is in;
 // a plain dashed circle until then.
 function Bubble({ name, joined, size }: { name: string; joined: boolean; size: number }) {
-  const hue = avatarHue(name);
+  const hue = studentHue(name);
   const shape = { width: size, height: size, borderRadius: size / 2 };
   const letters = (
     <T size={size * 0.33} color={joined ? "#FFFFFF" : "#64748B"} style={joined && s.letters}>

@@ -51,7 +51,7 @@ function JoinSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useI18n();
   const { api, origin, room, prefs } = useHostSession();
   const { width, height } = useWindowDimensions();
-  const url = useJoinUrl(api, origin, open ? room.roomId : "", prefs.locale);
+  const url = useJoinUrl(api, origin, open ? room.roomId : "", prefs.locale, prefs.elderly);
   return (
     <Dialog open={open} onClose={onClose}>
       <View style={{ alignItems: "center", gap: 14 }}>

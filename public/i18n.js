@@ -999,7 +999,7 @@
       "join.watchStatus": "唔使撳嘢，望住老師個畫面就得。",
       "join.lostButton": "我唔明",
       "join.lostSent": "送出咗",
-      "join.pollHint": "撳你的答案，冇分啱錯。",
+      "join.pollHint": "撳你嘅答案，冇分啱錯。",
       "join.pollThanks": "多謝！望返大螢幕啦。",
       "join.spellTitle": "串字比賽",
       "join.spellHint": "撳啲字母，串出呢個字。",

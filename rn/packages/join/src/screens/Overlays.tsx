@@ -2,14 +2,14 @@
 // open), the reactions round button, the round Ask / Answer button and the
 // "switch on your microphone" card.
 import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { spellAllSolved } from "@lango/core";
 import { WritingPractice, writingAvailable } from "@lango/writing";
 import { useI18n, type Tokens } from "@lango/ui";
 import type { ApplianceRoom, PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
 import type { MicCardRoom } from "../activities/useMicCard.ts";
 import type { RecordPhase } from "../activities/common.ts";
-import { Body, Button, Title, css, useFooterHeight, useStyles } from "./kit.tsx";
+import { Body, Button, Title, css, useStyles } from "./kit.tsx";
 
 // A card over a dimmed screen: for short things that interrupt (a vote, a mic request). `plain` is
 // for a task the student works at for minutes (the writing pad, the play-along machine): a page of its own, no dimming, no
@@ -146,12 +146,18 @@ export function SpellPanel({ room }: { room: SpellRoom }) {
   const { tokens } = useStyles();
   const s = makeStyles(tokens);
   const { spell, msLeft } = room;
+  const { width } = useWindowDimensions();
   const race = spell.race;
   if (!race) return null;
   const total = race.puzzles.length;
   const allSolved = spellAllSolved(spell);
   const playing = !spell.answers && msLeft > 0 && !allSolved;
   const puzzle = race.puzzles[spell.current];
+  // A word too long for one line breaks in the middle, not with one letter left over.
+  const letters = puzzle?.letters.length || 0;
+  const step = Math.max(52, tokens.minTouch) + tokens.space.sm;
+  const fits = Math.floor((Math.min(width, 560) - 2 * tokens.space.md - 2 * tokens.space.lg) / step);
+  const line = letters > fits ? { alignSelf: "center" as const, maxWidth: Math.min(fits, Math.ceil(letters / 2)) * step + tokens.space.sm } : null;
   const fraction = race.seconds ? msLeft / (race.seconds * 1000) : 0;
   return (
     <Sheet label={t("join.spellTitle")}>
@@ -168,7 +174,7 @@ export function SpellPanel({ room }: { room: SpellRoom }) {
         <>
           <Text style={s.emoji}>{puzzle.emoji || "❓"}</Text>
           <Body>{puzzle.hint || t("join.spellHint")}</Body>
-          <View style={[s.row, room.flash === "right" && s.right, room.flash === "wrong" && s.wrong]}>
+          <View style={[s.row, line, room.flash === "right" && s.right, room.flash === "wrong" && s.wrong]}>
             {puzzle.letters.map((_, slot) => {
               const tile = spell.filled[slot];
               const letter = tile === undefined ? "" : puzzle.letters[tile];
@@ -185,7 +191,7 @@ export function SpellPanel({ room }: { room: SpellRoom }) {
               );
             })}
           </View>
-          <View style={s.row}>
+          <View style={[s.row, line]}>
             {puzzle.letters.map((letter, tile) => {
               const used = spell.filled.includes(tile);
               return (
@@ -259,18 +265,18 @@ export type DockRecord = {
 // A tap this soon after the round button changed job is taken as meant for the old job, and dropped.
 const MODE_SETTLE_MS = 900;
 
-// The one round button at the bottom left, for two jobs that swap as the screen changes, always in
-// the same place and the same size. While the student can speak an answer it is 🎤 Answer (tap to
-// start, tap again to send); any other time the teacher has questions open it is ✋ Ask Tommy, which
-// records the question the same way, with no pop-up. A question being recorded keeps the button
+// The round button at the bottom, for two jobs that swap as the screen changes. While the student can
+// speak an answer that is what the screen is for, so it is a big 🎤 Record in the middle (tap to start,
+// tap again to send); any other time the teacher has questions open it is a smaller ✋ Ask Tommy at the
+// left, which records the question the same way, with no pop-up. A question being recorded keeps the button
 // until it is sent, even if answers open meanwhile (the room then takes it as the answer). When the
 // job changes the button pops and ignores taps for a moment, so a tap meant for the old job (a slow
-// phone, a quick finger) does nothing. It sits above the footer bar when there is one.
-export function DockButton({ room, record }: { room: TutorRoom; record?: DockRecord | null }) {
+// phone, a quick finger) does nothing.
+// `inline`: a row of its own under the question, not floating over it.
+export function DockButton({ room, record, inline }: { room: TutorRoom; record?: DockRecord | null; inline?: boolean }) {
   const { t } = useI18n();
-  const { tokens } = useStyles();
+  const { tokens, big } = useStyles();
   const s = makeStyles(tokens);
-  const footerHeight = useFooterHeight();
   const asking = room.busy;
   const mode: "ask" | "answer" | null = asking ? "ask" : record ? "answer" : room.shown ? "ask" : null;
   const [settleUntil, setSettleUntil] = useState(0);
@@ -288,7 +294,6 @@ export function DockButton({ room, record }: { room: TutorRoom; record?: DockRec
   }, [mode, pop]);
   if (!mode) return null;
   const settling = () => settleUntil > Date.now();
-  const bottom = footerHeight > 0 ? { bottom: tokens.space.md + footerHeight } : null;
 
   const rec = mode === "ask" ? room.record : record!;
   const recording = rec.phase === "recording";
@@ -300,48 +305,53 @@ export function DockButton({ room, record }: { room: TutorRoom; record?: DockRec
     if (mode === "ask") void room.toggleMic();
     else record!.onPress();
   };
-  const idleLabel = mode === "ask" ? (room.locked ? "join.barWait" : room.askButtonKey) : "join.dockAnswer";
+  const idleLabel = mode === "ask" ? (room.locked ? "join.barWait" : room.askButtonKey) : "buzzin.record";
   const label = rec.phase === "sending" ? (mode === "ask" ? "join.askSending" : "buzzin.submitting") : recording ? "buzzin.recordingTitle" : idleLabel;
   const emoji = recording ? "⏹" : mode === "ask" ? "✋" : "🎤";
   // The line beside the button: the meter while recording, else what happened to the question.
   const news = mode === "ask" && !recording && room.bubble && room.status !== "join.askIdle" && room.status !== "join.askRecording";
 
+  const answer = mode === "answer";
+  const small = !answer && !!inline;
+  const size = answer ? (big ? 124 : 108) : small ? tokens.minTouch + 8 : tokens.minTouch + 24;
+
   return (
-    <View style={[s.ask, s.dockRow, bottom]} pointerEvents="box-none">
-      <View style={s.dockCol}>
+    <View style={[inline ? s.dockInline : s.dock, answer ? s.dockMiddle : small ? s.dockRow : s.dockLeft]} pointerEvents="box-none">
+      <View style={small ? s.dockRow : s.dockCol}>
         <Animated.View style={{ transform: [{ scale: pop }] }}>
           <Pressable
             onPress={onPress}
             disabled={off}
             accessibilityRole="button"
             accessibilityState={{ disabled: off, busy }}
-            accessibilityLabel={t(mode === "ask" ? room.askTitleKey : "join.dockAnswer")}
-            testID={mode === "ask" ? "ask-tommy" : "record"}
+            accessibilityLabel={t(answer ? "join.dockAnswer" : room.askTitleKey)}
+            testID={answer ? "record" : "ask-tommy"}
             style={({ pressed }) => [
-              s.askRound,
-              mode === "answer" && s.recordRound,
+              s.dockRound,
+              { width: size, height: size, borderRadius: size / 2, borderWidth: answer ? 5 : 3 },
+              answer && s.recordRound,
+              answer && !recording ? css({ backgroundImage: "radial-gradient(circle at 36% 26%, #FFE9A8, #FECA57 45%, #FF9F43)", boxShadow: "0 7px 0 #A85C23, 0 14px 24px rgba(0,0,0,0.28)" }) : null,
               recording && s.recordingRound,
               off && s.askLocked,
               pressed && s.pressed,
-              mode === "answer" && !recording ? css({ backgroundImage: "linear-gradient(180deg, #feca57 0%, #ff9f43 100%)" }) : null,
             ]}
           >
-            <Text style={s.askEmoji}>{emoji}</Text>
+            <Text style={{ fontSize: Math.round(size * 0.44), lineHeight: Math.round(size * 0.58) }}>{emoji}</Text>
           </Pressable>
         </Animated.View>
-        <Text style={s.askLabel} numberOfLines={1}>{t(label)}</Text>
+        <Text style={[s.askLabel, answer && s.recordLabel]} numberOfLines={1}>{t(label)}</Text>
       </View>
       {recording ? (
-        <View style={s.meterBubble} accessibilityLiveRegion="polite">
+        <View style={[s.meterBubble, small && { marginBottom: 0 }, answer && s.meterOver]} accessibilityLiveRegion="polite">
           <View style={s.meterTrack}>
             <View style={[s.meterFill, { width: `${Math.round(Math.min(1, 0.06 + rec.level * 9) * 100)}%` }]} />
           </View>
-          <Text style={s.meterText}>{t("buzzin.recordingTitle")} · {left}s</Text>
-          <Text style={s.meterText}>{t(mode === "ask" ? "join.askRecording" : "buzzin.stepSubmit")}</Text>
-          {rec.quiet && <Text style={s.meterText}>{t("openAnswer.noSound")}</Text>}
+          <Text style={[s.meterText, answer && s.meterBig]}>{t("buzzin.recordingTitle")} · {left}s</Text>
+          <Text style={[s.meterText, answer && s.meterBig]}>{t(answer ? "buzzin.stepSubmit" : "join.askRecording")}</Text>
+          {rec.quiet && <Text style={[s.meterText, answer && s.meterBig]}>{t("openAnswer.noSound")}</Text>}
         </View>
       ) : news ? (
-        <Pressable onPress={room.close} style={s.meterBubble} accessibilityLiveRegion="polite" accessibilityRole="button" accessibilityLabel={t("join.askClose")} testID="ask-status">
+        <Pressable onPress={room.close} style={[s.meterBubble, small && { marginBottom: 0 }]} accessibilityLiveRegion="polite" accessibilityRole="button" accessibilityLabel={t("join.askClose")} testID="ask-status">
           <Text style={s.meterText}>{t(room.statusKey)}</Text>
           {!!room.heard && <Text style={s.meterText}>“{room.heard}”</Text>}
         </Pressable>
@@ -404,19 +414,25 @@ function makeStyles(t: Tokens) {
     pressed: { transform: [{ scale: 0.94 }], backgroundColor: t.color.page },
     emojiButton: { width: t.minTouch, height: t.minTouch, alignItems: "center", justifyContent: "center" },
     emojiText: { fontSize: Math.round(t.minTouch * 0.5) },
-    ask: { position: "absolute", left: t.space.lg, bottom: t.space.xl, alignItems: "center", gap: 4, zIndex: 5 },
-    askRound: { width: t.minTouch + 24, height: t.minTouch + 24, borderRadius: (t.minTouch + 24) / 2, backgroundColor: t.color.primary, borderWidth: 3, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+    dock: { position: "absolute", left: t.space.lg, right: t.space.lg, bottom: t.space.xl, zIndex: 5 },
+    dockInline: { alignSelf: "center", width: "100%", maxWidth: 592, paddingHorizontal: t.space.md, paddingTop: t.space.sm, paddingBottom: t.space.sm + 2 },
+    dockRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+    dockLeft: { flexDirection: "row", alignItems: "flex-end", gap: t.space.md },
+    // The meter is over the button here, so a finger on the button does not cover it.
+    dockMiddle: { flexDirection: "column-reverse", alignItems: "center", gap: t.space.sm },
+    dockCol: { alignItems: "center", gap: 6 },
+    dockRound: { backgroundColor: t.color.primary, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
     askLocked: { opacity: 0.5 },
-    dockRow: { right: t.space.lg, flexDirection: "row", alignItems: "flex-end", gap: t.space.md },
-    dockCol: { alignItems: "center", gap: 4 },
-    recordRound: { backgroundColor: "#FF9F43" },
+    recordRound: { backgroundColor: "#FEB84D" },
     recordingRound: { backgroundColor: t.color.wrong },
-    meterBubble: { flexShrink: 1, maxWidth: 260, gap: 4, marginBottom: 28, padding: t.space.sm, borderRadius: t.radius.md, backgroundColor: "rgba(255,255,255,0.92)" },
-    meterTrack: { height: 12, borderRadius: 6, backgroundColor: t.color.line, overflow: "hidden" },
-    meterFill: { height: 12, backgroundColor: t.color.correct },
+    meterBubble: { flexShrink: 1, maxWidth: 260, gap: 4, marginBottom: 28, padding: t.space.sm, borderRadius: t.radius.md, backgroundColor: "rgba(255,255,255,0.96)" },
+    meterOver: { alignSelf: "stretch", maxWidth: 420, width: "100%", marginBottom: 0, marginHorizontal: "auto", padding: t.space.md, borderWidth: 2, borderColor: t.color.line },
+    meterTrack: { height: 14, borderRadius: 7, backgroundColor: t.color.line, overflow: "hidden" },
+    meterFill: { height: 14, borderRadius: 7, backgroundColor: t.color.correct },
     meterText: { fontSize: Math.round(t.font.body * 0.8), fontWeight: "700", color: t.color.ink },
-    askEmoji: { fontSize: Math.round((t.minTouch + 24) * 0.46) },
-    askLabel: { fontSize: Math.round(t.font.body * 0.8), fontWeight: "800", color: t.color.ink, backgroundColor: "rgba(255,255,255,0.85)", borderRadius: t.radius.md, paddingHorizontal: 8, paddingVertical: 2, overflow: "hidden" },
+    meterBig: { fontSize: t.font.body, lineHeight: Math.round(t.font.body * 1.35), fontWeight: "800", textAlign: "center" },
+    askLabel: { fontSize: Math.round(t.font.body * 0.8), fontWeight: "800", color: t.color.ink, backgroundColor: "rgba(255,255,255,0.92)", borderRadius: t.radius.md, paddingHorizontal: 8, paddingVertical: 2, overflow: "hidden" },
+    recordLabel: { fontSize: t.font.body, paddingHorizontal: 14, paddingVertical: 3, borderRadius: 999 },
     round: { width: t.minTouch + 8, height: t.minTouch + 8, borderRadius: (t.minTouch + 8) / 2, backgroundColor: t.color.surface, borderWidth: 2, borderColor: t.color.line, alignItems: "center", justifyContent: "center" },
   });
 }

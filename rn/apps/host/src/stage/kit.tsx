@@ -501,7 +501,7 @@ function SoundRow({ label, on, volume, onToggle, onVolume, testID }: { label: st
 export function QrSheet({ open, roomCode, onClose }: { open: boolean; roomCode: string; onClose: () => void }) {
   const { t } = useI18n();
   const { api, origin, prefs } = useHostSession();
-  const url = useJoinUrl(api, origin, open ? roomCode : "", prefs.locale);
+  const url = useJoinUrl(api, origin, open ? roomCode : "", prefs.locale, prefs.elderly);
   return (
     <Sheet open={open} onClose={onClose} title={t("waiting.scanToJoin")}>
       <View style={{ alignItems: "center", gap: 16 }}>

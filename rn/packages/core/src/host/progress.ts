@@ -141,3 +141,11 @@ export function studentInitials(name: string): string {
   const letters = words.length > 1 ? [words[0]!, words[words.length - 1]!] : words;
   return letters.map((word) => [...word][0]!.toUpperCase()).join("") || "?";
 }
+
+// Each student's badge colour comes from their name (the old page's public/host.js waitingAvatarHue),
+// so the round face in the waiting room and the one on the student's own phone are the same colour.
+export function studentHue(name: string): number {
+  let hash = 0;
+  for (const character of name) hash = (hash * 31 + (character.codePointAt(0) || 0)) % 360;
+  return hash;
+}

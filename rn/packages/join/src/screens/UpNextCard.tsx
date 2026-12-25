@@ -1,17 +1,19 @@
 // The card before an exercise (public/common.js showSectionTransitionCard, style.css
-// .host-section-transition): the sky, Uncle Tommy, and a cream card with "Up next" and the
+// .host-section-transition): the look's sky, Uncle Tommy, and a cream card with "Up next" and the
 // exercise's name, or "Section 2", its name and "First up: …" when class moves into a new section.
 // It covers the whole page for its time, so nothing sits under it. Plain React Native only (the
 // join module adds no native modules).
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useI18n } from "@lango/ui";
+import { NightSky, useNight } from "./kit.tsx";
 import type { UpNextInfo } from "../usePlayerRoom.ts";
 
 export function UpNextCard({ info, origin }: { info: UpNextInfo | null; origin: string }) {
   const { t } = useI18n();
   const { width, height } = useWindowDimensions();
   const [shown, setShown] = useState<UpNextInfo | null>(null);
+  const night = useNight();
   const fade = useRef(new Animated.Value(0)).current;
   const quick = useRef(false);
   useEffect(() => {
@@ -46,8 +48,14 @@ export function UpNextCard({ info, origin }: { info: UpNextInfo | null; origin: 
   const tommyX = fade.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] });
   return (
     <Animated.View style={[s.layer, { opacity: fade }]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="up-next">
-      <Image source={{ uri: `${base}/assets/class/bg.jpg` }} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
-      <View style={[StyleSheet.absoluteFill, s.wash]} />
+      {night ? (
+        <NightSky />
+      ) : (
+        <>
+          <Image source={{ uri: `${base}/assets/class/bg.jpg` }} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
+          <View style={[StyleSheet.absoluteFill, s.wash]} />
+        </>
+      )}
       <View style={[s.row, { flexDirection: narrow ? "column" : "row" }]}>
         <Animated.View style={{ transform: [{ translateX: tommyX }] }}>
           <Image source={tommySrc} style={{ width: tommy, height: tommy }} resizeMode="contain" accessible={false} />

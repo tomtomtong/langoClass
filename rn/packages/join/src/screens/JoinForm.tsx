@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { Image, Platform, Pressable, StyleSheet, Text, View, type TextInput } from "react-native";
 import { formatRoomCode, normalizePin } from "@lango/core";
-import { useI18n, useTokens } from "@lango/ui";
+import { useI18n } from "@lango/ui";
 import { writingT } from "@lango/writing";
-import { Body, Button, ClassCard, Field, Title, useGlass } from "./kit.tsx";
+import { Body, Button, ClassCard, Field, Title, useStyles } from "./kit.tsx";
 
 const RANDOM_NAME_PARTS = {
   zh: {
@@ -48,13 +48,12 @@ export function JoinForm({
   // Opens the writing practice (stroke order); omitted when this build cannot draw it.
   onPractice?: () => void;
 }) {
-  const glass = useGlass();
   const { t, locale } = useI18n();
   const [pin, setPin] = useState(normalizePin(initialPin));
   // Scanned the QR code with no name: suggest one; the student can keep it or type their own.
   const [suggested] = useState(() => (!initialName && normalizePin(initialPin).length === 6 ? randomName(locale) : ""));
   const [name, setName] = useState(initialName || suggested);
-  const tokens = useTokens();
+  const { tokens } = useStyles();
   const pinRef = useRef<TextInput>(null);
   const nameRef = useRef<TextInput>(null);
   const [editRoom, setEditRoom] = useState(pin.length !== 6 || !!error || !!errorKey);
@@ -82,7 +81,7 @@ export function JoinForm({
   return (
     <ClassCard>
       <View style={styles.header}>
-        {glass && !!origin && (
+        {!!origin && (
           <Image
             source={{ uri: `${origin.replace(/\/+$/, "")}/assets/login/${Platform.OS === "web" ? "langoclass_logo.svg" : "logo.png"}` }}
             style={styles.logo}
@@ -116,7 +115,7 @@ export function JoinForm({
           accessibilityRole="button"
           onPress={() => setEditRoom(true)}
           testID="join-edit-room"
-          style={({ pressed }) => [styles.room, { minHeight: tokens.minTouch }, pressed && { opacity: 0.8 }]}
+          style={({ pressed }) => [styles.room, { minHeight: tokens.minTouch, backgroundColor: tokens.color.page }, pressed && { opacity: 0.8 }]}
         >
           <Text style={{ color: tokens.color.ink, fontSize: tokens.font.body }}>{t("join.roomCode")}</Text>
           <Text style={[styles.code, { color: tokens.color.ink, fontSize: tokens.font.body + 3 }]}>{formatRoomCode(pin)}</Text>
@@ -156,7 +155,7 @@ const styles = StyleSheet.create({
   header: { alignItems: "center", gap: 4 },
   logo: { width: 128, height: 114, marginTop: -12 },
   code: { textAlign: "center", letterSpacing: 2, fontWeight: "900", fontVariant: ["tabular-nums"] },
-  room: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8, padding: 10, borderRadius: 14, backgroundColor: "#EAF1FF" },
+  room: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8, padding: 10, borderRadius: 14 },
   edit: { fontWeight: "800", textDecorationLine: "underline" },
   name: { gap: 8 },
   practice: { alignSelf: "center", justifyContent: "center", paddingHorizontal: 12, marginBottom: -10 },
