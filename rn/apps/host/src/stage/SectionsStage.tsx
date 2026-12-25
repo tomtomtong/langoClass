@@ -11,7 +11,7 @@ import { useI18n } from "@lango/ui";
 import { Enter, prefersReducedMotion } from "./Impact.tsx";
 import { Lottie, exerciseLottie } from "./Lottie.tsx";
 import { useHostSession } from "../HostSession.tsx";
-import { mediaUrl } from "../exerciseKit.tsx";
+import { mediaUrl } from "../mediaUrl.ts";
 import { ART, C, CornerTitle, Dock, PillButton, Stage, T, Toast, UtilityBar } from "./kit.tsx";
 import { web } from "./css.ts";
 

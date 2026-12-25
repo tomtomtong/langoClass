@@ -7,7 +7,8 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowD
 import Svg, { Circle, Path } from "react-native-svg";
 import { Autoclass } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
-import { Chip, Confirm, TV_SAFE, useBackButton, useStyles } from "./kit.tsx";
+import { Chip, Confirm, useStyles } from "./kit.tsx";
+import { TV_SAFE, useBackButton } from "./tv.ts";
 import type { useLessonLook } from "./useLessonLook.ts";
 
 type Look = ReturnType<typeof useLessonLook>;
@@ -70,7 +71,7 @@ export function useBarStyles() {
 export function LessonButton({ label, icon, onPress, main, disabled, wide, preferred, testID }: { label: string; icon?: LessonIconName; onPress(): void; main?: boolean; disabled?: boolean; wide?: boolean; preferred?: boolean; testID?: string }) {
   const { tokens } = useStyles();
   const s = shellStyles(tokens);
-  const color = main ? tokens.color.onPrimary : tokens.color.ink;
+  const color = buttonInk(tokens, main);
   const tv = preferred ? ({ hasTVPreferredFocus: true } as object) : {};
   return (
     <Pressable
@@ -127,13 +128,16 @@ export function LessonShell({
   const [room, setRoom] = useState({ width: 0, height: 0 });
   // The remote's Back or Menu button asks first, like End lesson: it never ends the lesson at once.
   useBackButton(onStop ? () => setConfirm(true) : null);
+  const screen = useWindowDimensions().width;
+  // On a phone the elderly look's larger buttons leave the title no room, so it goes under them.
+  const under = isElderly(tokens) && screen < 600;
   const stageW = Math.floor(Math.min(room.width, room.height * STAGE_RATIO));
   return (
     <View style={[s.page, { backgroundColor: look.background.color || tokens.color.page }]}>
       <LessonBackground look={look} origin={origin} paper={paper} />
       <View style={[s.safe, TV_SAFE]}>
-        <View style={s.top}>
-          <View style={s.topLeft}>
+        <View style={[s.top, under && s.topPhone]}>
+          <View style={[s.topLeft, under && s.topLeftPhone]}>
             <View style={[s.pill, s.titlePill]}>
               <Text style={s.title} numberOfLines={1} accessibilityRole="header">
                 {title}
@@ -230,7 +234,7 @@ export function LessonSwitch({ options, label }: { label: string; options: { lab
           accessibilityRole="radio"
           accessibilityState={{ checked: option.active }}
           testID={option.testID}
-          style={({ pressed, focused }: any) => [s.switchOption, option.active && s.buttonMain, (pressed || focused) && s.focus]}
+          style={({ pressed, focused }: any) => [s.switchOption, option.active && s.chosen, (pressed || focused) && s.focus]}
         >
           <Text style={[s.buttonText, { color: option.active ? tokens.color.onPrimary : tokens.color.ink }]} numberOfLines={1}>
             {option.label}
@@ -383,29 +387,42 @@ export function LessonSettings({ look, origin, phones, onPhones, places }: { loo
 
 const SHADOW = { shadowColor: "#344356", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 };
 
+// The elderly look's buttons are its own (src/tabs/elderly.tsx): the main one gold with dark words, the
+// others outlined in purple.
+const isElderly = (t: Tokens) => t.minTouch >= 64;
+function buttonInk(t: Tokens, main?: boolean) {
+  if (isElderly(t)) return main ? "#2A1238" : t.color.primary;
+  return main ? t.color.onPrimary : t.color.ink;
+}
+
 // grow: how much larger the bottom bar is than the look's own sizes.
 export function shellStyles(t: Tokens, grow = 1) {
   const bar = Math.round(t.minTouch * grow);
+  const big = isElderly(t);
   return StyleSheet.create({
     page: { flex: 1, overflow: "hidden" },
     safe: { flex: 1 },
     top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
     topLeft: { flex: 1, flexDirection: "row", alignItems: "center", gap: t.space.sm, minWidth: 0 },
-    topRight: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
-    pill: { minHeight: t.minTouch, borderRadius: 999, borderWidth: 1, borderColor: t.color.line, backgroundColor: t.color.surface, paddingHorizontal: t.space.md, flexDirection: "row", alignItems: "center", gap: t.space.sm, ...SHADOW },
+    topPhone: { flexDirection: "column-reverse", alignItems: "stretch", gap: t.space.sm },
+    topLeftPhone: { flex: undefined },
+    topRight: { justifyContent: "flex-end", flexDirection: "row", alignItems: "center", gap: t.space.sm },
+    pill: { minHeight: t.minTouch, borderRadius: 999, borderWidth: 1, borderColor: t.color.line, backgroundColor: big ? "#FFFDF8" : t.color.surface, paddingHorizontal: t.space.md, flexDirection: "row", alignItems: "center", gap: t.space.sm, ...SHADOW },
     titlePill: { flexShrink: 1, minWidth: 0 },
     title: { flexShrink: 1, fontSize: t.font.body, fontWeight: "800", color: t.color.ink },
     detail: { flexShrink: 0, fontSize: t.font.body, fontWeight: "600", color: t.color.muted },
     notePill: { flexShrink: 1, minWidth: 0, backgroundColor: t.color.primary, borderColor: t.color.primary },
     note: { flexShrink: 1, fontSize: t.font.body, fontWeight: "800", color: t.color.onPrimary },
-    button: { justifyContent: "center" },
-    buttonMain: { backgroundColor: t.color.primary, borderColor: t.color.primary },
+    button: { justifyContent: "center", ...(big ? { borderWidth: 3, borderColor: t.color.primary, paddingHorizontal: t.space.lg } : null) },
+    buttonMain: big ? { backgroundColor: "#FFC94F", borderWidth: 0, borderBottomWidth: 6, borderBottomColor: "#A86400" } : { backgroundColor: t.color.primary, borderColor: t.color.primary },
+    chosen: { backgroundColor: t.color.primary, borderColor: t.color.primary },
     buttonWide: { minWidth: 280 },
     buttonText: { fontSize: t.font.body, fontWeight: "800" },
     switch: { paddingHorizontal: 3, paddingVertical: 3, gap: 0 },
-    switchOption: { minHeight: t.minTouch - 8, borderRadius: 999, borderWidth: 1, borderColor: "transparent", paddingHorizontal: t.space.md, alignItems: "center", justifyContent: "center" },
+    switchOption: { minHeight: big ? t.minTouch : t.minTouch - 8, borderRadius: 999, borderWidth: 1, borderColor: "transparent", paddingHorizontal: t.space.md, alignItems: "center", justifyContent: "center" },
     disabled: { opacity: 0.55 },
-    focus: { borderColor: t.color.selection, transform: [{ scale: 1.03 }] },
+    // The gold button has no border to colour, so the elderly look draws a ring round whatever is chosen.
+    focus: big ? { outlineWidth: 5, outlineColor: t.color.selection, outlineStyle: "solid", outlineOffset: 3 } : { borderColor: t.color.selection, transform: [{ scale: 1.03 }] },
     room: { flex: 1, minHeight: 0 },
     center: { alignItems: "center", justifyContent: "center" },
     // The scenes are see-through, so the stage has no edge of its own; a full-screen scene is clipped round.
@@ -426,7 +443,7 @@ export function shellStyles(t: Tokens, grow = 1) {
     captionText: { fontSize: Math.round(t.font.body * 1.4 * grow), fontWeight: "800", color: t.color.ink, textAlign: "center" },
     // Names popping up as students speak, over the foot of the stage and clear of Tommy.
     names: { position: "absolute", left: "3%", right: "23%", bottom: "3%", flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: t.space.sm, zIndex: 5 },
-    panel: { position: "absolute", right: t.space.md, backgroundColor: t.color.surface, borderRadius: t.radius.lg, borderWidth: 1, borderColor: t.color.line, overflow: "hidden", shadowColor: "#344356", shadowOpacity: 0.24, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
+    panel: { position: "absolute", right: t.space.md, backgroundColor: big ? "#FFFDF8" : t.color.surface, borderRadius: big ? 32 : t.radius.lg, borderWidth: 1, borderColor: t.color.line, overflow: "hidden", shadowColor: "#344356", shadowOpacity: 0.24, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
     panelHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: t.space.lg, paddingRight: t.space.md, paddingVertical: t.space.md },
     panelTitle: { fontSize: t.font.title, fontWeight: "900", color: t.color.ink },
     panelBody: { paddingHorizontal: t.space.lg, paddingBottom: t.space.lg, gap: t.space.lg },

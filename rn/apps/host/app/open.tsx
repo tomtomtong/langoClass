@@ -4,14 +4,15 @@
 import { useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
-import { Image, Text, View } from "react-native";
-import { FocusPressable } from "../src/FocusPressable.tsx";
+import { StyleSheet, View } from "react-native";
 import { openRows, openStatusKey, openVerdictKey } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
-import { Body, Button, Card, Heading, useStyles } from "../src/kit.tsx";
-import { ExerciseFrame, WrapUpBoards, exerciseStyles, mediaUrl, useSecondsLeft } from "../src/exerciseKit.tsx";
+import { Answer, Mark, Now, Picture, Question } from "../src/elderlyRoom.tsx";
+import { ExerciseFrame, WrapUpBoards, useSecondsLeft } from "../src/exerciseKit.tsx";
+import { mediaUrl } from "../src/mediaUrl.ts";
+import { Big, E, H, P, Panel, Play, Press } from "../src/tabs/elderly.tsx";
 import type { WrapUp } from "../src/useExerciseRun.ts";
 import { OpenStage } from "../src/stage/OpenStage.tsx";
 import { WrapUpStage } from "../src/stage/Podium.tsx";
@@ -19,8 +20,6 @@ import { WrapUpStage } from "../src/stage/Podium.tsx";
 export default function OpenAnswer() {
   useKeepAwake();
   const { t } = useI18n();
-  const { tokens } = useStyles();
-  const s = exerciseStyles(tokens);
   const { user, room, run, open, origin, prefs } = useHostSession();
   const [wrap, setWrap] = useState<WrapUp | null>(null);
   // Finish closes the exercise first, then shows the boards; no redirect in between.
@@ -60,7 +59,7 @@ export default function OpenAnswer() {
   if (!prefs.elderly) return <OpenStage onStop={stop} onFinish={finish} left={left} />;
   if (wrap) {
     return (
-      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => nav.replace("/sections")} testID="back-sections" />}>
+      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Big label={t("host.backToSections")} onPress={() => nav.replace("/sections")} preferred testID="back-sections" />}>
         <WrapUpBoards wrap={wrap} />
       </ExerciseFrame>
     );
@@ -73,71 +72,65 @@ export default function OpenAnswer() {
   const done = p?.phase === "done";
 
   let footer = null;
-  if (p?.phase === "ready") footer = <Button label={t("openAnswer.openAnswers")} onPress={open.openWindow} disabled={open.speaking || open.busy} testID="open-answers" />;
-  else if (answering) footer = <Button label={t("openAnswer.closeAnswers")} onPress={open.closeWindow} disabled={open.busy} quiet testID="close-answers" />;
+  if (p?.phase === "ready") footer = <Big label={t("openAnswer.openAnswers")} onPress={open.openWindow} disabled={open.speaking || open.busy} preferred testID="open-answers" />;
+  else if (answering) footer = <Big label={t("openAnswer.closeAnswers")} onPress={open.closeWindow} disabled={open.busy} quiet testID="close-answers" />;
   else if (done)
     footer = p?.hasNextQuestion ? (
-      <Button label={t("openAnswer.nextQuestion")} onPress={open.nextQuestion} disabled={open.busy} testID="next" />
+      <Big label={t("openAnswer.nextQuestion")} onPress={open.nextQuestion} disabled={open.busy} preferred testID="next" />
     ) : (
-      <Button label={t("openAnswer.finish")} onPress={finish} disabled={open.busy} testID="finish" />
+      <Big label={t("openAnswer.finish")} onPress={finish} disabled={open.busy} still preferred testID="finish" />
     );
 
   return (
     <ExerciseFrame meta={meta} canStop onStop={stop} footer={footer}>
-      <View style={{ gap: tokens.space.lg }}>
-        {!!image && <Image source={{ uri: image }} style={s.image} resizeMode="contain" accessibilityIgnoresInvertColors />}
-        <View style={s.questionTop}>
-          <Text style={[s.topic, { flex: 1 }]} accessibilityRole="header" testID="open-topic">
-            {p?.topic || ""}
-          </Text>
-          {answering && left != null && (
-            <View style={[s.timer, left <= 5 && s.timerUrgent]} testID="countdown">
-              <Text style={s.timerText}>{left}</Text>
-            </View>
-          )}
-        </View>
-        <Text style={s.status} accessibilityLiveRegion="polite" testID="open-status">
-          {t(openStatusKey(p, open.speaking))}
-        </Text>
-        {!!p && p.phase !== "ready" && (
-          <Body tone="muted">{t("openAnswer.answeredCount", { n: p.submittedCount || 0, total: p.totalStudents || 0 })}</Body>
-        )}
-        {done && !!p?.correctAnswer && (open.answerShown ? (
-          <Text style={s.key} testID="answer-key">
-            {t("openAnswer.answerKey", { answer: p.correctAnswer })}
-          </Text>
-        ) : (
-          <Button label={t("buzzin.showAnswer")} onPress={open.showAnswer} quiet testID="show-answer" />
-        ))}
-        {rows.length > 0 && (
-          <Card>
-            <Heading>{t("openAnswer.title")}</Heading>
-            {rows.map((entry) => {
-              const verdict = entry.analysisStatus === "done" ? entry.answerVerdict : null;
-              const color = verdict === "correct" ? tokens.color.correct : verdict === "partial" ? tokens.color.primary : verdict === "incorrect" ? tokens.color.wrong : tokens.color.line;
-              return (
-                <View key={`${entry.playerId}:${entry.at}`} style={s.row} testID="open-row">
-                  <View style={s.rowBody}>
-                    <View style={s.rowHead}>
-                      <Text style={s.rowName}>{entry.displayName}</Text>
-                      <Text style={[s.badge, { backgroundColor: color, color: verdict ? "#FFFFFF" : tokens.color.ink }]}>{t(openVerdictKey(entry))}</Text>
-                      {(entry.points || 0) > 0 && <Text style={s.rowName}>{t("openAnswer.points", { n: entry.points || 0 })}</Text>}
-                    </View>
-                    <Text style={s.said}>{entry.text}</Text>
-                    {!!entry.spokenFeedback && <Text style={s.feedback}>{entry.spokenFeedback}</Text>}
+      <Panel>
+        {!!image && <Picture uri={image} />}
+        <Question seconds={answering ? left : null} urgent={5} testID="open-topic">
+          {p?.topic || ""}
+        </Question>
+        <Now share={answering && p?.totalStudents ? (p.submittedCount || 0) / p.totalStudents : undefined} testID="open-status">
+          {[t(openStatusKey(p, open.speaking)), p && p.phase !== "ready" ? t("openAnswer.answeredCount", { n: p.submittedCount || 0, total: p.totalStudents || 0 }) : ""].filter(Boolean).join(" ")}
+        </Now>
+        {done &&
+          !!p?.correctAnswer &&
+          (open.answerShown ? (
+            <Answer label={t("openAnswer.answerKey", { answer: p.correctAnswer })} testID="answer-key" />
+          ) : (
+            <Big label={t("buzzin.showAnswer")} onPress={open.showAnswer} quiet testID="show-answer" style={{ alignSelf: "flex-start" }} />
+          ))}
+        {!!open.error && <P color={E.wrong}>{open.error}</P>}
+      </Panel>
+      {rows.length > 0 && (
+        <Panel style={{ gap: 0 }}>
+          <H>{t("openAnswer.title")}</H>
+          {rows.map((entry) => {
+            const verdict = entry.analysisStatus === "done" ? entry.answerVerdict : null;
+            return (
+              <View key={`${entry.playerId}:${entry.at}`} style={s.row} testID="open-row">
+                <View style={{ flex: 1, gap: 4 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 14, rowGap: 6 }}>
+                    <H>{entry.displayName}</H>
+                    <Mark tone={verdict === "correct" ? "good" : verdict === "partial" ? "part" : verdict === "incorrect" ? "wrong" : "wait"}>{t(openVerdictKey(entry))}</Mark>
+                    {(entry.points || 0) > 0 && <P color={E.purple}>{t("openAnswer.points", { n: entry.points || 0 })}</P>}
                   </View>
-                  {!!entry.responseAudio && (
-                    <FocusPressable onPress={() => open.play(entry)} accessibilityRole="button" accessibilityLabel={t("openAnswer.playRecording")} style={s.play}>
-                      <Text style={s.playText}>▶</Text>
-                    </FocusPressable>
-                  )}
+                  <P color={E.ink}>{entry.text}</P>
+                  {!!entry.spokenFeedback && <P>{entry.spokenFeedback}</P>}
                 </View>
-              );
-            })}
-          </Card>
-        )}
-        {!!open.error && <Body tone="muted">{open.error}</Body>}
-      </View>
+                {!!entry.responseAudio && (
+                  <Press onPress={() => open.play(entry)} accessibilityRole="button" accessibilityLabel={`${t("openAnswer.playRecording")} ${entry.displayName}`} style={s.play}>
+                    <Play size={30} />
+                  </Press>
+                )}
+              </View>
+            );
+          })}
+        </Panel>
+      )}
     </ExerciseFrame>
   );
 }
+
+const s = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 18, paddingVertical: 14, borderTopWidth: 2, borderTopColor: "#E4D9EE", marginTop: 12 },
+  play: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: E.purple, backgroundColor: E.cream, alignItems: "center", justifyContent: "center" },
+});

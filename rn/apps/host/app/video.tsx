@@ -4,15 +4,17 @@
 import { useEffect, useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useEvent } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { captionTracksOf, videoUrlOf } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
-import { Button, useStyles } from "../src/kit.tsx";
-import { ExerciseFrame, WrapUpBoards, exerciseStyles, mediaUrl } from "../src/exerciseKit.tsx";
+import { Foot, usePictureWidth } from "../src/elderlyRoom.tsx";
+import { Big } from "../src/tabs/elderly.tsx";
+import { ExerciseFrame, WrapUpBoards } from "../src/exerciseKit.tsx";
+import { mediaUrl } from "../src/mediaUrl.ts";
 import { WrapUpStage } from "../src/stage/Podium.tsx";
 import type { WrapUp } from "../src/useExerciseRun.ts";
 import { ExerciseStageFrame } from "../src/stage/ExerciseStage.tsx";
@@ -24,8 +26,7 @@ import { useSoundHold } from "../src/sound.ts";
 export default function Video() {
   useKeepAwake();
   const { t } = useI18n();
-  const { tokens } = useStyles();
-  const s = exerciseStyles(tokens);
+  const pictureWidth = usePictureWidth();
   const { user, room, run, origin, prefs } = useHostSession();
   const [wrap, setWrap] = useState<WrapUp | null>(null);
   // Finish closes the exercise first, then shows the boards; no redirect in between.
@@ -79,7 +80,7 @@ export default function Video() {
     );
   if (wrap) {
     return (
-      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Button label={t("host.backToSections")} onPress={() => nav.replace("/sections")} testID="back-sections" />}>
+      <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Big label={t("host.backToSections")} onPress={() => nav.replace("/sections")} preferred testID="back-sections" />}>
         <WrapUpBoards wrap={wrap} />
       </ExerciseFrame>
     );
@@ -129,35 +130,30 @@ export default function Video() {
   }
 
   const footer = (
-    <View style={s.footerRow}>
-      <View style={{ flex: 1 }}>
-        <Button
-          label={isPlaying ? `❚❚ ${t("video.pause")}` : `▶ ${t("video.play")}`}
-          onPress={() => {
-            if (isPlaying) player.pause();
-            else {
-              if (ended) player.currentTime = 0;
-              setEnded(false);
-              player.play();
-            }
-          }}
-          quiet
-          testID="play-pause"
-        />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Button label={t("openAnswer.finish")} onPress={finish} testID="finish" />
-      </View>
-    </View>
+    <>
+      <Foot>{String(exercise?.subTitle || "")}</Foot>
+      <Big
+        label={isPlaying ? t("video.pause") : t("video.play")}
+        onPress={() => {
+          if (isPlaying) player.pause();
+          else {
+            if (ended) player.currentTime = 0;
+            setEnded(false);
+            player.play();
+          }
+        }}
+        quiet
+        play={!isPlaying}
+        testID="play-pause"
+      />
+      <Big label={t("openAnswer.finish")} onPress={finish} still testID="finish" />
+    </>
   );
 
   return (
-    <ExerciseFrame meta={`${exercise?.title || ""} · ${t("mcq.pts", { n: 200 })}`} canStop onStop={stop} footer={footer}>
-      <View style={{ gap: tokens.space.md }}>
-        <View style={s.video}>
-          <VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="contain" nativeControls={false} />
-        </View>
-        {!!exercise?.subTitle && <Text style={s.status}>{String(exercise.subTitle)}</Text>}
+    <ExerciseFrame meta={`${exercise?.title || ""} · ${t("mcq.pts", { n: 200 })}`} canStop onStop={stop} footer={footer} bar>
+      <View style={{ width: pictureWidth, alignSelf: "center", aspectRatio: 16 / 9, borderRadius: 28, backgroundColor: "#000000", overflow: "hidden" }}>
+        <VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="contain" nativeControls={false} />
       </View>
     </ExerciseFrame>
   );

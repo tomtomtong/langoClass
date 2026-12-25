@@ -12,7 +12,7 @@ import Svg, { Path } from "react-native-svg";
 import { QrCode, useI18n } from "@lango/ui";
 import { formatRoomCode, lobbyRows } from "@lango/core";
 import { useHostSession } from "../HostSession.tsx";
-import { useBackButton } from "../kit.tsx";
+import { useBackButton } from "../tv.ts";
 import { useJoinUrl } from "../useJoinUrl.ts";
 import { Burst, Enter, Float, Wedges, prefersReducedMotion, useImpactFrame, useSquash, type ImpactKind } from "./Impact.tsx";
 import { nav } from "./Transition.tsx";

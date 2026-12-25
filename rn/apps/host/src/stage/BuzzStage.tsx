@@ -7,7 +7,7 @@ import { Image, StyleSheet, View } from "react-native";
 import { latestBuzzResponse } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../HostSession.tsx";
-import { mediaUrl } from "../exerciseKit.tsx";
+import { mediaUrl } from "../mediaUrl.ts";
 import { ExerciseStageFrame, GlassCard, LightButton, PromptButton, RingCountdown, StartFlash } from "./ExerciseStage.tsx";
 import { PillButton, RoomBar, T, TommySprite } from "./kit.tsx";
 import { web } from "./css.ts";

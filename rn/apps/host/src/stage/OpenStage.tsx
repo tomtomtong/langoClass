@@ -7,7 +7,7 @@ import { FocusPressable } from "../FocusPressable.tsx";
 import { openRows, openStatusKey, openVerdictKey } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../HostSession.tsx";
-import { mediaUrl } from "../exerciseKit.tsx";
+import { mediaUrl } from "../mediaUrl.ts";
 import { ExerciseStageFrame, GlassCard, LightButton, PromptButton, RingCountdown } from "./ExerciseStage.tsx";
 import { C, PillButton, RoomBar, T } from "./kit.tsx";
 import { Enter } from "./Impact.tsx";

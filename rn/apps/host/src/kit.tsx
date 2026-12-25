@@ -1,59 +1,23 @@
-// Building blocks for the host screens, sized from the theme tokens (the
-// elderly look gets bigger type and 64pt targets). Big-screen first: an iPad
-// in landscape, a TV, a classroom browser.
-import { useEffect, useRef, type ReactNode } from "react";
-import * as RN from "react-native";
-import { BackHandler, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
+// Building blocks for the plain host screens (sign-in in the apps, pairing, writing) and what the
+// exercises share. In the elderly look each one draws as that look's own (src/tabs/elderly.tsx).
+// Big-screen first: an iPad in landscape, a TV, a classroom browser.
+import type { ReactNode } from "react";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 import { Image } from "expo-image";
-import { useI18n, useTokens, type Tokens } from "@lango/ui";
+import { TOKENS, useI18n, useTokens, type Tokens } from "@lango/ui";
 import { HOST_LOCALES, useHostSession } from "./HostSession.tsx";
+import { Dialog, RoomTag } from "./elderlyRoom.tsx";
+import { Big, Choice, E, ElderlyPage, H, P, Panel } from "./tabs/elderly.tsx";
+import { TV_SAFE, useBackButton } from "./tv.ts";
 
-// The old host's pictures (public/assets/class/bg.jpg, public/assets/course/courseBG.png): the
-// rainbow sky behind the class and section lists, the classroom behind the waiting room, the
-// courses and the exercises. The elderly look keeps its plain light-blue page.
-export type Scene = "sky" | "classroom";
-const SCENES = {
-  sky: require("../assets/scene/sky.webp"),
-  classroom: require("../assets/scene/classroom.webp"),
-};
+// The old host's rainbow sky (public/assets/class/bg.jpg).
+const SKY = require("../assets/scene/sky.webp");
 // Rounded type like the old host's Nunito, where the system has it.
 const FONT = Platform.select({ web: "Nunito, ui-rounded, system-ui, sans-serif", ios: "System", default: undefined });
 
-export function useScene(scene: Scene | undefined): Scene | null {
-  const { prefs } = useHostSession();
-  return scene && !prefs.elderly ? scene : null;
-}
-
-export function SceneBackground({ scene }: { scene: Scene | null }) {
-  if (!scene) return null;
-  return <Image source={SCENES[scene]} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} accessibilityIgnoresInvertColors pointerEvents="none" />;
-}
-
-// A TV keeps its picture inside a safe border (overscan): about 5% on each side.
-export const TV_SAFE = Platform.isTV ? { paddingHorizontal: "5%" as const, paddingVertical: "3%" as const } : null;
-
-// The remote's Back (Android TV) or Menu (Apple TV) button, and Android's own Back, on a screen
-// that has somewhere to go back to: `onBack` runs instead of leaving the app. On the Apple TV
-// the Menu button is only taken while such a screen is open, so on the first screen it still
-// goes home, as Apple requires.
-export function useBackButton(onBack: (() => void) | undefined | null) {
-  const latest = useRef(onBack);
-  latest.current = onBack;
-  const active = !!onBack;
-  useEffect(() => {
-    // The web has no hardware back button (react-native-web's BackHandler only warns).
-    if (!active || Platform.OS === "web") return;
-    const tv = (RN as any).TVEventControl;
-    tv?.enableTVMenuKey?.();
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      latest.current?.();
-      return true;
-    });
-    return () => {
-      sub.remove();
-      tv?.disableTVMenuKey?.();
-    };
-  }, [active]);
+// A lesson with a look of its own (paper collage) keeps it, also when the host is in the elderly look.
+export function useElderly(): boolean {
+  return useTokens() === TOKENS["hk-elderly"];
 }
 
 export function useStyles() {
@@ -61,30 +25,30 @@ export function useStyles() {
   return { tokens, s: makeStyles(tokens) };
 }
 
-// Cards per row for the width: one on a phone, up to four on a TV.
-export function useColumns(min = 280): number {
-  const { width } = useWindowDimensions();
-  return Math.max(1, Math.min(4, Math.floor((Math.min(width, 1400) - 48) / min)));
+type ScreenProps = { title: string; onBack?: () => void; children: ReactNode; footer?: ReactNode };
+
+export function Screen(props: ScreenProps) {
+  const { user } = useHostSession();
+  if (useElderly()) return <ElderlyPage {...props} trailing={user ? <RoomTag settings /> : <HeaderTools />} />;
+  return <PlainScreen {...props} />;
 }
 
-export function Screen({ title, kicker, onBack, children, footer, wide, scene = "sky" }: { title: string; kicker?: string; onBack?: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; scene?: Scene }) {
+function PlainScreen({ title, onBack, children, footer }: ScreenProps) {
   const { s } = useStyles();
   const { t } = useI18n();
-  const shown = useScene(scene);
   useBackButton(onBack);
   return (
     <View style={[s.page, TV_SAFE]}>
-      <SceneBackground scene={shown} />
+      <Image source={SKY} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} accessibilityIgnoresInvertColors pointerEvents="none" />
       <View style={s.header}>
         {onBack ? <Chip label={`‹ ${t("common.back")}`} onPress={onBack} testID="back" /> : <View />}
         <HeaderTools />
       </View>
       <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
-        <View style={[s.column, wide && s.columnWide]}>
-          {/* On a picture the title sits on a frosted label so it stays readable;
+        <View style={s.column}>
+          {/* On the picture the title sits on a frosted label so it stays readable;
               the cards below are solid. */}
-          <View style={shown ? s.titlePanel : null}>
-            {!!kicker && <Text style={s.kicker}>{kicker}</Text>}
+          <View style={s.titlePanel}>
             <Text style={s.title} accessibilityRole="header">
               {title}
             </Text>
@@ -115,6 +79,7 @@ function HeaderTools() {
 
 export function Chip({ label, onPress, active, testID }: { label: string; onPress: () => void; active?: boolean; testID?: string }) {
   const { s } = useStyles();
+  if (useElderly()) return <Choice label={label} on={!!active} onPress={onPress} testID={testID} small />;
   return (
     <Pressable
       onPress={onPress}
@@ -128,51 +93,34 @@ export function Chip({ label, onPress, active, testID }: { label: string; onPres
   );
 }
 
-export function Card({ children, onPress, disabled, testID, active }: { children: ReactNode; onPress?: () => void; disabled?: boolean; testID?: string; active?: boolean }) {
+export function Card({ children }: { children: ReactNode }) {
   const { s } = useStyles();
-  if (!onPress) return <View style={[s.card, active && s.cardActive]}>{children}</View>;
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled, selected: !!active }}
-      testID={testID}
-      style={({ pressed, focused }: any) => [s.card, active && s.cardActive, disabled && s.disabled, (pressed || focused) && s.focus]}
-    >
-      {children}
-    </Pressable>
-  );
-}
-
-export function Grid({ children, min }: { children: ReactNode; min?: number }) {
-  const { s } = useStyles();
-  const columns = useColumns(min);
-  const items = Array.isArray(children) ? children.flat() : [children];
-  return (
-    <View style={s.grid}>
-      {items.map((child, index) => (
-        <View key={index} style={{ width: `${100 / columns}%`, padding: 8 }}>
-          {child}
-        </View>
-      ))}
-    </View>
-  );
+  if (useElderly()) return <Panel>{children}</Panel>;
+  return <View style={s.card}>{children}</View>;
 }
 
 export function Heading({ children }: { children: ReactNode }) {
   const { s } = useStyles();
+  if (useElderly()) return <H>{children}</H>;
   return <Text style={s.heading}>{children}</Text>;
 }
 
 export function Body({ children, tone = "ink", live }: { children: ReactNode; tone?: "ink" | "muted" | "correct" | "wrong"; live?: boolean }) {
   const { s, tokens } = useStyles();
+  if (useElderly())
+    return (
+      <P color={{ ink: E.ink, muted: E.soft, correct: E.good, wrong: E.wrong }[tone]} live={live}>
+        {children}
+      </P>
+    );
   return <Text style={[s.body, { color: tokens.color[tone] }]} accessibilityLiveRegion={live ? "polite" : undefined}>{children}</Text>;
 }
 
-// `preferred`: the button a TV remote starts on when the screen opens.
-export function Button({ label, onPress, disabled, quiet, testID, preferred }: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean; testID?: string; preferred?: boolean }) {
+// `back` and `next`: which way it goes, shown as an arrow; `preferred`: the button a TV remote starts
+// on when the screen opens.
+export function Button({ label, onPress, disabled, quiet, back, next, testID, preferred }: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean; back?: boolean; next?: boolean; testID?: string; preferred?: boolean }) {
   const { s } = useStyles();
+  if (useElderly()) return <Big label={label} onPress={onPress} disabled={disabled} quiet={quiet} back={back} still={!next} preferred={preferred} testID={testID} />;
   const tv = preferred ? ({ hasTVPreferredFocus: true } as object) : {};
   return (
     <Pressable
@@ -184,7 +132,11 @@ export function Button({ label, onPress, disabled, quiet, testID, preferred }: {
       testID={testID}
       style={({ pressed, focused }: any) => [s.button, quiet && s.buttonQuiet, disabled && s.disabled, (pressed || focused) && s.focus]}
     >
-      <Text style={[s.buttonText, quiet && s.buttonQuietText]}>{label}</Text>
+      <Text style={[s.buttonText, quiet && s.buttonQuietText]}>
+        {back ? "‹ " : ""}
+        {label}
+        {next ? " ›" : ""}
+      </Text>
     </Pressable>
   );
 }
@@ -201,6 +153,17 @@ export function Field({ label, ...input }: TextInputProps & { label: string }) {
 
 export function Confirm({ open, title, body, confirmLabel, cancelLabel, onConfirm, onCancel }: { open: boolean; title: string; body: string; confirmLabel: string; cancelLabel: string; onConfirm: () => void; onCancel: () => void }) {
   const { s } = useStyles();
+  if (useElderly())
+    return (
+      <Dialog open={open} onClose={onCancel}>
+        <H>{title}</H>
+        <P>{body}</P>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, paddingTop: 8 }}>
+          <Big label={cancelLabel} onPress={onCancel} quiet preferred testID="confirm-cancel" style={{ flexGrow: 1, flexBasis: 220 }} />
+          <Big label={confirmLabel} onPress={onConfirm} stop testID="confirm-ok" style={{ flexGrow: 1, flexBasis: 220 }} />
+        </View>
+      </Dialog>
+    );
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={s.backdrop}>
@@ -232,23 +195,19 @@ function makeStyles(t: Tokens) {
     scroll: { flexGrow: 1, padding: t.space.lg },
     column: { width: "100%", maxWidth: 1100, alignSelf: "center", gap: t.space.md },
     titlePanel: { alignSelf: "flex-start", backgroundColor: "rgba(255,253,248,0.92)", borderRadius: 24, paddingHorizontal: t.space.lg, paddingVertical: t.space.sm, ...SHADOW_SMALL },
-    columnWide: { maxWidth: 1400 },
     footer: { padding: t.space.lg, borderTopWidth: 1, borderTopColor: t.color.line, backgroundColor: "rgba(255,253,248,0.95)" },
-    kicker: { fontFamily: FONT, fontSize: t.font.body, fontWeight: "800", color: t.color.muted },
     title: { fontFamily: FONT, fontSize: t.font.display * 0.8, fontWeight: "900", color: t.color.ink },
     heading: { fontFamily: FONT, fontSize: t.font.title, fontWeight: "800", color: t.color.ink },
     body: { fontFamily: FONT, fontSize: t.font.body, lineHeight: Math.round(t.font.body * 1.4) },
     label: { fontFamily: FONT, fontSize: t.font.body, fontWeight: "700", color: t.color.ink },
     input: { minHeight: t.minTouch, borderWidth: 2, borderColor: t.color.line, borderRadius: t.radius.md, paddingHorizontal: t.space.md, fontSize: t.font.body, color: t.color.ink, backgroundColor: t.color.surface },
-    // At least the look's touch size: 48 in the standard look, 64 in the elderly look.
+    // At least the look's touch size.
     chip: { minHeight: t.minTouch, paddingHorizontal: t.space.md, borderRadius: 999, borderWidth: 2, borderColor: t.color.line, backgroundColor: t.color.surface, justifyContent: "center", ...SHADOW_SMALL },
     chipActive: { borderColor: t.color.primary, backgroundColor: t.color.primary },
     chipText: { fontFamily: FONT, fontSize: Math.max(15, Math.round(t.font.body * 0.8)), fontWeight: "700", color: t.color.ink },
     chipTextActive: { color: t.color.onPrimary },
     // The old host's cards: well rounded, a soft shadow, a white rim.
     card: { backgroundColor: t.color.surface, borderRadius: 32, borderWidth: 2, borderColor: "rgba(255,255,255,0.9)", padding: t.space.lg, gap: t.space.sm, minHeight: t.minTouch, ...SHADOW },
-    cardActive: { borderColor: t.color.primary, borderWidth: 3 },
-    grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -8 },
     // The old host's raised pill buttons: a darker edge underneath, like a key you can press.
     button: { minHeight: t.minTouch, borderRadius: 999, backgroundColor: t.color.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: t.space.lg, borderBottomWidth: 5, borderBottomColor: "rgba(60,20,80,0.45)", ...SHADOW_SMALL },
     buttonQuiet: { backgroundColor: t.color.surface, borderWidth: 2, borderBottomWidth: 5, borderColor: t.color.primary },
