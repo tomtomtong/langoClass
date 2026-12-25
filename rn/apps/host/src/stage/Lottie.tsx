@@ -44,25 +44,3 @@ export function Lottie({ path, origin, style, loop = true, fallback }: { path: s
   if (Platform.OS !== "web") return <View style={style}>{fallback}</View>;
   return <View ref={box} style={style} accessible={false} />;
 }
-
-// The list's icon for each exercise type (host.js renderExerciseItem).
-export function exerciseLottie(type: string): string {
-  // type as normalizeExerciseType gives it.
-  switch (type) {
-    case "video":
-      return "/assets/lottie/video-player.json";
-    case "buzzin":
-    case "openanswer":
-      return "/assets/lottie/buzz_in_logo.json";
-    case "fastmcquiz":
-      return "/assets/lottie/FastMC_logo.json";
-    case "mcquiz":
-      return "/assets/lottie/MC_logo.json";
-    case "imageassignment":
-      return "/assets/lottie/image_assignment_logo.json";
-    case "voiceassignment":
-      return "/assets/lottie/voice_assignment_logo.json";
-    default:
-      return "";
-  }
-}

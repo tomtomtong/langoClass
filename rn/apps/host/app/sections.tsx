@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
 import { View, useWindowDimensions } from "react-native";
-import { autoclassHref, emptyHostProgress, exerciseDone, exerciseSubtitleKey, hostModeOf, lobbyRows, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress } from "@lango/core";
+import { autoclassHref, emptyHostProgress, exerciseDone, exerciseSubtitleKey, hostModeOf, sectionCards, sectionExercises, startingSection, type CmsExercise, type CmsSection, type HostProgress, type SectionCard } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Bar, Foot, RoomTag } from "../src/elderlyRoom.tsx";
@@ -65,40 +65,47 @@ export default function Sections() {
   const chosen: CmsExercise | null =
     exercises.find((exercise) => Number(exercise.id) === exerciseId) || exercises.find((exercise) => !exerciseDone(progress, exercise.id)) || exercises[0] || null;
   const canStart = !!chosen && !!hostModeOf(chosen) && !startBusy;
-  const startChosen = async () => {
-    if (!chosen || !selected) return;
-    const screen = await startExercise(chosen, Number(selected.section.id));
+  const play = async (exercise: CmsExercise, sectionId: number) => {
+    const screen = await startExercise(exercise, sectionId);
     if (screen) nav.replace(screen as any);
   };
+  const startChosen = async () => {
+    if (chosen && selected) await play(chosen, Number(selected.section.id));
+  };
+  const openSection = (card: SectionCard) => {
+    setSelectedId(Number(card.section.id));
+    setExerciseId(null);
+    setPanelOpen(true);
+  };
+  // Where the class is: the first exercise not done in the first open section not finished.
+  const nextCard = cards.find((card) => card.unlocked && !card.complete);
+  const nextExercise = nextCard && sectionExercises(nextCard.section).find((exercise) => !exerciseDone(progress, exercise.id));
+  const next = nextCard && nextExercise ? { card: nextCard, exercise: nextExercise } : null;
   const doneSections = cards.filter((card) => card.complete).length;
 
-  // The standard look is the old web host's; the elderly look is src/tabs/elderly.tsx's.
+  // The standard look is src/stage/SectionsStage.tsx; the elderly look is src/tabs/elderly.tsx's.
   if (!prefs.elderly) {
-    const lobby = lobbyRows(classItem.studentList || [], room.participants);
     return (
       <SectionsStage
-        className={classItem.name}
-        roomCode={room.roomId}
-        online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }}
+        courseName={course.name}
         cards={cards}
         loading={!sections && !error}
         error={error}
-        // Like the old page, no section looks picked until the teacher opens one.
+        // No section looks picked until the teacher opens one.
         selectedId={panelOpen ? selectedId : null}
         unlockingId={unlockingId}
         panelOpen={panelOpen && !!selected}
         exercises={exercises}
         chosenId={chosen ? Number(chosen.id) : null}
         isDone={(exercise) => exerciseDone(progress, exercise.id)}
+        next={next}
         startBusy={startBusy}
         startError={startError}
-        onSection={(card) => {
-          setSelectedId(Number(card.section.id));
-          setExerciseId(null);
-          setPanelOpen(true);
-        }}
+        onSection={openSection}
         onExercise={(exercise) => setExerciseId(Number(exercise.id))}
         onStart={() => void startChosen()}
+        // A kind this app can't play yet opens the list, which says so.
+        onStartNext={() => next && (hostModeOf(next.exercise) ? void play(next.exercise, Number(next.card.section.id)) : openSection(next.card))}
         onClosePanel={() => setPanelOpen(false)}
         onRetry={() => void load()}
         onBack={() => nav.replace("/courses")}

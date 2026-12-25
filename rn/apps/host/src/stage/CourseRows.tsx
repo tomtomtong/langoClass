@@ -3,18 +3,25 @@
 // lessons, the teacher's own and everything. On a TV the D-pad moves along a row and
 // scrolls it; on the web the arrows beside each row's title scroll it too. The banner scrolls away
 // with the rows, shrinking and fading as it goes, so the rows get the whole screen.
+// The course picker of a class in progress (src/stage/CoursesStage.tsx) is the same list, with how
+// far the class got in each course.
 import { useRef, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { courseKey, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { C, PillButton, T } from "./kit.tsx";
+import { Tick } from "./charts.tsx";
+import { C, PillButton, STAGE_H, T } from "./kit.tsx";
 import { Enter, prefersReducedMotion } from "./Impact.tsx";
 import { Poster, PosterGlow } from "./Poster.tsx";
 import { web } from "./css.ts";
 import { shrinkBar } from "../tabs/travel.tsx";
 
 export type CourseRow = { key: string; title: string; courses: CourseSummary[] };
+
+// How much of a course the class did, 0 to 1, and in words.
+export type CourseShare = { share: number; line: string };
+type ShareOf = (course: CourseSummary) => CourseShare | null;
 
 export type Box = { x: number; y: number; width: number; height: number };
 function measure(view: View | null | undefined, then: (box: Box | null) => void) {
@@ -28,7 +35,10 @@ const CARD_PICTURE = 225;
 const GAP = 24;
 const SIDE = 100;
 const HERO = 430;
-const HERO_PICTURE = Math.round((HERO * 16) / 9);
+// Without the tab bar the Back button is under the list: a lower banner, so the title of the next
+// row still shows above it.
+const HERO_LOW = 350;
+const pictureWidth = (height: number) => Math.round((height * 16) / 9);
 
 export function CourseRows({
   hero,
@@ -36,6 +46,12 @@ export function CourseRows({
   rows,
   countLine,
   onOpen,
+  shareOf = () => null,
+  action,
+  top = 60,
+  bottom = 72,
+  tabBar = true,
+  cardId = (row, key) => `library-course-${row}-${key}`,
 }: {
   hero: CourseSummary | null;
   // What the banner is: "Today's pick", or nothing for the first course.
@@ -44,12 +60,25 @@ export function CourseRows({
   countLine: (course: CourseSummary) => string;
   // `from`: the pressed picture's place in the window, for it to fly from (src/stage/CourseDetail.tsx).
   onOpen: (course: CourseSummary, from: Box | null) => void;
+  shareOf?: ShareOf;
+  // The banner's button; on the Courses tab it opens the course.
+  action?: { label: string; testID: string };
+  // Where the list starts on the stage, and the room under its last row.
+  top?: number;
+  bottom?: number;
+  // The tab bar is under the list, and shrinks as it scrolls.
+  tabBar?: boolean;
+  cardId?: (row: string, key: string) => string;
 }) {
   const { t } = useI18n();
+  const heroShare = hero ? shareOf(hero) : null;
+  const high = tabBar ? HERO : HERO_LOW;
+  const heroSide = pictureWidth(high);
   const heroPicture = useRef<View>(null);
   // Scrolling down shrinks the tab bar to its icons; scrolling up, or back at the top, opens it.
   const lastY = useRef(0);
   const onScrolled = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!tabBar) return;
     const now = event.nativeEvent.contentOffset.y;
     const moved = now - lastY.current;
     if (Math.abs(moved) < 8 && now > 40) return;
@@ -64,47 +93,57 @@ export function CourseRows({
   const away = still
     ? undefined
     : {
-        opacity: y.interpolate({ inputRange: [0, HERO * 0.85], outputRange: [1, 0], extrapolate: "clamp" }),
+        opacity: y.interpolate({ inputRange: [0, high * 0.85], outputRange: [1, 0], extrapolate: "clamp" }),
         transform: [
-          { translateY: y.interpolate({ inputRange: [0, HERO], outputRange: [0, HERO * 0.45], extrapolate: "clamp" }) },
-          { scale: y.interpolate({ inputRange: [0, HERO], outputRange: [1, 0.86], extrapolate: "clamp" }) },
+          { translateY: y.interpolate({ inputRange: [0, high], outputRange: [0, high * 0.45], extrapolate: "clamp" }) },
+          { scale: y.interpolate({ inputRange: [0, high], outputRange: [1, 0.86], extrapolate: "clamp" }) },
         ],
       };
   return (
     <Animated.ScrollView
-      style={[s.scroller, FADE_Y]}
-      contentContainerStyle={{ paddingTop: EDGE, paddingBottom: 72 }}
+      style={[s.scroller, { top: top - EDGE, height: (tabBar ? STAGE_H - 104 : FOOT) - top + EDGE }, tabBar ? FADE_Y : FADE_Y_LOW]}
+      contentContainerStyle={{ paddingTop: EDGE, paddingBottom: bottom }}
       onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: false, listener: onScrolled })}
       scrollEventThrottle={16}
       showsVerticalScrollIndicator={false}
     >
       {hero && (
         <Animated.View style={away}>
-          <Enter style={[s.hero, HERO_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
+          <Enter style={[s.hero, { height: high, marginBottom: tabBar ? 28 : 20 }, HERO_SHADOW]} from={{ y: 22 }} duration={550} ease="expo">
             {/* The banner takes its colour from the picture: a blurred, darkened copy behind it. */}
             <PosterGlow course={hero} style={s.heroGlow} />
-            <View ref={heroPicture} collapsable={false} style={[s.heroPoster, HERO_EDGE]}>
-              <Poster course={hero} height={HERO} style={{ borderRadius: 0 }} />
+            <View ref={heroPicture} collapsable={false} style={[s.heroPoster, { width: heroSide }, HERO_EDGE]}>
+              <Poster course={hero} height={high} style={{ borderRadius: 0 }} />
             </View>
-            <View style={s.heroText}>
+            <View style={[s.heroText, { width: 1720 - heroSide, height: high, gap: tabBar ? 12 : 8 }]}>
               {!!heroLabel && (
                 <T w={800} size={24} color={C.yellow}>
                   {heroLabel}
                 </T>
               )}
-              <T size={56} color="#FFFFFF" lines={3} style={[{ lineHeight: 68 }, s.glow]} accessibilityRole="header">
+              <T size={tabBar ? 56 : 48} color="#FFFFFF" lines={tabBar ? 3 : 2} style={[{ lineHeight: tabBar ? 68 : 58 }, s.glow]} accessibilityRole="header">
                 {hero.name || t("common.course")}
               </T>
-              <T w={800} size={24} color={SOFT}>
-                {metaLine(hero)}
-              </T>
-              {!!hero.description && (
+              {(tabBar || !heroShare) && (
+                <T w={800} size={24} color={SOFT} lines={tabBar ? undefined : 1}>
+                  {metaLine(hero)}
+                </T>
+              )}
+              {tabBar && !!hero.description && (
                 <T w={700} size={22} color={SOFT} lines={2} style={{ lineHeight: 30 }}>
                   {hero.description}
                 </T>
               )}
-              <View style={{ marginTop: 18 }}>
-                <PillButton label={t("library.open")} onPress={() => measure(heroPicture.current, (from) => onOpen(hero, from))} height={76} size={30} width={400} next preferred testID="library-hero" />
+              {!!heroShare && (
+                <View style={{ gap: 12, marginTop: 6 }}>
+                  <ShareBar share={heroShare.share} height={12} />
+                  <T w={800} size={22} color="#FFFFFF" lines={1}>
+                    {heroShare.line}
+                  </T>
+                </View>
+              )}
+              <View style={{ marginTop: tabBar ? 18 : 10 }}>
+                <PillButton label={action?.label ?? t("library.open")} onPress={() => measure(heroPicture.current, (from) => onOpen(hero, from))} height={76} size={30} width={400} tone={action ? "gold" : "purple"} next preferred testID={action?.testID ?? "library-hero"} />
               </View>
             </View>
           </Enter>
@@ -112,14 +151,23 @@ export function CourseRows({
       )}
       <View style={{ gap: 26 }}>
         {rows.map((row, index) => (
-          <Row key={row.key} row={row} index={index} metaLine={metaLine} onOpen={onOpen} />
+          <Row key={row.key} row={row} index={index} metaLine={metaLine} onOpen={onOpen} shareOf={shareOf} cardId={cardId} />
         ))}
       </View>
     </Animated.ScrollView>
   );
 }
 
-function Row({ row, index, metaLine, onOpen }: { row: CourseRow; index: number; metaLine: (course: CourseSummary) => string; onOpen: (course: CourseSummary, from: Box | null) => void }) {
+// How far the class got, along the foot of a picture.
+function ShareBar({ share, height }: { share: number; height: number }) {
+  return (
+    <View style={{ height, borderRadius: height / 2, backgroundColor: "rgba(255,255,255,0.34)", overflow: "hidden" }}>
+      <View style={{ width: `${Math.round(share * 100)}%`, height, borderRadius: height / 2, backgroundColor: C.yellow }} />
+    </View>
+  );
+}
+
+function Row({ row, index, metaLine, onOpen, shareOf, cardId }: { row: CourseRow; index: number; metaLine: (course: CourseSummary) => string; onOpen: (course: CourseSummary, from: Box | null) => void; shareOf: ShareOf; cardId: (row: string, key: string) => string }) {
   const pictures = useRef(new Map<string, View | null>());
   const { t } = useI18n();
   const list = useRef<ScrollView>(null);
@@ -161,32 +209,45 @@ function Row({ row, index, metaLine, onOpen }: { row: CourseRow; index: number; 
         scrollEventThrottle={32}
         contentContainerStyle={{ gap: GAP, paddingHorizontal: SIDE, paddingVertical: 16 }}
       >
-        {row.courses.map((course) => (
+        {row.courses.map((course) => {
+          const share = shareOf(course);
+          return (
           <Pressable
             key={courseKey(course)}
             onPress={() => measure(pictures.current.get(courseKey(course)), (from) => onOpen(course, from))}
             accessibilityRole="button"
-            accessibilityLabel={course.lessonId ? `${course.name} · ${t("host.autoclass")}` : course.name}
-            testID={`library-course-${row.key}-${courseKey(course)}`}
+            accessibilityLabel={[course.name, course.lessonId ? t("host.autoclass") : "", share?.line].filter(Boolean).join(" · ")}
+            testID={cardId(row.key, courseKey(course))}
             style={({ pressed, focused, hovered }: any) => [s.card, LIFT, NO_OUTLINE, (pressed || focused || hovered) && s.cardLift]}
           >
             {({ pressed, focused }: any) => (
               <>
                 <View ref={(view) => void pictures.current.set(courseKey(course), view)} collapsable={false} style={[s.picture, PICTURE_SHADOW, (pressed || focused) && s.pictureFocus]}>
                   <Poster course={course} height={CARD_PICTURE} style={s.cardPoster} />
+                  {!!share && share.share > 0 && (
+                    <View style={s.cardShare}>
+                      <ShareBar share={share.share} height={10} />
+                    </View>
+                  )}
+                  {!!share && share.share >= 1 && (
+                    <View style={s.cardDone}>
+                      <Tick size={44} />
+                    </View>
+                  )}
                 </View>
                 <View style={{ gap: 2, paddingHorizontal: 4 }}>
                   <T size={24} color="#FFFFFF" lines={2} style={[{ lineHeight: 31 }, s.glow]}>
                     {course.name || t("common.course")}
                   </T>
                   <T w={800} size={18} color={SOFT} lines={1} style={s.glow}>
-                    {metaLine(course)}
+                    {share?.line || metaLine(course)}
                   </T>
                 </View>
               </>
             )}
           </Pressable>
-        ))}
+          );
+        })}
       </ScrollView>
     </Enter>
   );
@@ -218,6 +279,9 @@ const fade = (dir: string, stops: string) => {
   return web({ WebkitMaskImage: mask, maskImage: mask });
 };
 const FADE_Y = fade("to bottom", `transparent 0, #000 ${EDGE}px, #000 calc(100% - 110px), transparent 100%`);
+// The list ends right above the Back button.
+const FOOT = 946;
+const FADE_Y_LOW = fade("to bottom", `transparent 0, #000 ${EDGE}px, #000 calc(100% - 24px), transparent 100%`);
 const FADE_X = fade("to right", `transparent 0, #000 ${SIDE - 40}px, #000 calc(100% - ${SIDE - 40}px), transparent 100%`);
 // The banner's picture melts into the glow at its left edge, before the lettering on a cover starts.
 const HERO_EDGE = fade("to right", "transparent 0, #000 56px");
@@ -232,11 +296,11 @@ const SOFT = "rgba(255,255,255,0.82)";
 
 const s = StyleSheet.create({
   // From under the top bar to above the tab bar; the banner sits at its top, the rows below.
-  scroller: { position: "absolute", top: 60 - EDGE, left: 0, right: 0, height: 876 + EDGE + 40 },
-  hero: { marginHorizontal: SIDE, marginBottom: 28, height: HERO, borderRadius: 32, overflow: "hidden", backgroundColor: NIGHT },
+  scroller: { position: "absolute", left: 0, right: 0 },
+  hero: { marginHorizontal: SIDE, borderRadius: 32, overflow: "hidden", backgroundColor: NIGHT },
   heroGlow: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
-  heroPoster: { position: "absolute", top: 0, right: 0, width: HERO_PICTURE },
-  heroText: { width: 1720 - HERO_PICTURE, height: HERO, justifyContent: "center", gap: 12, paddingLeft: 56, paddingRight: 32 },
+  heroPoster: { position: "absolute", top: 0, right: 0 },
+  heroText: { justifyContent: "center", paddingLeft: 56, paddingRight: 32 },
   rowHead: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: SIDE, marginBottom: 4 },
   // Row titles sit on the dimmed picture (app/library.tsx), so they are white with a dark shadow.
   glow: { textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
@@ -248,4 +312,6 @@ const s = StyleSheet.create({
   picture: { borderRadius: 18, borderWidth: 4, borderColor: "transparent", margin: -4 },
   pictureFocus: { borderColor: "#FFFFFF" },
   cardPoster: { borderRadius: 14 },
+  cardShare: { position: "absolute", left: 14, right: 14, bottom: 14 },
+  cardDone: { position: "absolute", right: 12, top: 12, borderRadius: 22, backgroundColor: "#FFFFFF" },
 });

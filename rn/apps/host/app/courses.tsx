@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Redirect } from "expo-router";
 import { useWindowDimensions } from "react-native";
 import { nav } from "../src/stage/Transition.tsx";
-import { autoclassCourse, autoclassHref, courseKey, lobbyRows, type CourseSummary } from "@lango/core";
+import { autoclassCourse, autoclassHref, courseKey, type CourseProgress, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { RoomTag } from "../src/elderlyRoom.tsx";
@@ -13,8 +13,10 @@ import { takeLinkCourse } from "../src/oldHost.ts";
 
 export default function Courses() {
   const { t } = useI18n();
-  const { api, user, room, classItem, course, setCourse, prefs } = useHostSession();
+  const { api, user, room, classItem, course, setCourse, prefs, last } = useHostSession();
   const [courses, setCourses] = useState<CourseSummary[] | null>(null);
+  // How far this class got in each course, for the standard look.
+  const [progress, setProgress] = useState<CourseProgress[]>([]);
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
@@ -22,11 +24,16 @@ export default function Courses() {
     setError("");
     setCourses(null);
     // The class's courses, then the autoclass lessons (each is a course with no units).
-    Promise.all([api.courses(classItem.id), api.autoclassLibrary().catch(() => [])]).then(
-      ([list, lessons]) => setCourses([...list, ...lessons.map((lesson) => autoclassCourse(lesson))]),
+    // The class's progress is an extra: the courses do not wait long for it.
+    const far = prefs.elderly ? Promise.resolve([]) : Promise.race([api.classProgress(classItem.id).catch(() => []), new Promise<CourseProgress[]>((done) => setTimeout(() => done([]), 2500))]);
+    Promise.all([api.courses(classItem.id), api.autoclassLibrary().catch(() => []), far]).then(
+      ([list, lessons, done]) => {
+        setProgress(done);
+        setCourses([...list, ...lessons.map((lesson) => autoclassCourse(lesson))]);
+      },
       (err) => setError(String(err?.message || err))
     );
-  }, [api, classItem]);
+  }, [api, classItem, prefs.elderly]);
   useEffect(load, [load]);
 
   const pick = (item: CourseSummary) => {
@@ -42,17 +49,16 @@ export default function Courses() {
   const { width } = useWindowDimensions();
   if (!user) return <Redirect href="/" />;
   if (!room.roomId || !classItem) return <Redirect href="/classes" />;
-  // The standard look is the old web host's; the elderly look is src/tabs/elderly.tsx's.
+  // The standard look is src/stage/CoursesStage.tsx; the elderly look is src/tabs/elderly.tsx's.
   if (!prefs.elderly) {
-    const lobby = lobbyRows(classItem.studentList || [], room.participants);
     return (
       <CoursesStage
         className={classItem.name}
-        roomCode={room.roomId}
         courses={courses}
+        progress={progress}
         error={error}
-        activeId={course ? courseKey(course) : undefined}
-        online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }}
+        activeKey={course ? courseKey(course) : ""}
+        recentKeys={last.recent || []}
         onPick={pick}
         onRetry={load}
         onBack={() => nav.replace("/waiting")}

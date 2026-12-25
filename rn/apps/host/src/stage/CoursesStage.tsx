@@ -1,109 +1,126 @@
-// Pick the course, in the old host's look (public/host.html #screen-course): the classroom,
-// "Step 2 · Pick your course", and big cards with a picture, the name and an orange Select button.
-import { ScrollView, StyleSheet, View } from "react-native";
-import { courseKey, type CourseSummary } from "@lango/core";
+// Pick the course for the class that is in the room, in the standard look: the Courses tab's night
+// sky and rows of covers (src/stage/CourseRows.tsx). The course this class used last is the big one
+// up top, so carrying on is one press; the bar on a cover is how far this class got in it.
+import { StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { courseKey, type CourseProgress, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { C, Decor, Dock, PillButton, Stage, StepTitle, T, Toast, TopChip, UtilityBar } from "./kit.tsx";
+import { CourseRows, type CourseRow, type CourseShare } from "./CourseRows.tsx";
+import { BACKGROUNDS, C, PillButton, RoomBar, Stage, T, Toast } from "./kit.tsx";
 import { Enter } from "./Impact.tsx";
-import { Poster } from "./Poster.tsx";
+import { SHOW } from "./show.tsx";
 
 export function CoursesStage({
   className,
-  roomCode,
   courses,
+  progress,
   error,
-  activeId,
-  online,
+  activeKey,
+  recentKeys,
   onPick,
   onRetry,
   onBack,
 }: {
   className: string;
-  roomCode: string;
   courses: CourseSummary[] | null;
+  progress: CourseProgress[];
   error: string;
-  activeId?: number | string;
-  online?: { joined: number; total: number };
+  // The course chosen in this room already, and the ones this teacher used lately (courseKey()s).
+  activeKey: string;
+  recentKeys: string[];
   onPick: (course: CourseSummary) => void;
   onRetry: () => void;
   onBack: () => void;
 }) {
   const { t } = useI18n();
+  const list = courses || [];
+  const byKey = new Map(list.map((course) => [courseKey(course), course] as const));
+  const progressOf = (course: CourseSummary) => (course.lessonId ? undefined : progress.find((item) => Number(item.courseId) === Number(course.id)));
+  const shareOf = (course: CourseSummary): CourseShare | null => {
+    const far = progressOf(course);
+    if (!far || !far.completedCount || !far.totalExercises) return null;
+    return { share: Math.min(1, far.completedCount / far.totalExercises), line: t("progress.done", { done: far.completedCount, total: far.totalExercises }) };
+  };
+  const recent = recentKeys.map((key) => byKey.get(key)).filter((course): course is CourseSummary => !!course);
+  // What this class did last, whoever taught it.
+  const latest = list.filter((course) => progressOf(course)?.updatedAt).sort((a, b) => (progressOf(a)!.updatedAt! < progressOf(b)!.updatedAt! ? 1 : -1))[0];
+  const used = byKey.get(activeKey) || latest || recent[0];
+  const hero = used || list[0] || null;
+  // The big one is not repeated as the only card of "recently used".
+  const others = recent.filter((course) => course !== hero);
+  const rows: CourseRow[] = [
+    { key: "recent", title: t("library.recent"), courses: others },
+    { key: "mine", title: t("library.myCourses"), courses: list.filter((course) => !course.lessonId) },
+    { key: "autoclass", title: t("host.autoclass"), courses: list.filter((course) => !!course.lessonId) },
+  ].filter((row) => row.courses.length);
+  // A course can be in two rows; its first card has the plain id.
+  const firstRow = new Map<string, string>();
+  for (const row of rows) for (const course of row.courses) if (!firstRow.has(courseKey(course))) firstRow.set(courseKey(course), row.key);
+  const countLine = (course: CourseSummary) =>
+    course.lessonId ? t("library.scenes", { n: course.sceneCount || 0 }) : `${t("library.sections", { n: course.sectionCount })} · ${t("library.exercises", { n: course.exerciseCount })}`;
+
   return (
-    <Stage background="classroomBlur" onBack={onBack}>
-      <Decor />
-      <TopChip label={t("course.classPrefix")} value={className} />
-      <StepTitle step={t("course.step")} title={t("course.title")} />
-      <ScrollView style={s.scroll} contentContainerStyle={s.grid}>
-        {!courses && !error && <T size={28}>{t("course.loading")}</T>}
-        {courses?.map((course, index) => {
-          const key = courseKey(course);
-          const active = activeId != null && String(activeId) === key;
-          return (
-            <Enter key={key} style={[s.card, active && s.cardActive]} from={{ y: 16, scale: 0.94 }} delay={120 + index * 70} duration={450}>
-              {active && (
-                <View style={s.badge}>
-                  <T size={20} color="#FFFFFF">
-                    {t("course.lastUsed")}
-                  </T>
-                </View>
-              )}
-              <View style={s.inner}>
-                <Poster course={course} height={272} style={s.thumb} />
-                <View style={s.body}>
-                  <T size={28} color={C.inkStrong} lines={2} style={s.center}>
-                    {course.name || t("common.course")}
-                  </T>
-                  <T w={800} size={20} color={C.inkStrong} lines={2} style={s.center}>
-                    {course.lessonId ? `${t("host.autoclass")} · ${t("library.scenes", { n: course.sceneCount || 0 })}` : course.description || t("course.chooseHint")}
-                  </T>
-                </View>
-                <PillButton label={t("class.select")} tone="orange" onPress={() => onPick(course)} testID={`course-${key}`} />
-              </View>
-            </Enter>
-          );
-        })}
-      </ScrollView>
-      {!!error && (
-        <>
-          <Toast text={error} tone="wrong" />
-          <View style={s.retry}>
-            <PillButton label={t("host.retry")} onPress={onRetry} tone="ghost" width={260} />
-          </View>
-        </>
+    <Stage backdrop={<Night />} onBack={onBack}>
+      {!!hero && (
+        <CourseRows
+          hero={hero}
+          heroLabel={used ? t("home.continue") : ""}
+          rows={rows}
+          countLine={countLine}
+          shareOf={shareOf}
+          onOpen={onPick}
+          action={{ label: t("common.start"), testID: "course-hero" }}
+          top={SHOW.top - 8}
+          bottom={48}
+          tabBar={false}
+          cardId={(row, key) => (firstRow.get(key) === row ? `course-${key}` : `course-${row}-${key}`)}
+        />
       )}
-      {/* The old course step shows the class only, with Settings and Sound named. */}
-      <UtilityBar className={className} />
-      <Dock>
-        <PillButton label={t("common.dashboard")} onPress={onBack} tone="ghost" back testID="back" />
-      </Dock>
+      <Enter style={s.head} from={{ y: -14 }} duration={480} ease="expo" pointerEvents="none">
+        <T size={54} color="#FFFFFF" lines={1} style={{ letterSpacing: -0.8, lineHeight: 72 }} accessibilityRole="header">
+          {t("course.title")}
+        </T>
+        <T size={36} color={C.yellow} lines={1}>
+          {className}
+        </T>
+      </Enter>
+      {!hero && !error && (
+        <View style={s.message}>
+          <T size={36} color="#FFFFFF" accessibilityLiveRegion="polite">
+            {t(courses ? "library.none" : "course.loading")}
+          </T>
+        </View>
+      )}
+      {!!error && (
+        <View style={s.error}>
+          <Toast text={error} tone="wrong" />
+          <View style={{ marginTop: 220 }}>
+            <PillButton label={t("host.retry")} onPress={onRetry} tone="ghost" width={260} height={76} size={30} testID="retry" />
+          </View>
+        </View>
+      )}
+      <View style={s.foot} pointerEvents="box-none">
+        <PillButton label={t("common.waitingRoom")} onPress={onBack} tone="ghost" height={76} size={30} back testID="back" />
+      </View>
+      <RoomBar />
     </Stage>
   );
 }
 
+// The same night as the Courses tab (src/tabs/travel.tsx World).
+function Night() {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Image source={BACKGROUNDS.sky} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+      <LinearGradient colors={["#0B1030", "#171A44", "#35205F"]} style={[StyleSheet.absoluteFill, { opacity: 0.95 }]} />
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
-  // public/style.css .course-grid: three 500px cards across x 30 to 1861, spread to the edges.
-  scroll: { position: "absolute", top: 394, left: 30, right: 59, bottom: 130 },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 45, paddingBottom: 40 },
-  card: {
-    width: 500,
-    height: 550,
-    padding: 8,
-    borderRadius: 32,
-    borderWidth: 2,
-    borderColor: C.line,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#344356",
-    shadowOpacity: 0.14,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 4,
-  },
-  cardActive: { borderColor: C.primary, shadowColor: C.primary, shadowOpacity: 0.25 },
-  badge: { position: "absolute", top: -12, right: 18, zIndex: 2, backgroundColor: "#FF7EB6", borderRadius: 999, paddingHorizontal: 16, paddingVertical: 4 },
-  inner: { flex: 1, backgroundColor: C.surface, borderRadius: 22, paddingBottom: 12, gap: 14 },
-  thumb: { height: 272, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  body: { flex: 1, paddingHorizontal: 18, gap: 6, justifyContent: "flex-start", paddingTop: 4 },
-  center: { textAlign: "center" },
-  retry: { position: "absolute", top: 200, left: 830 },
+  head: { position: "absolute", left: SHOW.left, top: 24, height: 80, width: 1240, flexDirection: "row", alignItems: "center", gap: 28 },
+  message: { position: "absolute", top: 440, left: 0, right: 0, alignItems: "center" },
+  error: { position: "absolute", top: 200, left: 0, right: 0, alignItems: "center" },
+  foot: { position: "absolute", left: SHOW.left, top: SHOW.foot + 8 },
 });
