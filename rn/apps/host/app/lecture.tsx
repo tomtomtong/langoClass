@@ -10,11 +10,14 @@ import { lecturePageUrl, lectureUrlOf } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
-import { Button, useStyles } from "../src/kit.tsx";
+import { useStyles } from "../src/kit.tsx";
 import { Foot, usePictureWidth } from "../src/elderlyRoom.tsx";
 import { Big } from "../src/tabs/elderly.tsx";
 import { ExerciseFrame, WrapUpBoards, exerciseStyles } from "../src/exerciseKit.tsx";
+import { ExerciseStageFrame } from "../src/stage/ExerciseStage.tsx";
 import { WrapUpStage } from "../src/stage/Podium.tsx";
+import { PillButton } from "../src/stage/kit.tsx";
+import { SCREEN, StatusLine } from "../src/stage/show.tsx";
 import { LectureView, canPlayLecture } from "../src/lecture/LectureView";
 import type { WrapUp } from "../src/useExerciseRun.ts";
 
@@ -68,37 +71,49 @@ export default function Lecture() {
   }
 
   const title = String(exercise?.title || "");
+  const points = t("mcq.pts", { n: 200 });
+  const lecturer = !canPlayLecture ? (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: tokens.space.lg }}>
+      <Text style={s.status}>{t("host.lectureNotOnTv")}</Text>
+    </View>
+  ) : (
+    !!lecture && !finishing && <LectureView url={lecturePageUrl(origin, lecture)} title={title} />
+  );
+  // Nothing was watched on an Apple TV, so it only goes back: Finish would give everyone the points.
+  if (!prefs.elderly) {
+    return (
+      <ExerciseStageFrame
+        title={title}
+        points={points}
+        onStop={stop}
+        status={!!exercise?.subTitle && <StatusLine>{String(exercise.subTitle)}</StatusLine>}
+        actions={
+          canPlayLecture ? (
+            <PillButton label={t("openAnswer.finish")} onPress={finish} disabled={finishing} tone="gold" height={76} size={30} next testID="finish" />
+          ) : (
+            <PillButton label={t("host.backToSections")} onPress={stop} tone="gold" height={76} size={30} preferred testID="back-sections" />
+          )
+        }
+      >
+        <View style={{ position: "absolute", ...SCREEN, borderRadius: 40, overflow: "hidden", backgroundColor: "#F3EEFA" }}>{lecturer}</View>
+      </ExerciseStageFrame>
+    );
+  }
   return (
     <ExerciseFrame
-      meta={`${title} · ${t("mcq.pts", { n: 200 })}`}
+      meta={`${title} · ${points}`}
       canStop
       onStop={stop}
       bar
-      // Nothing was watched on an Apple TV, so it only goes back: Finish would give everyone the points.
       footer={
-        prefs.elderly ? (
-          <>
-            <Foot>{String(exercise?.subTitle || "")}</Foot>
-            {canPlayLecture ? <Big label={t("openAnswer.finish")} onPress={finish} disabled={finishing} still testID="finish" /> : <Big label={t("host.backToSections")} onPress={stop} preferred testID="back-sections" />}
-          </>
-        ) : canPlayLecture ? (
-          <Button label={t("openAnswer.finish")} onPress={finish} disabled={finishing} testID="finish" />
-        ) : (
-          <Button label={t("host.backToSections")} onPress={stop} preferred testID="back-sections" />
-        )
+        <>
+          <Foot>{String(exercise?.subTitle || "")}</Foot>
+          {canPlayLecture ? <Big label={t("openAnswer.finish")} onPress={finish} disabled={finishing} still testID="finish" /> : <Big label={t("host.backToSections")} onPress={stop} preferred testID="back-sections" />}
+        </>
       }
     >
-      <View style={[{ gap: tokens.space.md }, prefs.elderly && { width: pictureWidth, alignSelf: "center" }]}>
-        <View style={[s.video, { backgroundColor: "#f3eefa" }]}>
-          {!canPlayLecture ? (
-            <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: tokens.space.lg }}>
-              <Text style={s.status}>{t("host.lectureNotOnTv")}</Text>
-            </View>
-          ) : (
-            !!lecture && !finishing && <LectureView url={lecturePageUrl(origin, lecture)} title={title} />
-          )}
-        </View>
-        {!!exercise?.subTitle && !prefs.elderly && <Text style={s.status}>{String(exercise.subTitle)}</Text>}
+      <View style={{ gap: tokens.space.md, width: pictureWidth, alignSelf: "center" }}>
+        <View style={[s.video, { backgroundColor: "#f3eefa" }]}>{lecturer}</View>
       </View>
     </ExerciseFrame>
   );

@@ -99,19 +99,14 @@ export default function Video() {
     return (
       <ExerciseStageFrame
         title={String(exercise?.title || "")}
-        titleSize={75}
-        titleTop={32}
-        dockLeft={36}
+        points={t("mcq.pts", { n: 200 })}
         onStop={stop}
-        footer={
-          <>
-            {next.step ? (
-              <PillButton label={next.label} onPress={() => void goNext()} disabled={next.busy || finishing} tone="purple" next balanced testID="next-exercise" />
-            ) : (
-              <PillButton label={t("openAnswer.finish")} onPress={finish} tone="purple" next balanced testID="finish" />
-            )}
-            {!!next.error && <Toast text={next.error} tone="wrong" />}
-          </>
+        actions={
+          next.step ? (
+            <PillButton label={next.label} onPress={() => void goNext()} disabled={next.busy || finishing} tone="gold" height={76} size={30} next style={{ maxWidth: 1100 }} testID="next-exercise" />
+          ) : (
+            <PillButton label={t("openAnswer.finish")} onPress={finish} disabled={finishing} tone="gold" height={76} size={30} next testID="finish" />
+          )
         }
       >
         <VideoStage
@@ -125,6 +120,7 @@ export default function Video() {
             player.play();
           }}
         />
+        {!!next.error && <Toast text={next.error} tone="wrong" />}
       </ExerciseStageFrame>
     );
   }

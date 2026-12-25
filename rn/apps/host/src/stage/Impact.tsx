@@ -248,10 +248,3 @@ export function Float({ style, children, delay = 0, rise = 10, turn = 6, period 
     </Animated.View>
   );
 }
-
-// The same, for an element placed absolutely on the stage: the wrapper covers the stage and lets
-// touches through, so the element keeps its own place.
-export function EnterFill(props: Omit<Parameters<typeof Enter>[0], "style" | "pointerEvents">) {
-  return <Enter {...props} style={FILL} pointerEvents="box-none" />;
-}
-const FILL = { position: "absolute" as const, left: 0, top: 0, right: 0, bottom: 0 };

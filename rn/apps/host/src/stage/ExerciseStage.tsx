@@ -1,39 +1,28 @@
-// Pieces the exercise screens share in the old host's look (public/host.html #screen-host-buzzin,
-// #screen-host-openanswer; host-lango3-theme.css): the white title on the blurred classroom, the
-// purple glass card, the big orange prompt button, the light "Close answers" button, the gold
-// countdown ring and the flash when Buzz In opens.
+// Pieces the exercise screens share on top of the stage (show.tsx): the frame with Dashboard and its
+// question, the big orange prompt button, the small button on the cream board ("Show answer") and the
+// flash when Buzz In opens.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { FocusPressable } from "../FocusPressable.tsx";
 import { LinearGradient } from "expo-linear-gradient";
-import { Image } from "expo-image";
+import Svg, { Path } from "react-native-svg";
 import { useI18n } from "@lango/ui";
 import { Confirm } from "../kit.tsx";
-import { Burst, Enter, EnterFill, prefersReducedMotion, useSquash } from "./Impact.tsx";
-import { ART, Dock, DrainRing, PillButton, Stage, T, nunito } from "./kit.tsx";
+import { Burst, Enter, prefersReducedMotion, useSquash } from "./Impact.tsx";
+import { C, PillButton, T, nunito } from "./kit.tsx";
+import { ShowStage, type ShowFact } from "./show.tsx";
 
-// Everything round an exercise: the classroom, the title, the dock with Dashboard (asks first, then
-// stops the exercise) and the screen's own buttons.
-export function ExerciseStageFrame({ title, titleSize = 50, titleTop = 30, canStop = true, onStop, footer, children, dockLeft }: { title: string; titleSize?: number; titleTop?: number; canStop?: boolean; onStop: () => void; footer?: ReactNode; children: ReactNode; dockLeft?: number }) {
+// Everything round an exercise: the stage and its title, Dashboard (asks first, then stops the
+// exercise), what is happening and the screen's own buttons.
+export function ExerciseStageFrame({ title, points, facts, step, steps, canStop = true, onStop, status, actions, children }: { title: string; points?: string; facts?: ShowFact[]; step?: number; steps?: number; canStop?: boolean; onStop: () => void; status?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState(false);
   const ask = canStop ? () => setConfirm(true) : null;
   return (
     <>
-      <Stage background="classroomBlur" onBack={ask}>
-        {!!title && (
-          <Enter key={title} style={[s.titleRow, { top: titleTop }]} pointerEvents="none" from={{ y: -10 }} duration={520}>
-            <T size={titleSize} color="#FFFFFF" style={s.title} accessibilityRole="header">
-              {title}
-            </T>
-          </Enter>
-        )}
+      <ShowStage title={title} points={points} facts={facts} step={step} steps={steps} onBack={ask} status={status} actions={actions} home={canStop ? <PillButton label={t("common.dashboard")} onPress={() => setConfirm(true)} tone="ghost" height={76} size={30} back testID="stop" /> : null}>
         {children}
-        <Dock left={dockLeft}>
-          {canStop && <PillButton label={t("common.dashboard")} onPress={() => setConfirm(true)} tone="ghost" back balanced testID="stop" />}
-          {footer}
-        </Dock>
-      </Stage>
+      </ShowStage>
       <Confirm
         open={confirm}
         title={t("host.stopTitle")}
@@ -47,27 +36,6 @@ export function ExerciseStageFrame({ title, titleSize = 50, titleTop = 30, canSt
         onCancel={() => setConfirm(false)}
       />
     </>
-  );
-}
-
-// The purple glass card (.host-buzzin-card, .host-openanswer-card).
-// It comes up from below as it appears (lango-gsap.js playBuzzinEmptyEnter).
-export function GlassCard({ style, children, sparkle }: { style?: StyleProp<ViewStyle>; children: ReactNode; sparkle?: boolean }) {
-  const card = (
-    <LinearGradient colors={["rgba(177,25,128,0.8)", "rgba(116,60,155,0.8)"]} start={{ x: 0, y: 0.45 }} end={{ x: 1, y: 0.55 }} style={[s.glass, style]}>
-      {sparkle && <Image source={ART.sparkle} style={s.sparkle} contentFit="contain" accessible={false} />}
-      {children}
-    </LinearGradient>
-  );
-  const placed = StyleSheet.flatten(style)?.position === "absolute";
-  return placed ? (
-    <EnterFill from={{ y: 18 }} delay={80} duration={620} ease="expo">
-      {card}
-    </EnterFill>
-  ) : (
-    <Enter from={{ y: 18 }} delay={80} duration={620} ease="expo">
-      {card}
-    </Enter>
   );
 }
 
@@ -131,8 +99,8 @@ export function PromptButton({ label, onPress, width, height, size = 60, disable
   );
 }
 
-// The light button inside the card ("Close answers", "Show answer").
-export function LightButton({ label, onPress, disabled, testID, align = "center" }: { label: string; onPress: () => void; disabled?: boolean; testID?: string; align?: "center" | "flex-start" }) {
+// The small button on a cream board ("Show answer", "Play feedback").
+export function LightButton({ label, onPress, disabled, testID, play }: { label: string; onPress: () => void; disabled?: boolean; testID?: string; play?: boolean }) {
   const squash = useSquash();
   const [bursts, setBursts] = useState(0);
   return (
@@ -147,11 +115,12 @@ export function LightButton({ label, onPress, disabled, testID, align = "center"
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
-      style={{ alignSelf: align, opacity: disabled ? 0.55 : 1 }}
+      style={{ opacity: disabled ? 0.55 : 1 }}
     >
       <Animated.View style={squash.style}>
         <View style={s.light}>
-          <T size={22} color="#FFFFFF">
+          {play && <PlayMark size={24} color={C.primaryDeep} />}
+          <T size={28} color={C.primaryDeep}>
             {label}
           </T>
         </View>
@@ -161,27 +130,11 @@ export function LightButton({ label, onPress, disabled, testID, align = "center"
   );
 }
 
-// The gold countdown ring (.host-buzzin-countdown 238, .host-openanswer-countdown 120).
-export function RingCountdown({ seconds, size, border, font }: { seconds: number; size: number; border: number; font: number }) {
-  const pulse = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (seconds > 5 || prefersReducedMotion()) return;
-    pulse.setValue(1.12);
-    Animated.spring(pulse, { toValue: 1, friction: 4, useNativeDriver: true }).start();
-  }, [seconds, pulse]);
+export function PlayMark({ size, color }: { size: number; color: string }) {
   return (
-    <Enter from={{ scale: 0.3 }} duration={480} ease="spring">
-    <Animated.View
-      style={[s.ring, { width: size, height: size, borderRadius: size / 2, borderWidth: border, transform: [{ scale: pulse }] }, seconds <= 5 && { borderColor: "#FF6B6B" }]}
-      testID="countdown"
-      accessibilityLiveRegion="polite"
-    >
-      <DrainRing seconds={seconds} band={border} />
-      <T size={font} color={seconds <= 5 ? "#E94560" : "#FF9F43"}>
-        {seconds}
-      </T>
-    </Animated.View>
-    </Enter>
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" fill={color} />
+    </Svg>
   );
 }
 
@@ -211,15 +164,10 @@ export function StartFlash({ play }: { play: number }) {
 }
 
 const s = StyleSheet.create({
-  titleRow: { position: "absolute", left: 0, right: 0, alignItems: "center" },
-  title: { letterSpacing: 0.5, textShadowColor: "rgba(116,60,155,0.6)", textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0 },
-  glass: { overflow: "visible", borderRadius: 60, borderWidth: 6, borderColor: "#FC7DBA", shadowColor: "#FF69B4", shadowOpacity: 0.5, shadowRadius: 25, shadowOffset: { width: 0, height: 0 } },
-  sparkle: { position: "absolute", right: -18, top: -24, width: 72, height: 72 },
   promptEdge: { backgroundColor: "#A85C23" },
   promptFace: { borderColor: "rgba(255,255,255,0.45)", alignItems: "center", justifyContent: "center", paddingHorizontal: 30 },
   promptLabel: { color: "#FFFFFF", letterSpacing: 1, textShadowColor: "rgba(168,92,35,0.55)", textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0 },
-  light: { height: 56, borderRadius: 40, borderWidth: 4, borderColor: "rgba(255,255,255,0.6)", backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
-  ring: { backgroundColor: "#FFFFFF", borderColor: "#FECA57", alignItems: "center", justifyContent: "center", shadowColor: "#FF69B4", shadowOpacity: 0.5, shadowRadius: 12 },
+  light: { flexDirection: "row", gap: 12, height: 68, borderRadius: 34, borderWidth: 3, borderColor: "#CDB3DE", backgroundColor: "#F7EFFA", alignItems: "center", justifyContent: "center", paddingHorizontal: 30 },
   flashWrap: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   flash: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, backgroundColor: "rgba(255,240,200,0.9)" },
   flashRing: { width: 1326, height: 1326, borderRadius: 663, borderWidth: 10, borderColor: "#FFFFFF" },

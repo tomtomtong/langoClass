@@ -1,19 +1,22 @@
-// Buzz In in the old host's look (public/host.html #screen-host-buzzin, host-room-quiz.js): "Buzz in
-// question 1 / 2" over the purple glass card with the topic, the big orange "Get ready" button, the
-// gold countdown while students buzz, the student's answer and Tommy's verdict in the card; Uncle
-// Tommy and Lucky Draw when nobody buzzed.
-import { useEffect, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
-import { latestBuzzResponse } from "@lango/core";
+// Buzz In on the big screen (host-room-quiz.js): the question on the board, then under it one thing at
+// a time: Uncle Tommy reading, the big "Get ready" button, the clock sending out rings while the class
+// races to buzz, the name of the student who got there first, and what they said with Tommy's verdict.
+// Nobody buzzed: Uncle Tommy says so, with Lucky Draw beside Next.
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, StyleSheet, View } from "react-native";
+import { latestBuzzResponse, type HostBuzzResponse } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../HostSession.tsx";
 import { mediaUrl } from "../mediaUrl.ts";
-import { ExerciseStageFrame, GlassCard, LightButton, PromptButton, RingCountdown, StartFlash } from "./ExerciseStage.tsx";
-import { PillButton, RoomBar, T, TommySprite } from "./kit.tsx";
-import { web } from "./css.ts";
-import { Enter } from "./Impact.tsx";
+import { ExerciseStageFrame, LightButton, PromptButton, StartFlash } from "./ExerciseStage.tsx";
+import { C, PillButton, T } from "./kit.tsx";
+import { Burst, Enter, prefersReducedMotion } from "./Impact.tsx";
+import { Board, Clock, Face, GOLD, QuestionBoard, RightAnswer, SHOW, StatusLine, TommySays, VERDICTS, VerdictMark, Wave, fitText, type Verdict } from "./show.tsx";
 import { useSoundHold } from "../sound.ts";
 import type { HostBuzz } from "../useHostBuzz.ts";
+
+const BOARD_H = 340;
+const UNDER = SHOW.top + BOARD_H + 28;
 
 export function BuzzStage({ buzz, onStop, onFinish, left }: { buzz: HostBuzz; onStop: () => void; onFinish: () => void; left: number | null }) {
   const { t } = useI18n();
@@ -26,189 +29,213 @@ export function BuzzStage({ buzz, onStop, onFinish, left }: { buzz: HostBuzz; on
     if (stage.kind === "join") setFlash((n) => n + 1);
   }, [stage.kind]);
 
-  const total = p?.totalQuestions || 1;
-  const index = p?.questionIndex || 0;
-  const title = total > 1 ? t("buzzin.titleN", { n: index + 1, total }) : t("buzzin.title");
   const latest = latestBuzzResponse(p);
-  const image = mediaUrl(origin, p?.image);
   const ended = stage.kind === "answered" || stage.kind === "empty";
 
   const next = p?.hasNextQuestion ? (
-    <PillButton label={t("openAnswer.nextQuestion")} onPress={buzz.nextQuestion} disabled={buzz.busy} next preferred balanced testID="next" />
+    <PillButton label={t("openAnswer.nextQuestion")} onPress={buzz.nextQuestion} disabled={buzz.busy} tone="gold" height={76} size={30} next preferred testID="next" />
   ) : (
-    <PillButton label={t("common.next")} onPress={onFinish} disabled={buzz.busy} next preferred balanced testID="finish" />
+    <PillButton label={t("openAnswer.finish")} onPress={onFinish} disabled={buzz.busy} tone="gold" height={76} size={30} next preferred testID="finish" />
   );
-
-  if (stage.kind === "empty") {
-    return (
-      <ExerciseStageFrame
-        title={title}
-        titleSize={75}
-        dockLeft={36}
-        onStop={onStop}
-        footer={
-          <>
-            <PillButton label={t("buzzin.random")} onPress={buzz.luckyDraw} disabled={buzz.busy} tone="ghost" balanced testID="lucky-draw" />
-            {next}
-          </>
-        }
-      >
-        <RoomBar />
-        <GlassCard style={s.emptyCard} sparkle>
-          <Enter from={{ x: -56, y: 28, rotate: -4 }} delay={160} duration={800} ease="expo" style={s.emptyTommy}>
-            <TommySprite width={420} />
-          </Enter>
-          <View style={s.emptyText} pointerEvents="none">
-            <T size={60} color="#FFFFFF" style={s.center} accessibilityLiveRegion="polite" testID="buzz-status">
-              {t("buzzin.emptyHeadline")}
-            </T>
-            <T w={700} size={45} color="#FFFFFF" style={s.center}>
-              {t("buzzin.emptySub")}
-            </T>
-          </View>
-        </GlassCard>
-        {!!buzz.error && <Status text={buzz.error} />}
-      </ExerciseStageFrame>
-    );
-  }
-
-  let status = "";
-  switch (stage.kind) {
-    case "reading":
-      status = t("buzzin.uncleReading");
-      break;
-    case "ready":
-      status = t("buzzin.tapGetReady");
-      break;
-    case "join":
-      status = t("buzzin.joinCountdown", { n: left ?? p?.joinSecondsRemaining ?? 20 });
-      break;
-    case "calling":
-      status = t("buzzin.callingOn", { name: stage.name });
-      break;
-    case "recording":
-      status = t(stage.retry ? "buzzin.retryRecording" : "buzzin.waitingRecord", { name: stage.name });
-      break;
-    case "checking":
-      status = t("buzzin.analyzing");
-      break;
-    case "retryChoice":
-      status = t("buzzin.waitingRetryChoice", { name: stage.name });
-      break;
-    case "answered":
-      status = t("buzzin.hasAnswered", { name: stage.name });
-      break;
-  }
-
-  let footer = null;
+  let actions = null;
   if (stage.kind === "retryChoice")
-    footer = (
+    actions = (
       <>
-        <PillButton label={t("buzzin.hostSkipRetry")} onPress={() => buzz.retry(false)} disabled={buzz.busy} tone="ghost" testID="skip-retry" />
-        <PillButton label={t("buzzin.hostRetry", { name: stage.name })} onPress={() => buzz.retry(true)} disabled={buzz.busy} preferred testID="retry" />
+        <PillButton label={t("buzzin.hostSkipRetry")} onPress={() => buzz.retry(false)} disabled={buzz.busy} tone="ghost" height={76} size={30} testID="skip-retry" />
+        <PillButton label={t("buzzin.hostRetry", { name: stage.name })} onPress={() => buzz.retry(true)} disabled={buzz.busy} tone="gold" height={76} size={30} preferred testID="retry" />
       </>
     );
-  else if (stage.kind === "answered") footer = next;
-  // While the question is up the old page's "Next" goes back to the exercises (host.js btn-host-buzzin-done).
-  else footer = <PillButton label={t("common.next")} onPress={onStop} next balanced testID="buzz-done" />;
+  else if (ended)
+    actions = (
+      <>
+        {!!p?.correctAnswer && !buzz.answerShown && <PillButton label={t("buzzin.showAnswer")} onPress={buzz.showAnswer} tone="ghost" height={76} size={30} testID="show-answer" />}
+        {stage.kind === "empty" && <PillButton label={t("buzzin.luckyDraw")} onPress={buzz.luckyDraw} disabled={buzz.busy} tone="ghost" height={76} size={30} testID="lucky-draw" />}
+        {next}
+      </>
+    );
 
-  const showPrompt = stage.kind === "ready" || stage.kind === "join" || stage.kind === "reading";
-  const verdict = latest?.analysisStatus === "done" ? latest.answerVerdict : null;
-  return (
-    <ExerciseStageFrame title={title} titleSize={75} dockLeft={36} onStop={onStop} footer={footer}>
-      <RoomBar />
-      <GlassCard key={`card${index}`} style={s.card} sparkle>
-        <T size={48} color="#FECA57" style={[s.points, web({ color: "transparent", backgroundImage: "linear-gradient(180deg,#feca57 0%,#ff9f43 100%)", WebkitBackgroundClip: "text", backgroundClip: "text" })]}>
-          {t("mcq.pts", { n: 300 })}
-        </T>
-        {!!image && <Image source={{ uri: image }} style={s.image} resizeMode="contain" accessibilityIgnoresInvertColors />}
-        <T w={700} size={image ? 36 : 44} color="#FFFFFF" style={s.topic} accessibilityRole="header" testID="buzz-topic">
-          {p?.topic || ""}
-        </T>
-        {stage.kind === "join" && left != null && <RingCountdown seconds={left} size={238} border={15} font={100} />}
-        {!!latest && !showPrompt && (
-          <Enter key={`${latest.playerId}:${latest.at || ""}`} style={s.answer} from={{ y: 18, scale: 0.95 }} duration={520} ease="back">
-            <View style={s.answerHead}>
-              <T size={32} color="#FFFFFF">
-                {latest.displayName || ""}
-              </T>
-              {verdict && (
-                <Enter from={{ scale: 0.2 }} duration={460} ease="spring" style={[s.verdict, { backgroundColor: verdict === "correct" ? "#22C55E" : verdict === "partial" ? "#F59E0B" : "#E94560" }]}>
-                  <T size={22} color="#FFFFFF">
-                    {t(verdict === "correct" ? "buzzin.verdictCorrect" : verdict === "partial" ? "buzzin.verdictPartial" : "buzzin.verdictIncorrect")}
-                  </T>
-                </Enter>
-              )}
-            </View>
-            {!!latest.text && (
-              <T w={700} size={30} color="#FFFFFF" style={s.center}>
-                “{latest.text}”
-              </T>
-            )}
-            {!!latest.spokenFeedback && (
-              <T w={700} size={22} color="rgba(255,255,255,0.85)" style={s.center}>
-                {latest.spokenFeedback}
-              </T>
-            )}
-            {(latest.responseAudio || latest.analysisAudio) && latest.analysisStatus !== "pending" && <LightButton label={`▶ ${t("buzzin.playFeedback")}`} onPress={buzz.replay} testID="replay" />}
-          </Enter>
-        )}
-        {ended && !!p?.correctAnswer && <AnswerKey shown={buzz.answerShown} answer={p.correctAnswer} onShow={buzz.showAnswer} />}
-      </GlassCard>
-      {showPrompt && (
-        <View style={s.prompt}>
-          <PromptButton
-            label={stage.kind === "join" ? t("buzzin.promptNow") : t("buzzin.promptReady")}
-            onPress={stage.kind === "ready" ? buzz.openJoin : undefined}
-            disabled={buzz.busy}
-            idle={stage.kind === "reading"}
-            width={720}
-            height={201}
-            size={90}
-            testID="get-ready"
-          />
+  let status = "";
+  if (stage.kind === "ready") status = t("buzzin.tapGetReady");
+  else if (stage.kind === "join") status = t("buzzin.joinCountdown", { n: left ?? p?.joinSecondsRemaining ?? 20 });
+  else if (stage.kind === "retryChoice") status = t("buzzin.waitingRetryChoice", { name: stage.name });
+  else if (stage.kind === "answered") status = t("buzzin.hasAnswered", { name: stage.name });
+
+  let under = null;
+  switch (stage.kind) {
+    case "reading":
+      under = <TommySays key="reading" text={t("buzzin.uncleReading")} talking top={UNDER + 6} width={250} live testID="buzz-status" />;
+      break;
+    case "ready":
+      under = (
+        <View key="ready" style={s.centre} pointerEvents="box-none">
+          <PromptButton label={t("buzzin.promptReady")} onPress={buzz.openJoin} disabled={buzz.busy} width={720} height={201} size={90} testID="get-ready" />
         </View>
-      )}
-      <Status text={buzz.error || status} />
+      );
+      break;
+    case "join":
+      under = (
+        <View key="join" style={[s.centre, { flexDirection: "row", gap: 90 }]} pointerEvents="none">
+          <View style={s.clock}>
+            <Rings />
+            {left != null && <Clock seconds={left} size={330} urgent={5} />}
+          </View>
+          <Enter from={{ x: 60 }} delay={120} duration={520} ease="expo">
+            <T size={120} color="#FFFFFF" lines={1} style={{ letterSpacing: -2 }}>
+              {t("buzzin.promptNow")}
+            </T>
+          </Enter>
+        </View>
+      );
+      break;
+    case "empty":
+      under = <TommySays key="empty" text={t("buzzin.emptyHeadline")} sub={t("buzzin.emptySub")} top={UNDER + 6} width={250} live testID="buzz-status" />;
+      break;
+    case "calling":
+    case "recording":
+      under = <NamePlate key={`name${stage.name}`} name={stage.name} live={stage.kind === "recording"} status={stage.kind === "calling" ? t("buzzin.callingOn", { name: stage.name }) : t(stage.retry ? "buzzin.retryRecording" : "buzzin.waitingRecord", { name: stage.name })} />;
+      break;
+    default:
+      under = latest ? <Said key={`${latest.playerId}:${latest.at || ""}`} answer={latest} onPlay={buzz.replay} /> : null;
+  }
+
+  return (
+    <ExerciseStageFrame
+      title={t("buzzin.title")}
+      points={t("mcq.pts", { n: 300 })}
+      step={p?.questionIndex || 0}
+      steps={p?.totalQuestions || 1}
+      onStop={onStop}
+      actions={actions}
+      status={
+        buzz.error ? (
+          <StatusLine testID="buzz-status">{buzz.error}</StatusLine>
+        ) : ended && buzz.answerShown && p?.correctAnswer ? (
+          <RightAnswer text={t("openAnswer.answerKey", { answer: p.correctAnswer })} testID="answer-key" />
+        ) : status ? (
+          <StatusLine testID="buzz-status">{status}</StatusLine>
+        ) : null
+      }
+    >
+      <QuestionBoard key={p?.questionIndex || 0} text={p?.topic || ""} image={mediaUrl(origin, p?.image)} height={BOARD_H} testID="buzz-topic" />
+      {under}
       <StartFlash play={flash} />
     </ExerciseStageFrame>
   );
 }
 
-function AnswerKey({ shown, answer, onShow, align }: { shown: boolean; answer: string; onShow: () => void; align?: "center" | "flex-start" }) {
-  const { t } = useI18n();
-  if (!shown) return <LightButton label={t("buzzin.showAnswer")} onPress={onShow} align={align} testID="show-answer" />;
+// Rings going out from the clock while anyone can still buzz.
+function Rings() {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const loop = Animated.loop(Animated.timing(v, { toValue: 1, duration: 2100, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
+  if (prefersReducedMotion()) return null;
   return (
-    <T size={30} color="#FECA57" style={s.center} testID="answer-key">
-      {t("openAnswer.answerKey", { answer })}
-    </T>
+    <>
+      {[0, 1, 2].map((i) => {
+        // Each ring runs the same course a third of the loop later.
+        const at = Array.from({ length: 13 }, (_, k) => k / 12);
+        const part = (x: number) => (x + i / 3) % 1;
+        return (
+          <Animated.View
+            key={i}
+            style={[s.ring, { opacity: v.interpolate({ inputRange: at, outputRange: at.map((x) => (1 - part(x)) * (part(x) < 0.05 ? 0 : 0.6)) }), transform: [{ scale: v.interpolate({ inputRange: at, outputRange: at.map((x) => 1 + part(x) * 0.62) }) }] }]}
+          />
+        );
+      })}
+    </>
   );
 }
 
-function Status({ text }: { text: string }) {
-  if (!text) return null;
+// The student whose turn it is, as big as the stage allows.
+function NamePlate({ name, status, live }: { name: string; status: string; live: boolean }) {
+  const [bursts, setBursts] = useState(0);
+  useEffect(() => {
+    const timer = setTimeout(() => setBursts(1), 260);
+    return () => clearTimeout(timer);
+  }, []);
   return (
-    <View style={s.statusRow} pointerEvents="none">
-      <T w={800} size={33} color="rgba(255,255,255,0.92)" style={s.status} accessibilityLiveRegion="polite" testID="buzz-status">
-        {text}
-      </T>
+    <View style={s.centre} pointerEvents="none">
+      <Enter style={s.plate} from={{ scale: 1.7, rotate: -3 }} duration={420} ease="expo">
+        <View style={{ alignItems: "center", justifyContent: "center" }}>
+          <Burst bursts={bursts} color={GOLD} ink="#3A1C66" size={520} />
+          <Face name={name} size={210} color={GOLD} ink={C.title} />
+        </View>
+        <View style={{ gap: 8, maxWidth: 1200 }}>
+          <T size={fitText(name, 1180, 150, 104)} color="#FFFFFF" lines={1} style={{ letterSpacing: -1.5 }}>
+            {name}
+          </T>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 26, minHeight: 72 }}>
+            {live && <Wave color={GOLD} height={64} />}
+            <T w={800} size={38} color="#FFFFFF" accessibilityLiveRegion="polite" testID="buzz-status">
+              {status}
+            </T>
+          </View>
+        </View>
+      </Enter>
     </View>
   );
 }
 
+// What the student said and how it was marked.
+function Said({ answer, onPlay }: { answer: HostBuzzResponse; onPlay: () => void }) {
+  const { t } = useI18n();
+  const verdict = (answer.analysisStatus === "done" && answer.answerVerdict ? answer.answerVerdict : null) as Verdict | null;
+  const look = verdict ? VERDICTS[verdict] : null;
+  const height = SHOW.bottom - UNDER;
+  const quote = answer.text ? `“${answer.text}”` : "";
+  return (
+    <Board top={UNDER} height={height}>
+      <View style={{ flex: 1, flexDirection: "row" }}>
+        <View style={[s.mark, { backgroundColor: look ? look.soft : "#EFE1F5" }]}>
+          {verdict && look ? (
+            <Enter key={verdict} from={{ scale: 0.3 }} duration={480} ease="spring" style={{ alignItems: "center", gap: 14 }}>
+              <VerdictMark verdict={verdict} size={170} />
+              <T size={46} color={look.ink} style={{ textAlign: "center" }}>
+                {t(verdict === "correct" ? "buzzin.verdictCorrect" : verdict === "partial" ? "buzzin.verdictPartial" : "buzzin.verdictIncorrect")}
+              </T>
+            </Enter>
+          ) : (
+            <>
+              <Wave color={C.primaryDeep} height={110} bars={7} />
+              <T size={32} color={C.title} style={{ textAlign: "center" }} accessibilityLiveRegion="polite" testID="buzz-status">
+                {t("buzzin.analyzing")}
+              </T>
+            </>
+          )}
+        </View>
+        <View style={s.words}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 20 }}>
+            <Face name={answer.displayName || ""} size={64} />
+            <T size={38} color={C.title} lines={1} style={{ flex: 1 }}>
+              {answer.displayName || ""}
+            </T>
+            {(answer.responseAudio || answer.analysisAudio) && answer.analysisStatus !== "pending" && <LightButton label={t("buzzin.playFeedback")} play onPress={onPlay} testID="replay" />}
+          </View>
+          {!!quote && (
+            <T size={fitText(quote, 1180, 170, 62)} color={C.title} lines={4}>
+              {quote}
+            </T>
+          )}
+          {!!answer.spokenFeedback && (
+            <T w={700} size={fitText(answer.spokenFeedback, 1180, 88, 32)} color={C.ink} lines={3}>
+              {answer.spokenFeedback}
+            </T>
+          )}
+        </View>
+      </View>
+    </Board>
+  );
+}
+
 const s = StyleSheet.create({
-  card: { position: "absolute", left: 360, top: 136, width: 1200, height: 566, padding: 54, alignItems: "center", justifyContent: "center", gap: 18 },
-  points: { lineHeight: 68, textAlign: "center" },
-  image: { width: "100%", height: 220, borderRadius: 20 },
-  topic: { textAlign: "center", lineHeight: 52 },
-  center: { textAlign: "center" },
-  answer: { alignSelf: "stretch", alignItems: "center", gap: 10, padding: 20, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 2, borderColor: "rgba(255,255,255,0.35)" },
-  answerHead: { flexDirection: "row", alignItems: "center", gap: 14 },
-  verdict: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 4 },
-  prompt: { position: "absolute", left: 600, top: 731 },
-  statusRow: { position: "absolute", left: 0, right: 0, top: 962, alignItems: "center" },
-  status: { textAlign: "center", lineHeight: 46, textShadowColor: "rgba(116,60,155,0.6)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
-  emptyCard: { position: "absolute", left: 30, top: 136, width: 1860, height: 818 },
-  emptyTommy: { position: "absolute", left: 70, top: 88 },
-  emptyText: { position: "absolute", left: 0, right: 0, top: 321, alignItems: "center", gap: 24 },
+  centre: { position: "absolute", left: SHOW.left, width: SHOW.width, top: UNDER, height: SHOW.bottom - UNDER, alignItems: "center", justifyContent: "center" },
+  clock: { width: 330, height: 330, alignItems: "center", justifyContent: "center" },
+  ring: { position: "absolute", left: 0, top: 0, width: 330, height: 330, borderRadius: 165, borderWidth: 8, borderColor: GOLD },
+  plate: { flexDirection: "row", alignItems: "center", gap: 48 },
+  mark: { width: 400, alignItems: "center", justifyContent: "center", gap: 28, padding: 24 },
+  words: { flex: 1, justifyContent: "center", gap: 20, paddingHorizontal: 52 },
 });
