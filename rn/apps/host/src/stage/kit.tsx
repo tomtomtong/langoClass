@@ -31,8 +31,6 @@ export const BACKGROUNDS = {
 export type Background = keyof typeof BACKGROUNDS;
 
 export const ART = {
-  road1: require("../../assets/stage/road-1.svg"),
-  road2: require("../../assets/stage/road-2.svg"),
   star1: require("../../assets/stage/star-1.svg"),
   star2: require("../../assets/stage/star-2.svg"),
   sparkle: require("../../assets/stage/sparkle.svg"),
@@ -144,23 +142,6 @@ function TurnIcon() {
         </Svg>
       </Animated.View>
     </View>
-  );
-}
-
-// The star and two sparkles bobbing over the class and course screens (.course-decor).
-export function Decor() {
-  return (
-    <>
-      <Float style={{ position: "absolute", top: 151, right: 192, width: 90, height: 90 }} delay={400}>
-        <Image source={ART.star1} style={{ width: 90, height: 90 }} contentFit="contain" accessible={false} />
-      </Float>
-      <Float style={{ position: "absolute", top: 238, left: 154, width: 52, height: 52 }}>
-        <Image source={ART.sparkle} style={{ width: 52, height: 52 }} contentFit="contain" accessible={false} />
-      </Float>
-      <Float style={{ position: "absolute", bottom: 194, right: 269, width: 48, height: 48 }} delay={1200}>
-        <Image source={ART.sparkle} style={{ width: 48, height: 48 }} contentFit="contain" accessible={false} />
-      </Float>
-    </>
   );
 }
 
@@ -363,46 +344,13 @@ export function RoomBar({ withClass }: { withClass?: boolean }) {
   return <UtilityBar className={withClass ? classItem?.name : undefined} roomCode={room.roomId} online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }} />;
 }
 
-// A big line in the middle: "Step 1 · Pick your class" over "Select level & Class".
-export function StepTitle({ step, title, top = 172 }: { step?: string; title: string; top?: number }) {
+// The title in the top-left corner: "Waiting Room".
+export function CornerTitle({ children }: { children: string }) {
   return (
-    <Enter style={[s.stepTitle, { top }]} pointerEvents="none" from={{ y: -12 }} duration={500} ease="expo">
-      {!!step && (
-        <T w={800} size={45} color={C.title} style={[s.glow, { lineHeight: 50, textTransform: "capitalize" }]}>
-          {step}
-        </T>
-      )}
-      <T size={75} color={C.title} style={[s.glow, { letterSpacing: -1.5, marginTop: 16, lineHeight: 79 }]} accessibilityRole="header">
-        {title}
-      </T>
-    </Enter>
-  );
-}
-
-// The title in the top-left corner: "Waiting Room", "Continue journey".
-// journey: the sections' smaller title (style.css .course-panel-header::before, 54px).
-export function CornerTitle({ children, journey }: { children: string; journey?: boolean }) {
-  return (
-    <Enter style={[s.cornerTitle, journey && { left: 30, top: 30 }]} from={{ y: -12 }} duration={500} ease="expo" pointerEvents="none">
-      <T size={journey ? 54 : 64} color={journey ? C.title : C.ink} style={[s.glow, journey ? { letterSpacing: 1.35, lineHeight: 60 } : { letterSpacing: -1.28, lineHeight: 61 }]} accessibilityRole="header">
+    <Enter style={s.cornerTitle} from={{ y: -12 }} duration={500} ease="expo" pointerEvents="none">
+      <T size={64} color={C.ink} style={[s.glow, { letterSpacing: -1.28, lineHeight: 61 }]} accessibilityRole="header">
         {children}
       </T>
-    </Enter>
-  );
-}
-
-// A small white chip at the top centre: "Logged in as ALEX", "Class 5A".
-export function TopChip({ label, value }: { label: string; value: string }) {
-  return (
-    <Enter style={s.topChipRow} pointerEvents="none" from={{ y: -14, scale: 0.9 }} duration={420} ease="back">
-      <View style={s.topChip}>
-        <T w={800} size={14} color={C.ink}>
-          {label}{" "}
-        </T>
-        <T size={14} color={C.primary}>
-          {value}
-        </T>
-      </View>
     </Enter>
   );
 }
@@ -669,11 +617,8 @@ const s = StyleSheet.create({
     shadowRadius: 32,
     shadowOffset: { width: 0, height: 16 },
   },
-  stepTitle: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   glow: { textShadowColor: "rgba(255,255,255,0.9)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 14 },
   cornerTitle: { position: "absolute", left: 36, top: 23 },
-  topChipRow: { position: "absolute", top: 33, left: 0, right: 0, alignItems: "center" },
-  topChip: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 999, borderWidth: 1, borderColor: C.line, paddingVertical: 5, paddingHorizontal: 15, ...SHADOW },
   utility: {
     position: "absolute",
     top: 22,
