@@ -10,14 +10,14 @@ import { formatRoomCode, overallProgress, teacherDisplayName, type ClassItem } f
 import { useI18n } from "@lango/ui";
 import { writingT } from "@lango/writing";
 import { useHostSession } from "../src/HostSession.tsx";
-import { Body, Button, Card, Heading, Screen } from "../src/kit.tsx";
 import { C, PillButton, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
 import { Ring } from "../src/stage/charts.tsx";
 import { Poster } from "../src/stage/Poster.tsx";
 import { nav } from "../src/stage/Transition.tsx";
 import { web } from "../src/stage/css.ts";
-import { PlainTabBar, StageTabBar } from "../src/HomeTabs.tsx";
+import { StageTabBar } from "../src/HomeTabs.tsx";
 import { studentCount, useStartClass } from "../src/startClass.ts";
+import { Big, Cover, E, ElderlyTab, Fit, H, P, Row, Wrong, useFit } from "../src/tabs/elderly.tsx";
 import { LEFT, LILAC, LILAC_DEEP, PANEL_SHADOW, PageHead, RIGHT, TALL, TOP, panel } from "../src/tabs/parts.tsx";
 import { Slide, TabStage } from "../src/tabs/travel.tsx";
 import { useAllProgress, useClasses } from "../src/tabs/data.ts";
@@ -54,6 +54,9 @@ export default function Home() {
   const progress = useAllProgress(prefs.elderly ? null : classes);
   const { start, opening, error: startError } = useStartClass();
   const lastSection = useLastSection();
+  // The elderly look: the big card's cover beside its words, and the classes in one row or two.
+  const wide = useFit(420, 2) > 1;
+  const classColumns = useFit(460, 2);
   const error = loadError || startError;
 
   if (!user) return <Redirect href="/" />;
@@ -70,48 +73,68 @@ export default function Home() {
     return n == null ? String(item.level || "") : n === 1 ? t("class.studentCountOne") : t("class.studentCount", { n });
   };
 
+  const hour = new Date().getHours();
+  const greeting = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening", { name: teacherDisplayName(user) });
+
   if (prefs.elderly) {
+    const heroClass = openRoom ? classItem : last.classItem;
+    const heroCourse = openRoom ? course : last.course;
     return (
-      <Screen kicker={`${t("class.loggedInPrefix")} ${teacherDisplayName(user)}`} title={t("home.title")} footer={<PlainTabBar active="home" />}>
-        {!!error && (
-          <Body tone="wrong" live>
-            {error}
-          </Body>
-        )}
-        {openRoom ? (
-          <Card active>
-            <Heading>{t("home.resume")}</Heading>
-            <Body tone="muted">{[openRoom.name, t("home.resumeBody", { code: formatRoomCode(openRoom.code) })].filter(Boolean).join(" · ")}</Body>
-            <Button label={t("home.resume")} onPress={resume} preferred testID="home-resume" />
-          </Card>
-        ) : last.classItem ? (
-          <Card active>
-            <Heading>{t("home.continue")}</Heading>
-            <Body>{[last.classItem.name, last.course?.name].filter(Boolean).join(" · ")}</Body>
-            {!!lastSection && <Body tone="muted">{t("home.lastSection", { section: lastSection })}</Body>}
-            <Button label={opening ? t("class.creating") : t("home.continue")} onPress={carryOn} disabled={!!opening} preferred testID="home-continue" />
-          </Card>
-        ) : (
-          <Body tone="muted">{t("home.none")}</Body>
-        )}
-        <Card onPress={() => router.replace("/write")} testID="home-write">
-          <Heading>{write("entry")}</Heading>
-          <Body tone="muted">{write("tagline")}</Body>
-        </Card>
-        <Heading>{t("home.myClasses")}</Heading>
-        {!classes && !loadError && <Body tone="muted">{t("class.loading")}</Body>}
-        {classes?.map((item) => (
-          <Card key={String(item.id)} onPress={() => void start(item)} disabled={!!opening} testID={`home-class-${item.id}`}>
-            <Heading>{item.name}</Heading>
-            <Body tone="muted">{opening === String(item.id) ? t("class.creating") : `${count(item)} · ${t("class.start")}`}</Body>
-          </Card>
-        ))}
-      </Screen>
+      <ElderlyTab tab="home" title={greeting}>
+        {!!error && <Wrong>{error}</Wrong>}
+        <View style={[s.bigHero, wide && { flexDirection: "row", alignItems: "center" }]}>
+          <View style={wide ? { flex: 0.72 } : null}>
+            {heroCourse ? <Cover course={heroCourse} /> : <Image source={TOMMY} style={{ width: "100%", height: 280 }} contentFit="contain" accessible={false} />}
+          </View>
+          <View style={[{ gap: 8 }, wide && { flex: 1 }]}>
+            {heroClass ? (
+              <>
+                <T size={56} color="#FFFFFF" lines={2} style={{ lineHeight: 68 }}>
+                  {heroClass.name}
+                </T>
+                {!!heroCourse && (
+                  <T w={800} size={32} color="#FFFFFF" lines={2} style={{ lineHeight: 44 }}>
+                    {heroCourse.name}
+                  </T>
+                )}
+                {(openRoom || !!lastSection) && <P color="#FFFFFF">{openRoom ? t("home.resumeBody", { code: formatRoomCode(openRoom.code) }) : t("home.lastSection", { section: lastSection })}</P>}
+                <View style={{ height: 8 }} />
+                {openRoom ? (
+                  <Big label={t("home.resume")} onPress={resume} preferred testID="home-resume" />
+                ) : (
+                  <Big label={opening ? t("class.creating") : t("home.continue")} onPress={carryOn} disabled={!!opening} preferred testID="home-continue" />
+                )}
+              </>
+            ) : (
+              <T size={44} color="#FFFFFF" style={{ lineHeight: 60 }}>
+                {t("home.none")}
+              </T>
+            )}
+          </View>
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <H>{t("home.myClasses")}</H>
+          <Big label={write("entry")} onPress={() => router.replace("/write")} quiet testID="home-write" />
+        </View>
+        {!classes && !loadError && <P>{t("class.loading")}</P>}
+        {classes && !classes.length && <P>{t("class.none")}</P>}
+        <Fit columns={classColumns}>
+          {(classes || []).map((item) => (
+            <Row
+              key={String(item.id)}
+              title={item.name}
+              note={opening === String(item.id) ? t("class.creating") : count(item)}
+              action={t("class.start")}
+              onPress={() => void start(item)}
+              disabled={!!opening}
+              testID={`home-class-${item.id}`}
+            />
+          ))}
+        </Fit>
+      </ElderlyTab>
     );
   }
 
-  const hour = new Date().getHours();
-  const greeting = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening", { name: teacherDisplayName(user) });
   const students = (classes || []).reduce((sum, item) => sum + (studentCount(item) || 0), 0);
   const facts = classes?.length ? [{ value: classes.length, label: t("tabs.classes") }, { value: students, label: t("class.students") }] : [];
   // The course on the big card, and how far its class got in it.
@@ -266,6 +289,7 @@ const HERO_PICTURE = Math.round((HERO_W * 9) / 16);
 const ROW_EASE = web({ transition: "background-color 160ms, transform 160ms" });
 
 const s = StyleSheet.create({
+  bigHero: { borderRadius: 36, padding: 24, gap: 28, backgroundColor: E.night },
   hero: { ...panel, position: "absolute", left: LEFT, top: TOP, width: HERO_W, height: TALL, overflow: "hidden", backgroundColor: "#1F164A" },
   heroPoster: { position: "absolute", top: 0, left: 0, width: HERO_W, borderRadius: 0 },
   heroShade: { position: "absolute", left: 0, right: 0, top: 310, bottom: 0 },

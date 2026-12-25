@@ -3,15 +3,14 @@
 // The standard look draws the bar on the 1920 x 1080 stage, a glass pill at the bottom like the
 // Lango 3.0 app's tab bar: its purple pill slides to the tab pressed, that tab's icon plays, and the
 // bar shrinks to its icons while the course rows are scrolled (src/tabs/travel.tsx). The elderly look
-// puts big plain buttons in the screen's footer.
+// has the same purple pill on three big tabs, and nothing in it moves or shrinks.
 import { useEffect } from "react";
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
 import { useI18n } from "@lango/ui";
 import { useHostSession, type HomeTab } from "./HostSession.tsx";
-import { useStyles } from "./kit.tsx";
 import { T } from "./stage/kit.tsx";
 import { web } from "./stage/css.ts";
 import { TAB_ORDER, TAB_PATHS, compact, goTab, iconPlay, night, place } from "./tabs/travel.tsx";
@@ -151,25 +150,34 @@ export function StageTabBar({ active }: { active: HomeTab }) {
   );
 }
 
-// The elderly look's bar (pass it as the <Screen> footer): three big buttons in a row.
-export function PlainTabBar({ active }: { active: HomeTab }) {
+// The elderly look's bar (src/tabs/elderly.tsx places it): three big tabs, each with its icon and
+// name, in words that keep 7:1 on the glass and on the pill.
+export function ElderlyTabBar({ active, height }: { active: HomeTab; height: number }) {
   const { t } = useI18n();
-  const { s: ks, tokens } = useStyles();
+  const { width } = useWindowDimensions();
   useRememberTab(active);
+  // On a narrow window the name goes under the icon.
+  const narrow = width < 640;
   return (
-    <View style={{ flexDirection: "row", gap: tokens.space.md }} accessibilityRole="tablist">
+    <View style={[s.bigBar, BIG_SHADOW, { height }]} accessibilityRole="tablist">
       {ELDERLY_TABS.map((tab) => {
         const on = tab === active;
+        const color = on ? "#FFFFFF" : "#46178F";
         return (
           <Pressable
             key={tab}
             onPress={() => !on && router.replace(TAB_PATHS[tab])}
             accessibilityRole="tab"
+            accessibilityLabel={t(LABELS[tab])}
             accessibilityState={{ selected: on }}
             testID={`tab-${tab}`}
-            style={({ pressed, focused }: any) => [ks.button, { flex: 1, alignItems: "center" }, !on && ks.buttonQuiet, (pressed || focused) && ks.focus]}
+            style={({ pressed, focused }: any) => [s.bigTab, narrow && { flexDirection: "column", gap: 0 }, pressed && !on && s.pressLight, focused && FOCUS]}
           >
-            <Text style={[ks.buttonText, !on && ks.buttonQuietText]}>{t(LABELS[tab])}</Text>
+            {on && <LinearGradient colors={["#7A1F86", "#46178F"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 999 }]} />}
+            <Icon tab={tab} color={color} playing={false} />
+            <T size={narrow ? 22 : 30} color={color} lines={1}>
+              {t(LABELS[tab])}
+            </T>
           </Pressable>
         );
       })}
@@ -177,6 +185,7 @@ export function PlainTabBar({ active }: { active: HomeTab }) {
   );
 }
 
+const BIG_SHADOW = web({ boxShadow: "0 2px 6px rgba(43,38,96,0.14), 0 16px 40px rgba(43,38,96,0.26)" }) || { shadowColor: "#2B2660", shadowOpacity: 0.24, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 };
 const DAY = [{ backgroundColor: "rgba(255,253,248,0.9)" }, web({ boxShadow: "inset 0 1px 0 #FFFFFF, 0 2px 6px rgba(43,38,96,0.12), 0 22px 48px rgba(43,38,96,0.26)", backdropFilter: "blur(20px)" })];
 const NIGHT = [{ backgroundColor: "rgba(38,33,82,0.96)" }, web({ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.22), 0 22px 48px rgba(0,0,0,0.5)" })];
 const PILL_SHADOW = web({ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4), 0 6px 16px rgba(116,60,155,0.42)" });
@@ -192,5 +201,7 @@ const s = StyleSheet.create({
   cell: { position: "absolute", top: 0, bottom: 0, flexDirection: "row", alignItems: "center", justifyContent: "center" },
   press: { position: "absolute", top: 0, right: 3, bottom: 0, left: 3, borderRadius: 999 },
   pressLight: { backgroundColor: "rgba(116,60,155,0.1)" },
+  bigBar: { width: "100%", maxWidth: 860, flexDirection: "row", padding: 8, gap: 6, borderRadius: 999, backgroundColor: "#FFFDF8" },
+  bigTab: { flex: 1, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
   pressDark: { backgroundColor: "rgba(255,255,255,0.12)" },
 });
