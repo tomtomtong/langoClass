@@ -1,19 +1,18 @@
-// The waiting room in the standard look: a cinema before the film. The big screen plays a preview of
-// the lesson, the ticket beside it is the QR code and the room code, and under them Uncle Tommy counts
-// down to the start while the class takes its seats: a name turns gold as its student comes in.
+// The waiting room in the standard look: a cinema before the film. The big panel on the right is the
+// class, whose faces light up as each student comes in. On the left a screen plays a preview of the
+// lesson, over the ticket with the QR code and the room code, and Uncle Tommy counting down.
 import { useEffect, useRef, useState } from "react";
 import { Animated, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, waitingLeft, type LobbyRow } from "@lango/core";
+import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, studentInitials, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n } from "@lango/ui";
 import { FocusPressable } from "../FocusPressable.tsx";
 import { previewLabel, type LessonPreview } from "../useLessonPreview.ts";
 import { Enter, prefersReducedMotion } from "./Impact.tsx";
 import { LessonReel } from "./LessonReel.tsx";
 import { C, PillButton, QrSheet, Stage, T, TommySprite, UtilityBar, nunito } from "./kit.tsx";
-import { web } from "./css.ts";
 import { Night } from "./Night.tsx";
-import { CREAM, Face, GOLD, SHOW } from "./show.tsx";
+import { CREAM, GOLD, SHOW } from "./show.tsx";
 
 export function WaitingStage({
   className,
@@ -64,43 +63,42 @@ export function WaitingStage({
         </T>
       </Enter>
 
-      <Enter style={s.ticket} from={{ x: 48 }} delay={180} duration={650} ease="expo">
-        <T size={36} color={C.title} lines={1} style={{ lineHeight: 46 }}>
-          {t("waiting.scanToJoin")}
-        </T>
+      <Enter style={s.ticket} from={{ y: 40 }} delay={180} duration={650} ease="expo">
         <View style={{ height: QR, justifyContent: "center" }}>{!!joinUrl && <QrCode value={joinUrl} size={QR} label={joinUrl} />}</View>
+        <T w={800} size={27} color={C.ink} lines={1} style={{ lineHeight: 34 }}>
+          {shortUrl}
+        </T>
         <FocusPressable onPress={() => setQr(true)} accessibilityRole="button" accessibilityLabel={`${t("waiting.roomCode")} ${formatRoomCode(roomCode)}. ${t("waiting.qrHint")}`} testID="room-code" style={s.code}>
-          <T size={88} color={C.primaryDeep} lines={1} style={{ letterSpacing: 6, lineHeight: 96 }}>
+          <T size={72} color={C.primaryDeep} lines={1} style={{ letterSpacing: 4, lineHeight: 78 }}>
             {formatRoomCode(roomCode)}
           </T>
         </FocusPressable>
-        <T w={800} size={25} color={C.ink} lines={2} style={[{ lineHeight: 33, textAlign: "center" }, web({ textWrap: "balance" })]}>
-          {t("host.scanOrType", { url: shortUrl })}
-        </T>
       </Enter>
 
       <Enter style={s.tommy} from={{ y: 60 }} delay={260} duration={650} ease="back" pointerEvents="none">
-        <TommySprite width={122} />
         <Clock />
+        <TommySprite width={132} />
       </Enter>
 
-      <Enter style={s.seats} from={{ y: 40 }} delay={320} duration={620} ease="expo">
-        <View style={s.count}>
-          <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-            <T size={84} color={GOLD} style={{ lineHeight: 92, fontVariant: ["tabular-nums"] }} testID="waiting-count">
-              {joined}
+      <Enter style={s.panel} from={{ x: 48 }} delay={200} duration={700} ease="expo">
+        <LinearGradient colors={["#FFFCFF", "#FFF4FC"]} style={s.panelInner}>
+          <View style={s.panelHead}>
+            <T size={42} color={C.magenta} lines={1} style={{ flex: 1, lineHeight: 56 }}>
+              {t("waiting.studentsTitle")}
             </T>
-            {rows.length > 0 && (
-              <T size={40} color="rgba(255,255,255,0.86)">
-                {" "}/ {total}
+            <LinearGradient colors={["#B4307F", "#6D4BD8"]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={s.count}>
+              <T size={48} color="#FFFFFF" style={{ lineHeight: 60, fontVariant: ["tabular-nums"] }} testID="waiting-count">
+                {joined}
               </T>
-            )}
+              {rows.length > 0 && (
+                <T w={800} size={30} color="#FFFFFF">
+                  {" "}/ {total}
+                </T>
+              )}
+            </LinearGradient>
           </View>
-          <T w={800} size={28} color="#FFFFFF" lines={2} style={{ lineHeight: 36 }}>
-            {t("waiting.studentsTitle")}
-          </T>
-        </View>
-        <Class rows={rows} fresh={fresh} />
+          <Class rows={rows} fresh={fresh} />
+        </LinearGradient>
       </Enter>
 
       <View style={s.foot} pointerEvents="box-none">
@@ -122,46 +120,73 @@ export function WaitingStage({
   );
 }
 
-// The class in its seats, whoever is in first (lobbyRows). The names are as big as the number of them lets them.
+// The class, whoever is in first (lobbyRows). The faces are as big as the number of them lets them;
+// up to 24 are all in view.
 function Class({ rows, fresh }: { rows: LobbyRow[]; fresh: Set<string> }) {
   const { t } = useI18n();
   if (!rows.length) {
     return (
-      <View style={{ flex: 1, justifyContent: "center" }}>
-        <T w={800} size={32} color="#FFFFFF" style={{ lineHeight: 44 }}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <T w={800} size={36} color="#7A3A72" style={{ lineHeight: 50, textAlign: "center" }}>
           {t("waiting.forStudents")}
         </T>
       </View>
     );
   }
-  const [columns, lines] = rows.length <= 6 ? [3, 2] : rows.length <= 12 ? [4, 3] : rows.length <= 20 ? [5, 4] : [6, 4];
-  const height = (SEATS_H - GAP * (lines! - 1)) / lines!;
+  const [columns, lines, face, name] = rows.length <= 6 ? [3, 2, 190, 32] : rows.length <= 12 ? [4, 3, 124, 27] : [6, 4, 94, 22];
+  const height = (CLASS_H - GAP * (lines! - 1)) / lines!;
   const width = (CLASS_W - GAP * (columns! - 1)) / columns!;
   const more = rows.length > columns! * lines!;
   return (
-    <View style={{ width: CLASS_W, height: SEATS_H }}>
-      <ScrollView scrollEnabled={more} showsVerticalScrollIndicator={false} contentContainerStyle={[s.class, more && { paddingBottom: height / 2 }]}>
+    <View style={{ height: CLASS_H }}>
+      <ScrollView scrollEnabled={more} showsVerticalScrollIndicator={false} contentContainerStyle={[s.class, more && { paddingBottom: 40 }]}>
         {rows.map((row) => (
-          <Seat key={row.key} row={row} width={width} height={height} pop={fresh.has(row.key)} />
+          <Student key={row.key} row={row} width={width} height={height} face={face!} size={name!} pop={fresh.has(row.key)} />
         ))}
       </ScrollView>
-      {more && <LinearGradient colors={["rgba(24,24,66,0)", "#1B1C48"]} style={s.fade} pointerEvents="none" />}
+      {more && <LinearGradient colors={["rgba(255,244,252,0)", "#FFF4FC"]} style={s.fade} pointerEvents="none" />}
     </View>
   );
 }
 
-function Seat({ row, width, height, pop }: { row: LobbyRow; width: number; height: number; pop: boolean }) {
-  const size = Math.max(20, Math.min(32, height * 0.46));
-  // In the smallest seats the name needs the whole seat.
-  const face = width >= 180 ? height - 16 : 0;
+function Student({ row, width, height, face, size, pop }: { row: LobbyRow; width: number; height: number; face: number; size: number; pop: boolean }) {
   return (
-    <View style={[s.seat, { width, height, borderRadius: height * 0.36 }]} accessibilityLabel={row.name} testID={pop ? "waiting-pop" : undefined}>
-      {row.joined && <Enter still={!pop} from={{ scale: 0.4 }} duration={520} ease="spring" style={[s.taken, { borderRadius: height * 0.36 }]} />}
-      {face > 0 && <Face name={row.name} size={face} color={row.joined ? C.primaryDeep : "rgba(255,255,255,0.16)"} />}
-      <T w={row.joined ? 900 : 800} size={size} color={row.joined ? "#2A1F5C" : "rgba(255,255,255,0.78)"} lines={1} style={{ flex: 1, lineHeight: size * 1.35, textAlign: face ? "left" : "center" }}>
+    <View style={{ width, height, alignItems: "center", justifyContent: "center", gap: 6 }} accessibilityLabel={row.name} testID={pop ? "waiting-pop" : undefined}>
+      <Enter key={row.joined ? "in" : "out"} still={!pop} from={{ scale: 0.4 }} duration={560} ease="spring">
+        <Bubble name={row.name} joined={row.joined} size={face} />
+      </Enter>
+      <T w={row.joined ? 900 : 700} size={size} color={row.joined ? C.inkStrong : "#64748B"} lines={1} style={{ width, textAlign: "center", lineHeight: size * 1.35 }}>
         {row.name}
       </T>
     </View>
+  );
+}
+
+// Each student's bubble colour comes from their name, like the old page (public/host.js
+// waitingAvatarHue), so a child keeps the same colour on every screen and visit.
+function avatarHue(name: string): number {
+  let hash = 0;
+  for (const character of name) hash = (hash * 31 + (character.codePointAt(0) || 0)) % 360;
+  return hash;
+}
+
+// A white highlight top left fading into the name's colour, with a green dot once the student is in;
+// a plain dashed circle until then.
+function Bubble({ name, joined, size }: { name: string; joined: boolean; size: number }) {
+  const hue = avatarHue(name);
+  const shape = { width: size, height: size, borderRadius: size / 2 };
+  const letters = (
+    <T size={size * 0.33} color={joined ? "#FFFFFF" : "#64748B"} style={joined && s.letters}>
+      {studentInitials(name)}
+    </T>
+  );
+  if (!joined) return <View style={[s.avatar, shape, s.away]}>{letters}</View>;
+  const dot = size * 0.23;
+  return (
+    <LinearGradient colors={[`hsl(${hue}, 80%, 84%)`, `hsl(${hue}, 68%, 60%)`, `hsl(${(hue + 34) % 360}, 66%, 48%)`]} locations={[0, 0.42, 1]} start={{ x: 0.2, y: 0.05 }} end={{ x: 0.8, y: 1 }} style={[s.avatar, shape, s.here]}>
+      {letters}
+      <View style={[s.dot, { width: dot, height: dot, borderRadius: dot / 2 }]} />
+    </LinearGradient>
   );
 }
 
@@ -185,11 +210,11 @@ function Clock() {
   return (
     <View style={s.bubble}>
       <View style={s.tail} />
-      <T w={800} size={30} color={C.ink} lines={1} style={{ lineHeight: 40 }}>
+      <T w={800} size={28} color={C.ink} lines={1} style={{ lineHeight: 40 }}>
         {t("waiting.startIn")}
       </T>
       <Animated.Text
-        style={[{ fontSize: 68, lineHeight: 78, color: urgent ? "#C22B33" : C.title, fontVariant: ["tabular-nums"] }, nunito(900), { transform: [{ scale: pulse }] }]}
+        style={[{ fontSize: 56, lineHeight: 64, color: urgent ? "#C22B33" : C.title, fontVariant: ["tabular-nums"] }, nunito(900), { transform: [{ scale: pulse }] }]}
         numberOfLines={1}
         accessibilityLiveRegion={urgent ? "polite" : "none"}
         testID="waiting-clock"
@@ -201,30 +226,40 @@ function Clock() {
 }
 
 const TOP = 116;
-const REEL_W = 1024;
-const REEL_H = 576;
-const QR = 306;
-const BAND = TOP + REEL_H + 26;
-const SEATS_H = 200;
-const SEATS_LEFT = 560;
-const COUNT_W = 236;
-const CLASS_W = SHOW.left + SHOW.width - SEATS_LEFT - COUNT_W;
-const GAP = 10;
+// The class panel keeps the size it had on the old page.
+const PANEL_W = 1000;
+const PANEL_H = 780;
+const PANEL_PAD = 10;
+const HEAD_H = 76;
+const LEFT_W = SHOW.width - PANEL_W - 28;
+const REEL_H = Math.round((LEFT_W * 9) / 16);
+const LOW = TOP + REEL_H + 20;
+const LOW_H = TOP + PANEL_H - LOW;
+const TICKET_W = 430;
+const QR = 212;
+const CLASS_W = PANEL_W - 2 * PANEL_PAD - 2 * 36;
+const CLASS_H = PANEL_H - 2 * PANEL_PAD - 26 - HEAD_H - 18 - 18;
+const GAP = 12;
 
 const s = StyleSheet.create({
   head: { position: "absolute", left: SHOW.left, top: 24, height: 80, width: 1240, flexDirection: "row", alignItems: "center", gap: 28 },
-  reel: { position: "absolute", left: SHOW.left, top: TOP, width: REEL_W, height: REEL_H },
+  reel: { position: "absolute", left: SHOW.left, top: TOP, width: LEFT_W, height: REEL_H },
   dark: { flex: 1, borderRadius: 30, backgroundColor: "#0B1030" },
-  ticket: { position: "absolute", left: SHOW.left + REEL_W + 32, top: TOP, width: SHOW.width - REEL_W - 32, height: REEL_H, borderRadius: 30, backgroundColor: CREAM, alignItems: "center", justifyContent: "space-between", paddingVertical: 18, paddingHorizontal: 28 },
-  code: { paddingHorizontal: 22, borderRadius: 20 },
-  tommy: { position: "absolute", left: SHOW.left, top: BAND - 6, width: SEATS_LEFT - SHOW.left - 28, height: 208, flexDirection: "row", alignItems: "center", gap: 26 },
-  bubble: { flex: 1, height: 146, borderRadius: 30, backgroundColor: CREAM, alignItems: "center", justifyContent: "center" },
-  tail: { position: "absolute", left: -10, top: 58, width: 28, height: 28, borderRadius: 5, backgroundColor: CREAM, transform: [{ rotate: "45deg" }] },
-  seats: { position: "absolute", left: SEATS_LEFT, top: BAND, height: SEATS_H, width: COUNT_W + CLASS_W, flexDirection: "row", alignItems: "center" },
-  count: { width: COUNT_W, paddingRight: 20 },
+  ticket: { position: "absolute", left: SHOW.left, top: LOW, width: TICKET_W, height: LOW_H, borderRadius: 30, backgroundColor: CREAM, alignItems: "center", justifyContent: "space-between", paddingVertical: 12, paddingHorizontal: 20 },
+  code: { paddingHorizontal: 18, borderRadius: 18 },
+  tommy: { position: "absolute", left: SHOW.left + TICKET_W + 20, top: LOW, width: LEFT_W - TICKET_W - 20, height: LOW_H, alignItems: "center", justifyContent: "space-between" },
+  bubble: { alignSelf: "stretch", height: 128, borderRadius: 30, backgroundColor: CREAM, alignItems: "center", justifyContent: "center" },
+  tail: { position: "absolute", bottom: -9, alignSelf: "center", width: 26, height: 26, borderRadius: 5, backgroundColor: CREAM, transform: [{ rotate: "45deg" }] },
+  panel: { position: "absolute", left: SHOW.left + LEFT_W + 28, top: TOP, width: PANEL_W, height: PANEL_H, borderRadius: 48, padding: PANEL_PAD, backgroundColor: "rgba(196,160,255,0.42)" },
+  panelInner: { flex: 1, borderRadius: 38, paddingTop: 26, paddingHorizontal: 36, paddingBottom: 18, gap: 18 },
+  panelHead: { height: HEAD_H, flexDirection: "row", alignItems: "center", gap: 20 },
+  count: { flexDirection: "row", alignItems: "baseline", height: HEAD_H, minWidth: 148, justifyContent: "center", paddingHorizontal: 28, paddingTop: 8, borderRadius: 999 },
   class: { flexDirection: "row", flexWrap: "wrap", gap: GAP },
-  seat: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 8, backgroundColor: "rgba(255,255,255,0.1)" },
-  taken: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: GOLD },
+  avatar: { alignItems: "center", justifyContent: "center", borderWidth: 4 },
+  here: { borderColor: "#2DD4BF" },
+  away: { borderStyle: "dashed", borderColor: "#B6BFCC", backgroundColor: "#EEF1F6" },
+  letters: { textShadowColor: "rgba(50,20,80,0.45)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 5 },
+  dot: { position: "absolute", right: -2, bottom: -2, borderWidth: 3, borderColor: "#FFFFFF", backgroundColor: "#10B981" },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 56 },
   foot: { position: "absolute", left: SHOW.left, top: 940, width: SHOW.width, height: 88, flexDirection: "row", alignItems: "center", gap: 28 },
   line: { maxWidth: 1080, paddingHorizontal: 34, paddingVertical: 12, borderRadius: 999, backgroundColor: CREAM },
