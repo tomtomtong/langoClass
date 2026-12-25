@@ -6,25 +6,28 @@ import { JoinRoom } from "@lango/join";
 const DEFAULT_APP_URL = "https://app.lango.ai";
 
 function linkParams() {
-  if (typeof window === "undefined") return { roomId: "", name: "", studentId: "", elderly: false, locale: "" };
+  if (typeof window === "undefined") return { roomId: "", name: "", studentId: "", elderly: false, theme: "", locale: "" };
   const href = window.location.href;
   const link = parseJoinLink(href);
   const params = new URL(href).searchParams;
   return {
     ...link,
     elderly: params.get("variant") === "hk-elderly",
+    // The class's own look, put in the QR link by the host (core joinLink.ts); the room can still change it.
+    theme: params.get("theme") === "elderly" ? "elderly" : "",
     locale: params.get("lang") || window.navigator.language || "",
   };
 }
 
 export default function App() {
-  const { roomId, name, studentId, elderly, locale } = linkParams();
+  const { roomId, name, studentId, elderly, theme, locale } = linkParams();
   return (
     <JoinRoom
       initialPin={roomId}
       initialName={name}
       studentId={studentId}
       variant={elderly ? "hk-elderly" : undefined}
+      initialTheme={theme}
       locale={locale}
       appDownloadUrl={process.env.EXPO_PUBLIC_LANGO_APP_URL || DEFAULT_APP_URL}
     />

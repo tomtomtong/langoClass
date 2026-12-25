@@ -2,9 +2,9 @@
 // and the guests' "get the app" card.
 import { Image, Linking, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { formatRoomCode, type PlayerScreen } from "@lango/core";
-import { useI18n, useTokens } from "@lango/ui";
+import { useI18n } from "@lango/ui";
 import type { TutorRoom } from "../activities/useOverlays.ts";
-import { Body, Button, Card, ClassCard, Title, css } from "./kit.tsx";
+import { Avatar, Body, Button, Card, ClassCard, Pop, Title, css, useStyles } from "./kit.tsx";
 
 export function StatusScreen({ titleKey, title, statusKey, action }: { titleKey?: string; title?: string; statusKey: string; action?: { labelKey: string; onPress: () => void } }) {
   const { t } = useI18n();
@@ -17,54 +17,71 @@ export function StatusScreen({ titleKey, title, statusKey, action }: { titleKey?
   );
 }
 
-// Between activities the next action comes from the room. The teacher can
-// open or close questions without starting a new video.
-export function ClassStatus({ screen, roomId, origin, tutor }: {
+// Between activities the next action comes from the room. The teacher can open or close questions
+// without starting a new video. Waiting shows the student their own face, the one that has just
+// popped up on the big screen, so they know they are in; watching shows Uncle Tommy.
+export function ClassStatus({ screen, roomId, origin, tutor, name }: {
   screen: Extract<PlayerScreen, { name: "waiting" | "watch" }>;
   roomId: string;
   origin: string;
   tutor: TutorRoom;
+  name: string;
 }) {
   const { t } = useI18n();
-  const tokens = useTokens();
+  const { tokens, big } = useStyles();
   const { height } = useWindowDimensions();
   const watching = screen.name === "watch";
   const asking = watching && tutor.shown;
   const heading = watching ? (asking && !tutor.locked ? "join.askNow" : "join.lookUp") : "join.joined";
   const hint = asking ? (tutor.locked ? "join.barWaitHint" : "join.askSteps")
     : !watching && screen.statusKey !== "join.inClassWaiting" ? screen.statusKey : "join.waitForActivity";
-  const detail = watching ? screen.title : `${t("join.roomCode")}  ${formatRoomCode(roomId)}`;
   const base = origin.replace(/\/+$/, "");
-  const size = height < 640 ? 92 : 146;
+  const short = height < 640;
+  const size = short ? 92 : 146;
+  const face = !watching && !!name;
   return (
     <ClassCard>
-      {!!base && (
-        <View style={[styles.scene, { height: size }, css({ backgroundImage: "linear-gradient(135deg, #DDE9FF, #D8F7F2)" })]} accessible={false}>
+      {(face || !!base) && (
+        <View style={[styles.scene, { height: face ? size + 54 : size, justifyContent: face ? "center" : "flex-start" }, css({ backgroundImage: "linear-gradient(135deg, #2A1F63, #6B3FA0)" })]}>
           <Text style={styles.starLeft} accessible={false} aria-hidden>✦</Text>
           <Text style={styles.starRight} accessible={false} aria-hidden>✦</Text>
-          <Image source={{ uri: `${base}/assets/transitions/user_uncletommy_1.png` }} resizeMode="contain"
-            style={{ width: size * 1.55, height: size * 1.55 }} accessible={false} />
+          {face ? (
+            <Pop>
+              <Avatar name={name} size={short ? 96 : 128} dot />
+            </Pop>
+          ) : (
+            <Image source={{ uri: `${base}/assets/transitions/user_uncletommy_1.png` }} resizeMode="contain"
+              style={{ width: size * 1.55, height: size * 1.55 }} accessible={false} />
+          )}
         </View>
       )}
-      {!!detail && (
+      {face && (
+        <Text style={{ fontSize: Math.round(tokens.font.title * (big ? 1.1 : 1.2)), fontWeight: "900", color: tokens.color.ink, textAlign: "center" }} numberOfLines={2} testID="waiting-name">
+          {name}
+        </Text>
+      )}
+      {watching && !!screen.title && (
         <Text style={[styles.detail, { color: tokens.color.primary, fontSize: tokens.font.body }]} numberOfLines={2}>
-          {detail}
+          {screen.title}
         </Text>
       )}
       <View style={styles.message} accessibilityLiveRegion="polite">
         <Title>{t(heading)}</Title>
         <Body>{t(hint)}</Body>
       </View>
+      {!watching && !!roomId && (
+        <Text style={[styles.detail, { color: tokens.color.muted, fontSize: tokens.font.body }]}>{`${t("join.roomCode")}  ${formatRoomCode(roomId)}`}</Text>
+      )}
     </ClassCard>
   );
 }
 
 const styles = StyleSheet.create({
-  scene: { marginHorizontal: -16, marginTop: -16, borderRadius: 21, overflow: "hidden", alignItems: "center", backgroundColor: "#E4F1FF" },
-  starLeft: { position: "absolute", color: "#F9B545", fontSize: 32, top: "25%", left: "14%" },
-  starRight: { position: "absolute", color: "#54ADF4", fontSize: 24, top: "16%", right: "18%" },
+  scene: { marginHorizontal: -16, marginTop: -16, borderRadius: 21, overflow: "hidden", alignItems: "center", backgroundColor: "#4A2F82" },
+  starLeft: { position: "absolute", color: "#FECA57", fontSize: 32, top: "25%", left: "12%" },
+  starRight: { position: "absolute", color: "#7FD8F5", fontSize: 24, top: "16%", right: "14%" },
   detail: { fontWeight: "800", textAlign: "center", fontVariant: ["tabular-nums"] },
-  message: { gap: 8, paddingBottom: 4 },
+  message: { gap: 8 },
 });
 
 // Guests only, under "class has ended": the app keeps their scores next time.

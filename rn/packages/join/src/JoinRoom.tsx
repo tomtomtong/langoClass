@@ -9,6 +9,7 @@ import zhTW from "@lango/core/i18n/zh-TW";
 import ja from "@lango/core/i18n/ja";
 import zhCN from "@lango/core/i18n/zh-CN";
 import elderly from "@lango/core/i18n/hk-elderly";
+import { useWindowDimensions } from "react-native";
 import { I18nProvider, ThemeProvider, defaultOrigin, type Variant } from "@lango/ui";
 import { WritingPractice, writingAvailable, writingT } from "@lango/writing";
 import { usePlayerRoom } from "./usePlayerRoom.ts";
@@ -32,7 +33,7 @@ import { OpenAnswerBar, OpenAnswerScreen, openAnswerCanRecord } from "./screens/
 import { AppliancePanel, MicCard, PollPanel, ReactionsButton, SpellPanel, DockButton, type DockRecord } from "./screens/Overlays.tsx";
 import { UpNextCard } from "./screens/UpNextCard.tsx";
 import { RewardPop, RewardTotalCard } from "./screens/RewardPop.tsx";
-import { Button, Card, ListenBar, Page } from "./screens/kit.tsx";
+import { Button, Card, HintBar, Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
 import { ClassStatus, GetAppCard, SignUpCard, StatusScreen } from "./screens/StatusScreen.tsx";
 import { QuestionScreen } from "./screens/QuestionScreen.tsx";
@@ -40,6 +41,9 @@ import { ResultScreen } from "./screens/ResultScreen.tsx";
 import { FastResultsScreen, FinishedScreen } from "./screens/FinishedScreen.tsx";
 
 const MESSAGES = { en, yue, "zh-TW": zhTW, "zh-CN": zhCN, ja };
+
+// Screens that start at the top of the phone, so the clock and the question do not move about.
+const ACTIVITY_SCREENS = new Set(["question", "results", "finished", "fastResults", "activity"]);
 
 export type JoinRoomProps = {
   // From the QR link (?room=) or typed by the student.
@@ -49,6 +53,8 @@ export type JoinRoomProps = {
   studentId?: string;
   // Forces a look; otherwise the room's (the host picks elderly mode).
   variant?: Variant;
+  // The class's look as the QR link gives it ("elderly"), until the room says its own.
+  initialTheme?: string;
   // Server origin; the guest web uses its own page origin.
   origin?: string;
   // Used when the room has not said its language yet.
@@ -64,9 +70,10 @@ export type JoinRoomProps = {
   appDownloadUrl?: string;
 };
 
-export function JoinRoom({ initialPin = "", initialName = "", studentId = "", variant, origin = defaultOrigin(), locale, onJoined, onEnded, useRecorder = useDefaultRecorder, seatStore, appDownloadUrl }: JoinRoomProps) {
+export function JoinRoom({ initialPin = "", initialName = "", studentId = "", variant, initialTheme = "", origin = defaultOrigin(), locale, onJoined, onEnded, useRecorder = useDefaultRecorder, seatStore, appDownloadUrl }: JoinRoomProps) {
   const room = usePlayerRoom({ origin });
   const { state } = room;
+  const { height } = useWindowDimensions();
   useNoTextSelect();
   const recorder = useRecorder();
   const buzzIn = useBuzzIn(room.session, state, recorder);
@@ -83,10 +90,11 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   const store = useMemo(() => seatStore || defaultSeatStore(), [seatStore]);
   useKeepAwake(!!state.seat && state.screen.name !== "ended");
   const look = state.look;
-  const elderlyLook = variant ? variant === "hk-elderly" : look.theme === "elderly";
-  // The room's look (join.js): "standard" has the photo behind it, "mist" and elderly the plain
-  // light-blue page. A look forced by the app (Lango 3.0) stays plain.
-  const backdrop = !variant && look.theme === "" ? `${origin.replace(/\/+$/, "")}/assets/BG/${encodeURIComponent("Quick Questions - question.png")}` : "";
+  const theme = look.theme || (state.seat ? "" : initialTheme);
+  const elderlyLook = variant ? variant === "hk-elderly" : theme === "elderly";
+  // The room's look (join.js): "standard" is the big screen's night sky, "mist" and elderly the plain
+  // light page. A look forced by the app (Lango 3.0) stays plain.
+  const night = !variant && theme === "";
   // Before the room has said its language (the join form) it is the link's `lang`, then the browser's.
   // A room that sent only a look ("mist") has not picked a language, so that does not make it English.
   const roomHasLanguage = !!look.uiLocale || look.theme === "elderly";
@@ -193,7 +201,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
 
   const playerId = state.quizPlayerId || state.seat?.userId || "";
   const screen = state.screen;
-  // Where the student speaks an answer, the round button at the bottom left records it.
+  // Where the student speaks an answer, the big round button at the bottom records it.
   const dockRecord: DockRecord | null =
     screen.name !== "activity" ? null
     : screen.kind === "openAnswer" && openAnswerCanRecord(openAnswer) ? { ...openAnswer.record, onPress: openAnswer.toggleRecord }
@@ -240,7 +248,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       break;
     case "waiting":
     case "watch":
-      body = <ClassStatus screen={screen} roomId={state.seat?.roomId || ""} origin={origin} tutor={tutor} />;
+      body = <ClassStatus screen={screen} roomId={state.seat?.roomId || ""} origin={origin} tutor={tutor} name={state.seat?.displayName || ""} />;
       break;
     case "activity":
       if (screen.kind === "buzzin") body = <BuzzInScreen room={buzzIn} title={screen.title} clock={room.serverClock} myName={state.seat?.displayName} />;
@@ -255,7 +263,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           answerIndex={screen.answerIndex}
           feedbackKey={screen.feedbackKey}
           secondsLeft={room.secondsLeft}
-          elderly={elderlyLook}
+          asking={tutor.shown}
           origin={origin}
           onAnswer={room.answer}
         />
@@ -269,13 +277,12 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           mine={screen.mine}
           leaderboard={screen.leaderboard}
           playerId={playerId}
-          elderly={elderlyLook}
           origin={origin}
         />
       );
       break;
     case "fastResults":
-      body = <FastResultsScreen answerReview={screen.answerReview} answerHistory={screen.answerHistory} leaderboard={screen.leaderboard} playerId={playerId} elderly={elderlyLook} />;
+      body = <FastResultsScreen answerReview={screen.answerReview} answerHistory={screen.answerHistory} leaderboard={screen.leaderboard} playerId={playerId} />;
       break;
     case "finished":
       body = (
@@ -305,15 +312,24 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
     <ThemeProvider variant={elderlyLook ? "hk-elderly" : "default"}>
       <I18nProvider i18n={i18n}>
         <Page
-          backdrop={backdrop}
-          footer={!backdrop ? undefined : screen.name === "question" ? <ListenBar hintKey={screen.phase === "open" ? "join.barListenHint" : "join.barListen"} /> : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} /> : undefined}
-          top={!!backdrop && (screen.name === "question" || screen.name === "finished" || screen.name === "fastResults" || (screen.name === "activity" && (screen.kind === "buzzin" || screen.kind === "openAnswer")))}
-          reserveBottom={(tutor.shown || !!dockRecord) && screen.name !== "watch" && screen.name !== "waiting"}
-          name={screen.name === "ended" ? "" : state.seat?.displayName}
+          night={night}
+          footer={
+            !night ? undefined
+            : screen.name === "question" && height >= 720 && screen.phase === "open" && screen.answerIndex === null ? <HintBar hintKey="join.barListenHint" />
+            : screen.name === "activity" && screen.kind === "openAnswer" ? <OpenAnswerBar room={openAnswer} />
+            : undefined
+          }
+          top={ACTIVITY_SCREENS.has(screen.name)}
+          screenKey={`${screen.name} ${screen.name === "question" ? screen.question.questionIndex : ""}`}
+          cueBelow={screen.name === "question" && screen.answerIndex === null}
+          dock={<DockButton room={tutor} record={dockRecord} inline={ACTIVITY_SCREENS.has(screen.name)} />}
+          // The waiting and watch cards sit in the middle, clear of the floating button, except on a short phone.
+          reserveBottom={(screen.name === "watch" || screen.name === "waiting") && tutor.shown && height < 720 ? 150 : 0}
+          // The waiting card shows the student's face and name itself.
+          name={screen.name === "ended" || screen.name === "waiting" ? "" : state.seat?.displayName}
           offline={!!state.seat && !state.connected && screen.name !== "ended"}
           overlay={
             <>
-              <DockButton room={tutor} record={dockRecord} />
               <SpellPanel room={spell} />
               <AppliancePanel room={appliance} />
               <PollPanel room={poll} />
@@ -324,7 +340,8 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
           }
         >
           {body}
-          <ReactionsButton room={reactions} />
+          {/* Out of the way of the meter while a question to Tommy is being recorded. */}
+          {!tutor.busy && <ReactionsButton room={reactions} />}
         </Page>
       </I18nProvider>
     </ThemeProvider>

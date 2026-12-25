@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createI18n, formatRoomCode, normalizeLocale, parseJoinLink, pinOf, studentJoinUrl, createServerClock, secondsLeft } from "../src/index.ts";
+import { createI18n, formatRoomCode, normalizeLocale, parseJoinLink, pinOf, studentHue, studentJoinUrl, createServerClock, secondsLeft } from "../src/index.ts";
 import yue from "../src/i18n/messages/yue.ts";
 
 test("room codes", () => {
@@ -19,6 +19,19 @@ test("a join link carries the class language for the form before the room is joi
   const url = studentJoinUrl("https://class.lango.ai", { roomId: "123456", lang: "yue" });
   assert.equal(url, "https://class.lango.ai/join.html?room=123456&lang=yue");
   assert.deepEqual(parseJoinLink(url), { roomId: "123456", studentId: "", name: "" });
+});
+
+test("a join link says when the class is in elderly mode, and nothing otherwise", () => {
+  const link = (theme: string) => studentJoinUrl("https://class.lango.ai", { roomId: "123456", lang: "yue", theme });
+  assert.equal(link("elderly"), "https://class.lango.ai/join.html?room=123456&lang=yue&theme=elderly");
+  assert.equal(link(""), "https://class.lango.ai/join.html?room=123456&lang=yue");
+  assert.equal(link("mist"), link(""));
+});
+
+test("a student keeps one badge colour, taken from the name", () => {
+  assert.equal(studentHue("陳大文"), studentHue("陳大文"));
+  assert.notEqual(studentHue("陳大文"), studentHue("Student 02"));
+  assert.ok(studentHue("陳大文") >= 0 && studentHue("陳大文") < 360);
 });
 
 test("join links made for the old join page still work", () => {

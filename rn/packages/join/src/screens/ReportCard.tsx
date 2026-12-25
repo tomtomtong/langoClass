@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { hasReport, type ClassReportData } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { Body, Button, Card, Field, Title, useGlass, useStyles } from "./kit.tsx";
+import { Body, Button, Card, Field, Title, useStyles } from "./kit.tsx";
 import { canMakeReportPdf, downloadReportPdf, makeReportPdf } from "../report/pdf.ts";
 
 type ReportProps = { data: ClassReportData; name: string; corn: number; ticket?: string; origin?: string };
@@ -161,9 +161,8 @@ function WhatsAppReport({ ticket, origin, makePdf }: { ticket: string; origin: s
 function ThankYou({ step }: { step: string }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
-  const glass = useGlass();
-  const ink = glass ? "#FFFFFF" : tokens.color.primary;
-  const body = glass ? "#FFFFFF" : tokens.color.ink;
+  const ink = tokens.color.primary;
+  const body = tokens.color.ink;
   return (
     <Card>
       <View style={{ alignItems: "center", gap: tokens.space.sm, paddingVertical: tokens.space.md }} testID="report-wa-thanks">
@@ -182,12 +181,12 @@ function ThankYou({ step }: { step: string }) {
             borderRadius: tokens.radius.md,
             paddingVertical: tokens.space.md,
             paddingHorizontal: tokens.space.md,
-            backgroundColor: glass ? "rgba(255,255,255,0.18)" : "#E7F8EE",
+            backgroundColor: "#E7F8EE",
             borderWidth: 2,
-            borderColor: glass ? "rgba(255,255,255,0.6)" : "#25D366",
+            borderColor: "#25D366",
           }}
         >
-          <Text style={{ fontSize: tokens.font.body, lineHeight: Math.round(tokens.font.body * 1.5), fontWeight: "800", color: glass ? "#FFFFFF" : "#126C3A", textAlign: "center" }}>
+          <Text style={{ fontSize: tokens.font.body, lineHeight: Math.round(tokens.font.body * 1.5), fontWeight: "800", color: "#126C3A", textAlign: "center" }}>
             👉 {step}
           </Text>
         </View>
@@ -197,10 +196,9 @@ function ThankYou({ step }: { step: string }) {
 }
 
 // The consent tick: a big square box with the words beside it, the whole row one target (at least 64px for the
-// elderly look), white on the standard look's glass card.
+// elderly look).
 function Check({ label, checked, onPress, disabled, testID }: { label: string; checked: boolean; onPress: () => void; disabled?: boolean; testID?: string }) {
   const { tokens } = useStyles();
-  const glass = useGlass();
   const ink = tokens.color.ink;
   const accent = tokens.color.primary;
   return (
@@ -221,8 +219,8 @@ function Check({ label, checked, onPress, disabled, testID }: { label: string; c
         paddingHorizontal: 14,
         borderRadius: 18,
         borderWidth: 3,
-        borderColor: checked ? accent : glass ? "rgba(255,255,255,0.7)" : tokens.color.line,
-        backgroundColor: glass ? "rgba(255,255,255,0.94)" : "#FFFFFF",
+        borderColor: checked ? accent : tokens.color.line,
+        backgroundColor: "#FFFFFF",
         opacity: disabled ? 0.6 : 1,
       }}
     >

@@ -147,8 +147,9 @@ See [Pixabay's license summary](https://pixabay.com/service/license-summary/),
 - **A student's question to Tommy** is answered right away, and Tommy says the question aloud first.
   There is no "I don't get it" button.
 - **The ask-Tommy hand is on the phones the whole lesson**, because students ask any time (it is the
-  round button at the bottom left; on a screen where the student speaks an answer it is the record
-  button instead, and the hand comes back after). A question asked mid-lesson is answered at the next
+  round button at the bottom left while they watch, and has a row of its own under the answers of a
+  question, never over them; on a screen where the student speaks an answer the big record button in the
+  middle takes its place, and the hand comes back after). A question asked mid-lesson is answered at the next
   scene change; `tutor.maxAnswers` (default 3) is the allowance, and it starts again when a Q&A scene
   opens and when it closes. A `qa` scene (`say`, optional `close` and `title`, `seconds` 30 to 300,
   default 90) is the time set aside for questions: Tommy opens it, answers each question as it comes,
@@ -289,6 +290,15 @@ in `job.mjs`):
 - Elderly theme: targets at least 64px, one-column answers, big type, Cantonese by default.
 - Nothing may sit under the "You: name" strip or run off the bottom of the screen; check every
   screen at 390px wide (join, waiting, watch, question, results, open answer, finished, ended).
+- One layout for every look (`rn/packages/join/src/screens`): the standard look is the big screen's night sky
+  with cream cards, elderly and the autoclass "mist" look are light pages. Only colours and sizes differ,
+  so change a screen once, then check it in every look.
+- Every answer shows its letter A to D in the colour it has on the big screen, in every look: Tommy says the letters.
+- The one thing to press is the biggest thing on the screen: the Buzz In button and the record button
+  sit in the middle, and the voice meter is above the finger.
+- On a short phone (under 720px) the question and answers come before the picture; a round ▼ shows when an answer is below the edge.
+- The waiting card shows the student's own name and coloured face, the same as on the big screen (`studentHue` in `@lango/core`).
+- The QR code of a class in elderly mode carries `theme=elderly`, so the join form is already large.
 - Reactions stay behind one round button, away from the screen edge and the browser's own buttons.
 - Ask for the microphone once, kindly, after joining; keep the screen awake.
 - **Corn (Lango 3.0 wallet)**: only questions with a right answer (quiz, spelling) earn corn; a

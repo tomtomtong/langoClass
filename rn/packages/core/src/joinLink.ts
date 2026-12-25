@@ -2,9 +2,9 @@
 // Lango 3.0 and the guest join web both read it, so keep the same params.
 import { normalizePin } from "./pin.ts";
 
-export type JoinLinkOptions = { roomId?: string; studentId?: string; name?: string; path?: string; lang?: string };
+export type JoinLinkOptions = { roomId?: string; studentId?: string; name?: string; path?: string; lang?: string; theme?: string };
 
-export function studentJoinQuery({ roomId = "", studentId = "", name = "", path = "/join.html", lang = "" }: JoinLinkOptions = {}): string {
+export function studentJoinQuery({ roomId = "", studentId = "", name = "", path = "/join.html", lang = "", theme = "" }: JoinLinkOptions = {}): string {
   const params = new URLSearchParams();
   const sid = String(studentId || "").trim();
   if (sid) params.set("studentId", sid);
@@ -15,6 +15,8 @@ export function studentJoinQuery({ roomId = "", studentId = "", name = "", path 
   // The class language, so the join page speaks it before the student is in the room.
   const language = String(lang || "").trim();
   if (language) params.set("lang", language.slice(0, 16));
+  // Elderly mode: the big type from the first screen, not only once the room has been joined.
+  if (theme === "elderly") params.set("theme", "elderly");
   const qs = params.toString();
   return qs ? `${path}?${qs}` : path;
 }

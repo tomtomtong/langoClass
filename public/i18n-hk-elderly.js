@@ -78,7 +78,7 @@
     "mcq.resultCorrect": "答啱喇！",
     "mcq.resultClose": "差少少，下次再試。",
     "mcq.encourageKeepGoing": "做得好，繼續。",
-    "buzzin.stepRecord": "撳下面綠色「錄音」掣",
+    "buzzin.stepRecord": "撳下面個「錄音」掣",
     "buzzin.stepSpeak": "講出你嘅答案",
     "buzzin.stepSubmit": "再撳一次「錄音」交答案",
     "buzzin.record": "錄音",
