@@ -71,7 +71,8 @@ function HeaderTools() {
       {HOST_LOCALES.map((item) => (
         <Chip key={item.code} label={item.label} active={prefs.locale === item.code} onPress={() => setPrefs({ locale: item.code })} testID={`lang-${item.code}`} />
       ))}
-      <Chip label={`${prefs.elderly ? "☑" : "☐"} ${t("host.elderlyMode")}`} active={prefs.elderly} onPress={() => setPrefs({ elderly: !prefs.elderly })} testID="elderly" />
+      {/* The elderly look draws its own tick on what is chosen. */}
+      <Chip label={prefs.elderly ? t("host.elderlyMode") : `☐ ${t("host.elderlyMode")}`} active={prefs.elderly} onPress={() => setPrefs({ elderly: !prefs.elderly })} testID="elderly" />
       {user && <Chip label={t("common.logout")} onPress={() => void signOut()} testID="logout" />}
     </View>
   );
