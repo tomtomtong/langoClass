@@ -9,7 +9,7 @@ import zhTW from "@lango/core/i18n/zh-TW";
 import ja from "@lango/core/i18n/ja";
 import zhCN from "@lango/core/i18n/zh-CN";
 import elderly from "@lango/core/i18n/hk-elderly";
-import { useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { I18nProvider, ThemeProvider, defaultOrigin, type Variant } from "@lango/ui";
 import { WritingPractice, writingAvailable, writingT } from "@lango/writing";
 import { usePlayerRoom } from "./usePlayerRoom.ts";
@@ -207,15 +207,12 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
     : screen.kind === "openAnswer" && openAnswerCanRecord(openAnswer) ? { ...openAnswer.record, onPress: openAnswer.toggleRecord }
     : screen.kind === "buzzin" && buzzIn.view.kind === "myTurn" ? { ...buzzIn.record, disabled: buzzIn.view.waitingForTommy, onPress: buzzIn.toggleRecord }
     : null;
+  const pad = practising && writingAvailable ? <WritingPractice locale={activeLocale} onExit={() => setPractising(false)} maxCanvas={elderlyLook ? 440 : 360} /> : null;
   let body;
   switch (screen.name) {
     case "join":
-      if (practising && writingAvailable) {
-        body = <WritingPractice locale={activeLocale} onExit={() => setPractising(false)} maxCanvas={elderlyLook ? 440 : 360} />;
-        break;
-      }
       if (searching) {
-        body = (
+        body = pad || (
           <>
             <StatusScreen
               titleKey="join.classTitle"
@@ -231,16 +228,23 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
         );
         break;
       }
+      // The form is only hidden while the student practises: the name and room code they typed are still
+      // there when they come back.
       body = (
-        <JoinForm
-          initialPin={screen.draft?.pin ?? state.seat?.roomId ?? initialPin}
-          initialName={screen.draft?.name ?? state.seat?.displayName ?? initialName}
-          errorKey={screen.errorKey}
-          error={screen.error}
-          onJoin={(pin, name) => room.join(pin, name, studentId)}
-          origin={origin}
-          onPractice={practice}
-        />
+        <>
+          <View style={pad ? { display: "none" } : null}>
+            <JoinForm
+              initialPin={screen.draft?.pin ?? state.seat?.roomId ?? initialPin}
+              initialName={screen.draft?.name ?? state.seat?.displayName ?? initialName}
+              errorKey={screen.errorKey}
+              error={screen.error}
+              onJoin={(pin, name) => room.join(pin, name, studentId)}
+              origin={origin}
+              onPractice={practice}
+            />
+          </View>
+          {pad}
+        </>
       );
       break;
     case "joining":
