@@ -71,7 +71,11 @@ function buzzScoresOf(state) {
 // getBuzzinExerciseLeaderboard. Read it before queueBuzzScores clears them.
 export function buzzLeaderboard(state, exercise) {
   if (exerciseKind(exercise) !== "buzzin") return null;
-  return buzzScoresOf(state)
+  return boardOf(buzzScoresOf(state));
+}
+
+function boardOf(scores) {
+  return scores
     .map((entry) => ({ id: entry.studentUserId, name: entry.displayName, score: entry.score }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
 }
@@ -104,14 +108,8 @@ export function awardOpenAnswer(state, playerId, displayName, points) {
   state.session.openAnswerPoints[playerId] = entry;
 }
 
-export function queueOpenAnswerScores(state, exercise, now) {
-  if (exerciseKind(exercise) !== "openanswer") return false;
-  // Practice (autoclass "say it with me") and autoclass questions save nothing, not even zeros.
-  if (isPractice(state, exercise)) {
-    state.session.openAnswerExerciseId = null;
-    state.session.openAnswerPoints = {};
-    return false;
-  }
+// Everyone in the room, with the points their answers earned.
+function openScoresOf(state) {
   const earned = state.session.openAnswerPoints || {};
   const scores = (state.session.participants || []).map((participant) => ({
     studentUserId: participant.userId,
@@ -124,6 +122,25 @@ export function queueOpenAnswerScores(state, exercise, now) {
       scores.push({ studentUserId: playerId, displayName: entry.name || "Student", score: entry.points, result: openResultOf(entry) });
     }
   }
+  return scores;
+}
+
+// This exercise's points for the wrap-up screen; none for practice, which saves nothing. Read it
+// before queueOpenAnswerScores clears them.
+export function openAnswerLeaderboard(state, exercise) {
+  if (exerciseKind(exercise) !== "openanswer" || isPractice(state, exercise)) return null;
+  return boardOf(openScoresOf(state));
+}
+
+export function queueOpenAnswerScores(state, exercise, now) {
+  if (exerciseKind(exercise) !== "openanswer") return false;
+  // Practice (autoclass "say it with me") and autoclass questions save nothing, not even zeros.
+  if (isPractice(state, exercise)) {
+    state.session.openAnswerExerciseId = null;
+    state.session.openAnswerPoints = {};
+    return false;
+  }
+  const scores = openScoresOf(state);
   state.session.openAnswerExerciseId = null;
   state.session.openAnswerPoints = {};
   return queue(state, batchOf(state, exercise, state.session.courseId, scores, "openanswer", "openanswer"), now);

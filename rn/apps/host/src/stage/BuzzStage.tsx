@@ -13,10 +13,11 @@ import { PillButton, RoomBar, T, TommySprite } from "./kit.tsx";
 import { web } from "./css.ts";
 import { Enter } from "./Impact.tsx";
 import { useSoundHold } from "../sound.ts";
+import type { HostBuzz } from "../useHostBuzz.ts";
 
-export function BuzzStage({ onStop, onFinish, left }: { onStop: () => void; onFinish: () => void; left: number | null }) {
+export function BuzzStage({ buzz, onStop, onFinish, left }: { buzz: HostBuzz; onStop: () => void; onFinish: () => void; left: number | null }) {
   const { t } = useI18n();
-  const { buzz, origin } = useHostSession();
+  const { origin } = useHostSession();
   useSoundHold("duck", buzz.stage.kind === "reading");
   const p = buzz.payload;
   const stage = buzz.stage;

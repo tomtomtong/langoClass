@@ -12,10 +12,11 @@ import { ExerciseStageFrame, GlassCard, LightButton, PromptButton, RingCountdown
 import { C, PillButton, RoomBar, T } from "./kit.tsx";
 import { Enter } from "./Impact.tsx";
 import { useSoundHold } from "../sound.ts";
+import type { HostOpen } from "../useHostOpen.ts";
 
-export function OpenStage({ onStop, onFinish, left }: { onStop: () => void; onFinish: () => void; left: number | null }) {
+export function OpenStage({ open, onStop, onFinish, left }: { open: HostOpen; onStop: () => void; onFinish: () => void; left: number | null }) {
   const { t } = useI18n();
-  const { open, origin } = useHostSession();
+  const { origin } = useHostSession();
   useSoundHold("duck", !!open.speaking);
   const p = open.payload;
   const answering = p?.phase === "answering";

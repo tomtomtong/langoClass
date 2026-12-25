@@ -190,6 +190,36 @@ test("an open answer batch counts right and partly right answers", () => {
   assert.deepEqual(results, { ada: { correct: 1, partial: 1 }, bo: { correct: 0, partial: 0 }, cy: { correct: 0, partial: 1 } });
 });
 
+test("ending Everyone Answers lists the round's points for the wrap-up screens", () => {
+  const state = room({ id: 14, type: "openanswer", title: "Talk" });
+  state.session.openAnswerExerciseId = 14;
+  awardOpenAnswer(state, "bo", "Bo", 300);
+  awardOpenAnswer(state, "bo", "Bo", 150);
+  // Cy answered, then left the room.
+  awardOpenAnswer(state, "cy", "Cy", 150);
+  const ended = applyRoomEvent(state, { event: "end_room_exercise", data: { exerciseId: 14, exerciseType: "openanswer" } }, host(9000));
+  const board = [
+    { id: "bo", name: "Bo", score: 450 },
+    { id: "cy", name: "Cy", score: 150 },
+    { id: "ada", name: "Ada", score: 0 },
+  ];
+  assert.deepEqual(ended.ack.exerciseLeaderboard, board);
+  assert.deepEqual(ended.broadcasts.find((frame) => frame.event === "room_exercise_wrap_up").data.exerciseLeaderboard, board);
+  // The same points are saved, once.
+  assert.deepEqual(ended.state.pendingScores.map((batch) => batch.scores.map((entry) => [entry.studentUserId, entry.score])), [[["ada", 0], ["bo", 450], ["cy", 150]]]);
+});
+
+test("practice and autoclass questions show no round points", () => {
+  for (const flag of ["practice", "autoclass"]) {
+    const state = room({ id: 14, type: "openanswer", title: "Talk", [flag]: true });
+    state.session.openAnswerExerciseId = 14;
+    awardOpenAnswer(state, "ada", "Ada", 300);
+    const ended = applyRoomEvent(state, { event: "end_room_exercise", data: { exerciseId: 14, exerciseType: "openanswer" } }, host(9000));
+    assert.deepEqual(ended.ack.exerciseLeaderboard, [], flag);
+    assert.equal(ended.state.pendingScores, undefined, flag);
+  }
+});
+
 test("a student who joined with their school code (the Lango 3.0 app) is rewarded under their CMS user id", () => {
   let state = room({ id: 12, type: "video", title: "Clip" });
   state.session.studentList = [

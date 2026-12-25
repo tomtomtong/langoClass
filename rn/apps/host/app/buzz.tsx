@@ -10,7 +10,7 @@ import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Answer, Mark, Now, Picture, Question } from "../src/elderlyRoom.tsx";
-import { ExerciseFrame, WrapUpBoards, useSecondsLeft } from "../src/exerciseKit.tsx";
+import { ExerciseFrame, WrapUpBoards, useKept, useSecondsLeft } from "../src/exerciseKit.tsx";
 import { mediaUrl } from "../src/mediaUrl.ts";
 import { Big, E, H, P, Panel } from "../src/tabs/elderly.tsx";
 import type { WrapUp } from "../src/useExerciseRun.ts";
@@ -20,10 +20,11 @@ import { WrapUpStage } from "../src/stage/Podium.tsx";
 export default function Buzz() {
   useKeepAwake();
   const { t } = useI18n();
-  const { user, room, run, buzz, origin, prefs } = useHostSession();
+  const { user, room, run, buzz: live, origin, prefs } = useHostSession();
   const [wrap, setWrap] = useState<WrapUp | null>(null);
   // Finish closes the exercise first, then shows the boards; no redirect in between.
   const [finishing, setFinishing] = useState(false);
+  const buzz = useKept(live, finishing);
   const p = buzz.payload;
   const stage = buzz.stage;
   const left = useSecondsLeft(stage.kind === "join" && p?.joinEndsAt ? buzz.clock.toLocal(p.joinEndsAt) : null);
@@ -56,7 +57,7 @@ export default function Buzz() {
         }}
       />
     );
-  if (!prefs.elderly) return <BuzzStage onStop={stop} onFinish={finish} left={left} />;
+  if (!prefs.elderly) return <BuzzStage buzz={buzz} onStop={stop} onFinish={finish} left={left} />;
   if (wrap) {
     return (
       <ExerciseFrame meta="" canStop={false} onStop={stop} footer={<Big label={t("host.backToSections")} onPress={() => nav.replace("/sections")} preferred testID="back-sections" />}>

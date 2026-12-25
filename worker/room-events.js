@@ -2,6 +2,7 @@ import {
   awardBuzz,
   buzzLeaderboard,
   exerciseKind,
+  openAnswerLeaderboard,
   queueBuzzScores,
   queueOpenAnswerScores,
   queueOpenScores,
@@ -555,14 +556,14 @@ function endExercise(state, data, ctx) {
   if (!isHost(ctx)) return done(state, { ack: { ok: false, error: "Only the host can end an exercise." } });
   const finished = finishedExercise(state, data);
   const kind = exerciseKind(finished);
-  const buzzBoard = kind === "buzzin" ? buzzLeaderboard(state, finished) : null;
+  const answerBoard = kind === "buzzin" ? buzzLeaderboard(state, finished) : openAnswerLeaderboard(state, finished);
   if (kind === "quiz" && state.game) queueQuizScores(state, ctx.now);
   else if (kind === "video") queueVideoScores(state, finished, ctx.now);
   else if (kind === "buzzin") queueBuzzScores(state, finished, ctx.now);
   else if (kind === "openanswer") queueOpenAnswerScores(state, finished, ctx.now);
   const spellBoard = state.session.spell ? spellResultsOf(state, state.session.spell).players.map(({ id, name, score }) => ({ id, name, score })) : null;
   const spellClosed = [...closeSpellRace(state, ctx.now), ...closeAppliance(state)];
-  const leaderboard = buzzBoard || spellBoard || (state.game ? leaderboardOf(state.game) : []);
+  const leaderboard = answerBoard || spellBoard || (state.game ? leaderboardOf(state.game) : []);
   state.game = null;
   state.buzz = null;
   state.open = null;

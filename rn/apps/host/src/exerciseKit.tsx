@@ -1,6 +1,6 @@
 // Pieces every exercise screen on the big screen shares: the frame (Stop,
 // what runs, the footer button), countdowns, leaderboards and media links.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { secondsLeft, type LeaderboardRow } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
@@ -13,6 +13,14 @@ import { Image as ExpoImage } from "expo-image";
 import { useHostSession } from "./HostSession.tsx";
 import { BACKGROUNDS, PillButton, T, nunito } from "./stage/kit.tsx";
 import { Enter } from "./stage/Impact.tsx";
+
+// Closing an exercise clears its round before the boards arrive. Until they do, the screen keeps what it
+// last showed, with its buttons off.
+export function useKept<T extends { busy: boolean }>(live: T, closing: boolean): T {
+  const last = useRef(live);
+  if (!closing) last.current = live;
+  return closing ? { ...last.current, busy: true } : live;
+}
 
 export function useSecondsLeft(deadline: number | null): number | null {
   const [left, setLeft] = useState<number | null>(deadline == null ? null : secondsLeft(deadline));
