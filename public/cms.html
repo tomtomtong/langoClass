@@ -146,45 +146,14 @@
       <div class="home-block home-tokens paper" id="home-tokens" hidden></div>
     </section>
 
+    <!-- Drawn by cms-class-progress.js. -->
     <section id="screen-cms-dashboard" class="screen">
-      <header class="cms-header cms-dashboard-header">
-        <div>
-          <p class="kicker" data-i18n="cms.dash.kicker">Class progress</p>
-          <h1 data-i18n="cms.dash.title">Class progress</h1>
-          <p class="hint" data-i18n="cms.dash.hint">Recent Host sessions for the selected class.</p>
-        </div>
-        <div class="cms-header-actions cms-dashboard-toolbar">
-          <label class="field cms-dashboard-class-field">
-            <span data-i18n="cms.dash.class">Class</span>
-            <select id="cms-dashboard-class" aria-label="Select class" data-i18n="cms.dash.selectClass" data-i18n-attr="aria-label"></select>
-          </label>
-        </div>
-      </header>
-      <div id="class-sessions" class="progress-list insights-sessions" aria-live="polite"></div>
-      <div class="insights-assigned-block" id="cms-dashboard-assigned-block" hidden>
-        <div class="screen-head insights-assigned-head">
-          <div>
-            <h2 data-i18n="cms.dash.assignedTitle">Assigned courses</h2>
-            <p class="hint" data-i18n="cms.dash.assignedHint">Courses this class can Host — open course dashboard for journey detail.</p>
-          </div>
-        </div>
-        <div id="progress-assigned" class="progress-list insights-assigned-grid"></div>
+      <div class="screen-head">
+        <h1 data-i18n="cms.dash.title">Class progress</h1>
       </div>
-      <!-- Class detail (docs/cms-admin-roles-plan.md phase 2): recent lessons and every student's
-           scores, filled by cms-ui-bridge.js renderClassDetail. -->
-      <div class="class-detail" id="cms-class-detail" hidden>
-        <div class="home-block">
-          <h2 id="class-recent-title">Recent lessons</h2>
-          <div class="progress-list" id="class-recent"></div>
-        </div>
-        <div class="home-block">
-          <h2 id="class-students-title">Students</h2>
-          <p class="hint" id="class-students-hint"></p>
-          <div class="paper class-students-wrap" id="class-students"></div>
-        </div>
-      </div>
-      <p class="status-msg" id="cms-dashboard-status"></p>
+      <div class="progress-classes" id="progress-classes" role="group" hidden></div>
       <p class="error" id="cms-dashboard-error"></p>
+      <div id="class-progress"></div>
     </section>
 
     <section id="screen-cms-list" class="screen">
@@ -1183,6 +1152,8 @@
   <script src="/lecture-player.js"></script>
   <script src="/slides-player.js"></script>
   <script src="/cms-ui-bridge.js"></script>
+  <script src="/class-progress.js"></script>
+  <script src="/cms-class-progress.js"></script>
   <script src="/turnstile.js"></script>
   <script src="/cms.js"></script>
 

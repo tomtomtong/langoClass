@@ -1,4 +1,5 @@
-/* The CMS look from 2026-12 (docs/cms-polish-plan.md, batch 1): the shell, Home and My courses.
+/* The CMS look from 2026-12 (docs/cms-polish-plan.md, batch 1): the shell, Home and My courses;
+   batch 2: Class progress.
    Loaded last on cms.html only, so the other pages that share cms.css and cms-compat.css keep theirs.
    Same family as the React host: magenta to purple, cream cards on pale blue.
    Gold is only for 上堂 (.btn-teach, .topbar-host). Teal is only for finished. */
@@ -256,6 +257,105 @@ body.cms-light { background: var(--bg); color: var(--ink); }
 .course-card-skeleton { aspect-ratio: 1 / 0.92; }
 #app-shell .paper.empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.6rem; }
 
+/* ---------------------------------------------------------------- Class progress */
+
+.progress-classes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.1rem; }
+.progress-classes[hidden] { display: none; }
+.progress-class { min-height: 48px; max-width: 100%; padding: 0.4rem 1.2rem; border: 2px solid transparent; border-radius: 999px; background: var(--paper); box-shadow: var(--shadow); color: var(--ink); font: inherit; font-weight: 800; font-size: 1.02rem; overflow-wrap: anywhere; cursor: pointer; }
+.progress-class:hover { background: var(--wash); }
+.progress-class.is-on { background: var(--brand-fill); color: #fff; }
+.progress-class.is-more { background: transparent; box-shadow: none; color: var(--purple); }
+#screen-cms-dashboard :is(.progress-class, .score-bar, .progress-filter, summary):focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.progress-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 0 0 1rem; font-weight: 700; }
+
+.progress-charts { display: grid; grid-template-columns: minmax(12.5rem, 0.62fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.1rem; }
+.progress-charts.is-new { grid-template-columns: minmax(12.5rem, 0.62fr) minmax(0, 2.15fr); }
+.progress-skeleton { min-height: 21rem; }
+.progress-card { display: flex; flex-direction: column; min-width: 0; padding: 1.2rem 1.3rem; }
+.progress-card h2 { margin: 0 0 0.2rem; font-size: 1.12rem; line-height: 1.3; }
+.progress-card p { margin: 0; }
+
+.look-ring.is-huge { width: 10rem; height: 10rem; }
+.look-ring.is-huge > span { font-size: 2.3rem; }
+.progress-overall { align-items: center; text-align: center; }
+.progress-overall .look-ring { margin: auto 0; }
+.progress-overall-line { font-weight: 800; }
+
+/* The bars stand between a line for their number and a line for their day. */
+.progress-chart { --over: 1.6rem; --under: 2.7rem; flex: 1; display: flex; gap: 0.6rem; min-height: 14.5rem; margin-top: 0.4rem; }
+.progress-axis { display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--over) - 0.42rem) 0 calc(var(--under) - 0.42rem); color: var(--ink-soft); font-size: 0.85rem; line-height: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; }
+.score-bars { position: relative; flex: 1; display: flex; min-width: 0; }
+.score-bars::before { content: ""; position: absolute; inset: var(--over) 0 var(--under); border: solid var(--line); border-width: 1px 0; border-bottom-color: #aab5c9; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
+.score-bar { position: relative; display: flex; flex-direction: column; flex: 1 1 0; max-width: 5.5rem; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.score-bar:hover { background: rgba(116, 60, 155, 0.07); }
+.score-bar-space { position: relative; flex: 1; width: 100%; margin-top: var(--over); }
+.score-bar b { position: absolute; left: 50%; bottom: var(--size); translate: -50% 0; font-size: 0.95rem; line-height: 1.6rem; visibility: hidden; font-variant-numeric: tabular-nums; }
+.score-bar:is(.is-on, :hover, :focus-visible) b { visibility: visible; }
+.score-bars:has(.score-bar:not(.is-on):is(:hover, :focus-visible)) .is-on:not(:hover) b { visibility: hidden; }
+.score-bar i { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: min(2.1rem, 62%); height: var(--size); border-radius: 7px 7px 0 0; background: #d3b4dd; transform-origin: bottom; animation: progress-grow 0.6s calc(var(--i) * 35ms) cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.score-bar.is-on i { background: linear-gradient(180deg, #a1268e, #743c9b); }
+.score-bar-day { width: 100%; height: var(--under); padding-top: 0.3rem; box-sizing: border-box; line-height: 1.1rem; text-align: center; font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.score-bar-day small { display: block; font-size: 0.8rem; }
+.score-bar.is-on .score-bar-day { color: var(--ink); font-weight: 800; }
+@keyframes progress-grow { from { transform: scaleY(0); } }
+.progress-lesson { margin-top: auto; padding-top: 0.7rem; overflow-wrap: anywhere; }
+
+.progress-came { font-weight: 700; }
+.progress-seats { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.8rem 0; padding: 0; }
+.progress-seat, .progress-face { display: grid; place-items: center; flex: none; width: 2.4rem; height: 2.4rem; border: 2px solid var(--purple); border-radius: 0.85rem; background: var(--purple); color: #fff; font-weight: 800; font-size: 0.82rem; box-sizing: border-box; }
+.progress-seats.is-many .progress-seat { width: 2.05rem; height: 2.05rem; border-radius: 0.7rem; font-size: 0.74rem; }
+:is(.progress-seat, .progress-face).is-absent { background: transparent; border: 2px dashed #8f86a3; color: var(--ink-soft); }
+.progress-absent { margin-top: auto; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+.progress-new { flex-direction: row; align-items: center; gap: 1.6rem; }
+.progress-new h2 { font-size: 1.35rem; }
+.progress-new .btn { margin-top: 1rem; }
+
+.progress-courses { list-style: none; margin: 0; padding: 0.2rem 1.2rem; }
+.progress-course { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto; align-items: center; gap: 1.1rem; padding: 0.85rem 0; }
+.progress-course + .progress-course { border-top: 1px solid var(--line); }
+.progress-course-cover { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #dde6f7; }
+.progress-course-cover .look-cover-name { padding: 0.5rem 0.6rem; }
+.progress-course-cover .look-cover-name span { font-size: 0.85rem; -webkit-line-clamp: 2; }
+.progress-course h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.progress-course-bar { display: flex; align-items: center; gap: 0.7rem; margin: 0.3rem 0 0.2rem; font-variant-numeric: tabular-nums; }
+.progress-course-bar b { min-width: 3.4rem; }
+.progress-track { flex: 1; max-width: 26rem; height: 0.7rem; border-radius: 99px; background: #e3dcef; overflow: hidden; }
+.progress-track > span { display: block; height: 100%; border-radius: 99px; background: var(--purple); }
+.progress-course.is-completed .progress-track > span { background: var(--teal); }
+.progress-course.is-completed .progress-course-bar b { color: var(--teal); }
+.progress-course .hint { margin: 0; overflow-wrap: anywhere; }
+.progress-course-actions { display: flex; gap: 0.5rem; }
+.progress-more { margin-top: 0.8rem; }
+
+.progress-students-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin-bottom: 0.7rem; }
+#app-shell .progress-students-head h2 { margin: 0; }
+.progress-filters { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.3rem; border-radius: 1.6rem; background: #dbe5f8; }
+.progress-filter { min-height: 44px; padding: 0.3rem 1rem; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.progress-filter:hover { background: rgba(255, 255, 255, 0.55); }
+.progress-filter.is-on { background: var(--brand-fill); color: #fff; }
+#app-shell .progress-follow-hint { margin: 0 0 0.8rem; }
+#cms-dashboard-error:empty { display: none; }
+.progress-none { margin: 0; padding: 1.2rem 1.3rem; font-weight: 700; }
+.progress-table-wrap { padding: 0.2rem 1.2rem; overflow-x: auto; }
+.progress-table { width: 100%; border-collapse: collapse; }
+.progress-table :is(th, td) { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.progress-table thead th { color: var(--ink-soft); font-size: 0.92rem; font-weight: 700; }
+.progress-table tr > :first-child { padding-left: 0; text-align: left; }
+.progress-table tr > :last-child { padding-right: 0; }
+.progress-table tbody tr:last-child > * { border-bottom: 0; }
+.progress-table tbody th { font-weight: 700; white-space: normal; }
+.progress-name { display: flex; align-items: center; gap: 0.75rem; }
+.progress-who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; min-width: 0; overflow-wrap: anywhere; }
+.progress-tag { padding: 0.12em 0.7em; border: 2px solid #8f86a3; border-radius: 999px; color: var(--ink); font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
+.progress-tag.is-follow { border-color: #a1268e; background: #fbe7f6; color: #7d1c6e; }
+.progress-dots { display: inline-flex; gap: 0.3rem; vertical-align: middle; }
+.progress-dots i { width: 0.85rem; height: 0.85rem; border-radius: 50%; border: 2px solid #8f86a3; box-sizing: border-box; }
+.progress-dots i.is-on { border-color: var(--purple); background: var(--purple); }
+.progress-guests { margin-top: 1rem; padding: 0.3rem 1.3rem; }
+.progress-guests summary { min-height: 44px; display: list-item; line-height: 44px; font-weight: 800; cursor: pointer; }
+.progress-guests ul { list-style: none; margin: 0.6rem 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.4rem 1.4rem; overflow-wrap: anywhere; }
+
 /* ---------------------------------------------------------------- narrower screens */
 
 /* Teacher iPads: the menu is a rail with the word under each icon, so the page keeps its width. */
@@ -270,6 +370,14 @@ body.cms-light { background: var(--bg); color: var(--ink); }
   .sidebar-foot .teacher-chip { font-size: 0.85rem; padding: 0; max-width: 100%; }
   #app-shell .sidebar-logout { flex-direction: column; gap: 0.15rem; padding: 0.35rem 0.2rem; border-color: transparent; background: none; font-size: 0.85rem; white-space: normal; }
   .home-lead { grid-template-columns: minmax(0, 1fr); }
+  /* The ring lies flat across the top, the two charts share the row under it. */
+  .progress-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .progress-charts.is-new { grid-template-columns: minmax(0, 1fr); }
+  .progress-overall { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1.3rem; text-align: left; }
+  .progress-overall h2 { align-self: end; }
+  .progress-overall .look-ring { grid-row: 1 / 3; grid-column: 1; margin: 0; }
+  .progress-overall .look-ring.is-huge { width: 6.6rem; height: 6.6rem; }
+  .progress-overall .look-ring.is-huge > span { font-size: 1.5rem; }
   .home-week-facts { grid-template-columns: 1fr 1fr; gap: 0 1.5rem; }
 }
 @media (max-width: 900px) {
@@ -298,12 +406,18 @@ body.cms-light { background: var(--bg); color: var(--ink); }
   .home-class-card { grid-template-columns: auto minmax(0, 1fr); }
   .home-class-actions { grid-column: 1 / -1; }
   .home-class-actions .btn { flex: 1; }
-  .home-empty { flex-direction: column; text-align: center; }
+  .home-empty, .progress-new { flex-direction: column; text-align: center; }
+  .progress-charts { grid-template-columns: minmax(0, 1fr); }
+  .progress-course { grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.6rem 0.9rem; }
+  .progress-course-actions { grid-column: 1 / -1; }
+  .progress-course-actions .btn { flex: 1; }
+  .progress-dots-cell { display: none; }
+  .progress-table-wrap { padding-inline: 0.8rem; }
   .home-empty .row { justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .look-skeleton { animation: none; }
+  .look-skeleton, .score-bar i { animation: none; }
   .course-card, .course-card:hover,
   #app-shell :is(.btn-teach, .topbar-host), #app-shell :is(.btn-teach, .topbar-host):active { transition: none; transform: none; }
 }
