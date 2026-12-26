@@ -14,7 +14,7 @@ const built = files(["/join.html", "/join-next/index.html"]);
 const serve = async (path, env = { ASSETS: built }, method = "GET") => {
   const url = new URL(path, "https://class.lango.ai");
   const res = await serveJoinPage(new Request(url, { method }), env, url);
-  return res && { status: res.status, body: method === "HEAD" ? "" : await res.text(), cache: res.headers.get("cache-control") };
+  return res && { status: res.status, location: res.headers.get("location"), body: method === "HEAD" ? "" : await res.text(), cache: res.headers.get("cache-control") };
 };
 
 test("/join.html is the React page and keeps the room link", async () => {
@@ -23,10 +23,18 @@ test("/join.html is the React page and keeps the room link", async () => {
   assert.equal(res.cache, "no-cache");
 });
 
-test("the old page stays at /legacy/join.html and behind ?legacy or ?preview", async () => {
+test("the old page stays at /legacy/join.html and behind ?legacy", async () => {
   assert.equal((await serve("/legacy/join.html?room=123456")).body, "asset /join.html?room=123456");
   assert.equal((await serve("/join.html?room=123456&legacy=1")).body, "asset /join.html?room=123456&legacy=1");
-  assert.equal((await serve("/join.html?preview=1")).body, "asset /join.html?preview=1");
+});
+
+test("?preview opens the preview page, or the old preview when the React page is not there", async () => {
+  const res = await serve("/join.html?preview=1&layout=mc-question&course=5");
+  assert.equal(res.status, 302);
+  assert.equal(res.location, "/preview.html?view=student&layout=mc-question");
+  assert.equal(res.cache, "no-cache");
+  assert.equal((await serve("/join.html?preview=1", { ASSETS: built, JOIN_PAGE: "legacy" })).body, "asset /join.html?preview=1");
+  assert.equal((await serve("/join.html?preview=1", { ASSETS: files(["/join.html"]) })).body, "asset /join.html?preview=1");
 });
 
 test("JOIN_PAGE=legacy switches /join.html back without a code change", async () => {

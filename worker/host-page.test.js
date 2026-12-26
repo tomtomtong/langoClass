@@ -26,12 +26,19 @@ test("/host.html sends the teacher to the React host and keeps the link", async 
   assert.equal((await serve("/host.html?theme=elderly")).location, "/host-next/?theme=elderly");
 });
 
-test("the old page stays at /legacy/host.html and behind ?legacy or ?preview", async () => {
+test("the old page stays at /legacy/host.html and behind ?legacy", async () => {
   assert.equal((await serve("/legacy/host.html?class=5")).body, "asset /host.html?class=5");
   assert.equal((await serve("/host.html?legacy=1")).body, "asset /host.html?legacy=1");
-  const preview = await serve("/host.html?preview=1");
-  assert.equal(preview.body, "asset /host.html?preview=1");
-  assert.equal(preview.cache, "no-cache");
+});
+
+test("?preview opens the preview page, or the old preview when the React host is not there", async () => {
+  const res = await serve("/host.html?preview=1&scene=quiz");
+  assert.equal(res.status, 302);
+  assert.equal(res.location, "/preview.html?view=host&scene=quiz");
+  assert.equal(res.cache, "no-cache");
+  assert.equal((await serve("/host.html?demo=quiz&lang=yue")).location, "/host-next/?demo=quiz&lang=yue");
+  assert.equal((await serve("/host.html?preview=1", { ASSETS: built, HOST_PAGE: "legacy" })).body, "asset /host.html?preview=1");
+  assert.equal((await serve("/host.html?preview=1", { ASSETS: files(["/host.html"]) })).body, "asset /host.html?preview=1");
 });
 
 test("HOST_PAGE=legacy keeps /host.html on the old page without a code change", async () => {

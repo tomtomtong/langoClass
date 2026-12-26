@@ -1133,7 +1133,7 @@ function exerciseMetaLabel(exercise) {
 function joinPreviewLayoutForExercise(exercise) {
   if (isWatchOnlyExercise(exercise)) return "video";
   if (isBuzzinExercise(exercise)) return "buzzin-join";
-  if (isOpenAnswerExercise(exercise)) return "buzzin-turn";
+  if (isOpenAnswerExercise(exercise)) return "open-answer";
   if (isLiveMcQuizExercise(exercise)) return "mc-question";
   return "mc-question";
 }
