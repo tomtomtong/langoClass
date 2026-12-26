@@ -1333,7 +1333,7 @@ function addHomeUploadFiles(fileList) {
     const key = aiFileKey(file);
     if (seen.has(key)) continue;
     if (totalBytes + file.size > HOME_UPLOAD_MAX_BYTES) {
-      setHomeUploadStatus(`Total upload size cannot exceed 100 MB.`, true);
+      setHomeUploadStatus(cmsT("cms.homeUpload.tooBig"), true);
       break;
     }
     seen.add(key);
@@ -1401,14 +1401,14 @@ function renderHomeUploadUi() {
       items.push(`
         <li class="home-upload-item">
           <span>${escapeHtml(name)} <span class="hint">${formatAiFileSize(file.size)}</span></span>
-          <button type="button" class="btn ghost home-upload-remove" data-home-file-index="${index}" aria-label="Remove ${escapeHtml(file.name)}">Remove</button>
+          <button type="button" class="btn ghost home-upload-remove" data-home-file-index="${index}" aria-label="${escapeHtml(cmsT("cms.homeUpload.removeFile", { name: file.name }))}">${escapeHtml(cmsT("cms.homeUpload.remove"))}</button>
         </li>`);
     }
     if (videoUrl) {
       items.push(`
         <li class="home-upload-item">
-          <span>Video link <span class="hint">${escapeHtml(videoUrl.length > 48 ? `${videoUrl.slice(0, 45)}…` : videoUrl)}</span></span>
-          <button type="button" class="btn ghost" id="home-upload-url-remove">Remove</button>
+          <span>${escapeHtml(cmsT("cms.homeUpload.videoLink"))} <span class="hint">${escapeHtml(videoUrl.length > 48 ? `${videoUrl.slice(0, 45)}…` : videoUrl)}</span></span>
+          <button type="button" class="btn ghost" id="home-upload-url-remove">${escapeHtml(cmsT("cms.homeUpload.remove"))}</button>
         </li>`);
     }
     if (items.length) {
@@ -1422,9 +1422,9 @@ function renderHomeUploadUi() {
 
   if (sizeEl) {
     if (files.length) {
-      sizeEl.textContent = `${files.length} file(s) · ${formatAiFileSize(totalBytes)} / 100 MB`;
+      sizeEl.textContent = cmsT("cms.homeUpload.files", { n: files.length, size: formatAiFileSize(totalBytes) });
     } else if (videoUrl) {
-      sizeEl.textContent = "Video link added";
+      sizeEl.textContent = cmsT("cms.homeUpload.videoAdded");
     } else {
       sizeEl.textContent = "";
     }
@@ -1434,13 +1434,14 @@ function renderHomeUploadUi() {
     assign.hidden = !hasHomeUploadMaterial();
   }
   if (hasHomeUploadMaterial()) {
+    window.openHomeUpload?.();
     renderHomeUploadCourseSelect();
   }
 }
 
 async function startHomeUploadGenerate() {
   if (!hasHomeUploadMaterial()) {
-    setHomeUploadStatus("Add files or a video link first.", true);
+    setHomeUploadStatus(cmsT("cms.homeUpload.needMaterial"), true);
     return;
   }
   const choice = $("#home-upload-course")?.value || "__new__";
@@ -1521,14 +1522,14 @@ function wireHomeUploadWorkflow() {
   urlAdd?.addEventListener("click", () => {
     const url = $("#home-upload-url")?.value.trim() || "";
     if (!url) {
-      setHomeUploadStatus("Paste a direct video link first.", true);
+      setHomeUploadStatus(cmsT("cms.homeUpload.needUrl"), true);
       urlInput?.focus();
       return;
     }
     try {
       new URL(url);
     } catch {
-      setHomeUploadStatus("Enter a valid URL.", true);
+      setHomeUploadStatus(cmsT("cms.homeUpload.badUrl"), true);
       return;
     }
     state.homeUploadVideoUrl = url;
@@ -1946,11 +1947,11 @@ async function exportAllCourses() {
   const error = $("#cms-list-error");
   error.textContent = "";
   btn.disabled = true;
-  status.textContent = "Preparing export…";
+  status.textContent = cmsT("cms.list.exporting");
 
   try {
     await downloadCourseExport("/api/cms/courses/export-all", `langoclass-courses-${Date.now()}.zip`);
-    status.textContent = "Export downloaded.";
+    status.textContent = cmsT("cms.list.exported");
   } catch (err) {
     status.textContent = "";
     error.textContent = err.message;
@@ -2118,16 +2119,14 @@ async function importOneCourse(file) {
   if (input) input.value = "";
 
   if (
-    !confirm(
-      "Import one course from this ZIP file?\n\nYour existing courses will stay unchanged. If the ZIP contains multiple courses, only the first one is imported."
-    )
+    !confirm(cmsT("cms.list.importConfirm"))
   ) {
     return;
   }
 
   btn.disabled = true;
   showImportDock(file.name);
-  status.textContent = "Preparing import…";
+  status.textContent = cmsT("cms.list.importing");
 
   try {
     const data = await importOneCourseChunked(file, (percent, label) => {
@@ -2712,7 +2711,7 @@ function renderGlobalAgent() {
         ? "Hi — highlight any question or answer on the left and click <strong>Add to chat</strong>, or type a revision here."
         : mode === "ai-review"
           ? "Hi — highlight any question text on the left and click <strong>Add to chat</strong>, or type a revision here."
-          : "Hi — I can help with courses, sections, AI generation, publishing, and hosting. What do you need?";
+          : escapeHtml(cmsT("cms.agent.hello"));
     const welcome =
       turns ||
       `<div class="cms-ai-agent-turn cms-ai-agent-turn--assistant cms-ai-agent-turn--welcome">
@@ -3079,11 +3078,13 @@ function showCmsScreen(id) {
   }
   if (appShell) appShell.hidden = isLogin;
 
+  const screen = document.querySelector(`#screen-cms-${id}`);
+  const isNewScreen = Boolean(screen && !screen.classList.contains("active"));
   document.querySelectorAll(".cms-app .screen, .app-main > section.screen").forEach((s) => {
     s.classList.remove("active");
   });
-  const screen = document.querySelector(`#screen-cms-${id}`);
   if (!screen) return;
+  if (isNewScreen) window.scrollTo(0, 0); // a new screen starts at its top
   screen.classList.add("active");
   cmsMotion()?.playCmsScreenEnter?.(screen);
   syncGlobalAgentDockVisibility();
@@ -3647,14 +3648,10 @@ async function loadDashboardProgress(pending) {
 async function enterHome() {
   showCmsScreen("home");
   syncCmsNavScreen("home");
-  const hello = $("#home-hello");
-  const school = $("#home-school");
-  const name = teacherDisplayName();
-  if (hello) hello.textContent = name ? `Hi, ${name}` : "Hi";
-  if (school) school.textContent = "... · ... · ...";
+  window.state = state;
+  window.renderCmsHomeLoading?.();
   try {
     // Independent requests: fetch in parallel instead of one after another.
-    window.state = state;
     const classesReady = loadClasses();
     // Progress only needs the class list, so start it as soon as classes arrive.
     const progressReady =
@@ -3675,7 +3672,7 @@ async function enterHome() {
     renderHomeUploadCourseSelect();
     renderHomeUploadUi();
   } catch {
-    /* home widgets are optional */
+    window.renderCmsHomeError?.();
   }
 }
 
@@ -4475,7 +4472,7 @@ async function enterCourseList() {
     renderCourseList();
   } else if (grid) {
     grid.hidden = false;
-    grid.innerHTML = `<p class="hint">Loading courses…</p>`;
+    grid.innerHTML = `<p class="visually-hidden" role="status">${escapeHtml(cmsT("cms.list.loading"))}</p>${`<div class="look-skeleton course-card-skeleton"></div>`.repeat(3)}`;
   }
 
   const loadId = ++courseListLoadId;
@@ -4532,66 +4529,50 @@ function courseAssignedClasses(course) {
     .filter(Boolean);
 }
 
-function courseClassUsageForList(course) {
-  const matches = courseAssignedClasses(course);
-  const classNames = matches.map((item) => item.name).filter(Boolean);
-  let studentCount = 0;
-  let known = matches.length > 0;
-  for (const item of matches) {
-    const count = classStudentCount(item);
-    if (count == null) known = false;
-    else studentCount += count;
-  }
-  return { classNames, studentCount: known ? studentCount : null };
-}
-
-function courseSectionProgressStatsForList(course) {
-  const total = Number(course.sectionCount) || 0;
+// How far the course got, in the server's own numbers: the class that is furthest, by name.
+function courseProgressLine(course) {
   const p = courseListProgress(course.id);
-  const percent = p?.percent ?? 0;
-  let completed = 0;
-  if (total > 0) {
-    if (isCourseListComplete(course)) completed = total;
-    else completed = Math.min(total, Math.floor((percent / 100) * total));
+  const sections = Number(course.sectionCount) || 0;
+  if (!p) {
+    if (!(state.homeCourseProgress instanceof Map) && state.classes?.length) return ""; // still loading
+    return sections ? cmsT("cms.list.sections", { n: sections }) : cmsT("cms.list.noExercises");
   }
-  return { total, completed, percent };
+  const total = Number(p.totalExercises) || 0;
+  if (!total) return cmsT("cms.list.noExercises");
+  if (!p.started) return cmsT("cms.list.notStarted", { total });
+  const classItem = (state.classes || []).find((c) => String(c.id) === String(p.classId));
+  const vars = { class: classItem?.name || cmsT("cms.list.classN", { id: p.classId }), done: p.completedCount || 0, total };
+  return cmsT(isCourseListComplete(course) ? "cms.list.done" : "cms.list.progress", vars);
 }
 
-function courseProgressMarkupForList(course) {
-  const { total, completed, percent } = courseSectionProgressStatsForList(course);
-  const complete = isCourseListComplete(course);
-  const label =
-    total > 0 ? `${completed} of ${total} sections completed` : "No sections yet";
-  return `
-    <div class="course-progress ${complete ? "is-complete" : ""}">
-      <div class="row course-progress-head">
-        <span class="hint">${escapeHtml(label)}</span>
-        <div class="course-progress-meta row">
-          ${complete ? `<span class="badge status-completed">Completed</span>` : ""}
-          <span class="course-progress-pct ${complete ? "is-complete" : ""}">${total > 0 ? `${percent}%` : "..."}</span>
-        </div>
-      </div>
-      <div class="bar ${complete ? "is-complete" : ""}" aria-hidden="true"><span style="width:${total > 0 ? percent : 0}%"></span></div>
-    </div>`;
+function courseClassesLine(course) {
+  const ids = course.classIds || [];
+  if (!ids.length) return cmsT("cms.list.anyClass");
+  const names = courseAssignedClasses(course).map((item) => item.name).filter(Boolean);
+  return names.length === ids.length ? names.join(", ") : cmsT("cms.list.nClasses", { n: ids.length });
 }
 
-function courseUsageMarkupForList(course) {
-  const usage = courseClassUsageForList(course);
-  const status = !usage.classNames.length
-    ? `<p class="hint">Not assigned to a class yet</p>`
-    : `<p class="course-usage-classes hint"><strong>Classes:</strong> ${escapeHtml(usage.classNames.join(", "))}</p>
-       <p class="course-usage-students hint">${usage.studentCount == null ? "..." : usage.studentCount} students using this course</p>`;
+// Which classes can use the course: one line, and a picker behind 改.
+function courseClassesMarkup(course) {
+  const open = state.courseClassPicker != null && String(state.courseClassPicker) === String(course.id);
+  const ids = course.classIds || [];
+  const chip = (value, label, on) =>
+    `<button type="button" class="course-class-chip${on ? " is-on" : ""}" data-assign-class="${escapeHtml(value)}" aria-pressed="${on ? "true" : "false"}">${escapeHtml(label)}</button>`;
   const chips = (state.classes || [])
-    .map((classItem) => {
-      const on = (course.classIds || []).some((id) => String(id) === String(classItem.id));
-      const title = classItem.name || `Class ${classItem.id}`;
-      return `<button type="button" class="course-class-chip${on ? " is-on" : ""}" data-assign-class="${escapeHtml(String(classItem.id))}" aria-pressed="${on ? "true" : "false"}">${escapeHtml(title)}</button>`;
-    })
+    .map((item) => chip(String(item.id), item.name || cmsT("cms.list.classN", { id: item.id }), ids.some((id) => String(id) === String(item.id))))
     .join("");
-  const picker = chips
-    ? `<div class="course-class-chips" role="group" aria-label="Assign to class">${chips}</div>`
-    : `<p class="hint">No classes found for this teacher.</p>`;
-  return `<div class="course-usage-meta course-assign">${status}${picker}</div>`;
+  const picker = !open
+    ? ""
+    : `<div class="course-class-chips" id="course-classes-${course.id}" role="group" aria-label="${escapeHtml(cmsT("cms.list.pickClasses"))}">${
+        chips ? chip("all", cmsT("cms.list.allClasses"), !ids.length) + chips : `<p class="hint">${escapeHtml(cmsT("cms.list.noClasses"))}</p>`
+      }</div>`;
+  return `<div class="course-classes">
+    <div class="course-classes-line">
+      <span class="course-classes-names">${escapeHtml(courseClassesLine(course))}</span>
+      <button type="button" class="course-classes-edit" data-class-picker aria-expanded="${open ? "true" : "false"}" aria-label="${escapeHtml(`${cmsT(open ? "cms.list.changeClose" : "cms.list.change")} · ${cmsT("cms.list.pickClasses")}`)}">${escapeHtml(cmsT(open ? "cms.list.changeClose" : "cms.list.change"))}</button>
+    </div>
+    ${picker}
+  </div>`;
 }
 
 async function persistCourseClassIds(course) {
@@ -4618,15 +4599,15 @@ async function persistCourseClassIds(course) {
   return course._classSaveFlight;
 }
 
+// classId null is the "every class" chip: a course with no class ticked is open to all of them.
 async function toggleCourseClassAssignment(courseId, classId) {
   const course = (state.courses || []).find((item) => String(item.id) === String(courseId));
-  const normalized = normalizeClientClassId(classId);
-  if (!course || normalized == null) return;
+  const normalized = classId == null ? null : normalizeClientClassId(classId);
+  if (!course || (classId != null && normalized == null)) return;
   const current = Array.isArray(course.classIds) ? course.classIds : [];
   const has = current.some((id) => String(id) === String(normalized));
-  course.classIds = has
-    ? current.filter((id) => String(id) !== String(normalized))
-    : [...current, normalized];
+  if (normalized == null) course.classIds = [];
+  else course.classIds = has ? current.filter((id) => String(id) !== String(normalized)) : [...current, normalized];
   if (state.editingCourse && String(state.editingCourse.id) === String(course.id)) {
     state.editingCourse.classIds = course.classIds;
   }
@@ -4635,31 +4616,69 @@ async function toggleCourseClassAssignment(courseId, classId) {
   try {
     await persistCourseClassIds(course);
   } catch (err) {
-    $("#cms-list-error").textContent = err.message || "Could not assign this course to the class.";
-    await enterCourseList();
+    await enterCourseList(); // reads the saved classes again, and clears the error line
+    $("#cms-list-error").textContent = err.message || cmsT("cms.list.assignFailed");
   }
 }
 
-function renderCourseListCover(course) {
-  const banner = courseBannerUrl(course);
-  if (banner) return `<div class="cover"><img alt="" src="${escapeHtml(banner)}" /></div>`;
-  return `<div class="cover alt"></div>`;
+function courseCardMarkup(course) {
+  const complete = isCourseListComplete(course);
+  const p = courseListProgress(course.id);
+  const percent = p?.started ? Math.max(0, Math.min(100, Number(p.percent) || 0)) : 0;
+  const badges = [
+    course.communityListingId ? cmsT("cms.list.shared") : "",
+    course.sourceCommunityId ? cmsT("cms.list.fromCommunity") : "",
+  ].filter(Boolean);
+  return `<article class="paper course-card${complete ? " is-completed" : ""}" data-id="${course.id}">
+    <div class="look-cover">
+      ${window.cmsCoverMarkup?.(course.name, course.banner) || ""}
+      ${complete ? `<span class="look-cover-done" aria-hidden="true">✓</span>` : ""}
+      ${percent ? `<span class="look-cover-bar" aria-hidden="true"><span style="width:${percent}%"></span></span>` : ""}
+    </div>
+    <div class="card-body">
+      <h2><button type="button" class="course-card-open">${escapeHtml(course.name)}</button></h2>
+      ${course.description ? `<p class="course-card-desc">${escapeHtml(course.description)}</p>` : ""}
+      ${badges.length ? `<div class="badges">${badges.map((text) => `<span class="badge">${escapeHtml(text)}</span>`).join("")}</div>` : ""}
+      <p class="course-card-progress">${escapeHtml(courseProgressLine(course)) || "&nbsp;"}</p>
+      ${courseClassesMarkup(course)}
+    </div>
+  </article>`;
+}
+
+// The grid is rebuilt on every change, so the control that had the keyboard focus gets it back.
+function focusedCourseCardControl(grid) {
+  const el = grid?.contains(document.activeElement) ? document.activeElement : null;
+  const card = el?.closest(".course-card");
+  if (!card) return "";
+  const control = el.dataset.assignClass
+    ? `[data-assign-class="${el.dataset.assignClass}"]`
+    : el.matches("[data-class-picker]")
+      ? "[data-class-picker]"
+      : ".course-card-open";
+  return `[data-id="${card.dataset.id}"] ${control}`;
 }
 
 function renderCourseList() {
   const grid = $("#courses-grid");
+  const focus = focusedCourseCardControl(grid);
+  // The entrance motion plays for a new list, not when a card already on screen changes.
+  const redraw = Boolean(grid?.querySelector(".course-card")) && grid.dataset.tab === state.coursesTab;
   const tab = state.coursesTab === "completed" || state.coursesTab === "in_progress" ? state.coursesTab : "all";
   state.coursesTab = tab;
+  const allCourses = state.courses || [];
   document.querySelectorAll("#courses-tabs .courses-tab").forEach((btn) => {
     const active = btn.getAttribute("data-courses-tab") === tab;
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-selected", active ? "true" : "false");
   });
-  const allCourses = state.courses || [];
+  document.querySelectorAll("#courses-tabs [data-courses-count]").forEach((el) => {
+    el.textContent = String(allCourses.filter((c) => courseMatchesListTab(c, el.dataset.coursesCount)).length);
+  });
   const filtered = allCourses.filter((c) => courseMatchesListTab(c, tab));
   const empty = !allCourses.length;
   const filteredEmpty = !empty && !filtered.length;
 
+  if ($("#courses-tabs")) $("#courses-tabs").hidden = empty;
   if ($("#courses-empty")) $("#courses-empty").hidden = !empty;
   if ($("#courses-filter-empty")) $("#courses-filter-empty").hidden = !filteredEmpty;
   if (!grid) return;
@@ -4669,33 +4688,14 @@ function renderCourseList() {
     return;
   }
 
-  grid.innerHTML = filtered
-    .map((course) => {
-      const complete = isCourseListComplete(course);
-      return `<article class="paper course-card${complete ? " is-completed" : ""}" data-id="${course.id}" tabindex="0">
-        ${renderCourseListCover(course)}
-        <div class="card-body">
-          <div class="course-card-title-row row">
-            <h2>${escapeHtml(course.name)}</h2>
-            ${complete ? `<span class="course-complete-mark">Completed</span>` : ""}
-          </div>
-          <p class="hint">${escapeHtml(course.description || "")}</p>
-          <div class="badges">
-            ${course.communityListingId ? `<span class="badge">Shared</span>` : ""}
-            ${course.sourceCommunityId ? `<span class="badge">From Community</span>` : ""}
-          </div>
-          ${courseProgressMarkupForList(course)}
-          ${courseUsageMarkupForList(course)}
-        </div>
-      </article>`;
-    })
-    .join("");
+  grid.innerHTML = filtered.map(courseCardMarkup).join("");
+  grid.dataset.tab = tab;
 
   grid.querySelectorAll(".course-card").forEach((card) => {
     const courseId = Number(card.dataset.id);
     // Hovering or focusing a card is a strong hint it is about to be opened.
     card.addEventListener("pointerenter", () => prefetchCourse(courseId), { once: true });
-    card.addEventListener("focus", () => prefetchCourse(courseId), { once: true });
+    card.querySelector(".course-card-open").addEventListener("focus", () => prefetchCourse(courseId), { once: true });
     const open = async () => {
       if (card.classList.contains("is-opening")) return;
       card.classList.add("is-opening");
@@ -4707,26 +4707,23 @@ function renderCourseList() {
         card.removeAttribute("aria-busy");
       }
     };
+    // The whole card opens the course, except the line about its classes.
     card.addEventListener("click", (event) => {
-      if (event.target.closest("[data-assign-class]")) return;
+      if (event.target.closest(".course-classes")) return;
       open();
     });
-    card.addEventListener("keydown", (e) => {
-      if (e.target.closest("[data-assign-class]")) return;
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        open();
-      }
+    card.querySelector("[data-class-picker]").addEventListener("click", () => {
+      state.courseClassPicker = String(state.courseClassPicker) === String(courseId) ? null : courseId;
+      renderCourseList();
     });
     card.querySelectorAll("[data-assign-class]").forEach((chip) => {
-      chip.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        toggleCourseClassAssignment(card.dataset.id, chip.dataset.assignClass);
+      chip.addEventListener("click", () => {
+        toggleCourseClassAssignment(courseId, chip.dataset.assignClass === "all" ? null : chip.dataset.assignClass);
       });
     });
   });
-  cmsMotion()?.playCmsListReveal?.(grid);
+  if (focus) grid.querySelector(focus)?.focus();
+  if (!redraw) cmsMotion()?.playCmsListReveal?.(grid);
 }
 
 function isSeededEmptySection(section) {
@@ -12871,46 +12868,19 @@ document.querySelectorAll("#screen-cms-edit .tab, .cms-tab").forEach((tab) => {
 });
 $("#btn-cover-upload")?.addEventListener("click", () => $("#course-banner-file")?.click());
 
-function cmsLanguageLabel(code) {
-  const locales = window.LangoI18n?.getLocales?.() || [];
-  return locales.find((locale) => locale.code === code)?.label || code;
-}
-
-function closeCmsLanguageMenu() {
-  const wrap = $("#cms-ui-language");
-  const trigger = $("#btn-cms-ui-language");
-  const menu = $("#cms-ui-language-menu");
-  if (!wrap || !trigger || !menu) return;
-  wrap.classList.remove("is-open");
-  trigger.setAttribute("aria-expanded", "false");
-  menu.hidden = true;
-}
-
-function openCmsLanguageMenu() {
-  const wrap = $("#cms-ui-language");
-  const trigger = $("#btn-cms-ui-language");
-  const menu = $("#cms-ui-language-menu");
-  if (!wrap || !trigger || !menu) return;
-  wrap.classList.add("is-open");
-  trigger.setAttribute("aria-expanded", "true");
-  menu.hidden = false;
-  const selected = menu.querySelector('[aria-selected="true"]');
-  (selected || menu.querySelector('[role="option"]'))?.focus?.();
-}
-
 function populateCmsLanguageSelect() {
   const menu = $("#cms-ui-language-menu");
-  const valueEl = $("#cms-ui-language-value");
   const i18n = window.LangoI18n;
   if (!menu || !i18n) return;
   const locales = i18n.getLocales();
   const current = i18n.getLocale();
+  const hadFocus = menu.contains(document.activeElement);
   menu.innerHTML = "";
   locales.forEach((locale) => {
     const option = document.createElement("li");
     option.className = "cms-language-option";
     option.setAttribute("role", "option");
-    option.setAttribute("tabindex", "-1");
+    option.setAttribute("tabindex", locale.code === current ? "0" : "-1");
     option.dataset.value = locale.code;
     option.setAttribute("aria-selected", locale.code === current ? "true" : "false");
     if (locale.code === current) option.classList.add("is-selected");
@@ -12923,7 +12893,7 @@ function populateCmsLanguageSelect() {
     option.append(label, check);
     menu.appendChild(option);
   });
-  if (valueEl) valueEl.textContent = cmsLanguageLabel(current);
+  if (hadFocus) menu.querySelector(".is-selected")?.focus();
 }
 
 function applyCmsUiLanguage() {
@@ -12939,11 +12909,8 @@ function applyCmsUiLanguage() {
   syncCommunityShareUi();
   if ($("#screen-cms-home")?.classList.contains("active")) {
     renderHomeUploadCourseSelect();
-    const hello = $("#home-hello");
-    const school = $("#home-school");
-    const name = teacherDisplayName();
-    if (hello) hello.textContent = name ? `Hi, ${name}` : "Hi";
-    if (school) school.textContent = "... · ... · ...";
+    renderHomeUploadUi();
+    window.renderCmsHomeGreeting?.();
   }
   if ($("#screen-cms-list")?.classList.contains("active")) renderCourseList();
   if ($("#screen-cms-community")?.classList.contains("active")) {
@@ -12985,54 +12952,26 @@ function setCmsUiLocale(locale) {
   if (!i18n) return;
   i18n.setLocale(locale, { persist: true, apply: true });
   applyCmsUiLanguage();
-  closeCmsLanguageMenu();
 }
 
+// The languages are a list inside the settings panel (cms-ui-bridge.js wireMenus opens the panel).
 function setupCmsLanguage() {
-  $("#btn-cms-ui-language")?.addEventListener("click", (event) => {
-    event.stopPropagation();
-    const wrap = $("#cms-ui-language");
-    if (wrap?.classList.contains("is-open")) {
-      closeCmsLanguageMenu();
-      return;
-    }
-    populateCmsLanguageSelect();
-    openCmsLanguageMenu();
-  });
-  $("#cms-ui-language-menu")?.addEventListener("click", (event) => {
+  const menu = $("#cms-ui-language-menu");
+  menu?.addEventListener("click", (event) => {
     const option = event.target.closest('[role="option"]');
-    if (!option?.dataset.value) return;
-    setCmsUiLocale(option.dataset.value);
+    if (option?.dataset.value) setCmsUiLocale(option.dataset.value);
   });
-  document.addEventListener("click", (event) => {
-    const wrap = $("#cms-ui-language");
-    if (!wrap?.classList.contains("is-open")) return;
-    if (wrap.contains(event.target)) return;
-    closeCmsLanguageMenu();
-  });
-  document.addEventListener("keydown", (event) => {
-    const wrap = $("#cms-ui-language");
-    if (!wrap?.classList.contains("is-open")) return;
-    const options = [...(wrap.querySelectorAll('[role="option"]') || [])];
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closeCmsLanguageMenu();
-      $("#btn-cms-ui-language")?.focus();
-      return;
-    }
-    if (!options.length) return;
+  menu?.addEventListener("keydown", (event) => {
+    const options = [...menu.querySelectorAll('[role="option"]')];
     const index = options.indexOf(document.activeElement);
-    if (event.key === "ArrowDown") {
+    if (index < 0) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      options[(index + 1 + options.length) % options.length]?.focus();
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      options[(index - 1 + options.length) % options.length]?.focus();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      options[(index + step + options.length) % options.length].focus();
     } else if (event.key === "Enter" || event.key === " ") {
-      if (document.activeElement?.getAttribute?.("role") === "option") {
-        event.preventDefault();
-        setCmsUiLocale(document.activeElement.dataset.value);
-      }
+      event.preventDefault();
+      setCmsUiLocale(options[index].dataset.value);
     }
   });
   window.LangoI18n?.onChange?.(() => applyCmsUiLanguage());

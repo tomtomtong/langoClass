@@ -15,22 +15,70 @@
   // The home page's own words, in the CMS languages (English for the rest).
   const HOME_MESSAGES = {
     en: {
-      "cms.homeDash.courses": "Courses",
-      "cms.homeDash.completed": "Completed",
-      "cms.homeDash.classes": "Classes",
+      "cms.nav.settings": "Settings",
+      "cms.nav.language": "Language",
+      "cms.agent.hello": "Hi! I can help with courses, sections, AI exercises, sharing and teaching. What do you need?",
+      "cms.homeDash.host": "Teach",
+      "cms.homeDash.morning": "Good morning, {name}",
+      "cms.homeDash.afternoon": "Good afternoon, {name}",
+      "cms.homeDash.evening": "Good evening, {name}",
+      "cms.homeDash.fromMaterials": "Section from your files",
+      "cms.homeDash.continue": "Continue last class",
+      "cms.homeDash.firstLesson": "Ready to start",
+      "cms.homeDash.nextUp": "Next course",
+      "cms.homeDash.lastSection": "Last time: {section}",
+      "cms.homeDash.exercises": "{done} of {total} exercises done",
+      "cms.homeDash.noExercises": "No exercises yet",
+      "cms.homeDash.classesTitle": "Your classes",
+      "cms.homeDash.otherClasses": "Your other classes",
+      "cms.homeDash.week": "Last 7 days",
+      "cms.homeDash.weekLine": "{n} of {total} classes had a lesson",
+      "cms.homeDash.finished": "Courses finished",
+      "cms.homeDash.moreClasses": "+{n} more",
+      "cms.homeDash.taught": "had a lesson",
+      "cms.homeDash.notTaught": "no lesson yet",
+      "cms.homeDash.noClassesTitle": "No classes yet",
+      "cms.homeDash.noClassesBody": "Your classes show up here once your school adds them. You can build courses now.",
+      "cms.homeDash.noCoursesTitle": "Make your first course",
+      "cms.homeDash.noCoursesBody": "Start from a blank course, or turn a file you already have into a section.",
+      "cms.homeDash.allDoneTitle": "Every course is finished",
+      "cms.homeDash.allDoneBody": "Make a new course, or pick one from Community.",
+      "cms.homeDash.browse": "Look in Community",
+      "cms.homeDash.noProgress": "Progress is not available right now",
+      "cms.homeDash.loadFailed": "This page did not load.",
+      "cms.homeDash.retry": "Try again",
+      "cms.list.more": "More",
+      "cms.list.tabOpen": "Not finished",
+      "cms.list.progress": "{class}: {done} of {total} exercises done",
+      "cms.list.notStarted": "Not started · {total} exercises",
+      "cms.list.done": "Finished with {class} · {total} exercises",
+      "cms.list.noExercises": "No exercises yet",
+      "cms.list.sections": "{n} sections",
+      "cms.list.anyClass": "Every class can use it",
+      "cms.list.change": "Change",
+      "cms.list.changeClose": "Done",
+      "cms.list.pickClasses": "Classes that can use this course",
+      "cms.list.noClasses": "You have no classes yet.",
+      "cms.list.loading": "Loading courses…",
+      "cms.list.assignFailed": "Could not change the classes for this course.",
+      "cms.list.exporting": "Preparing export…",
+      "cms.list.exported": "Export downloaded.",
+      "cms.list.importing": "Preparing import…",
+      "cms.list.importConfirm": "Import one course from this ZIP file?\n\nYour existing courses stay as they are. If the ZIP has several courses, only the first is imported.",
+      "cms.homeUpload.remove": "Remove",
+      "cms.homeUpload.removeFile": "Remove {name}",
+      "cms.homeUpload.videoLink": "Video link",
+      "cms.homeUpload.videoAdded": "Video link added",
+      "cms.homeUpload.files": "{n} files · {size} / 100 MB",
+      "cms.homeUpload.tooBig": "The files can be 100 MB in total.",
+      "cms.homeUpload.needUrl": "Paste a direct video link first.",
+      "cms.homeUpload.badUrl": "That is not a valid link.",
+      "cms.homeUpload.needMaterial": "Add files or a video link first.",
       "cms.homeDash.students": "Students",
-      "cms.homeDash.avgProgress": "Avg. progress",
-      "cms.homeDash.hostedWeek": "Classes hosted this week",
       "cms.homeDash.summary": "{date} · {classes} classes · {courses} courses",
-      "cms.homeDash.lastHost": "Last Host · {date}",
-      "cms.homeDash.noHost": "No Host yet",
-      "cms.homeDash.classLineNoCount": "{percent}% complete",
-      "cms.homeDash.noClasses": "No classes yet.",
-      "cms.homeDash.host": "Host",
+      "cms.homeDash.lastHost": "Last lesson · {date}",
+      "cms.homeDash.noHost": "No lesson yet",
       "cms.homeDash.viewDashboard": "See progress",
-      "cms.homeDash.todayTitle": "Today's classes",
-      "cms.homeDash.todayHint": "Each class with where it stopped. Press Host to carry on.",
-      "cms.homeDash.next": "Next: {course} · {section}",
       "cms.homeDash.nextCourse": "Next: {course}",
       "cms.homeDash.start": "Start: {course}",
       "cms.homeDash.allDone": "Every course finished",
@@ -79,22 +127,70 @@
       "cms.autoclass.lang.ja": "Japanese",
     },
     "zh-TW": {
-      "cms.homeDash.courses": "課程",
-      "cms.homeDash.completed": "已完成",
-      "cms.homeDash.classes": "班別",
+      "cms.nav.settings": "設定",
+      "cms.nav.language": "語言",
+      "cms.agent.hello": "您好！課程、單元、AI 出題、分享和上課，我都可以幫忙。想做什麼？",
+      "cms.homeDash.morning": "早安，{name}",
+      "cms.homeDash.afternoon": "午安，{name}",
+      "cms.homeDash.evening": "晚上好，{name}",
+      "cms.homeDash.fromMaterials": "用教材建立單元",
+      "cms.homeDash.continue": "繼續上次",
+      "cms.homeDash.firstLesson": "可以開始",
+      "cms.homeDash.nextUp": "下一個課程",
+      "cms.homeDash.lastSection": "上次教到：{section}",
+      "cms.homeDash.exercises": "完成 {done} / {total} 個練習",
+      "cms.homeDash.noExercises": "還沒有練習",
+      "cms.homeDash.classesTitle": "你的班",
+      "cms.homeDash.otherClasses": "其他班",
+      "cms.homeDash.week": "最近 7 天",
+      "cms.homeDash.weekLine": "{total} 個班有 {n} 個上過課",
+      "cms.homeDash.finished": "教完的課程",
+      "cms.homeDash.moreClasses": "還有 {n} 個",
+      "cms.homeDash.taught": "上過課",
+      "cms.homeDash.notTaught": "還沒上課",
+      "cms.homeDash.noClassesTitle": "還沒有班別",
+      "cms.homeDash.noClassesBody": "學校加好班別後就會在這裡出現。你可以先準備課程。",
+      "cms.homeDash.noCoursesTitle": "建立第一個課程",
+      "cms.homeDash.noCoursesBody": "可以由空白課程開始，或者用現有的檔案做一個單元。",
+      "cms.homeDash.allDoneTitle": "所有課程都教完了",
+      "cms.homeDash.allDoneBody": "建立新課程，或者去社群選一個。",
+      "cms.homeDash.browse": "去社群看看",
+      "cms.homeDash.noProgress": "現在看不到進度",
+      "cms.homeDash.loadFailed": "這一頁載入失敗。",
+      "cms.homeDash.retry": "再試一次",
+      "cms.list.more": "更多",
+      "cms.list.tabOpen": "未教完",
+      "cms.list.progress": "{class}：完成 {done} / {total} 個練習",
+      "cms.list.notStarted": "還沒開始 · {total} 個練習",
+      "cms.list.done": "{class} 已教完 · {total} 個練習",
+      "cms.list.noExercises": "還沒有練習",
+      "cms.list.sections": "{n} 個單元",
+      "cms.list.anyClass": "所有班都可以用",
+      "cms.list.change": "更改",
+      "cms.list.changeClose": "完成",
+      "cms.list.pickClasses": "可以用這個課程的班",
+      "cms.list.noClasses": "你還沒有班別。",
+      "cms.list.loading": "載入課程中…",
+      "cms.list.assignFailed": "無法更改這個課程的班別。",
+      "cms.list.exporting": "正在準備匯出…",
+      "cms.list.exported": "已下載匯出檔案。",
+      "cms.list.importing": "正在準備匯入…",
+      "cms.list.importConfirm": "要從這個 ZIP 檔案匯入一個課程嗎？\n\n你現有的課程不會改變。如果 ZIP 裡有幾個課程，只會匯入第一個。",
+      "cms.homeUpload.remove": "移除",
+      "cms.homeUpload.removeFile": "移除 {name}",
+      "cms.homeUpload.videoLink": "影片連結",
+      "cms.homeUpload.videoAdded": "已加入影片連結",
+      "cms.homeUpload.files": "{n} 個檔案 · {size} / 100 MB",
+      "cms.homeUpload.tooBig": "檔案合計最大 100 MB。",
+      "cms.homeUpload.needUrl": "請先貼上影片連結。",
+      "cms.homeUpload.badUrl": "這個連結不正確。",
+      "cms.homeUpload.needMaterial": "請先加入檔案或影片連結。",
       "cms.homeDash.students": "學生",
-      "cms.homeDash.avgProgress": "平均進度",
-      "cms.homeDash.hostedWeek": "本週上過課的班別",
       "cms.homeDash.summary": "{date} · {classes} 個班 · {courses} 個課程",
       "cms.homeDash.lastHost": "上次上課 · {date}",
       "cms.homeDash.noHost": "未上過課",
-      "cms.homeDash.classLineNoCount": "完成 {percent}%",
-      "cms.homeDash.noClasses": "還沒有班別。",
       "cms.homeDash.host": "上課",
       "cms.homeDash.viewDashboard": "查看進度",
-      "cms.homeDash.todayTitle": "今天的班",
-      "cms.homeDash.todayHint": "每個班上次停在哪裡。按「上課」繼續。",
-      "cms.homeDash.next": "下一堂：{course} · {section}",
       "cms.homeDash.nextCourse": "下一堂：{course}",
       "cms.homeDash.start": "開始：{course}",
       "cms.homeDash.allDone": "所有課程已完成",
@@ -143,22 +239,70 @@
       "cms.autoclass.lang.ja": "日文",
     },
     yue: {
-      "cms.homeDash.courses": "課程",
-      "cms.homeDash.completed": "完成咗",
-      "cms.homeDash.classes": "班別",
+      "cms.nav.settings": "設定",
+      "cms.nav.language": "語言",
+      "cms.agent.hello": "你好！課程、單元、AI 出題、分享同上堂，我都幫到手。想做啲乜？",
+      "cms.homeDash.morning": "早晨，{name}",
+      "cms.homeDash.afternoon": "午安，{name}",
+      "cms.homeDash.evening": "你好，{name}",
+      "cms.homeDash.fromMaterials": "用教材開單元",
+      "cms.homeDash.continue": "繼續上次",
+      "cms.homeDash.firstLesson": "可以開始",
+      "cms.homeDash.nextUp": "下一個課程",
+      "cms.homeDash.lastSection": "上次教到：{section}",
+      "cms.homeDash.exercises": "做咗 {done} / {total} 個練習",
+      "cms.homeDash.noExercises": "未有練習",
+      "cms.homeDash.classesTitle": "你嘅班",
+      "cms.homeDash.otherClasses": "其他班",
+      "cms.homeDash.week": "最近 7 日",
+      "cms.homeDash.weekLine": "{total} 個班有 {n} 個上過堂",
+      "cms.homeDash.finished": "教完嘅課程",
+      "cms.homeDash.moreClasses": "仲有 {n} 個",
+      "cms.homeDash.taught": "上過堂",
+      "cms.homeDash.notTaught": "未上堂",
+      "cms.homeDash.noClassesTitle": "未有班別",
+      "cms.homeDash.noClassesBody": "學校加好班別就會喺度出現。你可以先準備課程。",
+      "cms.homeDash.noCoursesTitle": "開第一個課程",
+      "cms.homeDash.noCoursesBody": "可以由空白課程開始，或者用現有嘅檔案整一個單元。",
+      "cms.homeDash.allDoneTitle": "所有課程都教完喇",
+      "cms.homeDash.allDoneBody": "開個新課程，或者去社群揀一個。",
+      "cms.homeDash.browse": "去社群睇下",
+      "cms.homeDash.noProgress": "而家睇唔到進度",
+      "cms.homeDash.loadFailed": "呢一頁載入唔到。",
+      "cms.homeDash.retry": "再試一次",
+      "cms.list.more": "更多",
+      "cms.list.tabOpen": "未教完",
+      "cms.list.progress": "{class}：做咗 {done} / {total} 個練習",
+      "cms.list.notStarted": "未開始 · {total} 個練習",
+      "cms.list.done": "{class} 教完 · {total} 個練習",
+      "cms.list.noExercises": "未有練習",
+      "cms.list.sections": "{n} 個單元",
+      "cms.list.anyClass": "所有班都用得",
+      "cms.list.change": "改",
+      "cms.list.changeClose": "搞掂",
+      "cms.list.pickClasses": "用得呢個課程嘅班",
+      "cms.list.noClasses": "你未有班別。",
+      "cms.list.loading": "載入緊課程…",
+      "cms.list.assignFailed": "改唔到呢個課程嘅班別。",
+      "cms.list.exporting": "準備緊匯出…",
+      "cms.list.exported": "匯出檔案下載咗。",
+      "cms.list.importing": "準備緊匯入…",
+      "cms.list.importConfirm": "由呢個 ZIP 檔案匯入一個課程？\n\n你現有嘅課程唔會變。如果 ZIP 入面有幾個課程，只會匯入第一個。",
+      "cms.homeUpload.remove": "拎走",
+      "cms.homeUpload.removeFile": "拎走 {name}",
+      "cms.homeUpload.videoLink": "影片連結",
+      "cms.homeUpload.videoAdded": "加咗影片連結",
+      "cms.homeUpload.files": "{n} 個檔案 · {size} / 100 MB",
+      "cms.homeUpload.tooBig": "檔案合共最大 100 MB。",
+      "cms.homeUpload.needUrl": "請先貼影片連結。",
+      "cms.homeUpload.badUrl": "呢個連結唔啱。",
+      "cms.homeUpload.needMaterial": "請先加檔案或者影片連結。",
       "cms.homeDash.students": "學生",
-      "cms.homeDash.avgProgress": "平均進度",
-      "cms.homeDash.hostedWeek": "今個禮拜上過堂嘅班",
       "cms.homeDash.summary": "{date} · {classes} 個班 · {courses} 個課程",
       "cms.homeDash.lastHost": "上次上堂 · {date}",
       "cms.homeDash.noHost": "未上過堂",
-      "cms.homeDash.classLineNoCount": "完成咗 {percent}%",
-      "cms.homeDash.noClasses": "未有班別。",
       "cms.homeDash.host": "上堂",
       "cms.homeDash.viewDashboard": "睇進度",
-      "cms.homeDash.todayTitle": "今日嘅班",
-      "cms.homeDash.todayHint": "每個班上次去到邊。㩒「上堂」繼續。",
-      "cms.homeDash.next": "下一堂：{course} · {section}",
       "cms.homeDash.nextCourse": "下一堂：{course}",
       "cms.homeDash.start": "開始：{course}",
       "cms.homeDash.allDone": "所有課程都完成咗",
@@ -207,22 +351,70 @@
       "cms.autoclass.lang.ja": "日文",
     },
     "zh-CN": {
-      "cms.homeDash.courses": "课程",
-      "cms.homeDash.completed": "已完成",
-      "cms.homeDash.classes": "班级",
+      "cms.nav.settings": "设置",
+      "cms.nav.language": "语言",
+      "cms.agent.hello": "您好！课程、单元、AI 出题、分享和上课，我都可以帮忙。想做什么？",
+      "cms.homeDash.morning": "早上好，{name}",
+      "cms.homeDash.afternoon": "下午好，{name}",
+      "cms.homeDash.evening": "晚上好，{name}",
+      "cms.homeDash.fromMaterials": "用教材创建单元",
+      "cms.homeDash.continue": "继续上次",
+      "cms.homeDash.firstLesson": "可以开始",
+      "cms.homeDash.nextUp": "下一个课程",
+      "cms.homeDash.lastSection": "上次教到：{section}",
+      "cms.homeDash.exercises": "完成 {done} / {total} 个练习",
+      "cms.homeDash.noExercises": "还没有练习",
+      "cms.homeDash.classesTitle": "你的班",
+      "cms.homeDash.otherClasses": "其他班",
+      "cms.homeDash.week": "最近 7 天",
+      "cms.homeDash.weekLine": "{total} 个班有 {n} 个上过课",
+      "cms.homeDash.finished": "教完的课程",
+      "cms.homeDash.moreClasses": "还有 {n} 个",
+      "cms.homeDash.taught": "上过课",
+      "cms.homeDash.notTaught": "还没上课",
+      "cms.homeDash.noClassesTitle": "还没有班级",
+      "cms.homeDash.noClassesBody": "学校加好班级后就会在这里出现。你可以先准备课程。",
+      "cms.homeDash.noCoursesTitle": "创建第一个课程",
+      "cms.homeDash.noCoursesBody": "可以从空白课程开始，或者用现有的文件做一个单元。",
+      "cms.homeDash.allDoneTitle": "所有课程都教完了",
+      "cms.homeDash.allDoneBody": "创建新课程，或者去社区选一个。",
+      "cms.homeDash.browse": "去社区看看",
+      "cms.homeDash.noProgress": "现在看不到进度",
+      "cms.homeDash.loadFailed": "这一页加载失败。",
+      "cms.homeDash.retry": "再试一次",
+      "cms.list.more": "更多",
+      "cms.list.tabOpen": "未教完",
+      "cms.list.progress": "{class}：完成 {done} / {total} 个练习",
+      "cms.list.notStarted": "还没开始 · {total} 个练习",
+      "cms.list.done": "{class} 已教完 · {total} 个练习",
+      "cms.list.noExercises": "还没有练习",
+      "cms.list.sections": "{n} 个单元",
+      "cms.list.anyClass": "所有班都可以用",
+      "cms.list.change": "更改",
+      "cms.list.changeClose": "完成",
+      "cms.list.pickClasses": "可以用这个课程的班",
+      "cms.list.noClasses": "你还没有班级。",
+      "cms.list.loading": "正在加载课程…",
+      "cms.list.assignFailed": "无法更改这个课程的班级。",
+      "cms.list.exporting": "正在准备导出…",
+      "cms.list.exported": "已下载导出文件。",
+      "cms.list.importing": "正在准备导入…",
+      "cms.list.importConfirm": "要从这个 ZIP 文件导入一个课程吗？\n\n你现有的课程不会改变。如果 ZIP 里有几个课程，只会导入第一个。",
+      "cms.homeUpload.remove": "移除",
+      "cms.homeUpload.removeFile": "移除 {name}",
+      "cms.homeUpload.videoLink": "视频链接",
+      "cms.homeUpload.videoAdded": "已加入视频链接",
+      "cms.homeUpload.files": "{n} 个文件 · {size} / 100 MB",
+      "cms.homeUpload.tooBig": "文件合计最大 100 MB。",
+      "cms.homeUpload.needUrl": "请先粘贴视频链接。",
+      "cms.homeUpload.badUrl": "这个链接不正确。",
+      "cms.homeUpload.needMaterial": "请先加入文件或视频链接。",
       "cms.homeDash.students": "学生",
-      "cms.homeDash.avgProgress": "平均进度",
-      "cms.homeDash.hostedWeek": "本周上过课的班级",
       "cms.homeDash.summary": "{date} · {classes} 个班 · {courses} 个课程",
       "cms.homeDash.lastHost": "上次上课 · {date}",
       "cms.homeDash.noHost": "还没上过课",
-      "cms.homeDash.classLineNoCount": "完成 {percent}%",
-      "cms.homeDash.noClasses": "还没有班级。",
       "cms.homeDash.host": "上课",
       "cms.homeDash.viewDashboard": "查看进度",
-      "cms.homeDash.todayTitle": "今天的班",
-      "cms.homeDash.todayHint": "每个班上次停在哪里。按「上课」继续。",
-      "cms.homeDash.next": "下一堂：{course} · {section}",
       "cms.homeDash.nextCourse": "下一堂：{course}",
       "cms.homeDash.start": "开始：{course}",
       "cms.homeDash.allDone": "所有课程已完成",
@@ -301,16 +493,6 @@
     return d.toLocaleDateString(homeLocale(), { month: "short", day: "numeric" });
   }
 
-  function courseProgressMeta(courseId, progressMap) {
-    return progressMap.get(Number(courseId)) || null;
-  }
-
-  function isCourseComplete(course, progressMap) {
-    const p = courseProgressMeta(course.id, progressMap);
-    if (!p) return false;
-    return p.totalExercises > 0 && p.completedCount >= p.totalExercises;
-  }
-
   // One class on the home page: how far its started courses got, and when it last had a Host.
   function summarizeClass(rows) {
     const started = rows.filter((row) => row.started);
@@ -355,76 +537,214 @@
     return map;
   }
 
-  function statDisplay(value) {
-    if (value === null || value === undefined || value === "") return "...";
-    if (typeof value === "number" && Number.isNaN(value)) return "...";
-    return value;
-  }
-
-  function renderDashStats(container, stats) {
-    if (!container) return;
-    container.innerHTML = stats
-      .map(
-        (s) =>
-          `<article class="paper dash-stat"><div class="dash-num">${escapeHtml(String(statDisplay(s.value)))}</div><div class="hint">${escapeHtml(s.label)}</div></article>`
-      )
-      .join("");
-  }
-
   window.loadHomeCourseProgressMap = loadHomeCourseProgressMap;
+
+  // ---- Shared pieces of the new look (Home and My courses) ----
+
+  // The host's own colours for a course with no cover (rn/apps/host colourOf), so a course looks
+  // the same in both places.
+  const COVER_COLOURS = [
+    ["#7C3AED", "#DB2777"],
+    ["#0F766E", "#0369A1"],
+    ["#C2410C", "#BE123C"],
+    ["#1D4ED8", "#6D28D9"],
+  ];
+
+  function coverMarkup(name, banner) {
+    const url = banner && typeof courseBannerUrl === "function" ? courseBannerUrl({ banner }) : "";
+    if (url) return `<img class="look-cover-img" alt="" loading="lazy" src="${escapeHtml(url)}" data-cover-name="${escapeHtml(name || "")}" />`;
+    const sum = [...String(name || "")].reduce((n, ch) => n + ch.codePointAt(0), 0);
+    const [from, to] = COVER_COLOURS[sum % COVER_COLOURS.length];
+    return `<div class="look-cover-name" aria-hidden="true" style="background:linear-gradient(135deg,${from},${to})"><span>${escapeHtml(name || "")}</span></div>`;
+  }
+  window.cmsCoverMarkup = coverMarkup;
+  // A cover that no longer loads becomes the coloured one (error events do not bubble: capture).
+  document.addEventListener(
+    "error",
+    (event) => {
+      const img = event.target;
+      if (img?.classList?.contains("look-cover-img")) img.outerHTML = coverMarkup(img.dataset.coverName, "");
+    },
+    true
+  );
+
+  // A progress ring. It only repeats the "13 / 20" text beside it, so screen readers skip it.
+  function ringMarkup(percent, cls = "") {
+    const value = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    const done = value >= 100;
+    return `<span class="look-ring ${cls}${done ? " is-done" : ""}" aria-hidden="true">
+      <svg viewBox="0 0 44 44"><circle class="look-ring-track" cx="22" cy="22" r="18" /><circle class="look-ring-value" cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="${value} 100" /></svg>
+      <span>${done ? "✓" : `${value}%`}</span>
+    </span>`;
+  }
+
+  function greeting() {
+    const name = typeof teacherDisplayName === "function" ? teacherDisplayName() : "";
+    const hour = new Date().getHours();
+    const key = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+    return homeT(`cms.homeDash.${key}`, { name }).replace(/[，,]\s*$/, "");
+  }
+
+  function renderHomeGreeting() {
+    const hello = document.getElementById("home-hello");
+    const line = document.getElementById("home-school");
+    if (hello) hello.textContent = greeting();
+    if (!line) return;
+    const date = new Date().toLocaleDateString(homeLocale(), { weekday: "long", month: "long", day: "numeric" });
+    line.textContent = window.state?.coursesLoaded
+      ? homeT("cms.homeDash.summary", { date, classes: (window.state.classes || []).length, courses: (window.state.courses || []).length })
+      : date;
+  }
+  window.renderCmsHomeGreeting = renderHomeGreeting;
+
+  // Grey shapes while the first data loads. Coming back to Home keeps the last content instead.
+  window.renderCmsHomeLoading = function renderCmsHomeLoading() {
+    renderHomeGreeting();
+    if (window.state?.coursesLoaded && window.state?.homeClassSummary) return;
+    const lead = document.getElementById("home-continue");
+    if (lead) lead.innerHTML = `<div class="look-skeleton home-continue-skeleton"></div>`;
+  };
+
+  window.renderCmsHomeError = function renderCmsHomeError() {
+    if (window.state?.coursesLoaded && window.state?.homeClassSummary) return; // the last content is still there
+    const lead = document.getElementById("home-continue");
+    if (!lead) return;
+    lead.parentElement.classList.add("is-single");
+    lead.innerHTML = `<div class="paper home-empty" role="alert"><div><h2>${escapeHtml(homeT("cms.homeDash.loadFailed"))}</h2><div class="row"><button type="button" class="btn primary" data-home-retry>${escapeHtml(homeT("cms.homeDash.retry"))}</button></div></div></div>`;
+    lead.querySelector("[data-home-retry]").addEventListener("click", () => {
+      if (typeof enterHome === "function") enterHome();
+    });
+  };
+
+  const hostLink = (cl, next) => {
+    const params = new URLSearchParams({ class: String(cl.id) });
+    if (next) params.set("course", String(next.courseId));
+    return `/host.html?${params.toString()}`;
+  };
+  const hostIcon = `<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/></svg>`;
+  const exerciseLine = (row) =>
+    row.totalExercises > 0
+      ? homeT("cms.homeDash.exercises", { done: row.completedCount || 0, total: row.totalExercises })
+      : homeT("cms.homeDash.noExercises");
+
+  function openClassProgress(classId) {
+    if (window.state) window.state.dashboardClassId = dashboardClassIdOf(classId);
+    if (typeof enterDashboard === "function") enterDashboard();
+  }
+  function wireProgressButtons(root) {
+    root.querySelectorAll("[data-progress]").forEach((btn) => {
+      btn.addEventListener("click", () => openClassProgress(btn.dataset.progress));
+    });
+  }
+
+  // The class to carry on with: the one taught last that still has something to teach, or, before
+  // the first lesson, the first class that has a course.
+  function pickLeadClass(classes, summaries) {
+    const open = classes.filter((cl) => summaries.get(String(cl.id))?.next);
+    const taught = open.filter((cl) => summaries.get(String(cl.id)).lastHostAt);
+    taught.sort((a, b) => Date.parse(summaries.get(String(b.id)).lastHostAt) - Date.parse(summaries.get(String(a.id)).lastHostAt));
+    return taught[0] || open[0] || null;
+  }
+
+  function renderHomeLead(box, classes, courses, summaries) {
+    const cl = pickLeadClass(classes, summaries);
+    if (cl) {
+      const sum = summaries.get(String(cl.id));
+      const next = sum.next;
+      const kicker = next.started ? "continue" : sum.lastHostAt ? "nextUp" : "firstLesson";
+      const last = formatHomeDate(sum.lastHostAt);
+      const facts = [
+        next.lastSectionTitle ? homeT("cms.homeDash.lastSection", { section: next.lastSectionTitle }) : "",
+        last ? homeT("cms.homeDash.lastHost", { date: last }) : "",
+      ].filter(Boolean);
+      box.innerHTML = `<article class="home-continue">
+        <div class="home-continue-cover">${coverMarkup(next.name, next.banner)}</div>
+        <div class="home-continue-body">
+          <p class="home-continue-kicker">${escapeHtml(homeT(`cms.homeDash.${kicker}`))}</p>
+          <h2><span class="home-continue-class">${escapeHtml(cl.name)}</span>${escapeHtml(next.name)}</h2>
+          ${facts.map((fact) => `<p class="home-continue-fact">${escapeHtml(fact)}</p>`).join("")}
+          <div class="home-continue-progress">${ringMarkup(next.percent, "is-on-dark")}<span>${escapeHtml(exerciseLine(next))}</span></div>
+          <div class="home-continue-actions">
+            <a class="btn btn-teach is-big" href="${escapeHtml(hostLink(cl, next))}">${hostIcon}${escapeHtml(homeT("cms.homeDash.host"))}</a>
+            <button class="btn home-continue-more" type="button" data-progress="${escapeHtml(String(cl.id))}">${escapeHtml(homeT("cms.homeDash.viewDashboard"))}</button>
+          </div>
+        </div>
+      </article>`;
+      return cl;
+    }
+    const known = !classes.length || classes.some((item) => summaries.has(String(item.id)));
+    const kind = !classes.length ? "noClasses" : !courses.length ? "noCourses" : known ? "allDone" : "";
+    if (!kind) {
+      box.innerHTML = `<div class="paper home-empty"><div><h2>${escapeHtml(homeT("cms.homeDash.noProgress"))}</h2></div></div>`;
+      return null;
+    }
+    const button =
+      kind === "allDone"
+        ? `<button class="btn primary" type="button" data-home="community">${escapeHtml(homeT("cms.homeDash.browse"))}</button>`
+        : `<button class="btn primary" type="button" data-home="create">${escapeHtml(homeT("cms.home.newCourse"))}</button>`;
+    box.innerHTML = `<div class="paper home-empty">
+      <img class="empty-tommy" src="/assets/cms/tommy-book.webp" alt="" width="640" height="640" />
+      <div><h2>${escapeHtml(homeT(`cms.homeDash.${kind}Title`))}</h2><p>${escapeHtml(homeT(`cms.homeDash.${kind}Body`))}</p><div class="row">${button}</div></div>
+    </div>`;
+    return null;
+  }
+
+  const WEEK_CHIPS = 12;
+  function renderHomeWeek(box, classes, courses, progressMap, summaries) {
+    box.hidden = !classes.length || !summaries.size;
+    if (box.hidden) return;
+    const weekAgo = Date.now() - HOSTED_WEEK_MS;
+    const taught = (cl) => {
+      const at = summaries.get(String(cl.id))?.lastHostAt;
+      return Boolean(at && Date.parse(at) >= weekAgo);
+    };
+    const n = classes.filter(taught).length;
+    const counts = classes.map((cl) => cl.studentCount).filter((count) => typeof count === "number" && count >= 0);
+    const finished = courses.filter((course) => {
+      const row = progressMap.get(Number(course.id));
+      return row && row.totalExercises > 0 && row.completedCount >= row.totalExercises;
+    }).length;
+    const ordered = [...classes].sort((a, b) => Number(taught(b)) - Number(taught(a)));
+    const chips = ordered
+      .slice(0, WEEK_CHIPS)
+      .map((cl) => {
+        const on = taught(cl);
+        return `<li class="${on ? "is-on" : ""}"><span aria-hidden="true">${on ? "✓" : ""}</span><b title="${escapeHtml(cl.name)}">${escapeHtml(cl.name)}</b><span class="visually-hidden"> · ${escapeHtml(homeT(on ? "cms.homeDash.taught" : "cms.homeDash.notTaught"))}</span></li>`;
+      })
+      .join("");
+    const rest = classes.length > WEEK_CHIPS ? `<li class="is-more">${escapeHtml(homeT("cms.homeDash.moreClasses", { n: classes.length - WEEK_CHIPS }))}</li>` : "";
+    box.innerHTML = `<h2>${escapeHtml(homeT("cms.homeDash.week"))}</h2>
+      <p class="home-week-line">${escapeHtml(homeT("cms.homeDash.weekLine", { n, total: classes.length }))}</p>
+      <ul class="home-week-chips">${chips}${rest}</ul>
+      <dl class="home-week-facts">
+        ${counts.length ? `<div><dt>${escapeHtml(homeT("cms.homeDash.students"))}</dt><dd>${counts.reduce((sum, count) => sum + count, 0)}</dd></div>` : ""}
+        ${courses.length ? `<div><dt>${escapeHtml(homeT("cms.homeDash.finished"))}</dt><dd>${finished} / ${courses.length}</dd></div>` : ""}
+      </dl>`;
+  }
 
   window.renderCmsHomeWidgets = async function renderCmsHomeWidgets(preloadedProgress) {
     const courses = window.state?.courses || [];
     const classes = window.state?.classes || [];
     const progressMap = await (preloadedProgress || loadHomeCourseProgressMap());
-
-    const hello = document.getElementById("home-hello");
-    const school = document.getElementById("home-school");
-    const teacherName = typeof teacherDisplayName === "function" ? teacherDisplayName() : "";
-    if (hello) hello.textContent = teacherName ? `Hi, ${teacherName}` : "Hi";
-    if (school) {
-      const date = new Date().toLocaleDateString(homeLocale(), { weekday: "short", month: "short", day: "numeric" });
-      school.textContent = homeT("cms.homeDash.summary", { date, classes: classes.length, courses: courses.length });
-    }
-
-    const completed = courses.filter((c) => isCourseComplete(c, progressMap));
-    const title = document.getElementById("home-today-title");
-    const hint = document.getElementById("home-today-hint");
-    if (title) title.textContent = homeT("cms.homeDash.todayTitle");
-    if (hint) hint.textContent = homeT("cms.homeDash.todayHint");
-
-    let avgProgress = null;
-    if (progressMap.size) {
-      avgProgress = `${Math.round(
-        [...progressMap.values()].reduce((s, p) => s + (p.percent || 0), 0) / progressMap.size
-      )}%`;
-    }
     const summaries = window.state?.homeClassSummary || new Map();
-    const counts = classes.map((cl) => cl.studentCount).filter((n) => typeof n === "number" && n >= 0);
-    const students = counts.length ? counts.reduce((sum, n) => sum + n, 0) : null;
-    const weekAgo = Date.now() - HOSTED_WEEK_MS;
-    const hostedWeek = summaries.size
-      ? [...summaries.values()].filter((sum) => sum.lastHostAt && Date.parse(sum.lastHostAt) >= weekAgo).length
-      : null;
-    renderDashStats(document.getElementById("home-stats"), [
-      { label: homeT("cms.homeDash.classes"), value: classes.length },
-      { label: homeT("cms.homeDash.students"), value: students },
-      { label: homeT("cms.homeDash.hostedWeek"), value: hostedWeek },
-      { label: homeT("cms.homeDash.avgProgress"), value: avgProgress },
-      { label: homeT("cms.homeDash.courses"), value: courses.length },
-      { label: homeT("cms.homeDash.completed"), value: completed.length },
-    ]);
-
+    renderHomeGreeting();
     renderHomeTokens().catch(() => {});
 
-    const classBox = document.getElementById("home-classes");
-    if (!classBox) return;
-    classBox.innerHTML = "";
-    if (!classes.length) {
-      classBox.innerHTML = `<p class="hint">${escapeHtml(homeT("cms.homeDash.noClasses"))}</p>`;
-      return;
-    }
-    classes.forEach((cl) => classBox.appendChild(homeClassCard(cl, summaries.get(String(cl.id)))));
+    const leadBox = document.getElementById("home-continue");
+    const weekBox = document.getElementById("home-week");
+    const block = document.getElementById("home-classes-block");
+    const grid = document.getElementById("home-classes");
+    if (!leadBox || !weekBox || !block || !grid) return;
+    const lead = renderHomeLead(leadBox, classes, courses, summaries);
+    renderHomeWeek(weekBox, classes, courses, progressMap || new Map(), summaries);
+    leadBox.parentElement.classList.toggle("is-single", weekBox.hidden);
+
+    const rest = classes.filter((cl) => cl !== lead);
+    block.hidden = !rest.length;
+    document.getElementById("home-today-title").textContent = homeT(lead ? "cms.homeDash.otherClasses" : "cms.homeDash.classesTitle");
+    grid.innerHTML = rest.map((cl) => homeClassCard(cl, summaries.get(String(cl.id)))).join("");
+    wireProgressButtons(leadBox);
+    wireProgressButtons(grid);
   };
 
   // The teacher's autoclass tokens (worker/autoclass-tokens.js), read once per page. Hidden when
@@ -455,38 +775,33 @@
     box.hidden = false;
   }
 
-  // One class on the home page: where it stopped, Host to carry on, and its progress page.
-  function homeClassCard(cl, summary) {
-    const sum = summary || { percent: 0, lastHostAt: null, next: null, allDone: false };
-    const next = sum.next;
-    let nextText = homeT("cms.homeDash.noCourse");
-    if (sum.allDone) nextText = homeT("cms.homeDash.allDone");
-    else if (next && next.started && next.lastSectionTitle) nextText = homeT("cms.homeDash.next", { course: next.name, section: next.lastSectionTitle });
-    else if (next && next.started) nextText = homeT("cms.homeDash.nextCourse", { course: next.name });
-    else if (next) nextText = homeT("cms.homeDash.start", { course: next.name });
-    const last = formatHomeDate(sum.lastHostAt);
-    const hostText = last ? homeT("cms.homeDash.lastHost", { date: last }) : homeT("cms.homeDash.noHost");
-    const params = new URLSearchParams({ class: String(cl.id) });
-    if (next) params.set("course", String(next.courseId));
-    const el = document.createElement("article");
-    el.className = "paper progress-item home-class-card";
-    el.innerHTML = `
-      <div class="row" style="justify-content:space-between;align-items:baseline">
+  // One class on the home page: where it stopped, 上堂 to carry on, and its progress page.
+  function homeClassCard(cl, sum) {
+    const next = sum?.next;
+    let text = homeT("cms.homeDash.noCourse");
+    if (!sum) text = homeT("cms.homeDash.noProgress");
+    else if (sum.allDone) text = homeT("cms.homeDash.allDone");
+    else if (next && next.started && next.lastSectionTitle) text = `${next.name} · ${homeT("cms.homeDash.lastSection", { section: next.lastSectionTitle })}`;
+    else if (next && next.started) text = homeT("cms.homeDash.nextCourse", { course: next.name });
+    else if (next) text = homeT("cms.homeDash.start", { course: next.name });
+    const last = formatHomeDate(sum?.lastHostAt);
+    const facts = [
+      typeof cl.studentCount === "number" ? homeT("cms.homeDash.studentsN", { n: cl.studentCount }) : "",
+      sum ? (last ? homeT("cms.homeDash.lastHost", { date: last }) : homeT("cms.homeDash.noHost")) : "",
+      next?.started ? exerciseLine(next) : "",
+    ].filter(Boolean);
+    return `<article class="paper home-class-card">
+      ${ringMarkup(sum?.allDone ? 100 : next?.percent || 0)}
+      <div class="home-class-text">
         <h3>${escapeHtml(cl.name)}</h3>
-        ${typeof cl.studentCount === "number" ? `<span class="hint">${escapeHtml(homeT("cms.homeDash.studentsN", { n: cl.studentCount }))}</span>` : ""}
+        <p class="home-class-next">${escapeHtml(text)}</p>
+        <p class="hint">${escapeHtml(facts.join(" · "))}</p>
       </div>
-      <p class="home-class-next">${escapeHtml(nextText)}</p>
-      <span class="hint">${escapeHtml(hostText)} · ${escapeHtml(homeT("cms.homeDash.classLineNoCount", { percent: sum.percent }))}</span>
-      <div class="bar"><span style="width:${sum.percent}%"></span></div>
-      <div class="row home-class-actions">
-        <a class="btn primary" href="/host.html?${params.toString()}">${escapeHtml(homeT("cms.homeDash.host"))}</a>
-        <button class="btn ghost" type="button" data-progress>${escapeHtml(homeT("cms.homeDash.viewDashboard"))}</button>
-      </div>`;
-    el.querySelector("[data-progress]").addEventListener("click", () => {
-      if (window.state) window.state.dashboardClassId = dashboardClassIdOf(cl.id);
-      if (typeof enterDashboard === "function") enterDashboard();
-    });
-    return el;
+      <div class="home-class-actions">
+        <button class="btn ghost" type="button" data-progress="${escapeHtml(String(cl.id))}">${escapeHtml(homeT("cms.homeDash.viewDashboard"))}</button>
+        ${next ? `<a class="btn btn-teach" href="${escapeHtml(hostLink(cl, next))}">${hostIcon}${escapeHtml(homeT("cms.homeDash.host"))}</a>` : ""}
+      </div>
+    </article>`;
   }
 
   // Class progress page, under the course cards: the class's recent lessons (one Host room each)
@@ -614,15 +929,15 @@
     });
   }
 
+  // Delegated, because the empty states on Home are drawn later than this runs.
   function wireHomeQuickActions() {
-    document.querySelectorAll("[data-home]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!window.state?.token) return;
-        const map = { create: "new-course", edit: "courses", community: "community", progress: "progress" };
-        if (typeof handleHomeAction === "function" && map[btn.dataset.home]) {
-          handleHomeAction(map[btn.dataset.home]);
-        }
-      });
+    document.addEventListener("click", (event) => {
+      const btn = event.target.closest?.("[data-home]");
+      if (!btn || !window.state?.token) return;
+      const map = { create: "new-course", edit: "courses", community: "community", progress: "progress" };
+      if (typeof handleHomeAction === "function" && map[btn.dataset.home]) {
+        handleHomeAction(map[btn.dataset.home]);
+      }
     });
   }
 
@@ -664,21 +979,66 @@
     });
   }
 
-  function wirePreviewsMenu() {
-    const menu = document.getElementById("previews-menu");
-    if (!menu) return;
-    menu.querySelector("[data-menu='previews-menu']")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      menu.classList.toggle("open");
+  // Every .menu with a [data-menu] button: click opens it, a click outside or Escape closes it.
+  // Clicks inside the settings panel keep it open, so the text size can be tried a few times.
+  function wireMenus() {
+    const menus = [...document.querySelectorAll(".menu")].filter((menu) => menu.querySelector("[data-menu]"));
+    const set = (menu, open) => {
+      menu.classList.toggle("open", open);
+      menu.querySelector("[data-menu]").setAttribute("aria-expanded", open ? "true" : "false");
+    };
+    menus.forEach((menu) => {
+      menu.querySelector("[data-menu]").addEventListener("click", () => {
+        const open = !menu.classList.contains("open");
+        menus.forEach((other) => set(other, other === menu && open));
+      });
+      menu.querySelector(".menu-list")?.addEventListener("click", (event) => {
+        if (!menu.querySelector(".settings-panel") && event.target.closest("a, button")) set(menu, false);
+      });
+      menu.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || !menu.classList.contains("open")) return;
+        event.stopPropagation();
+        set(menu, false);
+        menu.querySelector("[data-menu]").focus();
+      });
     });
-    document.addEventListener("click", () => menu.classList.remove("open"));
+    document.addEventListener("click", (event) => {
+      menus.forEach((menu) => {
+        // A redraw can remove the clicked option before this runs; that click was still inside.
+        if (event.target.isConnected && !menu.contains(event.target)) set(menu, false);
+      });
+    });
+  }
+
+  // "Section from your files" on Home. The panel stays open while it holds files, and dragging a
+  // file anywhere over Home opens it.
+  function wireHomeUploadToggle() {
+    const button = document.getElementById("home-upload-toggle");
+    const block = document.getElementById("home-upload-block");
+    const screen = document.getElementById("screen-cms-home");
+    if (!button || !block) return;
+    const set = (open) => {
+      block.hidden = !open;
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+    window.openHomeUpload = () => set(true);
+    button.addEventListener("click", () => {
+      set(block.hidden);
+      if (!block.hidden) document.getElementById("home-dropzone")?.focus();
+    });
+    screen?.addEventListener("dragenter", (event) => {
+      if ([...(event.dataTransfer?.types || [])].includes("Files")) set(true);
+    });
   }
 
   window.syncSidebarNav = function syncSidebarNav(screenId) {
-    const navKey =
-      screenId === "list" ? "courses" : screenId === "dashboard" ? "progress" : screenId === "community" ? "community" : screenId;
+    // The course editor belongs to My courses.
+    const navKey = { list: "courses", edit: "courses", dashboard: "progress" }[screenId] || screenId;
     document.querySelectorAll(".sidebar-nav .nav-link").forEach((link) => {
-      link.classList.toggle("active", link.dataset.nav === navKey);
+      const active = link.dataset.nav === navKey;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     });
   };
 
@@ -688,6 +1048,7 @@
     wireComingSoonInteractions();
     wireCoursesTabs();
     wireTemplatesTabs();
-    wirePreviewsMenu();
+    wireMenus();
+    wireHomeUploadToggle();
   });
 })();

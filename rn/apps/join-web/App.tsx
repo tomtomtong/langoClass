@@ -1,4 +1,5 @@
 // Guest join web: /join-next/?room=123456&name=... (and ?variant=hk-elderly to force the look).
+import { demo } from "./demo.ts";
 import { parseJoinLink } from "@lango/core";
 import { JoinRoom } from "@lango/join";
 
@@ -20,6 +21,7 @@ function linkParams() {
 }
 
 export default function App() {
+  if (demo) return <JoinRoom {...demo} />;
   const { roomId, name, studentId, elderly, theme, locale } = linkParams();
   return (
     <JoinRoom

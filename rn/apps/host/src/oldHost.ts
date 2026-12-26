@@ -1,6 +1,7 @@
 // On the web the React host stands in for the old host page (worker/host-page.js sends /host.html
 // here), so it keeps the old page's sign-in and elderly look in the old page's keys, and follows
 // the links into the old page (@lango/core host/oldHost.ts). Nothing here runs in the app.
+import "./demoRoom.ts";
 import { Platform } from "react-native";
 import { OLD_PREFS_KEY, OLD_THEME_KEY, hostLinkFrom, oldPrefsWithLogin, searchWithoutHostLink, type ClassItem, type CourseSummary, type HostLink, type Teacher } from "@lango/core";
 

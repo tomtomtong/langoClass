@@ -1,7 +1,9 @@
+import { demoRoom } from "../src/demoRoom.ts";
 import { Stack } from "expo-router";
 import { Platform, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useFonts, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from "@expo-google-fonts/nunito";
+import { DemoDriver } from "../src/DemoDriver.tsx";
 import { HostSessionProvider, useHostSession } from "../src/HostSession.tsx";
 import { ScreenTransition } from "../src/stage/Transition.tsx";
 import { UpNextLayer } from "../src/stage/UpNext.tsx";
@@ -32,6 +34,7 @@ export default function RootLayout() {
         <UpNextLayer />
         <TransitionLayer />
         <Music />
+        {!!demoRoom && <DemoDriver />}
       </View>
     </HostSessionProvider>
   );
@@ -40,7 +43,7 @@ export default function RootLayout() {
 // The background music for every screen (src/sound.ts).
 function Music() {
   const { origin, prefs } = useHostSession();
-  useBackgroundMusic(origin, prefs.audioIsolation, true);
+  useBackgroundMusic(origin, prefs.audioIsolation, !demoRoom);
   return null;
 }
 

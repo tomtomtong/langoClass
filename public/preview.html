@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Preview · Lango Class</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" />
+  <link rel="stylesheet" href="/preview.css" />
+</head>
+<body>
+  <header class="bar">
+    <h1 data-t="title">Preview</h1>
+    <div class="switch" id="views" role="group" data-t-label="viewLabel"></div>
+    <p class="note" data-t="note"></p>
+  </header>
+  <main>
+    <nav class="scenes" id="scenes" data-t-label="scenesLabel"></nav>
+    <section class="stage" id="stage" data-t-label="stageLabel">
+      <div class="device" id="device"></div>
+    </section>
+    <footer class="tools">
+      <div class="switch small" id="looks" role="group" data-t-label="lookLabel"></div>
+      <div class="switch small" id="sizes" role="group" data-t-label="sizeLabel"></div>
+      <button type="button" class="again" id="again" data-t="again">Play again</button>
+    </footer>
+  </main>
+  <script src="/preview.js"></script>
+</body>
+</html>

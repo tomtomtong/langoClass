@@ -5,10 +5,13 @@
 // /legacy/host.html.
 //
 // - HOST_PAGE=legacy (a Worker var) keeps /host.html on the old page, with no code change.
-// - ?legacy=1 opens the old page for one visit; ?preview=… (the old page's layout preview, linked
-//   from the CMS) too.
+// - ?legacy=1 opens the old page for one visit.
+// - ?preview=… (the CMS's preview link) goes to the preview page, public/preview.html, which shows
+//   the React host in a made-up class (?demo=…).
 // - A deploy without the React build (public/host-next/ is not in git) stays on the old page.
 // wrangler.jsonc sends these paths to the Worker first, or the asset /host.html would win.
+
+import { previewRedirect } from "./join-page.js";
 
 const LEGACY_FILE = "/host.html";
 const NEXT_FILE = "/host-next/index.html";
@@ -26,9 +29,10 @@ export async function serveHostPage(request, env, url) {
   const method = request.method.toUpperCase();
   if ((method !== "GET" && method !== "HEAD") || !isHostPagePath(url.pathname) || !env?.ASSETS) return null;
   const legacy =
-    url.pathname === "/legacy/host.html" || hostPageIsLegacy(env) || url.searchParams.has("legacy") || url.searchParams.has("preview");
+    url.pathname === "/legacy/host.html" || hostPageIsLegacy(env) || url.searchParams.has("legacy");
   if (!legacy) {
     const next = await asset(env, request, url, NEXT_FILE);
+    if (next.ok && url.searchParams.has("preview")) return previewRedirect(url, "host");
     if (next.ok) {
       const target = new URL(url);
       target.pathname = NEXT_PATH;
