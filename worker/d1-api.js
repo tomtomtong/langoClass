@@ -336,7 +336,8 @@ function courseProgress(course, progress, scores) {
     lastSectionId: progress.lastSectionId ?? null,
     lastSectionTitle: lastSection?.title || null,
     lastExerciseTitle: lastExercise?.title || null,
-    updatedAt: progress.updatedAt || null,
+    // An untouched course has no record, and presentProgress dates it now: that is not a lesson.
+    updatedAt: started ? progress.updatedAt || null : null,
     started,
     status: complete ? "completed" : started ? "in_progress" : "not_started",
     engagementScore: engagementScore ?? (started ? percent : null),

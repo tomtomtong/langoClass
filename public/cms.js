@@ -107,7 +107,6 @@ const state = {
   batchDraftResults: [],
   batchPreparedMaterials: {},
   dashboardClassId: null,
-  dashboardCourses: [],
   coursesTab: "all",
   homeCourseProgress: null,
   cmsDirty: false,
@@ -3165,9 +3164,9 @@ function handleLogout() {
   clearCoursePrefetch();
   state.classes = [];
   state.communityLoaded = false;
-  state.dashboardCourses = [];
-  state.dashboardCoursesClassId = null;
+  window.cmsClassProgress?.reset();
   state.homeCourseProgress = null;
+  state.homeClassSummary = null;
   savePrefs();
   updateAuthUi();
   resetGlobalAgentSession({ clearHistory: true });
@@ -3403,248 +3402,6 @@ function renderAssignedClasses() {
 }
 
 
-function formatDashboardRelativeTime(iso) {
-  if (!iso) return "";
-  const then = Date.parse(iso);
-  if (!Number.isFinite(then)) return "";
-  const diffMs = Date.now() - then;
-  if (diffMs < 0) return cmsT("cms.dash.justNow");
-  const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return cmsT("cms.dash.justNow");
-  if (mins < 60) return cmsT("cms.dash.minAgo", { n: mins });
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return cmsT("cms.dash.hrAgo", { n: hours });
-  const days = Math.floor(hours / 24);
-  if (days < 7) return days === 1 ? cmsT("cms.dash.dayAgo", { n: days }) : cmsT("cms.dash.daysAgo", { n: days });
-  return new Date(then).toLocaleDateString();
-}
-
-function renderDashboardClassPicker() {
-  const select = $("#cms-dashboard-class");
-  if (!select) return;
-
-  if (!state.classes.length) {
-    select.innerHTML = `<option value="">${escapeHtml(cmsT("cms.dash.noClasses"))}</option>`;
-    select.disabled = true;
-    return;
-  }
-
-  select.disabled = false;
-  const options = [`<option value="">${escapeHtml(cmsT("cms.dash.pickClass"))}</option>`];
-  for (const section of groupClassesByLevel(state.classes)) {
-    if (section.label) {
-      options.push(`<optgroup label="${escapeHtml(section.label)}">`);
-    }
-    for (const classItem of section.items) {
-      const selected = String(state.dashboardClassId) === String(classItem.id) ? " selected" : "";
-      const label = classItem.name || `Class ${classItem.id}`;
-      options.push(`<option value="${classItem.id}"${selected}>${escapeHtml(label)}</option>`);
-    }
-    if (section.label) options.push("</optgroup>");
-  }
-  select.innerHTML = options.join("");
-  if (state.dashboardClassId) select.value = String(state.dashboardClassId);
-}
-
-function dashboardSelectedClass() {
-  return (state.classes || []).find((item) => String(item.id) === String(state.dashboardClassId)) || null;
-}
-
-function dashboardStudentCount() {
-  const classItem = dashboardSelectedClass();
-  if (!classItem) return null;
-  if (classItem.studentCount != null) return Number(classItem.studentCount);
-  if (Array.isArray(classItem.studentList) && classItem.studentList.length) {
-    return classItem.studentList.length;
-  }
-  return null;
-}
-
-function formatInsightsSessionDate(iso) {
-  if (!iso) return cmsT("cms.dash.noActivity");
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return cmsT("cms.dash.noActivity");
-  return date.toLocaleString("en-HK", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function insightsHostLink(course) {
-  const params = new URLSearchParams({ course: String(course.courseId) });
-  if (course.lastSectionId) params.set("section", String(course.lastSectionId));
-  return `/host.html?${params.toString()}`;
-}
-
-function insightsAssignedThumb(course) {
-  const banner = (course.banner || "").trim();
-  if (banner) return `<img class="insights-assigned-thumb" src="${escapeHtml(banner)}" alt="" />`;
-  return `<div class="insights-assigned-thumb cover alt" aria-hidden="true"></div>`;
-}
-
-function insightsStatusBadge(course) {
-  const status = course.status || (course.started ? "in_progress" : "not_started");
-  if (status === "completed") {
-    return `<span class="badge status-completed">${escapeHtml(cmsT("cms.dash.completed"))}</span>`;
-  }
-  if (status === "in_progress") {
-    return `<span class="badge status-in_progress">${escapeHtml(cmsT("cms.dash.inProgress"))}</span>`;
-  }
-  return `<span class="badge status-not_started">${escapeHtml(cmsT("cms.dash.notStarted"))}</span>`;
-}
-
-function renderInsightsSessions(courses) {
-  const container = $("#class-sessions");
-  const statusEl = $("#cms-dashboard-status");
-  const assignedBlock = $("#cms-dashboard-assigned-block");
-  if (!container) return;
-
-  if (!state.dashboardClassId) {
-    container.innerHTML = `
-      <div class="cms-empty cms-dashboard-empty">
-        <p class="cms-empty-title">${escapeHtml(cmsT("cms.dash.chooseClass"))}</p>
-        <p class="cms-empty-copy">${escapeHtml(cmsT("cms.dash.chooseClassCopy"))}</p>
-      </div>`;
-    if (assignedBlock) assignedBlock.hidden = true;
-    if ($("#progress-assigned")) $("#progress-assigned").innerHTML = "";
-    if (statusEl) statusEl.textContent = "";
-    return;
-  }
-
-  const recentSessions = courses
-    .filter((course) => course.started)
-    .sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0))
-    .slice(0, 2);
-  const studentCount = dashboardStudentCount();
-
-  if (!recentSessions.length) {
-    container.innerHTML = `
-      <div class="cms-empty cms-dashboard-empty">
-        <p class="cms-empty-title">${escapeHtml(cmsT("cms.dash.noSessions"))}</p>
-        <p class="cms-empty-copy">${escapeHtml(cmsT("cms.dash.noSessionsCopy"))}</p>
-        <a class="btn primary" href="/host.html">${escapeHtml(cmsT("cms.dash.hostNow"))}</a>
-      </div>`;
-  } else {
-    container.innerHTML = recentSessions
-      .map((course) => {
-        const engagement = course.engagementScore != null ? `${course.engagementScore}%` : "—";
-        const subtitle = course.description || course.lastSectionTitle || "";
-        const metaParts = [formatInsightsSessionDate(course.updatedAt)];
-        if (studentCount != null) {
-          metaParts.push(cmsT("cms.dash.students", { n: studentCount }));
-        }
-        const struggle = course.topStruggle
-          ? cmsT("cms.dash.topStruggle", { label: course.topStruggle })
-          : "";
-
-        return `<article class="paper session-card insights-session-card" data-id="${course.courseId}">
-          <div class="insights-session-head">
-            <div>
-              <h2>${escapeHtml(course.name)}</h2>
-              ${subtitle ? `<p class="hint">${escapeHtml(subtitle)}</p>` : ""}
-            </div>
-            <span class="score">${escapeHtml(engagement)}</span>
-          </div>
-          <p class="hint insights-session-meta">${escapeHtml(metaParts.join(" · "))}</p>
-          <div class="eng-row">
-            <span class="badge">${escapeHtml(cmsT("cms.dash.engagementScore"))}</span>
-            ${struggle ? `<span class="hint">${escapeHtml(struggle)}</span>` : ""}
-          </div>
-          <div class="row insights-session-actions">
-            <button type="button" class="btn ghost small insights-view-dashboard" data-id="${course.courseId}">${escapeHtml(cmsT("cms.dash.viewDashboard"))}</button>
-            <a class="btn primary small" href="${escapeHtml(insightsHostLink(course))}">${escapeHtml(cmsT("cms.dash.host"))}</a>
-          </div>
-        </article>`;
-      })
-      .join("");
-  }
-
-  container.querySelectorAll(".insights-view-dashboard").forEach((btn) => {
-    btn.addEventListener("click", () => openCourseEditor(Number(btn.dataset.id)));
-  });
-
-  renderInsightsAssignedCourses(courses);
-
-  const activeCount = courses.filter((course) => course.started).length;
-  if (statusEl) {
-    statusEl.textContent = activeCount
-      ? cmsCountOneMany(activeCount, "cms.dash.activityOne", "cms.dash.activityMany")
-      : cmsT("cms.dash.noProgress");
-  }
-}
-
-function renderInsightsAssignedCourses(courses) {
-  const container = $("#progress-assigned");
-  const assignedBlock = $("#cms-dashboard-assigned-block");
-  if (!container || !assignedBlock) return;
-
-  if (!state.dashboardClassId) {
-    assignedBlock.hidden = true;
-    container.innerHTML = "";
-    return;
-  }
-
-  assignedBlock.hidden = false;
-  if (!courses.length) {
-    container.innerHTML = `
-      <div class="cms-empty cms-dashboard-empty">
-        <p class="cms-empty-title">${escapeHtml(cmsT("cms.dash.noCourses"))}</p>
-        <p class="cms-empty-copy">${escapeHtml(cmsT("cms.dash.noCoursesCopy"))}</p>
-        <button type="button" class="btn secondary" id="btn-dashboard-go-courses">${escapeHtml(cmsT("cms.dash.goCourses"))}</button>
-      </div>`;
-    $("#btn-dashboard-go-courses")?.addEventListener("click", () => enterCourseList());
-    return;
-  }
-
-  container.innerHTML = courses
-    .map((course) => {
-      const pctLabel = `${course.percent ?? 0}%`;
-      return `<article class="paper insights-assigned-card" data-id="${course.courseId}">
-        ${insightsAssignedThumb(course)}
-        <div class="insights-assigned-body">
-          <div class="insights-assigned-card-head">
-            <h3>${escapeHtml(course.name)}</h3>
-            <span class="insights-assigned-pct">${escapeHtml(pctLabel)}</span>
-          </div>
-          <div class="insights-assigned-meta">
-            ${insightsStatusBadge(course)}
-          </div>
-          <button type="button" class="btn ghost small insights-view-dashboard" data-id="${course.courseId}">${escapeHtml(cmsT("cms.dash.viewDashboard"))}</button>
-        </div>
-      </article>`;
-    })
-    .join("");
-
-  container.querySelectorAll(".insights-view-dashboard").forEach((btn) => {
-    btn.addEventListener("click", () => openCourseEditor(Number(btn.dataset.id)));
-  });
-}
-
-function fetchDashboardProgress(classId) {
-  return api(`/api/cms/dashboard/progress?classId=${encodeURIComponent(classId)}`);
-}
-
-// `pending` is a progress request already started for the selected class.
-async function loadDashboardProgress(pending) {
-  $("#cms-dashboard-error").textContent = "";
-  if (!state.dashboardClassId) {
-    state.dashboardCourses = [];
-    renderInsightsSessions([]);
-    window.renderClassDetail?.(null, []);
-    return;
-  }
-
-  const classId = state.dashboardClassId;
-  const data = await (pending || fetchDashboardProgress(classId));
-  if (String(classId) !== String(state.dashboardClassId)) return; // class changed meanwhile
-  state.dashboardCourses = data.courses || [];
-  state.dashboardCoursesClassId = classId;
-  renderInsightsSessions(state.dashboardCourses);
-  window.renderClassDetail?.(classId, state.dashboardCourses);
-}
-
 async function enterHome() {
   showCmsScreen("home");
   syncCmsNavScreen("home");
@@ -3696,41 +3453,12 @@ async function handleHomeAction(action) {
   }
 }
 
+// The page itself is in cms-class-progress.js.
 async function enterDashboard() {
   showCmsScreen("dashboard");
   syncCmsNavScreen("dashboard");
-  $("#cms-dashboard-error").textContent = "";
-  $("#cms-dashboard-status").textContent = "";
-  const hasCachedProgress =
-    state.dashboardClassId != null &&
-    String(state.dashboardCoursesClassId) === String(state.dashboardClassId);
-  if (state.classes?.length) renderDashboardClassPicker();
-  if (hasCachedProgress) {
-    // Show the last insights for this class now; the fetch below refreshes them.
-    renderInsightsSessions(state.dashboardCourses || []);
-  } else {
-    $("#class-sessions").innerHTML = `
-    <div class="cms-list-loading" aria-hidden="true">
-      <div class="cms-skeleton-card"></div>
-      <div class="cms-skeleton-card"></div>
-    </div>`;
-    if ($("#cms-dashboard-assigned-block")) $("#cms-dashboard-assigned-block").hidden = true;
-    if ($("#progress-assigned")) $("#progress-assigned").innerHTML = "";
-  }
-
-  // The saved class is known before the class list arrives, so fetch its
-  // progress at the same time instead of after.
-  const pendingProgress = state.dashboardClassId ? fetchDashboardProgress(state.dashboardClassId) : null;
-  pendingProgress?.catch(() => {});
-  try {
-    await loadClasses();
-    renderDashboardClassPicker();
-    await loadDashboardProgress(pendingProgress);
-  } catch (err) {
-    $("#class-sessions").innerHTML = "";
-    if ($("#progress-assigned")) $("#progress-assigned").innerHTML = "";
-    $("#cms-dashboard-error").textContent = err.message;
-  }
+  window.state = state;
+  await window.cmsClassProgress?.open();
 }
 
 function syncCmsNavScreen(screenId) {
@@ -12444,24 +12172,6 @@ document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   if (!$("#cms-asset-preview")?.hidden) closeMaterialAssetPreview();
 });
-$("#cms-dashboard-class")?.addEventListener("change", async (event) => {
-  state.dashboardClassId = dashboardClassIdOf(event.target.value);
-  savePrefs();
-  $("#class-sessions").innerHTML = `
-    <div class="cms-list-loading" aria-hidden="true">
-      <div class="cms-skeleton-card"></div>
-      <div class="cms-skeleton-card"></div>
-    </div>`;
-  if ($("#cms-dashboard-assigned-block")) $("#cms-dashboard-assigned-block").hidden = true;
-  try {
-    await loadDashboardProgress();
-  } catch (err) {
-    $("#class-sessions").innerHTML = "";
-    if ($("#progress-assigned")) $("#progress-assigned").innerHTML = "";
-    $("#cms-dashboard-error").textContent = err.message;
-  }
-});
-
 $("#btn-cms-confirm-ok")?.addEventListener("click", () => closeCmsConfirm(true));
 $("#btn-cms-confirm-cancel")?.addEventListener("click", () => closeCmsConfirm(false));
 $("#cms-confirm-backdrop")?.addEventListener("click", () => closeCmsConfirm(false));
@@ -12924,10 +12634,6 @@ function applyCmsUiLanguage() {
         "cms.community.publicMany"
       );
     }
-  }
-  if ($("#screen-cms-dashboard")?.classList.contains("active")) {
-    renderDashboardClassPicker();
-    renderInsightsSessions(state.dashboardCourses || []);
   }
   if (state.aiWizardActive) syncAiWizardCopy();
   else {

@@ -183,6 +183,8 @@ test("dashboard progress shows started courses first with their completion", asy
   assert.equal(body.courses[0].engagementScore, 60);
   assert.equal(body.courses[0].topStruggle, "Pig");
   assert.equal(body.courses[1].engagementScore, null);
+  // Never opened, so it has no date: "last lesson" is worked out from these.
+  assert.deepEqual(body.courses.map((course) => course.updatedAt), ["2026-10-05T00:00:00Z", null]);
 });
 
 test("dashboard progress for several classes matches asking for each one", async () => {

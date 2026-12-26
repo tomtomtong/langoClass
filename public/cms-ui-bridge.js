@@ -84,18 +84,6 @@
       "cms.homeDash.allDone": "Every course finished",
       "cms.homeDash.noCourse": "No course for this class yet",
       "cms.homeDash.studentsN": "{n} students",
-      "cms.classDash.recentTitle": "Recent lessons",
-      "cms.classDash.recentEmpty": "No lessons with scores yet.",
-      "cms.classDash.recentLine": "{students} students · {exercises} exercises · avg {avg} points",
-      "cms.classDash.studentsTitle": "Students",
-      "cms.classDash.studentsHint": "Points from every exercise this class has played, highest first.",
-      "cms.classDash.colName": "Name",
-      "cms.classDash.colTotal": "Points",
-      "cms.classDash.colExercises": "Exercises",
-      "cms.classDash.colLast": "Last played",
-      "cms.classDash.never": "Not yet",
-      "cms.classDash.studentsEmpty": "No students in this class yet.",
-      "cms.classDash.loading": "Loading…",
       "cms.tokens.title": "Autoclass tokens",
       "cms.tokens.balance": "{count} tokens",
       "cms.tokens.month": "This month: {left} of {monthly} left",
@@ -196,18 +184,6 @@
       "cms.homeDash.allDone": "所有課程已完成",
       "cms.homeDash.noCourse": "這個班還沒有課程",
       "cms.homeDash.studentsN": "{n} 位學生",
-      "cms.classDash.recentTitle": "最近的課堂",
-      "cms.classDash.recentEmpty": "還沒有有分數的課堂。",
-      "cms.classDash.recentLine": "{students} 位學生 · {exercises} 個練習 · 平均 {avg} 分",
-      "cms.classDash.studentsTitle": "學生",
-      "cms.classDash.studentsHint": "這個班所有練習的分數，由高至低。",
-      "cms.classDash.colName": "名字",
-      "cms.classDash.colTotal": "分數",
-      "cms.classDash.colExercises": "練習",
-      "cms.classDash.colLast": "上次參與",
-      "cms.classDash.never": "未參與",
-      "cms.classDash.studentsEmpty": "這個班還沒有學生。",
-      "cms.classDash.loading": "載入中…",
       "cms.tokens.title": "自動課堂 token",
       "cms.tokens.balance": "{count} 個 token",
       "cms.tokens.month": "本月：{monthly} 個剩 {left} 個",
@@ -308,18 +284,6 @@
       "cms.homeDash.allDone": "所有課程都完成咗",
       "cms.homeDash.noCourse": "呢個班未有課程",
       "cms.homeDash.studentsN": "{n} 個學生",
-      "cms.classDash.recentTitle": "最近嘅堂",
-      "cms.classDash.recentEmpty": "未有有分數嘅堂。",
-      "cms.classDash.recentLine": "{students} 個學生 · {exercises} 個練習 · 平均 {avg} 分",
-      "cms.classDash.studentsTitle": "學生",
-      "cms.classDash.studentsHint": "呢個班所有練習嘅分數，由高到低。",
-      "cms.classDash.colName": "名",
-      "cms.classDash.colTotal": "分數",
-      "cms.classDash.colExercises": "練習",
-      "cms.classDash.colLast": "上次玩",
-      "cms.classDash.never": "未玩過",
-      "cms.classDash.studentsEmpty": "呢個班未有學生。",
-      "cms.classDash.loading": "載入緊…",
       "cms.tokens.title": "自動課堂 token",
       "cms.tokens.balance": "{count} 個 token",
       "cms.tokens.month": "今個月：{monthly} 個剩 {left} 個",
@@ -420,18 +384,6 @@
       "cms.homeDash.allDone": "所有课程已完成",
       "cms.homeDash.noCourse": "这个班还没有课程",
       "cms.homeDash.studentsN": "{n} 名学生",
-      "cms.classDash.recentTitle": "最近的课堂",
-      "cms.classDash.recentEmpty": "还没有有分数的课堂。",
-      "cms.classDash.recentLine": "{students} 名学生 · {exercises} 个练习 · 平均 {avg} 分",
-      "cms.classDash.studentsTitle": "学生",
-      "cms.classDash.studentsHint": "这个班所有练习的分数，由高到低。",
-      "cms.classDash.colName": "名字",
-      "cms.classDash.colTotal": "分数",
-      "cms.classDash.colExercises": "练习",
-      "cms.classDash.colLast": "上次参与",
-      "cms.classDash.never": "未参与",
-      "cms.classDash.studentsEmpty": "这个班还没有学生。",
-      "cms.classDash.loading": "加载中…",
       "cms.tokens.title": "自动课堂 token",
       "cms.tokens.balance": "{count} 个 token",
       "cms.tokens.month": "本月：{monthly} 个剩 {left} 个",
@@ -499,12 +451,13 @@
     const percent = started.length
       ? Math.round(started.reduce((sum, row) => sum + (row.percent || 0), 0) / started.length)
       : 0;
-    const times = rows.map((row) => Date.parse(row.updatedAt || "")).filter((t) => !Number.isNaN(t));
+    // Only started courses: one nobody has opened comes back dated now.
+    const times = started.map((row) => Date.parse(row.updatedAt || "")).filter((t) => !Number.isNaN(t));
     // The server puts started courses first, latest Host first: the first unfinished one is next.
     const next = rows.find((row) => row.status !== "completed") || null;
     return {
       percent,
-      lastHostAt: started.length && times.length ? new Date(Math.max(...times)).toISOString() : null,
+      lastHostAt: times.length ? new Date(Math.max(...times)).toISOString() : null,
       next,
       allDone: rows.length > 0 && !next,
     };
@@ -513,9 +466,11 @@
   async function loadHomeCourseProgressMap() {
     const map = new Map();
     const classSummary = new Map();
-    window.state && (window.state.homeClassSummary = classSummary);
     const classes = window.state?.classes || [];
-    if (typeof api !== "function" || !classes.length) return map;
+    if (typeof api !== "function" || !classes.length) {
+      if (window.state) window.state.homeClassSummary = classSummary;
+      return map;
+    }
     try {
       // One request for every class: each class used to read all the courses again.
       const ids = classes.map((cl) => encodeURIComponent(cl.id)).join(",");
@@ -533,6 +488,8 @@
     } catch {
       /* optional */
     }
+    // Only once it is filled: the class progress page may be reading the last one.
+    window.state.homeClassSummary = classSummary;
     window.state.homeCourseProgress = map;
     return map;
   }
@@ -577,6 +534,8 @@
       <span>${done ? "✓" : `${value}%`}</span>
     </span>`;
   }
+
+  window.cmsRingMarkup = ringMarkup;
 
   function greeting() {
     const name = typeof teacherDisplayName === "function" ? teacherDisplayName() : "";
@@ -804,103 +763,10 @@
     </article>`;
   }
 
-  // Class progress page, under the course cards: the class's recent lessons (one Host room each)
-  // and every student's points, roster students with none included.
-  let classDetailFor = null;
-  window.renderClassDetail = async function renderClassDetail(classId, courses) {
-    const box = document.getElementById("cms-class-detail");
-    if (!box) return;
-    classDetailFor = classId;
-    if (classId == null) {
-      box.hidden = true;
-      return;
-    }
-    box.hidden = false;
-    document.getElementById("class-recent-title").textContent = homeT("cms.classDash.recentTitle");
-    document.getElementById("class-students-title").textContent = homeT("cms.classDash.studentsTitle");
-    document.getElementById("class-students-hint").textContent = homeT("cms.classDash.studentsHint");
-    const recentEl = document.getElementById("class-recent");
-    const studentsEl = document.getElementById("class-students");
-    const loading = `<p class="hint">${escapeHtml(homeT("cms.classDash.loading"))}</p>`;
-    recentEl.innerHTML = loading;
-    studentsEl.innerHTML = loading;
-    let data = { students: [], scores: [] };
-    try {
-      data = await api(`/api/scores?classId=${encodeURIComponent(classId)}`);
-    } catch {
-      /* the page still shows the roster */
-    }
-    if (String(classDetailFor) !== String(classId)) return; // another class was picked meanwhile
-    const courseNames = new Map((courses || []).map((c) => [Number(c.courseId), c.name]));
-    renderClassRecent(recentEl, data.scores || [], courseNames);
-    const classItem = (window.state?.classes || []).find((c) => String(c.id) === String(classId));
-    renderClassStudents(studentsEl, data.students || [], classItem?.studentList || []);
-  };
-
-  function renderClassRecent(box, scores, courseNames) {
-    const rooms = new Map();
-    for (const record of scores) {
-      const key = record.roomId || record.savedAt;
-      const room = rooms.get(key) || { at: record.savedAt, courseId: record.courseId, students: new Set(), exercises: new Set(), total: 0, count: 0 };
-      if (record.savedAt < room.at) room.at = record.savedAt;
-      room.students.add(String(record.studentUserId));
-      room.exercises.add(String(record.exerciseId));
-      room.total += Math.max(0, Number(record.score) || 0);
-      room.count += 1;
-      rooms.set(key, room);
-    }
-    const list = [...rooms.values()].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 5);
-    if (!list.length) {
-      box.innerHTML = `<p class="hint">${escapeHtml(homeT("cms.classDash.recentEmpty"))}</p>`;
-      return;
-    }
-    box.innerHTML = list
-      .map((room) => {
-        const when = room.at ? new Date(room.at).toLocaleString(homeLocale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
-        const course = courseNames.get(Number(room.courseId)) || "";
-        const line = homeT("cms.classDash.recentLine", {
-          students: room.students.size,
-          exercises: room.exercises.size,
-          avg: Math.round(room.total / Math.max(1, room.count)),
-        });
-        return `<article class="paper progress-item class-recent-item"><strong>${escapeHtml([when, course].filter(Boolean).join(" · "))}</strong><span class="hint">${escapeHtml(line)}</span></article>`;
-      })
-      .join("");
-  }
-
-  function renderClassStudents(box, scored, roster) {
-    const rows = new Map();
-    for (const student of roster) {
-      rows.set(String(student.id), { name: student.fullName || student.username || `#${student.id}`, total: 0, exercises: 0, last: null });
-    }
-    for (const student of scored) {
-      const key = String(student.studentUserId);
-      const row = rows.get(key) || { name: student.displayName || `#${key}`, total: 0, exercises: 0, last: null };
-      row.total = student.totalScore || 0;
-      row.exercises = student.exerciseCount || 0;
-      row.last = student.lastScoreAt || null;
-      if (!row.name && student.displayName) row.name = student.displayName;
-      rows.set(key, row);
-    }
-    const list = [...rows.values()].sort((a, b) => b.total - a.total || String(a.name).localeCompare(String(b.name)));
-    if (!list.length) {
-      box.innerHTML = `<p class="hint">${escapeHtml(homeT("cms.classDash.studentsEmpty"))}</p>`;
-      return;
-    }
-    const head = ["colName", "colTotal", "colExercises", "colLast"].map((k) => `<th>${escapeHtml(homeT(`cms.classDash.${k}`))}</th>`).join("");
-    const body = list
-      .map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${row.total}</td><td>${row.exercises}</td><td>${escapeHtml(formatHomeDate(row.last) || homeT("cms.classDash.never"))}</td></tr>`)
-      .join("");
-    box.innerHTML = `<table class="class-students-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
-  }
-
   // A new language redraws the home page with what it already has (no new requests).
   window.LangoI18n?.onChange?.(() => {
     const map = window.state?.homeCourseProgress;
     if (map && window.state?.coursesLoaded) window.renderCmsHomeWidgets(Promise.resolve(map)).catch(() => {});
-    if (classDetailFor != null && !document.getElementById("cms-class-detail")?.hidden) {
-      window.renderClassDetail(classDetailFor, window.state?.dashboardCourses || []).catch(() => {});
-    }
   });
 
   function wireComingSoonInteractions() {
