@@ -877,10 +877,20 @@ body.cms-light .cms-confirm-actions .btn.cms-danger { background: #b42318 !impor
 
 /* Signing in fits a low window without scrolling. */
 @media (max-height: 820px) {
-  .login-card { margin-top: 3.5rem; padding-top: 4.8rem; padding-bottom: 1.4rem; gap: 0.7rem 1.2rem; }
-  .login-logo { width: 10.5rem; height: 10.5rem; }
+  .login-card { margin-top: 3.8rem; padding-top: 4.7rem; padding-bottom: 1rem; gap: 0.7rem 1.2rem; }
+  .login-logo { width: 9.5rem; height: 9.5rem; }
   .login-field input { min-height: 3rem; }
   .login-go { min-height: 3.5rem; }
+}
+
+/* A narrow window: the language button gets its own line, so the logo on the card can never cover it. */
+@media (max-width: 900px) {
+  #screen-cms-login.signin-wrap { --login-logo: clamp(7rem, 20vh, 13rem); }
+  #screen-cms-login.signin-wrap.active { display: grid; grid-template: auto 1fr / minmax(0, 1fr); place-items: center; }
+  .login-language { position: static; justify-self: end; }
+  /* The top margin is room for the part of the logo that stands above the card (52% of it). */
+  .login-card { margin-top: calc(var(--login-logo) * 0.52 + 0.5rem); padding-top: calc(var(--login-logo) * 0.48 + 0.4rem); }
+  .login-logo { width: var(--login-logo); height: var(--login-logo); }
 }
 
 @media (prefers-reduced-motion: reduce) {
