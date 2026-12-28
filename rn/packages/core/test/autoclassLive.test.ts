@@ -317,3 +317,48 @@ test("a trivia card between story pages is counted on its own", () => {
   const badges = Autoclass.liveLesson({ id: script.id, script, voices: {} }).beats.map((b: any) => b.view).filter((v: any) => v?.kind === "fact" && !v.story).map((v: any) => v.badge);
   assert.deepEqual([...new Set(badges)], ["冷知識 #1"]);
 });
+
+test("a quiz with a clip: Tommy's intro, the clip with no music, then the question", () => {
+  const script = {
+    id: "songs", title: "Songs", scenes: [
+      { kind: "quiz", bgm: "warm", intro: "Listen to this song.", clip: { src: "/s.mp3", from: 3, seconds: 12 }, q: "Which song?", ask: "Which song was it?", options: ["A", "B"], correct: 1, reveal: "It was B." },
+      { kind: "quiz", q: "And this?", ask: "What is this?", options: ["A", "B"], correct: 0, reveal: "A." },
+    ],
+  };
+  const live = Autoclass.liveLesson({ id: "songs", script, voices: {} });
+  const scene = live.beats.filter((b) => b.t >= 100 && b.t < 150);
+  const at = (find: (b: Autoclass.LiveBeat) => unknown) => scene.findIndex(find);
+  const intro = at((b) => b.say === "Listen to this song.");
+  const clip = at((b) => b.clip);
+  const back = at((b) => b.t > scene[clip].t && b.bgm !== undefined);
+  const ask = at((b) => b.say === "Which song was it?");
+  assert.ok(intro >= 0 && intro < clip && clip < back && back < ask);
+  assert.deepEqual(scene[clip].clip, { src: "/s.mp3", from: 3, seconds: 12, fade: 0.4 });
+  assert.equal(scene[clip].bgm, "silent");
+  assert.equal(scene[back].bgm, "warm");
+  assert.equal((scene[clip].view as any).clip.step, "playing");
+  // The phones get the question only once the clip is over.
+  const [heard, plain] = live.lesson.cues;
+  assert.ok(heard.previewAt! > scene[clip].t && heard.previewAt! < scene[ask].t);
+  assert.equal(plain.previewAt, 201);
+  assert.ok(live.beats.filter((b) => b.t >= 200).every((b) => !b.clip));
+  assert.ok(live.lines.includes("Listen to this song."));
+});
+
+test("the IELTS lesson: two voices in each clip, and Jessica asks her own questions", () => {
+  const script = lessons.find((l) => l.id === "ielts-adults-01");
+  assert.ok(Autoclass.isAdultLesson(script.id));
+  assert.ok(!Autoclass.isAdultLesson("kids-trivia-1-animals"));
+  const { beats } = Autoclass.liveLesson({ id: script.id, script, voices: {} });
+  const names = beats.filter((b) => b.clip).map((b) => (b.view as any).clip.cast.map((c: any) => c.name).join("+"));
+  assert.deepEqual(names, ["Jessica+Dan", "Ryan+Chris"]);
+  assert.ok(beats.filter((b) => b.clip).every((b) => b.clip!.fade === 0));
+  const recorded = beats.filter((b) => b.recorded);
+  assert.equal(recorded.length, 3);
+  // The recording stands in for the end of the line, so the words must be there.
+  for (const beat of recorded) assert.ok(beat.say!.endsWith(beat.recorded!.text));
+  const files = [...recorded.map((b) => b.recorded!.url), ...["suit", "smart-casual"].map((look) => Autoclass.castArt("tommy", look as Autoclass.CastLook))];
+  for (const file of files) assert.ok(readFileSync(new URL(`../../../../public${file}`, import.meta.url)).length > 1000, file);
+  const [jessica] = beats.filter((b) => b.view?.kind === "ask" && b.view.interviewer);
+  assert.equal((jessica.view as any).badge, "Jessica · Speaking Part 1");
+});

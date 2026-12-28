@@ -87,12 +87,14 @@ export function autoclassPreview(course: CourseSummary, script: any): PreviewCli
   const marks: string[] = (Array.isArray(script?.intro?.emojis) ? script.intro.emojis : []).map(text).filter(Boolean);
   const pictures = marks.filter(isPicture);
   const emojis = marks.filter((mark) => !isPicture(mark));
+  // A cover made for the lesson has its name lettered on it (worker/lesson-covers.js): no words over it.
+  const lettered = text(course.banner).includes("/assets/autoclass/covers/");
   const clips: PreviewClip[] = [
     {
       kind: "still",
       url: text(course.banner) || pictures[0] || "",
-      title: joinWords(script?.intro?.title) || course.name,
-      sub: text(script?.intro?.sub),
+      title: lettered ? "" : joinWords(script?.intro?.title) || course.name,
+      sub: lettered ? "" : text(script?.intro?.sub),
       emojis: emojis.length ? emojis : course.emoji ? [course.emoji] : [],
     },
   ];

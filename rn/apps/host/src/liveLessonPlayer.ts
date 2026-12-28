@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Image, Platform } from "react-native";
 import { Autoclass } from "@lango/core";
-import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
+import { playClip, playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
 import { followSpeechRate } from "./audio/speechRate.ts";
 
 type Listener = (payload: any) => void;
@@ -53,6 +53,7 @@ export class LiveLessonPlayer {
   private loadId = 0; // a newer load() ends the older one's picture fetching
   private running = false;
   private audio: HTMLAudioElement | null = null;
+  private clipping = false; // a listening clip is playing
   private speaking = false; // a line playing through playUrl (iOS and Android)
   private listeners = new Map<string, Set<Listener>>();
 
@@ -148,6 +149,7 @@ export class LiveLessonPlayer {
     if (!web || cancelled?.()) return;
     const files = new Set<string>();
     for (const text of texts) urlsOf(this.voices[text]).forEach((u) => files.add(u));
+    for (const beat of this.beats) for (const src of [beat.clip?.src, beat.recorded?.url]) if (src) files.add(Autoclass.lessonMediaUrl(this.origin, src));
     total = done + files.size;
     await run([...files], async (url) => {
       const res = await fetch(url);
@@ -284,7 +286,7 @@ export class LiveLessonPlayer {
     this.audio = null;
     // On iOS and Android Tommy's line plays through the shared speech player: stopped only when it
     // is this lesson's line, so a results page's own voice is left alone.
-    if (this.speaking) stopSpeech();
+    if (this.speaking || this.clipping) stopSpeech();
   }
 
   private kick() {
@@ -306,8 +308,8 @@ export class LiveLessonPlayer {
         const beat = this.beats.find((b) => b.t > this.time);
         if (!beat) return;
         // A beat with no line is at its time while it plays (a held results point, a quiet moment);
-        // a line moves the time only once said, so one cut off is said again.
-        if (!beat.say) this.setTime(beat.t);
+        // a line (or a listening clip) moves the time only once heard, so one cut off is played again.
+        if (!beat.say && !beat.clip) this.setTime(beat.t);
         const done = await this.beat(beat, live);
         if (gen !== this.gen) continue; // seeked or paused meanwhile: look again
         if (!done) return;
@@ -345,8 +347,15 @@ export class LiveLessonPlayer {
     if (!live()) return false;
     if (beat.say) {
       const line = (beat.greetings && this.getGreeting()) || beat.say;
-      if (!(await this.say(line, beat.marks || [], live, beat.prompt))) return false;
+      if (!(await this.say(line, beat.marks || [], live, beat.prompt, beat.recorded))) return false;
       await sleep(BEAT_GAP_MS * this.pace);
+    }
+    if (beat.clip) {
+      // Cut off by a pause, it plays from its start again, as a line does.
+      this.clipping = true;
+      await playClip(Autoclass.lessonMediaUrl(this.origin, beat.clip.src), beat.clip);
+      this.clipping = false;
+      if (!live()) return false;
     }
     if (beat.wait) await sleep(beat.wait);
     return live();
@@ -359,7 +368,7 @@ export class LiveLessonPlayer {
   }
 
   // `prompt`: a line that may tell the class to use the phones, which a lecture does not.
-  private async say(text: string, marks: { at: number; view: Autoclass.LiveView }[], live: () => boolean, prompt = false): Promise<boolean> {
+  private async say(text: string, marks: { at: number; view: Autoclass.LiveView }[], live: () => boolean, prompt = false, recorded?: Autoclass.LiveBeat["recorded"]): Promise<boolean> {
     const all = this.chunksOf(text);
     const chunks = prompt && this.lecture ? all.filter((c) => !Autoclass.isPhoneTask(c.text)) : all;
     if (!chunks.length) return live();
@@ -379,7 +388,7 @@ export class LiveLessonPlayer {
       const from = start / total;
       const span = sizes[c] / total;
       start += sizes[c];
-      const urls = await this.voiceUrls(chunk.text);
+      const urls = recorded?.text === chunk.text.trim() ? [Autoclass.lessonMediaUrl(this.origin, recorded.url)] : await this.voiceUrls(chunk.text);
       if (!live()) return false;
       this.setCaption(Autoclass.captionText(chunk, this.view), chunk.speaker);
       // A line in several voices: the share of the chunk is the piece's place plus how far into it.

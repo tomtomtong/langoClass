@@ -42,6 +42,8 @@ test("an autoclass lesson is previewed by its title, warm-up and parts, never by
   assert.deepEqual(clips.map((clip) => [clip.url, clip.title]), [["/p1.jpg", "香港老友記"], ["", "你睇過未？"], ["/a.jpg", "Part 1: Where to?"]]);
   assert.deepEqual(clips[0].emojis, ["📺"]);
   assert.equal(autoclassPreview({ ...course, banner: null, emoji: "🐙" }, null)[0].title, "Fruit and health");
+  const made = autoclassPreview({ ...course, banner: "/assets/autoclass/covers/x.webp", lessonId: "x" }, { intro: { title: "Homes", sub: "Animals" } })[0];
+  assert.deepEqual([made.url, made.title, made.sub], ["/assets/autoclass/covers/x.webp", "", ""], "a lettered cover has its own title");
 });
 
 test("with no course chosen, the class goes on with what it did last", () => {

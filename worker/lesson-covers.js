@@ -7,6 +7,7 @@ export const COVERS = new Set([
   "animal-homes",
   "dont-get-fooled-by-ai",
   "hk-nostalgia",
+  "ielts-adults-01",
   "japanese-1-hello",
   "japanese-3-animals-colors",
   "japanese-4-food",

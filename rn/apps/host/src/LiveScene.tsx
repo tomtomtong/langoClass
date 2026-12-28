@@ -5,11 +5,12 @@
 // and a projector, with big type for the
 // older learners (docs/autoclass-lesson-rules.md). Things come in as on the web page, gently
 // (src/motion.tsx).
-import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
-import { Image, Platform, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import { createElement, Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Easing, Image, Platform, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Autoclass } from "@lango/core";
 import { TOKENS, useTokens } from "@lango/ui";
+import { CastPair, CastPhoto, SERIF, useAdultLook } from "./AdultLesson.tsx";
 import { useLiveCaption, useLiveSpeaker, useLiveTommy, useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
 import { Bob, Drift, Enter, Pop, Reveal, Swap } from "./motion.tsx";
@@ -52,7 +53,25 @@ function sceneAnswering(view: Autoclass.LiveView) {
 function Tommy({ view, u, origin, shot }: { view: Autoclass.LiveView; u: number; origin: string; shot: string }) {
   const hero = view.kind === "intro" || view.kind === "outro";
   const hidden = sceneAnswering(view);
+  const adult = useAdultLook();
   if (!hero && shot === "off") return null;
+  if (adult) {
+    // A suit to welcome and to close, the cardigan while he coaches.
+    const full = hero || shot === "full";
+    const size = (hero ? 50 : full ? 40 : shot === "side" ? 30 : 22) * u;
+    return (
+      <CastPhoto
+        who="tommy"
+        look={hero ? "suit" : "smart-casual"}
+        pose={view.kind === "outro" ? "thumbsUp" : view.kind === "qa" ? "think" : hero || shot === "side" ? "wave" : "present"}
+        size={size}
+        zoom={full ? 1 : shot === "side" ? 1.9 : 2}
+        origin={origin}
+        style={{ position: "absolute", right: (hero ? -5 : full ? -8 : 0) * u, bottom: 0, zIndex: 4, opacity: hidden ? 0 : 1 }}
+        testID="live-tommy"
+      />
+    );
+  }
   const fullBody = hero || shot === "full";
   if (fullBody && Platform.OS === "web") {
     const height = (hero ? 40 : 33.5) * u;
@@ -250,6 +269,31 @@ function StoryStrip({ view, u, C, speaker, words, right }: { view: Extract<Autoc
   );
 }
 
+// The record player of a song quiz (public/autoclass-live.css .ls-record): the record turns while the song plays.
+function Record({ size, playing = false }: { size: number; playing?: boolean }) {
+  const turn = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!playing || prefersReducedMotion()) return;
+    const spin = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: Platform.OS !== "web" }));
+    spin.start();
+    return () => spin.stop();
+  }, [playing, turn]);
+  const ring = (share: number, style: ViewStyle) => <View style={[{ position: "absolute", width: size * share, height: size * share, left: (size * (1 - share)) / 2, top: (size * (1 - share)) / 2, borderRadius: size }, style]} />;
+  return (
+    <View style={{ width: size * 1.2, height: size }} testID={playing ? "live-record-playing" : "live-record"}>
+      <Animated.View style={{ width: size, height: size, borderRadius: size, backgroundColor: "#1F1A24", transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }}>
+        {[0.86, 0.72, 0.58].map((share) => (
+          <Fragment key={share}>{ring(share, { borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" })}</Fragment>
+        ))}
+        {ring(0.38, { backgroundColor: STANDARD.gold })}
+        {ring(0.2, { backgroundColor: "transparent", borderTopWidth: size * 0.02, borderColor: STANDARD.deep })}
+        {ring(0.05, { backgroundColor: STANDARD.cream })}
+      </Animated.View>
+      <View style={{ position: "absolute", right: size * 0.1, top: size * 0.02, width: size * 0.035, height: size * 0.5, borderRadius: size, backgroundColor: "#8A8494", transform: [{ rotate: playing ? "24deg" : "6deg" }] }} />
+    </View>
+  );
+}
+
 // The drawn story scenes are 1100 x 520 (public/autoclass-scenes/ai-scam.js shell); the strip takes the rest of the stage.
 const STORY_ART = (100 * 520) / 1100;
 
@@ -258,26 +302,31 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
   const off = shot === "off";
   const tokens = useTokens();
   const paper = tokens === TOKENS["paper-collage"];
-  const C = paper ? { ...STANDARD, cream: tokens.color.surface, ink: tokens.color.ink, muted: tokens.color.muted,
+  const adult = useAdultLook();
+  const C = adult ? { ...STANDARD, cream: tokens.color.surface, ink: tokens.color.ink, muted: tokens.color.muted, deep: tokens.color.ink, purple: tokens.color.primary, correct: tokens.color.primary, gold: "#8A5A1E" }
+    : paper ? { ...STANDARD, cream: tokens.color.surface, ink: tokens.color.ink, muted: tokens.color.muted,
     deep: tokens.color.primary, purple: tokens.color.wrong, correct: tokens.color.correct, gold: "#976322" } : STANDARD;
   const card: ViewStyle = { backgroundColor: C.cream, borderRadius: (paper ? 0.6 : 1.6) * u,
-    shadowColor: paper ? "#684a35" : "#502878", shadowOpacity: 0.12, shadowRadius: 2 * u,
-    shadowOffset: { width: 0, height: 0.8 * u }, ...(paper ? { borderColor: tokens.color.line, borderWidth: 1 } : {}) };
-  const pad: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, paddingHorizontal: 6 * u, paddingVertical: 5 * u, paddingRight: (side ? 27 : 20) * u, justifyContent: "center", gap: 1.6 * u };
+    shadowColor: adult ? "#142E40" : paper ? "#684a35" : "#502878", shadowOpacity: adult ? 0.08 : 0.12, shadowRadius: 2 * u,
+    shadowOffset: { width: 0, height: 0.8 * u }, ...(paper || adult ? { borderColor: tokens.color.line, borderWidth: 1 } : {}) };
+  // An adult lesson's headings are in a serif, and its small labels all in one teal.
+  const display = adult ? SERIF : null;
+  const tagTone = adult ? C.correct : C.gold;
+  const pad: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, paddingHorizontal: 6 * u, paddingVertical: 5 * u, paddingRight: (side ? 27 : off && adult ? 14 : 20) * u, justifyContent: "center", gap: 1.6 * u };
   const media = (src: string, size: number) =>
     isUrl(src) ? (
       <Image source={{ uri: Autoclass.lessonMediaUrl(origin, src) }} style={{ width: size, height: size, borderRadius: 1.6 * u }} resizeMode="cover" />
     ) : (
       <Text style={{ fontSize: size * 0.55, lineHeight: size * 0.7 }}>{src}</Text>
     );
-  const eyebrow = (text: string, tone = C.deep) =>
+  const eyebrow = (text: string, tone = adult ? C.correct : C.deep) =>
     text ? (
       <View style={{ alignSelf: "flex-start", backgroundColor: tone, borderRadius: 99, paddingHorizontal: 1.4 * u, paddingVertical: 0.45 * u }}>
         <Text style={{ color: "#fff", fontWeight: "800", fontSize: 1.5 * u }}>{text}</Text>
       </View>
     ) : null;
   const heading = (words: string[], hl: number, size: number) => (
-    <Text style={{ fontSize: size, fontWeight: "900", color: C.ink, lineHeight: size * 1.15 }} accessibilityRole="header">
+    <Text style={[{ fontSize: size, fontWeight: "900", color: C.ink, lineHeight: size * 1.15 }, display]} accessibilityRole="header">
       {words.map((word, i) => (
         <Text key={i} style={i === hl ? { color: C.purple } : null}>
           {word}
@@ -363,18 +412,18 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
   if (view.kind === "build")
     return (
       <View style={pad}>
-        {heading(view.title, view.hl, 3.6 * u)}
+        {heading(view.title, view.hl, (adult ? 5 : 3.6) * u)}
         <View style={{ gap: 1 * u }}>
           {view.steps.map((step, i) =>
             step.shown ? (
               <Enter key={i} rise={1.6 * u}>
                 <Reveal shown={view.now < 0 || view.now === i} dim={0.7} rise={0} style={[card, { flexDirection: "row", gap: 1.6 * u, padding: 1.3 * u, alignItems: "flex-start" }]}>
-                  <Pop delay={120} style={{ minWidth: 5 * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: TONES[step.tone] || C.deep, alignItems: "center", justifyContent: "center", paddingHorizontal: 0.8 * u }}>
+                  <Pop delay={120} style={{ minWidth: 5 * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: adult ? (i % 2 ? C.correct : C.deep) : TONES[step.tone] || C.deep, alignItems: "center", justifyContent: "center", paddingHorizontal: 0.8 * u }}>
                     <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2 * u }}>{step.chip}</Text>
                   </Pop>
                   <View style={{ flex: 1, gap: 0.4 * u }}>
-                    <Text style={{ fontSize: 2.4 * u, fontWeight: "900", color: C.ink }}>
-                      {step.name} {step.emoji}
+                    <Text style={{ fontSize: (adult ? 2.2 : 2.4) * u, fontWeight: "900", color: adult ? C.correct : C.ink }}>
+                      {step.name} {adult ? "" : step.emoji}
                     </Text>
                     {step.shown === 1 && !!step.think && (
                       <Enter rise={u}>
@@ -383,7 +432,7 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
                     )}
                     {step.shown >= 2 && (
                       <Enter rise={u}>
-                        <Text style={{ fontSize: 1.9 * u, color: C.ink, fontWeight: "600" }}>{step.def}</Text>
+                        <Text style={adult ? [{ fontSize: 3 * u, lineHeight: 3.9 * u, color: C.ink }, SERIF] : { fontSize: 1.9 * u, color: C.ink, fontWeight: "600" }}>{step.def}</Text>
                       </Enter>
                     )}
                     {step.shown >= 3 && !!step.quote && (
@@ -401,21 +450,38 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
       </View>
     );
 
+  // A song or sound quiz: the class listens before the options show.
+  if (view.kind === "quiz" && view.clip && view.clip.step !== "done")
+    return (
+      <View style={[pad, { alignItems: "center", paddingHorizontal: 17 * u, paddingVertical: 3 * u }]} testID="live-listen">
+        <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, tagTone)}</View>
+        {adult && (
+          <Text style={[{ fontSize: 3.8 * u, lineHeight: 4.5 * u, color: C.ink, textAlign: "center" }, SERIF]} accessibilityRole="header">
+            {view.q}
+          </Text>
+        )}
+        {view.clip.cast.length ? <CastPair cast={view.clip.cast} width={50 * u} origin={origin} /> : <Record size={26 * u} playing={view.clip.step === "playing"} />}
+        {hintPill(view.clip.hint, true)}
+      </View>
+    );
+
   if (view.kind === "quiz")
     return (
       <View style={pad}>
-        {view.revealed && (
+        {view.revealed && !adult && (
           // a gentle fall of confetti over the whole screen when the answer shows
           <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 6 }}>
             <SceneArt scene="fx-confetti" hold={false} go origin={origin} fallback={<></>} />
           </View>
         )}
-        {eyebrow(view.tag, C.gold)}
-        <Text style={{ fontSize: 3.8 * u, fontWeight: "900", color: C.ink }} accessibilityRole="header">
+        {eyebrow(view.tag, tagTone)}
+        <Text style={[{ fontSize: 3.8 * u, fontWeight: "900", color: C.ink }, display]} accessibilityRole="header">
           {view.q}
         </Text>
         <View style={{ flexDirection: "row", gap: 2.4 * u, alignItems: "center" }}>
-          {(!!view.media || !!view.scene) && (
+          {view.clip ? (
+            view.clip.cast.length ? <CastPair cast={view.clip.cast} width={30 * u} origin={origin} /> : <Record size={18 * u} />
+          ) : (!!view.media || !!view.scene) && (
             // the picture pops in, a photo drifts slowly closer (an emoji bobs), and it bounces when the answer shows; a
             // drawn scene (4:3) stays as it is and settles on the answer
             <Pop key={view.revealed && !view.scene ? "revealed" : "asked"} from={view.revealed ? 0.9 : 0.8} style={[card, { width: (view.scene ? 24 : 18) * u, height: 18 * u, alignItems: "center", justifyContent: "center", overflow: "hidden" }]}>
@@ -449,8 +515,9 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
 
   if (view.kind === "ask")
     return (
-      <View style={[pad, { alignItems: "center" }, off && { paddingHorizontal: 17 * u }]}>
-        <View style={[card, { width: "100%", padding: 3.4 * u, alignItems: "center", gap: 1.4 * u }]}>
+      <View style={[pad, { alignItems: "center" }, off && { paddingHorizontal: 17 * u }, view.interviewer && { paddingLeft: 36 * u, paddingRight: 13 * u }]}>
+        {view.interviewer && <CastPhoto who="jessica" look="suit" pose="present" size={41 * u} zoom={1.6} origin={origin} style={{ position: "absolute", left: 0, bottom: 0 }} testID="live-interviewer" />}
+        <View style={[card, { width: "100%", padding: 3.4 * u, alignItems: adult ? "flex-start" : "center", gap: 1.4 * u }]}>
           {eyebrow(view.badge, C.correct)}
           {view.scene ? (
             <View style={{ width: 34 * u, height: 19.5 * u, borderRadius: 1.6 * u, overflow: "hidden" }}>
@@ -461,7 +528,7 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
               <Text style={{ fontSize: 5.4 * u }}>{view.emoji}</Text>
             </Bob>
           )}
-          <Text style={{ fontSize: 3.4 * u, fontWeight: "900", color: C.ink, textAlign: "center" }} accessibilityRole="header">
+          <Text style={[{ fontSize: 3.4 * u, fontWeight: "900", color: C.ink, textAlign: "center" }, adult && [SERIF, { fontSize: 4.2 * u, lineHeight: 5 * u, textAlign: "left" }]]} accessibilityRole="header">
             {view.q}
           </Text>
         </View>
@@ -530,7 +597,7 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
     const many = view.words.length > 4;
     return (
       <View style={pad}>
-        {eyebrow(view.tag, C.gold)}
+        {eyebrow(view.tag, tagTone)}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 1.6 * u }}>
           {view.words.map((w, i) => (
             <Pop key={i} delay={150 + i * 90} from={0.8} style={[card, { width: many ? 17 * u : 20 * u, alignItems: "center", gap: 0.8 * u, paddingVertical: 1.4 * u }]}>
@@ -551,7 +618,7 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
   if (view.kind === "qa")
     return (
       <View style={[pad, { alignItems: "center", gap: 2.6 * u }]}>
-        <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, C.gold)}</View>
+        <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, tagTone)}</View>
         <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.deep, textAlign: "center", maxWidth: 60 * u }}>{hintParts(view.hint)}</Text>
       </View>
     );
@@ -562,7 +629,7 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
     // The play-along machine: a page (public/figures) in a frame, view only, driven by the class.
     return (
       <View style={pad}>
-        {eyebrow(view.tag, C.gold)}
+        {eyebrow(view.tag, tagTone)}
         <View style={[card, { flex: 1, overflow: "hidden", borderRadius: 2.4 * u }]}>
           <ApplianceFrame view={view} />
         </View>
@@ -676,7 +743,7 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
       </View>
       {!!view.bye && (
         <Enter delay={300 + view.rows.length * 110}>
-          <Text style={{ fontSize: 3 * u, fontWeight: "900", color: C.purple }}>{view.bye}</Text>
+          <Text style={[{ fontSize: 3 * u, fontWeight: "900", color: C.purple }, display]}>{view.bye}</Text>
         </Enter>
       )}
     </View>

@@ -46,6 +46,44 @@ export function playUrl(url: string, volume = 1, onTime?: (progress: number) => 
   });
 }
 
+// A piece of a sound file the class listens to (a song, a conversation): from `from` for `seconds`, at its own
+// speed, fading in and out over `fade` seconds. Resolves when it ends, fails or is stopped.
+export function playClip(url: string, { from, seconds, fade }: { from: number; seconds: number; fade: number }): Promise<void> {
+  stopSpeech();
+  if (!url || typeof Audio === "undefined") return Promise.resolve();
+  return new Promise((resolve) => {
+    const audio = new Audio(url);
+    current = audio;
+    const done = () => {
+      if (finish !== done) return;
+      finish = null;
+      clearInterval(timer);
+      clearTimeout(guard);
+      audio.pause();
+      if (current === audio) current = null;
+      resolve();
+    };
+    finish = done;
+    const timer = setInterval(() => {
+      const t = audio.currentTime - from;
+      if (fade) audio.volume = Math.max(0, Math.min(1, t / fade, (seconds - t) / fade));
+      if (t >= seconds) done();
+    }, 60);
+    // A clip that never loads must not hold the class.
+    const guard = setTimeout(done, seconds * 1000 + 15_000);
+    audio.onended = done;
+    audio.onerror = done;
+    audio.volume = fade ? 0 : 1;
+    const begin = () => {
+      if (finish !== done) return;
+      if (from) audio.currentTime = from;
+      audio.play().catch(done);
+    };
+    if (audio.readyState >= 1) begin();
+    else audio.addEventListener("loadedmetadata", begin, { once: true });
+  });
+}
+
 // A sound effect (applause, a ding) over whatever plays; nothing waits for it.
 export function playEffect(url: string, volume = 1) {
   if (!url || typeof Audio === "undefined") return;
