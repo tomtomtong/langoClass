@@ -110,6 +110,7 @@ const state = {
   coursesTab: "all",
   homeCourseProgress: null,
   cmsDirty: false,
+  cmsDirtyParts: new Set(),
   cmsAutosaving: false,
   cmsTourStep: 0,
   cmsAppVariant: "",
@@ -209,14 +210,18 @@ function setCmsError(el, message) {
   el.innerHTML = formatCmsErrorMessage(message);
 }
 
-function markCmsDirty() {
+// What is not saved yet: "details" (the course's own fields) or "sections" (sections and questions).
+function markCmsDirty(part = "sections") {
   if (!state.editingCourse) return;
+  state.cmsDirtyParts.add(part);
   state.cmsDirty = true;
   updateCmsAutosaveStatus();
 }
 
-function clearCmsDirty() {
-  state.cmsDirty = false;
+function clearCmsDirty(part) {
+  if (part) state.cmsDirtyParts.delete(part);
+  else state.cmsDirtyParts.clear();
+  state.cmsDirty = state.cmsDirtyParts.size > 0;
   updateCmsAutosaveStatus();
 }
 
@@ -279,16 +284,13 @@ function showAiEntryChooser() {
 }
 
 function syncSectionsStartUi() {
-  const chooser = $("#cms-ai-entry-chooser");
-  if (chooser) chooser.hidden = false;
-  const title = $("#cms-sections-start-title");
-  const toolbar = $("#cms-sections-toolbar");
   const empty = !(state.sections || []).length;
-  if (title) {
-    title.hidden = empty;
-    title.textContent = cmsT("cms.sections.addTitle");
-  }
-  if (toolbar) toolbar.hidden = empty;
+  // An empty course opens on the ways to add a section; after that they are behind the road's "+".
+  if (empty) window.LangoCourseEditor?.closeAdd();
+  const add = $("#cms-section-add");
+  if (add) add.hidden = !empty && !window.LangoCourseEditor?.isAddOpen();
+  const head = $("#cms-section-add-head");
+  if (head) head.hidden = empty;
   const tab = document.getElementById("cms-tab-sections");
   tab?.classList.toggle("is-sections-empty", empty);
   tab?.classList.toggle("has-sections", !empty);
@@ -3209,7 +3211,8 @@ function updateBannerPreview(url) {
   const removeBtn = $("#btn-remove-banner");
   const bannerUrl = (url || "").trim();
   if (preview) {
-    preview.innerHTML = bannerUrl ? `<img alt="" src="${escapeHtml(bannerUrl)}" />` : "";
+    // With no picture, the coloured cover the course list and the host show.
+    preview.innerHTML = window.cmsCoverMarkup?.($("#course-name")?.value.trim() || state.editingCourse?.name || "", bannerUrl) || "";
     if (removeBtn) removeBtn.hidden = !bannerUrl;
     return;
   }
@@ -3277,6 +3280,7 @@ function updateSectionIntroVideoPreview(sectionCard, url) {
   const trimmed = String(url || "").trim();
   if (input && input.value !== trimmed) input.value = trimmed;
   if (removeBtn) removeBtn.hidden = !trimmed;
+  window.LangoCourseEditor?.syncParts(sectionCard);
   if (!wrap || !video) return;
   if (!trimmed) {
     wrap.hidden = true;
@@ -3374,7 +3378,10 @@ function renderAssignedClasses() {
 
   if (!state.classes.length) {
     container.innerHTML = "";
-    if (statusEl) statusEl.textContent = cmsT("cms.details.noClasses");
+    if (statusEl) {
+      statusEl.hidden = false;
+      statusEl.textContent = cmsT("cms.details.noClasses");
+    }
     return;
   }
 
@@ -4130,7 +4137,7 @@ async function reportCommunityCourse(listingId) {
 async function shareEditingCourseToCommunity() {
   if (!state.editingCourse) return;
   if (courseCopiedFromCommunity(state.editingCourse)) {
-    $("#cms-details-error").textContent = "Courses copied from Community cannot be shared again.";
+    $("#cms-details-error").textContent = cmsT("cms.details.shareCopiedHint");
     return;
   }
   $("#cms-details-error").textContent = "";
@@ -4144,8 +4151,8 @@ async function shareEditingCourseToCommunity() {
     });
     state.editingCourse = { ...state.editingCourse, ...data.course };
     syncCommunityShareUi();
-    showCmsToast("Shared to Community.");
-    $("#cms-details-status").textContent = "Shared to Community.";
+    showCmsToast(cmsT("cms.editor.shared"));
+    $("#cms-details-status").textContent = cmsT("cms.editor.shared");
   } catch (err) {
     $("#cms-details-error").textContent = err.message;
   }
@@ -4153,9 +4160,14 @@ async function shareEditingCourseToCommunity() {
 
 async function unshareEditingCourseFromCommunity() {
   if (!state.editingCourse?.communityListingId) return;
-  if (!window.confirm("Unshare this course from Community? Other teachers will no longer see the public listing.")) {
-    return;
-  }
+  const ok = await openCmsConfirm({
+    title: cmsT("cms.editor.unshareTitle"),
+    body: cmsT("cms.editor.unshareBody"),
+    confirmLabel: cmsT("cms.details.unshare"),
+    cancelLabel: cmsT("cms.confirm.cancel"),
+    danger: true,
+  });
+  if (!ok) return;
   $("#cms-details-error").textContent = "";
   try {
     const data = await api(`/api/cms/courses/${state.editingCourse.id}/community/unpublish`, {
@@ -4164,7 +4176,7 @@ async function unshareEditingCourseFromCommunity() {
     });
     state.editingCourse = { ...state.editingCourse, ...data.course };
     syncCommunityShareUi();
-    showCmsToast("Removed from Community.");
+    showCmsToast(cmsT("cms.editor.unshared"));
   } catch (err) {
     $("#cms-details-error").textContent = err.message;
   }
@@ -4532,6 +4544,7 @@ async function openCourseEditor(courseId, options = {}) {
     ]);
     state.editingCourse = data.course;
     state.editingSectionIndex = null;
+    window.LangoCourseEditor?.reset();
     const loaded = sortSectionsByOrder(
       (data.sections || []).map((section) => ({
         ...section,
@@ -4598,6 +4611,7 @@ function populateDetailsForm() {
   $("#cms-banner-status").textContent = "";
   updateBannerPreview(c.banner || "");
   if ($("#course-banner-file")) $("#course-banner-file").value = "";
+  window.LangoCourseEditor?.syncMore();
   syncCommunityShareUi();
   syncCourseEditorChrome();
 }
@@ -4638,7 +4652,7 @@ function syncSectionsMetadataFromDom() {
       title: sectionCard.querySelector(".cms-section-title")?.value.trim() || section.title || "",
       banner: sectionCard.querySelector(".cms-section-banner-value")?.value.trim() || "",
       introVideoUrl: sectionCard.querySelector(".cms-section-intro-url")?.value.trim() || "",
-      order: Number(sectionCard.querySelector(".cms-section-order")?.value) || section.order || 1,
+      order: updated.length + 1, // the cards are in order; the order box moves its card itself
       exercises: section.exercises || [],
     });
   });
@@ -4646,16 +4660,19 @@ function syncSectionsMetadataFromDom() {
   state.sections = sortSectionsByOrder(updated);
 }
 
-function applySectionOrderFromDom() {
-  syncSectionsMetadataFromDom();
-  renderSectionEditors();
+// The section goes to the place typed in its box.
+function applySectionOrderFromDom(event) {
+  const from = Number(event.target.closest(".cms-section-card")?.dataset.sectionIndex);
+  const place = Math.round(Number(event.target.value)) || from + 1;
+  window.LangoCourseEditor.moveSection(from, place - 1);
 }
 
 function exerciseSubTitleForType(type) {
   return exerciseTypeShortLabel(type);
 }
 
-function exerciseTypeShortLabel(type) {
+function exerciseTypeShortLabel(rawType) {
+  const type = normalizeExerciseType(rawType);
   if (type === "video") return cmsT("cms.type.video");
   if (type === "slides") return cmsT("cms.type.slides");
   if (type === "buzzin") return cmsT("cms.type.buzzin");
@@ -5704,9 +5721,9 @@ function resetExerciseAgent() {
 }
 
 function syncExerciseAgentPanel(show, card) {
+  // It used to open by itself and cover the page; the row's own button and 問 Lango open it.
   if (show && card) {
-    openGlobalAgent();
-    syncGlobalAgentUi();
+    if (state.globalAgentOpen) syncGlobalAgentUi();
     return;
   }
   if (!getOpenExerciseCard()) closeGlobalAgent();
@@ -7488,8 +7505,8 @@ function collectAiDraftFromDom() {
 // The handle itself is the draggable element and the whole card is the drag
 // picture. Making only the card draggable while a press is on the handle works in
 // Chrome but not reliably in Safari or Firefox, which decide at the press.
-function wireDragHandle(card, selector, { draggingClass, payload, onEnd, all = false }) {
-  const handles = all ? [...card.querySelectorAll(selector)] : [card.querySelector(selector)];
+function wireDragHandle(card, selector, { draggingClass, payload, onEnd }) {
+  const handles = [card.querySelector(selector)];
   handles.filter(Boolean).forEach((handle) => {
     handle.draggable = true;
     handle.addEventListener("dragstart", (event) => {
@@ -8627,6 +8644,8 @@ function openSectionExercises(sectionIndex, options = {}) {
   state.exerciseAgentCardIndex = null;
 
   const activeSection = state.sections[state.editingSectionIndex];
+  window.LangoCourseEditor?.pick(state.editingSectionIndex);
+  window.LangoCourseEditor?.closeAdd();
   $("#cms-exercises-section-title").textContent =
     activeSection?.title?.trim() || cmsT("cms.sections.untitled");
   state.exercisesSaveUnlocked = (activeSection?.exercises?.length || 0) > 0;
@@ -8796,13 +8815,12 @@ function isCreatingCourse() {
 function syncCourseEditorChrome() {
   const creating = isCreatingCourse();
   const title = $("#cms-edit-title");
-  if (title) title.textContent = creating ? cmsT("cms.edit.newTitle") : cmsT("cms.edit.title");
+  if (title) {
+    const name = $("#course-name")?.value.trim() || state.editingCourse?.name || "";
+    title.textContent = creating ? cmsT("cms.edit.newTitle") : name || cmsT("cms.edit.title");
+  }
   const extra = $("#cms-editor-extra-actions");
-  const deleteBtn = $("#btn-delete-course");
   if (extra) extra.hidden = creating;
-  if (deleteBtn) deleteBtn.hidden = creating;
-  const shareStatus = $("#cms-community-share-status");
-  if (shareStatus) shareStatus.hidden = creating;
   document.getElementById("screen-cms-edit")?.classList.toggle("is-creating-course", creating);
 }
 
@@ -8856,6 +8874,7 @@ async function handleBannerFileChange() {
     const data = await uploadBannerFile(file);
     state.editingCourse = { ...state.editingCourse, ...data.course };
     $("#course-banner").value = data.url || "";
+    markCmsDirty("details");
     updateBannerPreview(data.url || "");
     $("#cms-banner-status").textContent = cmsT("cms.details.uploaded");
   } catch (err) {
@@ -8870,19 +8889,27 @@ function handleRemoveBanner() {
   $("#course-banner").value = "";
   updateBannerPreview("");
   $("#cms-banner-status").textContent = "";
+  markCmsDirty("details");
 }
 
+// One press saves everything that is not saved yet, whichever tab it is on.
 async function saveDetails() {
+  await saveCourseDetails();
+  if ($("#cms-details-error").textContent || !state.cmsDirtyParts.has("sections")) return;
+  await saveCourseSections();
+  $("#cms-details-error").textContent = $("#cms-sections-error").textContent;
+}
+
+async function saveCourseDetails() {
   if (!state.editingCourse) return;
   $("#cms-details-error").textContent = "";
   $("#cms-details-status").textContent = "";
 
   const name = $("#course-name").value.trim();
   if (!name) {
-    $("#cms-details-error").textContent = "Give the course a name before saving.";
+    $("#cms-details-error").textContent = cmsT("cms.editor.needName");
     return;
   }
-  const creating = isCreatingCourse();
   const btn = $("#btn-save-details");
   btn.disabled = true;
   try {
@@ -8906,13 +8933,12 @@ async function saveDetails() {
         },
       });
       state.editingCourse = { ...state.editingCourse, ...data.course };
-      syncCourseEditorChrome();
+      state.cmsEditorMode = "edit";
+      syncCommunityShareUi();
       updateBannerPreview(state.editingCourse.banner || "");
       renderAssignedClasses();
-      $("#cms-details-status").textContent = creating
-        ? "Saved. Continue to Sections to add the first lesson."
-        : "Saved. Continue to Sections to add lessons.";
-      clearCmsDirty();
+      $("#cms-details-status").textContent = cmsT("cms.editor.savedDetails");
+      clearCmsDirty("details");
       updateCmsAutosaveStatus();
   } catch (err) {
     $("#cms-details-error").textContent = err.message;
@@ -8923,10 +8949,18 @@ async function saveDetails() {
 
 async function deleteCourse() {
   if (!state.editingCourse) return;
-  if (!confirm(`Delete "${state.editingCourse.name}"? This cannot be undone.`)) return;
+  const ok = await openCmsConfirm({
+    title: cmsT("cms.editor.deleteTitle"),
+    body: cmsT("cms.editor.deleteBody", { name: state.editingCourse.name || cmsT("cms.details.namePlaceholder") }),
+    confirmLabel: cmsT("cms.details.delete"),
+    cancelLabel: cmsT("cms.confirm.cancel"),
+    danger: true,
+  });
+  if (!ok) return;
 
   try {
     await api(`/api/cms/courses/${state.editingCourse.id}`, { method: "DELETE" });
+    clearCmsDirty();
     state.editingCourse = null;
     await enterCourseList();
   } catch (err) {
@@ -8959,16 +8993,16 @@ function defaultExercise(type) {
   if (type === "video") {
     return {
       type: "video",
-      title: "Video lesson",
-      subTitle: "Video",
+      title: cmsT("cms.type.video"),
+      subTitle: cmsT("cms.type.video"),
       items: [{ videoUrl: "" }],
     };
   }
   if (type === "buzzin") {
     return {
       type: "buzzin",
-      title: "Buzz in Question",
-      subTitle: "Buzz in Question",
+      title: cmsT("cms.type.buzzin"),
+      subTitle: cmsT("cms.type.buzzin"),
       items: [
         {
           topic: "What is your favorite animal?",
@@ -9001,8 +9035,8 @@ function defaultExercise(type) {
   if (type === "fastmcquiz") {
     return {
       type: "fastmcquiz",
-      title: "Lightning round",
-      subTitle: "Lightning round",
+      title: cmsT("cms.type.fastmcquiz"),
+      subTitle: cmsT("cms.type.fastmcquiz"),
       items: [
         {
           title: "Sample question?",
@@ -9017,8 +9051,8 @@ function defaultExercise(type) {
   }
   return {
     type: "mcquiz",
-    title: "MC Quiz",
-    subTitle: "MC Quiz",
+    title: cmsT("cms.type.mcquiz"),
+    subTitle: cmsT("cms.type.mcquiz"),
     items: [
       {
         title: "Sample question?",
@@ -9181,32 +9215,24 @@ function updateSectionBannerPreview(sectionCard, url) {
   const img = sectionCard.querySelector(".cms-section-banner-img");
   const empty = sectionCard.querySelector(".cms-section-cover-empty");
   const removeBtn = sectionCard.querySelector(".cms-remove-section-banner");
-  const valueInput = sectionCard.querySelector(".cms-section-banner-value");
   const bannerUrl = (url || "").trim();
+  window.LangoCourseEditor?.pictureChanged(sectionCard);
   if (!preview || !img) return;
 
+  if (removeBtn) removeBtn.hidden = !bannerUrl;
+  preview.hidden = true;
+  if (empty) empty.hidden = false;
   if (!bannerUrl) {
     img.removeAttribute("src");
-    preview.hidden = true;
-    if (empty) empty.hidden = false;
-    if (removeBtn) removeBtn.hidden = true;
     return;
   }
 
-  if (empty) empty.hidden = true;
-  preview.hidden = true;
   img.onload = () => {
     preview.hidden = false;
     if (empty) empty.hidden = true;
-    if (removeBtn) removeBtn.hidden = false;
   };
-  img.onerror = () => {
-    img.removeAttribute("src");
-    preview.hidden = true;
-    if (empty) empty.hidden = false;
-    if (removeBtn) removeBtn.hidden = true;
-    if (valueInput) valueInput.value = "";
-  };
+  // Saving keeps the address: the picture may only have failed to load this time.
+  img.onerror = () => img.removeAttribute("src");
   img.src = bannerUrl;
 }
 
@@ -9257,6 +9283,7 @@ function setSectionBannerLoading(sectionCard, active = false, label) {
   if (loading) loading.hidden = !active;
   if (loadingText && label) loadingText.textContent = label;
   if (generateBtn) generateBtn.disabled = active;
+  window.LangoCourseEditor?.syncParts(sectionCard);
 }
 
 function summarizeSectionContent(section) {
@@ -9857,7 +9884,7 @@ function updateQuestionImagePreview(block, url, prefix = "cms-q") {
   syncQuestionImageDisplay(block, prefix);
 }
 
-function setQuestionImageLoading(block, prefix = "cms-q", active = false, label = "Generating image…") {
+function setQuestionImageLoading(block, prefix = "cms-q", active = false, label = cmsT("cms.form.imageMaking")) {
   const slot = block?.querySelector(`.${prefix}-image-slot`);
   const loading = block?.querySelector(`.${prefix}-image-loading`);
   const loadingText = loading?.querySelector(".cms-q-image-loading-text");
@@ -9896,11 +9923,10 @@ function syncQuestionImageDisplay(block, prefix = "cms-q") {
     img.removeAttribute("src");
     preview.hidden = true;
     empty.hidden = false;
-    const valueInput = block?.querySelector(`.${prefix}-image-value`);
-    if (valueInput) valueInput.value = "";
+    // The address stays: the picture may only have failed to load this time.
     const statusEl = block?.querySelector(`.${prefix}-image-status`);
     if (statusEl) {
-      statusEl.textContent = "Image could not be loaded. Upload or generate again.";
+      statusEl.textContent = cmsT("cms.form.imageFailed");
     }
   };
   img.src = imageUrl;
@@ -9926,7 +9952,7 @@ function initQuestionImageFields(root = document) {
 
 function renderQuestionImageFieldMarkup(
   image,
-  { prefix = "cms-q", uploadLabel = "Upload Image", label = "Question image (optional)" } = {}
+  { prefix = "cms-q", uploadLabel = cmsT("cms.form.imageUpload"), label = cmsT("cms.form.image") } = {}
 ) {
   const imageUrl = String(image || "").trim();
   return `
@@ -9935,18 +9961,18 @@ function renderQuestionImageFieldMarkup(
       <div class="${prefix}-image-slot cms-q-image-slot">
         <div class="${prefix}-image-empty cms-q-image-empty cms-media-empty"${imageUrl ? " hidden" : ""}>
           <div class="cms-q-image-empty-art" aria-hidden="true"></div>
-          <p class="cms-q-image-empty-label">No image yet</p>
-          <p class="cms-q-image-empty-hint">Upload or generate below</p>
+          <p class="cms-q-image-empty-label">${escapeHtml(cmsT("cms.form.imageNone"))}</p>
+          <p class="cms-q-image-empty-hint">${escapeHtml(cmsT("cms.form.imageNoneHint"))}</p>
         </div>
         <div class="${prefix}-image-loading cms-q-image-loading" hidden>
           <span class="cms-q-image-loading-spinner" aria-hidden="true"></span>
-          <span class="cms-q-image-loading-text">Generating image…</span>
+          <span class="cms-q-image-loading-text">${escapeHtml(cmsT("cms.form.imageMaking"))}</span>
         </div>
         <div class="${prefix}-image-preview cms-q-image-preview"${imageUrl ? "" : " hidden"}>
-          <button type="button" class="cms-q-image-preview-btn ${prefix}-image-preview-btn" aria-label="Preview question image">
+          <button type="button" class="cms-q-image-preview-btn ${prefix}-image-preview-btn" aria-label="${escapeHtml(cmsT("cms.form.imageView"))}">
             <img class="${prefix}-image-img cms-q-image-img"${imageUrl ? ` src="${escapeHtml(imageUrl)}"` : ""} alt="" />
           </button>
-          <button type="button" class="cms-icon-btn ${prefix}-image-remove cms-q-image-remove" aria-label="Remove image">×</button>
+          <button type="button" class="cms-icon-btn ${prefix}-image-remove cms-q-image-remove" aria-label="${escapeHtml(cmsT("cms.form.imageRemove"))}">×</button>
         </div>
       </div>
       <div class="cms-q-image-actions">
@@ -9955,7 +9981,7 @@ function renderQuestionImageFieldMarkup(
           ${escapeHtml(uploadLabel)}
         </label>
         <button type="button" class="btn small ${prefix}-image-generate cms-q-image-generate">
-          Generate with AI
+          ${escapeHtml(cmsT("cms.form.imageAi"))}
         </button>
       </div>
       <input type="hidden" class="${prefix}-image-value" value="${escapeHtml(imageUrl)}" />
@@ -10006,10 +10032,10 @@ async function generateQuestionImageForBlock(block, prefix = "cms-q") {
 
   let questionText = getQuestionImagePromptFromBlock(block);
   if (!questionText) {
-    questionText = window.prompt("Enter a short description for the image:")?.trim() || "";
+    questionText = window.prompt(cmsT("cms.form.imageAsk"))?.trim() || "";
   }
   if (!questionText) {
-    if (statusEl) statusEl.textContent = "Enter question text or a description first.";
+    if (statusEl) statusEl.textContent = cmsT("cms.form.imageNeedText");
     return null;
   }
 
@@ -10024,7 +10050,8 @@ async function generateQuestionImageForBlock(block, prefix = "cms-q") {
     if (valueInput) valueInput.value = url;
     setQuestionImageLoading(block, prefix, false);
     updateQuestionImagePreview(block, url, prefix);
-    if (statusEl) statusEl.textContent = "Image generated.";
+    if (statusEl) statusEl.textContent = cmsT("cms.form.imageMade");
+    if (block?.closest("#cms-exercise-list")) markCmsDirty();
     return url;
   } catch (err) {
     setQuestionImageLoading(block, prefix, false);
@@ -10040,14 +10067,15 @@ async function uploadQuestionImageForBlock(block, file, prefix = "cms-q") {
   const statusEl = block?.querySelector(`.${prefix}-image-status`);
   const valueInput = block?.querySelector(`.${prefix}-image-value`);
   if (statusEl) statusEl.textContent = "";
-  setQuestionImageLoading(block, prefix, true, "Uploading image…");
+  setQuestionImageLoading(block, prefix, true, cmsT("cms.form.imageUploading"));
   try {
     const data = await uploadQuestionImageFile(file);
     const url = data?.url || "";
     if (valueInput) valueInput.value = url;
     setQuestionImageLoading(block, prefix, false);
     updateQuestionImagePreview(block, url, prefix);
-    if (statusEl) statusEl.textContent = "Image uploaded.";
+    if (statusEl) statusEl.textContent = cmsT("cms.form.imageUploaded");
+    if (block?.closest("#cms-exercise-list")) markCmsDirty();
     return url;
   } catch (err) {
     setQuestionImageLoading(block, prefix, false);
@@ -10063,7 +10091,6 @@ function renderAiQuestionImageField(item) {
       <summary>${escapeHtml(cmsT("wiz.picture.summary"))}</summary>
       <div>${renderQuestionImageFieldMarkup(item?.image, {
         prefix: "cms-ai-q",
-        uploadLabel: "Upload Image",
       })}
       <button type="button" class="btn secondary small cms-ai-q-pick-asset">${escapeHtml(cmsT("wiz.picture.library"))}</button>
       <p class="hint cms-ai-q-image-library-hint">${escapeHtml(cmsT("wiz.picture.hint"))}</p></div>
@@ -10075,7 +10102,7 @@ function renderMcQuizBody(container, exercise) {
   const items = exercise.items?.length ? exercise.items : defaultExercise(type).items;
   const radioGroupPrefix = `correct-${++mcQuizEditorInstance}`;
   container.innerHTML = `<div class="cms-questions-list"></div>
-    <button type="button" class="btn secondary small cms-add-question">+ Add question</button>`;
+    <button type="button" class="btn secondary small cms-add-question">${escapeHtml(cmsT("cms.form.addQuestion"))}</button>`;
 
   const list = container.querySelector(".cms-questions-list");
 
@@ -10096,35 +10123,38 @@ function renderMcQuizBody(container, exercise) {
     items[qIdx].options = options;
   }
 
+  // The form is drawn again from items, so everything typed goes there first.
+  const syncAllFromForm = () => items.forEach((_, qIdx) => syncQuestionFromDom(qIdx));
+
   function renderQuestions() {
     list.innerHTML = items
       .map(
         (item, qIdx) => `<div class="cms-question-block" data-q="${qIdx}">
           <div class="cms-question-head">
-            <span>Q${qIdx + 1}</span>
-            <button type="button" class="cms-icon-btn cms-remove-question" data-q="${qIdx}">×</button>
+            <span>${escapeHtml(cmsT("cms.form.questionN", { n: qIdx + 1 }))}</span>
+            <button type="button" class="cms-icon-btn cms-remove-question" data-q="${qIdx}" aria-label="${escapeHtml(cmsT("cms.form.removeQuestion"))}">×</button>
           </div>
-          <textarea class="cms-q-text cms-autogrow" data-q="${qIdx}" rows="1" placeholder="Question text">${escapeHtml(item.title || "")}</textarea>
+          <textarea class="cms-q-text cms-autogrow" data-q="${qIdx}" rows="1" placeholder="${escapeHtml(cmsT("cms.form.question"))}" aria-label="${escapeHtml(cmsT("cms.form.question"))}">${escapeHtml(item.title || "")}</textarea>
           ${renderQuestionImageFieldMarkup(item.image)}
           <div class="cms-options-list" data-q="${qIdx}">
             <div class="cms-options-head">
               <span aria-hidden="true"></span>
-              <span class="cms-option-correct-label">Correct</span>
-              <span>Answer option</span>
+              <span class="cms-option-correct-label">${escapeHtml(cmsT("cms.form.correct"))}</span>
+              <span>${escapeHtml(cmsT("cms.form.option"))}</span>
             </div>
             ${(item.options || [])
               .map(
                 (opt, oIdx) => `<label class="cms-option-row">
-                  <input type="radio" name="${radioGroupPrefix}-${qIdx}" data-q="${qIdx}" data-o="${oIdx}" ${opt.isCorrect ? "checked" : ""} aria-label="Mark option ${oIdx + 1} as correct" />
-                  <textarea class="cms-opt-text cms-autogrow" data-q="${qIdx}" data-o="${oIdx}" rows="1" placeholder="Option ${oIdx + 1}">${escapeHtml(opt.text || "")}</textarea>
-                  ${(item.options || []).length > 2 ? `<button type="button" class="cms-icon-btn cms-remove-option" data-q="${qIdx}" data-o="${oIdx}" aria-label="Remove option">×</button>` : ""}
+                  <input type="radio" name="${radioGroupPrefix}-${qIdx}" data-q="${qIdx}" data-o="${oIdx}" ${opt.isCorrect ? "checked" : ""} aria-label="${escapeHtml(cmsT("cms.form.markCorrect", { n: oIdx + 1 }))}" />
+                  <textarea class="cms-opt-text cms-autogrow" data-q="${qIdx}" data-o="${oIdx}" rows="1" placeholder="${escapeHtml(cmsT("cms.form.optionN", { n: oIdx + 1 }))}" aria-label="${escapeHtml(cmsT("cms.form.optionN", { n: oIdx + 1 }))}">${escapeHtml(opt.text || "")}</textarea>
+                  ${(item.options || []).length > 2 ? `<button type="button" class="cms-icon-btn cms-remove-option" data-q="${qIdx}" data-o="${oIdx}" aria-label="${escapeHtml(cmsT("cms.form.removeOption"))}">×</button>` : ""}
                 </label>`
               )
               .join("")}
           </div>
-          <button type="button" class="btn secondary small cms-add-option" data-q="${qIdx}"${(item.options || []).length >= MAX_MC_OPTIONS ? " disabled" : ""}>+ Add option</button>
+          <button type="button" class="btn secondary small cms-add-option" data-q="${qIdx}"${(item.options || []).length >= MAX_MC_OPTIONS ? " disabled" : ""}>${escapeHtml(cmsT("cms.form.addOption"))}</button>
           <label class="field cms-field-inline">
-            <span>Time (sec)</span>
+            <span>${escapeHtml(cmsT("cms.form.time"))}</span>
             <input type="number" class="cms-q-time" data-q="${qIdx}" min="5" max="60" value="${item.timeLimit || 15}" />
           </label>
         </div>`
@@ -10133,6 +10163,7 @@ function renderMcQuizBody(container, exercise) {
 
     list.querySelectorAll(".cms-remove-question").forEach((btn) => {
       btn.addEventListener("click", () => {
+        syncAllFromForm();
         items.splice(Number(btn.dataset.q), 1);
         renderQuestions();
       });
@@ -10141,7 +10172,7 @@ function renderMcQuizBody(container, exercise) {
     list.querySelectorAll(".cms-add-option").forEach((btn) => {
       btn.addEventListener("click", () => {
         const qIdx = Number(btn.dataset.q);
-        syncQuestionFromDom(qIdx);
+        syncAllFromForm();
         const options = items[qIdx]?.options || [];
         if (options.length >= MAX_MC_OPTIONS) return;
         options.push({ text: "", isCorrect: false });
@@ -10153,7 +10184,7 @@ function renderMcQuizBody(container, exercise) {
     list.querySelectorAll(".cms-remove-option").forEach((btn) => {
       btn.addEventListener("click", () => {
         const qIdx = Number(btn.dataset.q);
-        syncQuestionFromDom(qIdx);
+        syncAllFromForm();
         const options = items[qIdx]?.options || [];
         if (options.length <= 2) return;
         options.splice(Number(btn.dataset.o), 1);
@@ -10215,6 +10246,7 @@ function renderMcQuizBody(container, exercise) {
   renderQuestions();
 
   container.querySelector(".cms-add-question").addEventListener("click", () => {
+    syncAllFromForm();
     items.push({
       title: "",
       image: "",
@@ -10254,7 +10286,7 @@ function cmsVideoPreviewMarkup(url = "") {
   const videoSrc = isLectureUrl(trimmed) ? "" : trimmed;
   return `
     <div class="cms-video-preview-wrap"${trimmed ? "" : " hidden"}>
-      <p class="cms-video-preview-label">Preview</p>
+      <p class="cms-video-preview-label">${escapeHtml(cmsT("cms.form.preview"))}</p>
       <video class="cms-video-preview" controls playsinline preload="metadata"${
         videoSrc ? ` src="${escapeHtml(videoSrc)}"` : ""
       }></video>
@@ -10374,61 +10406,59 @@ function renderVideoBody(container, exercise) {
     ? tracks.map((track) => `${track.label}: ${track.url}`).join("\n")
     : "";
 
-  container.innerHTML = `<div class="cms-video-gen-tools">
-    <label class="field">
-      <span>Generate video (AI)</span>
-      <textarea class="cms-video-gen-script" rows="4" placeholder="Paste lesson script or dialogue…"></textarea>
-    </label>
-    <div class="cms-video-gen-actions">
-      <button type="button" class="btn secondary small cms-generate-video">Generate video</button>
-      <p class="hint cms-video-gen-status">Starts a backend video job, then reads the job until the MP4 URL is ready.</p>
-    </div>
-    <pre class="cms-video-gen-log" hidden aria-live="polite"></pre>
-  </div>
-  <label class="field">
-    <span>Video URL</span>
+  // The link and its preview first; making a video and the captions are closed until wanted.
+  container.innerHTML = `<label class="field">
+    <span>${escapeHtml(cmsT("cms.form.videoUrl"))}</span>
     <input type="url" class="cms-video-url" value="${escapeHtml(url)}" placeholder="https://..." />
   </label>
   ${cmsVideoPreviewMarkup(url)}
-  <p class="hint cms-lecture-hint">Lecture: plays live in class from its lecture.json. Captions are not used.</p>
+  <p class="hint cms-lecture-hint">${escapeHtml(cmsT("cms.form.lectureHint"))}</p>
+  <details class="cms-form-part cms-video-gen-tools">
+    <summary>${escapeHtml(cmsT("cms.form.videoMake"))}</summary>
+    <textarea class="cms-video-gen-script" rows="4" placeholder="${escapeHtml(cmsT("cms.form.videoScript"))}" aria-label="${escapeHtml(cmsT("cms.form.videoScript"))}"></textarea>
+    <div class="cms-video-gen-actions">
+      <button type="button" class="btn secondary small cms-generate-video">${escapeHtml(cmsT("cms.form.videoMakeButton"))}</button>
+      <p class="hint cms-video-gen-status">${escapeHtml(cmsT("cms.form.videoMakeHint"))}</p>
+    </div>
+    <pre class="cms-video-gen-log" hidden aria-live="polite"></pre>
+  </details>
+  <details class="cms-form-part cms-video-captions">
+  <summary>${escapeHtml(cmsT("cms.form.captions"))}${tracks.length ? `<span class="part-state is-on">${escapeHtml(tracks.map((t) => t.label).join(" · "))}</span>` : ""}</summary>
   <label class="field cms-video-caption-field">
-    <span>字幕 / Caption URL (WebVTT)</span>
+    <span>${escapeHtml(cmsT("cms.form.captionUrl"))}</span>
     <input type="url" class="cms-video-caption-url" value="${escapeHtml(captionUrl)}" placeholder="https://.../captions.vtt" />
   </label>
   <input type="hidden" class="cms-video-caption-tracks" value="${escapeHtml(JSON.stringify(tracks.map((t) => ({ language: t.language, url: t.url }))))}" />
   <input type="hidden" class="cms-video-caption-language" value="${escapeHtml(captionLanguage)}" />
   <div class="cms-video-caption-tools">
     <label class="field cms-field-inline">
-      <span>Caption language</span>
-      <select class="cms-video-caption-target-language" aria-label="Caption language">
+      <span>${escapeHtml(cmsT("cms.form.captionLanguage"))}</span>
+      <select class="cms-video-caption-target-language">
         <option value="en">English (en)</option>
         <option value="zh">Mandarin 普通話 (zh)</option>
-        <option value="yue">Cantonese (yue)</option>
+        <option value="yue">Cantonese 廣東話 (yue)</option>
       </select>
     </label>
-    <button type="button" class="btn secondary small cms-upload-captions">Upload 字幕 (.vtt)</button>
+    <button type="button" class="btn secondary small cms-upload-captions">${escapeHtml(cmsT("cms.form.captionUpload"))}</button>
     <input type="file" class="cms-video-caption-file" accept=".vtt,text/vtt,text/plain" hidden />
-    <button type="button" class="btn secondary small cms-generate-captions">Generate 字幕 (STT)</button>
-    <button type="button" class="btn secondary small cms-translate-captions">Translate 字幕 (LLM)</button>
-    <p class="hint cms-caption-status">${
-      tracks.length
-        ? `Saved languages: ${tracks.map((t) => t.label).join(", ")}. Upload/generate/translate into another language, then Save Course.`
-        : "Upload a .vtt file, generate STT captions, or translate an existing caption for the player language menu."
-    }</p>
+    <button type="button" class="btn secondary small cms-generate-captions">${escapeHtml(cmsT("cms.form.captionMake"))}</button>
+    <button type="button" class="btn secondary small cms-translate-captions">${escapeHtml(cmsT("cms.form.captionTranslate"))}</button>
+    <p class="hint cms-caption-status">${escapeHtml(cmsT("cms.form.captionEmpty"))}</p>
     ${trackSummary ? `<pre class="hint cms-caption-track-list">${escapeHtml(trackSummary)}</pre>` : ""}
   </div>
   <div class="cms-caption-editor"${tracks.length ? "" : " hidden"}>
     <div class="cms-caption-editor-head">
       <label class="field cms-field-inline">
-        <span>Check / edit captions</span>
-        <select class="cms-caption-edit-language" aria-label="Caption track to edit"></select>
+        <span>${escapeHtml(cmsT("cms.form.captionEdit"))}</span>
+        <select class="cms-caption-edit-language"></select>
       </label>
-      <button type="button" class="btn secondary small cms-caption-reload">Reload</button>
-      <button type="button" class="btn primary small cms-caption-save">Save VTT</button>
+      <button type="button" class="btn secondary small cms-caption-reload">${escapeHtml(cmsT("cms.form.captionReload"))}</button>
+      <button type="button" class="btn primary small cms-caption-save">${escapeHtml(cmsT("cms.form.captionSave"))}</button>
     </div>
     <textarea class="cms-caption-vtt-editor" rows="14" spellcheck="false" placeholder="WEBVTT&#10;&#10;00:00:00.000 --> 00:00:02.000&#10;Hello"></textarea>
-    <p class="hint cms-caption-editor-status">Load a saved caption track to review or edit the WebVTT text.</p>
-  </div>`;
+    <p class="hint cms-caption-editor-status"></p>
+  </div>
+  </details>`;
 
   const languageSelect = container.querySelector(".cms-video-caption-target-language");
   if (languageSelect) languageSelect.value = captionLanguage;
@@ -10847,9 +10877,9 @@ const MAX_BUZZIN_TOPICS = 15;
 function buzzinSttLanguageOptionsHtml(selected = "") {
   const value = String(selected || "").trim().toLowerCase();
   return `
-    <option value=""${value ? "" : " selected"}>Server default</option>
+    <option value=""${value ? "" : " selected"}>${escapeHtml(cmsT("cms.form.speechDefault"))}</option>
     <option value="en"${value === "en" ? " selected" : ""}>English (en)</option>
-    <option value="yue"${value === "yue" ? " selected" : ""}>Cantonese (yue)</option>
+    <option value="yue"${value === "yue" ? " selected" : ""}>Cantonese 廣東話 (yue)</option>
     <option value="zh"${value === "zh" ? " selected" : ""}>Mandarin 普通話 (zh)</option>
   `;
 }
@@ -11118,12 +11148,8 @@ function renderBuzzinBody(container, exercise, { openAnswer = false } = {}) {
   if (!items.length) items.push({ topic: "", correctAnswer: "", sttLanguage: "", image: "", timeLimit: 0 });
 
   container.innerHTML = `<div class="cms-questions-list cms-buzzin-topics-list"></div>
-    <button type="button" class="btn secondary small cms-add-buzzin-topic">+ Add question</button>
-    <p class="hint">${
-      openAnswer
-        ? "Every student records an answer at the same time. Each question needs a topic and correct answer. AI uses the correct answer to judge each student's Correctness."
-        : "Each question needs a topic and correct answer. AI uses the correct answer to judge Correctness."
-    }</p>`;
+    <button type="button" class="btn secondary small cms-add-buzzin-topic">${escapeHtml(cmsT("cms.form.addQuestion"))}</button>
+    <p class="hint">${escapeHtml(cmsT(openAnswer ? "cms.form.openHint" : "cms.form.buzzHint"))}</p>`;
 
   const list = container.querySelector(".cms-buzzin-topics-list");
 
@@ -11150,26 +11176,26 @@ function renderBuzzinBody(container, exercise, { openAnswer = false } = {}) {
       .map(
         (item, qIdx) => `<div class="cms-question-block cms-buzzin-topic-block" data-q="${qIdx}">
           <div class="cms-question-head">
-            <span>Q${qIdx + 1}</span>
-            <button type="button" class="cms-icon-btn cms-remove-buzzin-topic" data-q="${qIdx}"${
+            <span>${escapeHtml(cmsT("cms.form.questionN", { n: qIdx + 1 }))}</span>
+            <button type="button" class="cms-icon-btn cms-remove-buzzin-topic" data-q="${qIdx}" aria-label="${escapeHtml(cmsT("cms.form.removeQuestion"))}"${
               items.length <= 1 ? " disabled" : ""
             }>×</button>
           </div>
           <label class="field">
-            <span>Topic</span>
+            <span>${escapeHtml(cmsT("cms.form.topic"))}</span>
             <input type="text" class="cms-buzzin-topic" data-q="${qIdx}" value="${escapeHtml(
               item.topic || ""
-            )}" placeholder="What should students discuss?" />
+            )}" placeholder="${escapeHtml(cmsT("cms.form.topicPlaceholder"))}" />
           </label>
           ${renderQuestionImageFieldMarkup(item.image)}
           <label class="field">
-            <span>Correct answer</span>
+            <span>${escapeHtml(cmsT("cms.form.answer"))}</span>
             <input type="text" class="cms-buzzin-correct-answer" data-q="${qIdx}" value="${escapeHtml(
               item.correctAnswer || ""
-            )}" placeholder="Expected answer for AI Correctness scoring" />
+            )}" placeholder="${escapeHtml(cmsT("cms.form.answerPlaceholder"))}" />
           </label>
           <label class="field">
-            <span>Speech language</span>
+            <span>${escapeHtml(cmsT("cms.form.speechLanguage"))}</span>
             <select class="cms-buzzin-stt-language" data-q="${qIdx}">
               ${buzzinSttLanguageOptionsHtml(item.sttLanguage)}
             </select>
@@ -11177,7 +11203,7 @@ function renderBuzzinBody(container, exercise, { openAnswer = false } = {}) {
             openAnswer
               ? `
           <label class="field">
-            <span>Answer time (seconds)</span>
+            <span>${escapeHtml(cmsT("cms.form.answerTime"))}</span>
             <input type="number" class="cms-openanswer-time" data-q="${qIdx}" min="${OPEN_ANSWER_TIME_MIN}" max="${OPEN_ANSWER_TIME_MAX}" value="${
                 item.timeLimit || ""
               }" placeholder="${OPEN_ANSWER_TIME_DEFAULT}" />
@@ -11406,8 +11432,7 @@ function applyExerciseTypeChange(card, newType) {
   card.dataset.type = newType;
   const subTitleInput = card.querySelector('[data-field="subTitle"]');
   if (subTitleInput) subTitleInput.value = exercise.subTitle;
-  const chip = card.querySelector(".cms-type-chip");
-  if (chip) chip.textContent = exerciseTypeShortLabel(newType);
+  window.LangoCourseEditor?.fillExerciseRow(card, exercise);
   renderExerciseBody(card, exercise);
   syncExerciseTitleDisplay(card, exercise);
 
@@ -11448,6 +11473,7 @@ function setExerciseExpanded(card, open) {
     state.exerciseAgentCardIndex = nextIndex;
     syncExerciseAgentPanel(true, card);
   } else if (Number(card.dataset.exerciseIndex) === state.expandedExerciseIndex) {
+    window.LangoCourseEditor?.fillExerciseRow(card, collectExerciseFromCard(card));
     state.expandedExerciseIndex = null;
     syncExerciseAgentPanel(false);
   }
@@ -11482,11 +11508,10 @@ function updateExercisesViewDurationEstimate() {
   }
   const seconds = estimateSectionDurationSeconds(exercises);
   el.hidden = false;
-  el.textContent = `Estimated class time for this section: ${formatSectionDuration(seconds)}`;
+  el.textContent = cmsT("cms.sections.est", { time: window.LangoCourseEditor.duration(seconds) });
 }
 
 function fillSectionOutline(sectionCard, section) {
-  const outline = sectionCard.querySelector(".cms-section-outline");
   const countEl = sectionCard.querySelector(".cms-section-exercise-count");
   const durationEl = sectionCard.querySelector(".cms-section-duration-estimate");
   const exercises = section.exercises || [];
@@ -11499,29 +11524,14 @@ function fillSectionOutline(sectionCard, section) {
     if (exercises.length) {
       durationEl.hidden = false;
       durationEl.textContent = cmsT("cms.sections.est", {
-        time: formatSectionDuration(estimateSectionDurationSeconds(exercises)),
+        time: window.LangoCourseEditor.duration(estimateSectionDurationSeconds(exercises)),
       });
     } else {
       durationEl.hidden = true;
       durationEl.textContent = "";
     }
   }
-  if (!outline) return;
-
-  outline.replaceChildren();
-  const max = 6;
-  exercises.slice(0, max).forEach((exercise) => {
-    const chip = document.createElement("span");
-    chip.className = "cms-type-chip cms-type-chip--ghost";
-    chip.textContent = exerciseTypeShortLabel(exercise.type);
-    outline.appendChild(chip);
-  });
-  if (exercises.length > max) {
-    const more = document.createElement("span");
-    more.className = "cms-type-chip cms-type-chip--ghost";
-    more.textContent = `+${exercises.length - max}`;
-    outline.appendChild(more);
-  }
+  window.LangoCourseEditor.fillSectionCard(sectionCard, section);
 }
 
 function renderExerciseCard(exercise, sectionIndex, exerciseIndex, exercisesContainer) {
@@ -11534,8 +11544,7 @@ function renderExerciseCard(exercise, sectionIndex, exerciseIndex, exercisesCont
 
   const indexEl = card.querySelector(".cms-playlist-index");
   if (indexEl) indexEl.textContent = String(exerciseIndex + 1);
-  const chip = card.querySelector(".cms-type-chip");
-  if (chip) chip.textContent = exerciseTypeShortLabel(exercise.type);
+  window.LangoCourseEditor?.fillExerciseRow(card, exercise);
 
   card.querySelector('[data-field="title"]').value = exercise.title || "";
   card.querySelector('[data-field="title"]').addEventListener("input", (event) => {
@@ -11567,6 +11576,11 @@ function renderExerciseCard(exercise, sectionIndex, exerciseIndex, exercisesCont
     setExerciseExpanded(card, !card.classList.contains("is-open"));
   });
 
+  card.querySelector(".cms-exercise-ask")?.addEventListener("click", () => {
+    openGlobalAgent();
+    $("#cms-global-agent-input")?.focus();
+  });
+
   card.querySelector(".cms-move-up")?.addEventListener("click", () => {
     moveExercise(Number(card.dataset.exerciseIndex), -1);
   });
@@ -11585,6 +11599,7 @@ function renderExerciseCard(exercise, sectionIndex, exerciseIndex, exercisesCont
     else if (state.expandedExerciseIndex != null && state.expandedExerciseIndex > removeIndex) {
       state.expandedExerciseIndex -= 1;
     }
+    markCmsDirty();
     renderExerciseEditors({ skipReveal: true });
   });
 
@@ -11604,7 +11619,7 @@ function renderSectionEditors() {
     if (section.id != null) sectionCard.dataset.sectionId = String(section.id);
 
     sectionCard.querySelector(".cms-section-title").value = section.title || "";
-    sectionCard.querySelector(".cms-section-order").value = String(section.order ?? sectionIndex + 1);
+    sectionCard.querySelector(".cms-section-order").value = String(sectionIndex + 1);
     sectionCard.querySelector(".cms-section-order").addEventListener("change", applySectionOrderFromDom);
     sectionCard.querySelector(".cms-section-banner-value").value = section.banner || "";
     updateSectionBannerPreview(sectionCard, section.banner || "");
@@ -11682,13 +11697,13 @@ function renderSectionEditors() {
 
       const sectionId = Number(sectionCard.dataset.sectionId);
       if (!sectionId) {
-        statusEl.textContent = "Section needs an ID. Save sections first.";
+        statusEl.textContent = cmsT("cms.sections.needId");
         e.target.value = "";
         return;
       }
 
       try {
-        statusEl.textContent = "Uploading…";
+        statusEl.textContent = cmsT("cms.details.uploading");
         const data = await uploadSectionBannerFile(sectionId, file);
         const url = data.url || "";
         sectionCard.querySelector(".cms-section-banner-value").value = url;
@@ -11696,7 +11711,8 @@ function renderSectionEditors() {
         if (state.sections[sectionIndex]) {
           state.sections[sectionIndex].banner = url;
         }
-        statusEl.textContent = "Thumbnail uploaded.";
+        statusEl.textContent = cmsT("cms.form.imageUploaded");
+        markCmsDirty();
       } catch (err) {
         statusEl.textContent = "";
         $("#cms-sections-error").textContent = err.message;
@@ -11712,6 +11728,7 @@ function renderSectionEditors() {
       if (state.sections[sectionIndex]) {
         state.sections[sectionIndex].banner = "";
       }
+      markCmsDirty();
     });
 
     sectionCard.querySelector(".cms-remove-section").addEventListener("click", async () => {
@@ -11743,6 +11760,7 @@ function renderSectionEditors() {
         state.editingSectionIndex -= 1;
       }
       state.sections.splice(sectionIndex, 1);
+      markCmsDirty();
       renderSectionEditors();
     });
 
@@ -11752,12 +11770,12 @@ function renderSectionEditors() {
       openSectionExercises(sectionIndex);
     });
 
-    setupSectionDrag(sectionCard, container);
     container.appendChild(sectionCard);
   });
+  window.LangoCourseEditor.renderPath();
   renderBatchAiRows();
   syncSectionsStartUi();
-  cmsMotion()?.playCmsListReveal?.(container);
+  // One card shows at a time, and picking it moves it in (cms-course-editor.js).
 }
 
 function renderExerciseEditors({ skipReveal = false, insertedIndex = null } = {}) {
@@ -11800,36 +11818,8 @@ function renderExerciseEditors({ skipReveal = false, insertedIndex = null } = {}
   if (state.expandedExerciseIndex == null) syncExerciseAgentPanel(false);
 }
 
-function setupSectionDrag(sectionCard, container) {
-  wireDragHandle(sectionCard, ".cms-drag-handle", {
-    draggingClass: "dragging-section",
-    payload: () => sectionCard.dataset.sectionIndex || "",
-    onEnd: () => reorderSectionsFromDom(container),
-  });
-
-  sectionCard.addEventListener("dragover", (e) => {
-    if (e.target.closest(".cms-exercise-card")) return;
-    e.preventDefault();
-    const dragging = container.querySelector(".dragging-section");
-    if (!dragging || dragging === sectionCard) return;
-    const rect = sectionCard.getBoundingClientRect();
-    const after = e.clientY > rect.top + rect.height / 2;
-    container.insertBefore(dragging, after ? sectionCard.nextSibling : sectionCard);
-  });
-}
-
-function reorderSectionsFromDom(container) {
-  container.querySelectorAll(".cms-section-card").forEach((card, index) => {
-    const orderInput = card.querySelector(".cms-section-order");
-    if (orderInput) orderInput.value = String(index + 1);
-  });
-  syncSectionsMetadataFromDom();
-}
-
 function setupExerciseDrag(card, container) {
-  // The grip icon is hidden in the exercise list; the "Drag" label is what shows.
-  wireDragHandle(card, ".cms-drag-handle, .cms-ex-drag-label", {
-    all: true,
+  wireDragHandle(card, ".cms-drag-handle", {
     draggingClass: "dragging",
     payload: () => card.dataset.exerciseIndex || "",
     onEnd: () => reorderExercisesFromDom(container),
@@ -11853,6 +11843,7 @@ function reorderExercisesFromDom(exercisesContainer) {
   });
   refreshExerciseRowChrome(exercisesContainer);
   syncExercisesFromDom();
+  markCmsDirty();
 }
 
 function moveExercise(index, delta) {
@@ -11931,7 +11922,7 @@ async function saveCourseStructure({ errorEl, statusEl, btn, successMessage }) {
       const titleEl = $("#cms-exercises-section-title");
       if (titleEl) {
         titleEl.textContent =
-          activeSection?.title?.trim() || `Section ${state.editingSectionIndex + 1}`;
+          activeSection?.title?.trim() || cmsT("cms.sections.untitled");
       }
       $("#cms-sections-view").hidden = true;
       $("#cms-exercises-view").hidden = false;
@@ -11946,7 +11937,7 @@ async function saveCourseStructure({ errorEl, statusEl, btn, successMessage }) {
       renderSectionEditors();
     }
     statusEl.textContent = successMessage;
-    clearCmsDirty();
+    clearCmsDirty("sections");
     cmsMotion()?.playCmsSavePulse?.(btn);
   } catch (err) {
     setCmsError(errorEl, err.message);
@@ -11958,11 +11949,22 @@ async function saveCourseStructure({ errorEl, statusEl, btn, successMessage }) {
 }
 
 async function saveSections() {
+  await saveCourseSections();
+  await saveDetailsToo($("#cms-sections-error"));
+}
+
+async function saveDetailsToo(errorEl) {
+  if (errorEl.textContent.trim() || !state.cmsDirtyParts.has("details")) return;
+  await saveCourseDetails();
+  setCmsError(errorEl, $("#cms-details-error").textContent);
+}
+
+async function saveCourseSections() {
   await saveCourseStructure({
     errorEl: $("#cms-sections-error"),
     statusEl: $("#cms-sections-status"),
     btn: $("#btn-save-sections"),
-    successMessage: "Sections saved.",
+    successMessage: cmsT("cms.editor.savedSections"),
   });
 }
 
@@ -11972,33 +11974,27 @@ async function saveExercises() {
     errorEl: $("#cms-exercises-error"),
     statusEl: $("#cms-exercises-status"),
     btn: $("#btn-save-exercises"),
-    successMessage: "Exercises saved.",
+    successMessage: cmsT("cms.editor.savedQuestions"),
   });
   if ($("#cms-exercises-error").textContent.trim()) return;
   if (sectionIndex != null) cleanupSectionsAfterAiPublish(sectionIndex);
   closeSectionExercises();
-  $("#cms-sections-status").textContent = "Exercises saved.";
+  $("#cms-sections-status").textContent = cmsT("cms.editor.savedQuestions");
+  await saveDetailsToo($("#cms-sections-error"));
 }
 
 function addSection() {
   if (getActiveTabId() === "sections" && !isExercisesSubpageOpen()) syncSectionsMetadataFromDom();
-  const reusableIndex = state.sections.findIndex(isSeededEmptySection);
-  if (reusableIndex >= 0) {
-    renderSectionEditors();
-    document
-      .querySelector(`[data-section-index="${reusableIndex}"]`)
-      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    return;
+  let index = state.sections.findIndex(isSeededEmptySection);
+  if (index < 0) {
+    state.sections.push(defaultSection(""));
+    index = state.sections.length - 1;
+    markCmsDirty();
   }
-  const nextOrder = state.sections.reduce((max, section) => Math.max(max, section.order || 0), 0) + 1;
-  state.sections.push(defaultSection(""));
-  state.sections[state.sections.length - 1].order = nextOrder;
-  markCmsDirty();
-  if (getActiveTabId() === "sections") {
-    renderSectionEditors();
-  } else {
-    switchTab("sections");
-  }
+  window.LangoCourseEditor.closeAdd();
+  if (getActiveTabId() === "sections") renderSectionEditors();
+  else switchTab("sections");
+  window.LangoCourseEditor.pick(index, { focus: true });
 }
 
 function addExercise(type = "mcquiz") {
@@ -12302,12 +12298,14 @@ $("#cms-ai-instructions")?.addEventListener("input", updateAiWizardSummary);
 $("#cms-ai-video-url")?.addEventListener("input", syncAiMaterialState);
 $("#screen-cms-edit")?.addEventListener("input", (event) => {
   if (!state.editingCourse) return;
-  if (event.target.closest("#cms-ai-wizard, #cms-ai-entry-chooser")) return;
-  markCmsDirty();
+  if (event.target.closest("#cms-ai-wizard, #cms-ai-entry-chooser, #course-class-list")) return;
+  if (event.target.type === "file") return;
+  markCmsDirty(event.target.closest("#cms-tab-details") ? "details" : "sections");
 });
 $("#screen-cms-edit")?.addEventListener("change", (event) => {
   if (!state.editingCourse) return;
   if (event.target.closest("#cms-ai-wizard, #cms-ai-entry-chooser")) return;
+  if (event.target.type === "file") return; // the upload marks it once the file is there
   if (event.target.closest("#course-class-list")) {
     const course =
       (state.courses || []).find((item) => String(item.id) === String(state.editingCourse.id)) ||
@@ -12321,7 +12319,7 @@ $("#screen-cms-edit")?.addEventListener("change", (event) => {
     });
     return;
   }
-  markCmsDirty();
+  markCmsDirty(event.target.closest("#cms-tab-details") ? "details" : "sections");
 });
 $("#btn-cms-ai-next")?.addEventListener("click", handleAiWizardNext);
 $("#btn-cms-ai-back")?.addEventListener("click", handleAiWizardBack);
@@ -12640,15 +12638,19 @@ function applyCmsUiLanguage() {
     syncSectionsStartUi();
     syncAiIdleUi();
   }
-  document.querySelectorAll(".cms-section-card").forEach((card) => {
-    const section = findSectionFromCard(card);
-    if (section) fillSectionOutline(card, section);
-  });
-  document.querySelectorAll(".cms-exercise-card").forEach((card) => {
-    const type = card.querySelector(".cms-exercise-type-select")?.value;
-    const chip = card.querySelector(".cms-playlist-row > .cms-type-chip");
-    if (chip && type) chip.textContent = exerciseTypeShortLabel(type);
-  });
+  window.LangoCourseEditor?.setTypePictures();
+  if (state.editingCourse && $("#screen-cms-edit")?.classList.contains("active")) {
+    window.LangoCourseEditor?.syncMore();
+    renderAssignedClasses();
+    // Drawn again with what is typed now, so the forms change language too.
+    if (state.editingSectionIndex != null) {
+      syncExercisesFromDom();
+      renderExerciseEditors({ skipReveal: true });
+    } else if (!isExercisesSubpageOpen() && $("#cms-section-list")?.children.length) {
+      syncSectionsMetadataFromDom();
+      renderSectionEditors();
+    }
+  }
   if (!$("#cms-onboarding")?.hidden) renderCmsTourStep();
   syncGlobalAgentUi();
 }

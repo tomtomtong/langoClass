@@ -1,5 +1,5 @@
 /* The CMS look from 2026-12 (docs/cms-polish-plan.md, batch 1): the shell, Home and My courses;
-   batch 2: Class progress.
+   batch 2: Class progress; batch 3: the course editor.
    Loaded last on cms.html only, so the other pages that share cms.css and cms-compat.css keep theirs.
    Same family as the React host: magenta to purple, cream cards on pale blue.
    Gold is only for 上堂 (.btn-teach, .topbar-host). Teal is only for finished. */
@@ -356,6 +356,222 @@ body.cms-light { background: var(--bg); color: var(--ink); }
 .progress-guests summary { min-height: 44px; display: list-item; line-height: 44px; font-weight: 800; cursor: pointer; }
 .progress-guests ul { list-style: none; margin: 0.6rem 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.4rem 1.4rem; overflow-wrap: anywhere; }
 
+/* ---------------------------------------------------------------- course editor (batch 3) */
+
+#app-shell #screen-cms-edit .editor-head { flex-wrap: nowrap; }
+#app-shell #screen-cms-edit .editor-head > :is(.btn, .autosave) { flex: none; }
+#app-shell #screen-cms-edit .editor-head h1,
+#app-shell #cms-exercises-view .cms-playlist-head-bar h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 1.7rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#app-shell #screen-cms-edit .autosave { padding: 0.35rem 0.9rem; border-radius: 999px; font-size: 0.92rem; font-weight: 700; }
+#app-shell #screen-cms-edit .autosave:empty { display: none; }
+#app-shell #screen-cms-edit .autosave.is-dirty { background: #fbe7f6; color: #7d1c6e; }
+#app-shell #screen-cms-edit .tabs { width: fit-content; max-width: 100%; padding: 0.3rem; border-radius: 1.8rem; background: #dbe5f8; }
+#app-shell #screen-cms-edit .tab { min-height: 44px; padding: 0.4rem 1.2rem; background: none; font-size: 1rem; }
+#app-shell #screen-cms-edit .tab:hover { background: rgba(255, 255, 255, 0.55); }
+#app-shell #screen-cms-edit .tab.active { background: var(--brand-fill); }
+#app-shell #screen-cms-edit .tab:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+#app-shell #screen-cms-edit .cms-editor-primary-actions .btn.primary,
+#app-shell #cms-tab-sections .cms-section-actions .btn.primary,
+#app-shell #cms-exercises-view .cms-playlist-save-row .btn.primary { background: var(--brand-fill); min-width: 9rem; padding: 0.6rem 1.6rem; font-size: 1rem; }
+
+/* Details: the words on the left, the cover on the right. */
+#app-shell #screen-cms-edit #cms-tab-details.active { display: block; max-width: 76rem; }
+.course-main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0.4rem 2.2rem; padding: 1.5rem 1.6rem 1.2rem; }
+#app-shell #screen-cms-edit #course-name { font-size: 1.15rem; font-weight: 700; }
+#app-shell #screen-cms-edit .course-main .cover-preview { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; }
+#app-shell #screen-cms-edit .cover-preview .look-cover-name span { color: #fff; }
+#app-shell #screen-cms-edit .checks { flex-flow: row wrap; gap: 0.5rem; }
+#app-shell #screen-cms-edit .checks label { position: relative; min-height: 44px; padding: 0.35rem 1rem; border: 2px solid var(--line); border-radius: 999px; background: #fff; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
+#app-shell #screen-cms-edit .checks label:hover { border-color: var(--purple); }
+#app-shell #screen-cms-edit .checks label:has(input:checked) { border-color: var(--purple); background: var(--wash); color: var(--purple); }
+#app-shell #screen-cms-edit .checks label input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--purple); }
+#app-shell #screen-cms-edit .checks label:has(input:focus-visible) { outline: 3px solid var(--purple); outline-offset: 2px; }
+#app-shell #screen-cms-edit .checks label input:focus-visible { outline: none; box-shadow: none; }
+
+.course-more { margin-top: 1rem; }
+#app-shell :is(.course-more, .cms-section-parts details, .cms-form-part) > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.8rem;
+  min-height: 52px;
+  padding: 0.5rem 1.2rem;
+  border-radius: inherit;
+  color: var(--ink);
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+}
+#app-shell :is(.course-more, .cms-section-parts details, .cms-form-part) > summary::-webkit-details-marker { display: none; }
+#app-shell :is(.course-more, .cms-section-parts details, .cms-form-part) > summary::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid var(--purple);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.15s var(--cms-motion-ease);
+}
+#app-shell :is(.course-more, .cms-section-parts details, .cms-form-part)[open] > summary::before { transform: rotate(45deg); }
+#app-shell :is(.course-more, .cms-section-parts details, .cms-form-part) > summary:focus-visible { outline: 3px solid var(--purple); outline-offset: -3px; }
+.course-more-hint { min-width: 0; color: var(--ink-soft); font-weight: 600; overflow-wrap: anywhere; }
+.course-more[open] .course-more-hint { display: none; }
+.course-more-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.2rem; padding: 0.3rem 1.6rem 1.2rem; }
+#app-shell #screen-cms-edit .course-more-fields .field-col { min-width: 11rem; }
+#app-shell #screen-cms-edit .cms-editor-extra-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; margin-top: 1.6rem; padding-top: 1.1rem; border-top: 1px solid #cfdaf0; }
+#app-shell #screen-cms-edit .cms-editor-extra-actions[hidden] { display: none; }
+#app-shell #screen-cms-edit .cms-editor-extra-actions .danger-quiet { margin-left: auto; padding: 0.35rem 0.8rem; }
+#app-shell #screen-cms-edit .cms-community-share-status { flex: 1 0 100%; margin: 0; }
+#app-shell #screen-cms-edit .cms-community-share-status:empty { display: none; }
+
+/* The course as the road of the host's big screen (rn/apps/host SectionsStage). */
+.section-path { margin-bottom: 1.1rem; padding: 1.1rem 0 0.5rem; border-radius: 24px; background: linear-gradient(135deg, #a1268e, #743c9b 60%, #5b2f86); box-shadow: var(--shadow); }
+#app-shell .section-path > :is(h2, .hint) { margin: 0; padding-inline: 1.4rem; color: #fff; }
+#app-shell .section-path > h2 { font-size: 1.25rem; }
+#app-shell .section-path > .hint { margin-top: 0.15rem; opacity: 0.92; }
+.path-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.55) transparent; }
+.path-map { position: relative; height: 12.4rem; }
+.path-road { position: absolute; left: 0; top: 0; overflow: visible; }
+.path-road path { fill: none; stroke-linecap: round; }
+.path-road-shade { stroke: rgba(52, 40, 110, 0.28); stroke-width: 1.75rem; transform: translateY(0.3rem); }
+.path-road-top { stroke: #fff8ea; stroke-width: 1.6rem; }
+.path-road-line { stroke: #d9c3e6; stroke-width: 0.2rem; stroke-dasharray: 0.1 0.75rem; }
+.path-road-next { stroke: rgba(255, 255, 255, 0.4); stroke-width: 0.3rem; stroke-dasharray: 0.1 0.8rem; }
+.path-stops { list-style: none; margin: 0; padding: 0; }
+.path-spot { position: absolute; transform: translateX(-50%); }
+.path-spot::before { content: ""; position: absolute; top: -2.6rem; width: 0.3rem; height: 5.2rem; border-radius: 1rem; background: #fff; opacity: 0; }
+.path-spot.is-before::before { left: -0.45rem; opacity: 1; }
+.path-spot.is-after::before { right: -0.45rem; opacity: 1; }
+.path-stop { position: relative; display: grid; justify-items: center; width: 100%; margin-top: -2.35rem; padding: 0 0.2rem 0.3rem; border: 0; border-radius: 1.2rem; background: none; color: #fff; font: inherit; text-align: center; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.path-stop:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.path-face { position: relative; display: grid; place-items: center; width: 4.7rem; height: 4.7rem; border: 4px solid #fff8ea; border-radius: 50%; box-sizing: border-box; background: #fff8ea; box-shadow: 0 4px 10px rgba(41, 22, 74, 0.32); color: var(--purple); font-size: 1.7rem; font-weight: 800; overflow: hidden; transition: transform 0.15s var(--cms-motion-ease); }
+.path-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.path-stop:hover .path-face { transform: translateY(-3px); }
+.path-stop[aria-current="true"] .path-face { box-shadow: 0 0 0 4px #743c9b, 0 0 0 8px #fff, 0 6px 14px rgba(41, 22, 74, 0.4); }
+.path-number { position: absolute; top: 2.9rem; left: calc(50% + 1.2rem); display: grid; place-items: center; min-width: 1.7rem; height: 1.7rem; border-radius: 999px; background: var(--purple); box-shadow: 0 0 0 3px #fff8ea; font-size: 0.92rem; }
+.path-number[hidden] { display: none; }
+.path-title { margin-top: 0.65rem; max-width: 100%; font-size: 0.98rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.path-count { font-size: 0.88rem; font-weight: 600; opacity: 0.92; }
+.path-stop.is-dragging { opacity: 0.45; }
+.path-stop.is-add .path-face { border: 3px dashed #fff; background: #75429c; box-shadow: none; color: #fff; font-size: 2rem; font-weight: 600; }
+.path-stop.is-add[aria-expanded="true"] .path-face { border-style: solid; }
+
+#cms-section-add { margin-bottom: 1.1rem; }
+.section-add-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.7rem; }
+.section-add-head[hidden] { display: none; }
+#app-shell .section-add-head h2 { flex: 1 1 auto; margin: 0; font-size: 1.15rem; }
+#app-shell #cms-tab-sections .chooser-card h2 { font-size: 1.1rem; }
+#app-shell .chooser-card:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+
+/* One section open at a time; the others stay in the page for saving. */
+#app-shell #cms-tab-sections .cms-section-card { gap: 1.1rem; padding: 1.2rem 1.4rem 1.4rem; border-radius: 24px; border-color: transparent; }
+#app-shell #cms-tab-sections .cms-section-card:not(.is-picked) { display: none; }
+#app-shell #cms-tab-sections .cms-section-card-toolbar { flex-wrap: nowrap; padding-bottom: 0; border-bottom: 0; }
+#app-shell #cms-tab-sections .cms-section-order-field { gap: 0.5rem; font-weight: 700; white-space: nowrap; }
+#app-shell #cms-tab-sections .cms-section-card-toolbar :is(.cms-section-order, .cms-section-title) { min-height: 50px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font-size: 1.2rem; font-weight: 800; }
+#app-shell #cms-tab-sections .cms-section-card-toolbar .cms-section-title { padding: 0.4rem 0.9rem; }
+#app-shell #cms-tab-sections .cms-section-card-toolbar .cms-remove-section { flex: none; padding: 0.35rem 0.6rem; }
+#app-shell #cms-tab-sections .cms-section-meta-row { align-items: center; gap: 0.3rem 1rem; margin-bottom: 0.8rem; color: var(--ink-soft); font-weight: 700; }
+#app-shell #cms-tab-sections .cms-section-exercise-count { color: var(--ink); font-size: 1.1rem; font-weight: 800; }
+#app-shell #cms-tab-sections .cms-manage-exercises { margin-left: auto; padding: 0.55rem 1.5rem; }
+#app-shell #cms-tab-sections .cms-section-outline { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.ex-mini { display: flex; align-items: center; gap: 0.8rem; width: 100%; min-height: 64px; padding: 0.45rem 0.8rem 0.45rem 0.45rem; border: 1px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ex-mini:hover { border-color: var(--purple); }
+.ex-mini:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.ex-mini.is-more { justify-content: center; height: 100%; color: var(--purple); font-weight: 800; }
+.ex-thumb { position: relative; display: grid; place-items: center; flex: none; width: 4.6rem; aspect-ratio: 4 / 3; border-radius: 11px; background: var(--wash); color: var(--purple); overflow: hidden; }
+.ex-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ex-icon { width: 1.8rem; height: 1.8rem; }
+.ex-text { display: grid; gap: 0.1rem; min-width: 0; }
+.ex-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-text > small { color: var(--ink-soft); font-size: 0.92rem; font-weight: 600; }
+.ex-none { grid-column: 1 / -1; padding: 1rem 1.2rem; border: 2px dashed #cbbfdb; border-radius: 16px; color: var(--ink-soft); font-weight: 700; }
+
+.cms-section-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; align-items: start; }
+#app-shell #cms-tab-sections .cms-section-parts details,
+#app-shell .cms-form-part { position: static; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.part-state { margin-left: auto; padding: 0.1em 0.8em; border-radius: 999px; color: var(--ink-soft); font-size: 0.92rem; font-weight: 700; }
+.part-state.is-on { background: var(--wash); color: var(--purple); }
+/* The space around what is inside is on the box, as the fields inside set their own margins. */
+#app-shell :is(#cms-tab-sections .cms-section-parts details, .cms-form-part)[open] { padding: 0 1.2rem 1.1rem; }
+#app-shell :is(#cms-tab-sections .cms-section-parts details, .cms-form-part)[open] > summary { margin-inline: -1.2rem; }
+#app-shell #cms-tab-sections .cms-section-parts .hint { font-size: 0.95rem; }
+#app-shell #cms-tab-sections .cms-section-parts details > .hint:first-of-type { margin-block: 0 0.7rem; }
+#app-shell #cms-tab-sections .cms-section-cover-actions { flex-flow: row wrap; }
+#app-shell #cms-tab-sections .cms-section-cover-actions :is(.btn, label.btn) { width: auto; }
+#app-shell #cms-tab-sections .cms-section-cover { max-width: 24rem; }
+
+/* Saving stays in sight while the page scrolls. */
+#app-shell #cms-tab-sections .cms-section-actions,
+#app-shell #cms-exercises-view .cms-playlist-save-row { position: sticky; bottom: 0; z-index: 3; margin: 0.6rem 0 0; padding: 0.7rem 0; background: linear-gradient(transparent, var(--bg) 0.7rem); }
+
+/* Questions of one section. */
+#app-shell #cms-exercises-view .cms-exercise-card.ex-row { padding: 0.6rem 0.8rem; border-color: transparent; border-radius: 18px; box-shadow: var(--shadow); scroll-margin-top: 5rem; }
+#app-shell #cms-exercises-view .cms-exercise-card .ex-head { gap: 0.8rem; }
+#app-shell #cms-exercises-view .cms-drag-handle { display: grid; place-items: center; flex: none; width: 1.8rem; height: 2.75rem; border-radius: 10px; color: #8f86a3; cursor: grab; }
+#app-shell #cms-exercises-view .cms-drag-handle:hover { background: var(--wash); color: var(--purple); }
+#app-shell #cms-exercises-view .cms-drag-handle:active { cursor: grabbing; }
+#app-shell #cms-exercises-view .ex-text { flex: 1 1 auto; }
+#app-shell #cms-exercises-view .cms-exercise-title-display { font-size: 1.08rem; }
+#app-shell #cms-exercises-view .cms-playlist-actions-spacer { display: none; }
+#app-shell #cms-exercises-view .cms-order-stepper { display: flex; gap: 0.15rem; }
+#app-shell #cms-exercises-view .cms-order-stepper .cms-icon-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--purple); cursor: pointer; }
+#app-shell #cms-exercises-view .cms-order-stepper .cms-icon-btn:hover:not(:disabled) { background: var(--wash); }
+#app-shell #cms-exercises-view .cms-order-stepper .cms-icon-btn:disabled { opacity: 0.35; cursor: default; }
+#app-shell #cms-exercises-view .cms-order-stepper .cms-icon-btn:focus-visible { outline: 3px solid var(--purple); }
+#app-shell #cms-exercises-view .cms-playlist-actions .btn.small.ghost { border-color: transparent; background: none; box-shadow: none; color: var(--danger); }
+#app-shell #cms-exercises-view .cms-exercise-editor.ex-body { padding: 1rem 0.4rem 0.4rem; }
+#app-shell #cms-exercises-view .cms-exercise-footer { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+#app-shell .cms-form-part { margin-top: 0.8rem; }
+#app-shell #screen-cms-edit .cms-playlist-head-bar { flex-wrap: wrap; margin-bottom: 1rem; }
+#app-shell #cms-exercises-view .cms-playlist-head-bar h1 { flex-basis: 16rem; }
+#app-shell #cms-exercises-view .cms-exercise-preview-all { margin-left: 0; }
+/* The form of one question set: white fields on a lilac block for each question. */
+#cms-exercise-list .cms-exercise-fields { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 0.8rem 1rem; margin-bottom: 1.1rem; }
+#app-shell #cms-exercise-list .cms-exercise-editor :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-height: 46px; border: 1px solid var(--line); border-radius: 12px; background-color: #fff; color: var(--ink); font-size: 1rem !important; }
+#app-shell #cms-exercise-list .cms-exercise-editor :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus { border-color: var(--purple); outline: 2px solid var(--purple); outline-offset: 0; }
+#app-shell #cms-exercise-list .cms-exercise-editor input:is([type="checkbox"], [type="radio"]) { width: 1.3rem; height: 1.3rem; accent-color: var(--purple); }
+#app-shell #cms-exercise-list .cms-question-block { padding: 1rem 1.2rem 1.2rem; border: 0; border-radius: 18px; background: #f5effa; }
+#app-shell #cms-exercise-list .cms-question-head { color: var(--ink); font-size: 1.05rem; }
+#app-shell #cms-exercise-list .cms-question-block .cms-q-text { font-size: 1.12rem !important; font-weight: 700; }
+#app-shell #cms-exercise-list .cms-exercise-editor .cms-icon-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: none; color: var(--ink-soft); }
+#app-shell #cms-exercise-list .cms-exercise-editor .cms-icon-btn:hover { background: #e6d9f0; color: var(--ink); }
+#app-shell #cms-exercise-list .cms-exercise-editor .cms-icon-btn:focus-visible { outline: 3px solid var(--purple); }
+#cms-exercise-list .cms-options-head { gap: 0.8rem; color: var(--ink-soft); font-size: 0.95rem; }
+#cms-exercise-list .cms-options-head > span:first-child { display: none; }
+#cms-exercise-list .cms-option-row { gap: 0.8rem; margin-bottom: 0.5rem; }
+/* The marks sit under their own heading. */
+#cms-exercise-list .cms-option-correct-label { width: auto; min-width: 3.2rem; }
+#app-shell #cms-exercise-list .cms-option-row input[type="radio"] { flex: none; margin-inline: 0.95rem; }
+#app-shell #cms-exercise-list .cms-question-block .field:has(> .cms-q-time) { width: 10rem; margin-top: 0.8rem; }
+#app-shell #cms-exercises-view #cms-exercise-list .cms-question-block .btn { background: #fff; }
+#cms-exercise-list .cms-q-image-empty { display: flex; flex-wrap: wrap; gap: 0 0.8rem; }
+#cms-exercise-list .cms-q-image-empty p { margin: 0; }
+#cms-exercise-list .cms-q-image-empty-art { display: none; }
+#cms-exercise-list .cms-q-image-empty[hidden] { display: none; }
+#cms-exercise-list .cms-q-image-label { color: var(--ink-soft); font-size: 0.95rem; }
+
+#app-shell #cms-exercises-view .cms-playlist-toolbar { margin-top: 1.4rem; }
+.cms-type-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 0.9rem; }
+.cms-type-card { gap: 0.15rem; padding: 0.4rem 0.4rem 0.9rem; border-color: transparent; border-radius: 20px; background: var(--paper); box-shadow: var(--shadow); color: var(--ink); transition: transform 0.15s var(--cms-motion-ease); }
+.cms-type-card img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 0.45rem; border-radius: 14px; background: var(--wash); }
+.cms-type-card :is(strong, small) { padding-inline: 0.6rem; }
+.cms-type-card strong { font-size: 1.12rem; }
+.cms-type-card small { color: var(--ink-soft); font-size: 0.95rem; }
+.cms-type-card:hover { transform: translateY(-2px); background: var(--paper); }
+.cms-type-card:focus-visible { background: var(--paper); outline: 3px solid var(--purple); outline-offset: 2px; }
+#app-shell #cms-exercises-view .cms-ai-callout { border: 0; border-radius: 20px; background: var(--wash); }
+
 /* ---------------------------------------------------------------- narrower screens */
 
 /* Teacher iPads: the menu is a rail with the word under each icon, so the page keeps its width. */
@@ -381,6 +597,12 @@ body.cms-light { background: var(--bg); color: var(--ink); }
   .home-week-facts { grid-template-columns: 1fr 1fr; gap: 0 1.5rem; }
 }
 @media (max-width: 900px) {
+  .course-main { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 0.4rem 1.4rem; padding: 1.2rem; }
+  .course-more-fields { gap: 0 1.4rem; padding-inline: 1.2rem; }
+  /* The buttons go under the title, which needs the width. */
+  #app-shell #cms-exercises-view .cms-exercise-card .ex-head { flex-wrap: wrap; gap: 0.3rem 0.8rem; }
+  #app-shell #cms-exercises-view .ex-text { flex-basis: 50%; }
+  #app-shell #cms-exercises-view .cms-playlist-actions { flex: 1 0 100%; justify-content: flex-end; }
   /* One line for the top bar with the biggest text too. */
   .topbar-btn .nav-icon { display: none; }
   .topbar-tools { gap: 0.4rem; }
@@ -412,12 +634,20 @@ body.cms-light { background: var(--bg); color: var(--ink); }
   .progress-course-actions { grid-column: 1 / -1; }
   .progress-course-actions .btn { flex: 1; }
   .progress-dots-cell { display: none; }
+  .course-main, .course-more-fields, .cms-section-parts { grid-template-columns: minmax(0, 1fr); }
+  #app-shell #screen-cms-edit .editor-head,
+  #app-shell #cms-tab-sections .cms-section-card-toolbar { flex-wrap: wrap; }
+  #app-shell #screen-cms-edit .editor-head h1 { flex: 1 0 100%; order: 3; }
+  #app-shell #cms-tab-sections .cms-section-card-toolbar .cms-section-title { flex: 1 0 100%; order: 3; }
+  #app-shell #cms-tab-sections .cms-section-card-toolbar .cms-remove-section { margin-left: auto; }
   .progress-table-wrap { padding-inline: 0.8rem; }
   .home-empty .row { justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .look-skeleton, .score-bar i { animation: none; }
+  .path-face, .cms-type-card, #app-shell summary::before { transition: none !important; }
+  .path-stop:hover .path-face, .cms-type-card:hover { transform: none; }
   .course-card, .course-card:hover,
   #app-shell :is(.btn-teach, .topbar-host), #app-shell :is(.btn-teach, .topbar-host):active { transition: none; transform: none; }
 }
