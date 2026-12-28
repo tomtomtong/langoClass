@@ -497,13 +497,22 @@
     if (pct != null) el("ready-bar").firstElementChild.style.width = `${pct}%`;
   }
 
-  // The lesson as a poster: its cover, or a title card made from its opening when it has none.
+  // The lesson as a poster: its cover, or a title card made from its opening when it has none. Settles once it
+  // is up, or after POSTER_WAIT_MS: the lesson's own files wait for it, or they take the line and the poster
+  // stays blank for ten seconds and more.
+  const POSTER_WAIT_MS = 3000;
   function showPoster() {
     const script = state.livePayload?.script || {};
     const intro = script.intro || {};
     const poster = el("su-poster");
     const plain = (v) => String(v ?? "").replace(/<\/?(zh|yue|en)>|⏸/g, "").trim();
-    const lightUp = () => el("su").classList.remove("is-loading");
+    let shown;
+    const up = new Promise((resolve) => (shown = resolve));
+    setTimeout(shown, POSTER_WAIT_MS);
+    const lightUp = () => {
+      el("su").classList.remove("is-loading");
+      shown();
+    };
     const titleCard = () => {
       const lines = (intro.title?.length ? intro.title : [state.lesson.title]).map(plain);
       const emojis = (intro.emojis || []).map(String).filter((e) => !e.startsWith("scene:")).slice(0, 5);
@@ -526,6 +535,7 @@
         lightUp();
       };
       img.onerror = titleCard;
+      img.fetchPriority = "high";
       img.src = cover;
     } else titleCard();
 
@@ -546,6 +556,7 @@
     ].filter(([n]) => n > 0);
     el("su-facts").innerHTML = facts.map(([n, one, many]) => `<li>${escapeText(acT(n === 1 ? one : many)).replace("{n}", `<b>${n}</b>`)}</li>`).join("");
     el("su-facts").hidden = !facts.length;
+    return up;
   }
 
   function notifyLiveDone(val) {
@@ -609,11 +620,11 @@
         avatar.classList.add("su-vivana");
         el("su-tommy").replaceWith(avatar);
       }
-      showPoster();
+      const posterUp = showPoster();
       showSettingsNow();
       if (state.liveMode) {
         initBackground(true);
-        void preloadLiveLesson(); // Start waits only for the lead; the rest loads in the background
+        void preloadLiveLesson(AUTOSTART ? null : posterUp); // Start waits only for the lead; the rest loads in the background
       } else {
         const seeThrough = Boolean(state.lesson.videoAlpha) && playsSeeThrough();
         initBackground(seeThrough);
@@ -828,12 +839,13 @@
   // of Tommy's voice lines are made and every recording, picture and sound downloaded in the background, in the
   // order the class needs them (autoclass-live.js preloadLesson). A failure never blocks Start: the player
   // fetches whatever is missing when it is due.
-  async function preloadLiveLesson() {
+  async function preloadLiveLesson(after) {
     const start = el("start-class");
     start.disabled = true;
     state.videoReady = false;
     const progress = (pct) => showReady(acT("Getting ready, {pct}%", { pct }), pct);
     progress(0);
+    await after;
     try {
       await window.LangoAutoclassLive.preloadLesson({
         lessonId: LESSON,
