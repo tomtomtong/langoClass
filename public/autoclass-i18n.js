@@ -386,7 +386,7 @@
   // Lessons whose big screen is always in one language, whoever runs it: the Japanese–English
   // Christmas lesson is run by Japanese speakers, and Little Gita is an English class (both open without a
   // login, so there are no prefs).
-  const PAGE_LOCALE = { "christmas-japanese-english": "ja", "little-gita-1-courage-to-try": "en" };
+  const PAGE_LOCALE = { "ielts-adults-01": "en", "christmas-japanese-english": "ja", "little-gita-1-courage-to-try": "en" };
   function pageLocale() {
     try {
       return PAGE_LOCALE[new URLSearchParams(global.location?.search || "").get("lesson") || ""] || "";

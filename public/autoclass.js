@@ -20,6 +20,31 @@
   // The demo page's classes (?whatsapp=1) tell the waiting room the report comes by WhatsApp at the end.
   if (params.get("whatsapp") === "1") document.getElementById("scene-wa")?.removeAttribute("hidden");
   const LESSON = params.get("lesson") || "animal-homes";
+  if (LESSON === "ielts-adults-01") {
+    document.documentElement.classList.add("ielts-adults");
+    const sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = "/autoclass-ielts.css?v=1";
+    document.head.appendChild(sheet);
+    const solo = document.createElement("a");
+    solo.className = "ielts-solo";
+    solo.href = "/uploads/autoclass/ielts-adults-01/before-the-first-call.html";
+    solo.textContent = "Practise on your own →";
+    document.getElementById("su-facts").after(solo);
+    // The adult Tommy, in place of each of the page's own (the live player draws its own: .ielts-coach).
+    for (const id of ["result-tommy", "tutor-tommy"]) {
+      const video = document.getElementById(id);
+      const coach = document.createElement("span");
+      coach.className = `${video.className} ielts-tommy`;
+      coach.setAttribute("aria-hidden", "true");
+      video.after(coach);
+    }
+    for (const node of document.querySelectorAll("#su-tommy, #scene-tommy, .host-leaderboard__tommy-img")) node.classList.add("ielts-tommy");
+    // Ready before the scene that shows them.
+    for (const name of ["suit/tommy", "smart-casual/tommy", "suit/jessica", "smart-casual/dan", "suit/ryan", "smart-casual/chris"]) {
+      new Image().src = `/assets/autoclass/story-poses/workplace/${name}.webp`;
+    }
+  }
   // Lessons anyone can run from a big screen with no login (worker/public-autoclass-room.js): the page opens
   // a room of its own, people scan its QR code to join, and the phones show the lesson's language.
   const PUBLIC_LESSONS = { "christmas-japanese-english": { phoneLocale: "ja" }, "little-gita-1-courage-to-try": { phoneLocale: "en" } };
@@ -836,7 +861,7 @@
       if (left <= 0 && state.videoReady) break;
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    playLobbySound("/assets/soundeffect/uncletommy_letsgo_1.mp3", 0.9);
+    if (LESSON !== "ielts-adults-01") playLobbySound("/assets/soundeffect/uncletommy_letsgo_1.mp3", 0.9);
     await startClass();
     if (video.paused) {
       document.addEventListener("click", () => video.play().catch(() => {}), { once: true });

@@ -1,0 +1,92 @@
+{
+  "welcome": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "18fc6fe202eacc1c20caa18b4484a4632e6cf1f73a94c7195a732696afb032a1"
+  },
+  "listen": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "057ec97674c43ab6edcd51a033a79b74c604d53e64d335b124dfe2d99085a5d8"
+  },
+  "question": {
+    "id": "Ashley",
+    "model": "inworld-tts-2",
+    "digest": "36baead35e57750ee7170f841e0d1b06dad1a1ce0ddd9053535ce8430f0c8a7c"
+  },
+  "hello": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "4d9182e80f99b417629a26355ed2b207a3b6b3ded9705ce63f3ec5cd37e56c20"
+  },
+  "explain": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "106463014d3b52df9a1eb1070a4079a2788946c2c7ab08b4a35a0066f290d6db"
+  },
+  "short": {
+    "id": "Dennis",
+    "model": "inworld-tts-2",
+    "digest": "56762f4762cce81249cef4b4740f071ba237e59701128f5ee696429007d6832d"
+  },
+  "long": {
+    "id": "Dennis",
+    "model": "inworld-tts-2",
+    "digest": "4fa14e3d0defef30765e043461966b8ef19c208cda6f89f02123780c1f16f0f1"
+  },
+  "chris": {
+    "id": "Arthur",
+    "model": "inworld-tts-2",
+    "digest": "eafc6256a61036978ba09380d6f81658ef265a1401cc44285717ae7cfbd4a531"
+  },
+  "tip": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "39bf7c32b525c00707484b4c9d1d78d90e4fd8d3fd7679178d699fa131b270d6"
+  },
+  "ryan": {
+    "id": "Alex",
+    "model": "inworld-tts-2",
+    "digest": "c21418a37f92d359c8e792ff10f9a902f4a4637dcf4e096c99c237e7e7ec7f99"
+  },
+  "model": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "aa1eedea77121ff65207b440274256e915ff1d711eca25237bb96f6af66c4bba"
+  },
+  "transfer": {
+    "id": "Ashley",
+    "model": "inworld-tts-2",
+    "digest": "632abd5e73ce34e14b99b32626cb673ace2ebe2c90d1e3d9fe884c0c6d16ad32"
+  },
+  "agree": {
+    "id": "Alex",
+    "model": "inworld-tts-2",
+    "digest": "b45638d4920926524e623474c71170334a81989d75976824f81f34a9ddad6338"
+  },
+  "faq2": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "abd7a4351cb9da13644e2b133e8c38f220060f4a539d75804188a73557ee2ab9"
+  },
+  "faq1": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "4c7768212cd72780d482232e9e4094be8348d592610a25023453d23d9c3c7495"
+  },
+  "goal": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "f9f6f5b896b987bb6242b55d0e31b074806d552c26b7e3926ad58578e16a59cb"
+  },
+  "close": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "091bc94b9d9a302f9c2f638da650d7f6beb8bc7c79022572b190b384038ddfce"
+  },
+  "faq3": {
+    "id": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "model": "inworld-tts-2",
+    "digest": "feb226cd8fb61987adc0be1f87083005bf83919da7e4b3a03a02f887ec546a6f"
+  }
+}
