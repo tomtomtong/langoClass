@@ -304,11 +304,18 @@
   function createLivePlayer({ stageEl, lessonId, payload, hooks }) {
     const script = payload.script;
     const vivana = script.presenter === "vivana";
+    const ielts = lessonId === "ielts-adults-01";
+    const interviewPrompt = (q) => {
+      if (!ielts) return "";
+      if (q === "What do you usually do before you start work or study?") return "question";
+      if (q === "When do you find it easiest to concentrate?") return "transfer";
+      return "";
+    };
     const paperTrial = Boolean(stageEl.closest(".paper-layout-trial"));
     const posterVector = script.visualStyle === "poster-vector";
     const machineLab = /^machine-lab-[1-4]-/.test(lessonId);
     const steamRecap = machineLab && script.visualStyle === "colorfigures";
-    const bookendMood = posterVector && script.audio?.bgm?.lobby ? "lobby" : "warm";
+    const bookendMood = (ielts || posterVector) && script.audio?.bgm?.lobby ? "lobby" : "warm";
     // A style's own chapter transition: a sheet that sweeps across the stage after the opening, at each new
     // part (after a Q&A) and before the ending. Its look is the class's CSS; other changes keep the fade.
     const chapterWipe = paperTrial ? "paper-trial-wipe" : script.visualStyle === "christmas" ? "xmas-wipe" : script.visualStyle === "colorfigures" ? "cf-wipe" : "";
@@ -818,7 +825,9 @@
       if (!tommyEl || !host.contains(tommyEl)) {
         const box = document.createElement("div");
         box.className = "ls-tommy";
-        if (vivana) {
+        if (ielts) {
+          box.classList.add("ielts-coach");
+        } else if (vivana) {
           box.classList.add("ls-vivana");
           box.append(createVivanaAvatar());
         } else {
@@ -1215,12 +1224,16 @@
       const options = scene.options || [];
       const clip = scene.clip?.src ? scene.clip : null;
       const hasMedia = Boolean(clip || scene.scene || scene.image || scene.emoji);
+      const cast = ielts && clip ? (clip.src.endsWith("/ielts-01-handover.mp3")
+        ? '<div class="ielts-pair"><span class="ryan">Ryan</span><span class="chris">Chris</span></div>'
+        : '<div class="ielts-pair"><span class="jessica">Jessica</span><span class="dan">Dan</span></div>') : "";
       // A song or sound quiz: the class listens first. Tommy's intro, the record plays, then the question.
       if (clip) {
         setSceneHtml(`
           <div class="ls-scene ls-quiz ls-quiz-listen">
             <span class="ls-eyebrow">${esc(L.quizTag)}</span>
-            <div class="ls-quiz-stage">${recordMarkup(false)}</div>
+            ${ielts ? '<h2 class="ielts-listen">' + esc(scene.q) + '</h2>' : ""}
+            <div class="ls-quiz-stage">${cast || recordMarkup(false)}</div>
             <p class="ls-listen-chip">${hintHtml(L.listen)}</p>
           </div>
         `);
@@ -1229,7 +1242,7 @@
           if (stopped) return;
         }
         stageEl.querySelector(".ls-record")?.classList.add("is-playing");
-        await playMediaPiece(new Audio(clip.src), clip.from, clip.seconds, 0.4);
+        await playMediaPiece(new Audio(clip.src), clip.from, clip.seconds, ielts ? 0 : 0.4);
         if (stopped) return;
         stageEl.querySelector(".ls-record")?.classList.remove("is-playing");
         await delay(500);
@@ -1254,7 +1267,7 @@
             ${stepwise ? `<p class="ls-listen-chip ls-quiz-chip">${hintHtml(L.listen)}</p>` : ""}
           </div>
           <div class="ls-quiz-body ${hasMedia ? "" : "no-media"}">
-            ${hasMedia ? `<div class="ls-quiz-media${clip ? " is-record" : ""}">${clip ? recordMarkup(false) : scene.scene ? sceneFrame(scene.scene, false) : mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
+            ${hasMedia ? `<div class="ls-quiz-media${clip ? " is-record" : ""}">${clip ? (cast || recordMarkup(false)) : scene.scene ? sceneFrame(scene.scene, false) : mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
             <div>
               <ol class="ls-opts">
                 ${options
@@ -1403,7 +1416,8 @@
     }
 
     async function playAsk(scene, cue) {
-      const badge = scene.warmup ? L.warmTag : scene.open ? L.shareTag : L.openTag;
+      const prompt = interviewPrompt(scene.q);
+      const badge = prompt ? "Jessica · Speaking Part 1" : scene.warmup ? L.warmTag : scene.open ? L.shareTag : L.openTag;
       const question = scene.warmup && classGreeting ? `${classGreeting} ${scene.q}` : scene.q;
       if (question !== scene.q && cue?.exercise) {
         cue = { ...cue, ask: { ...cue.ask, question }, exercise: {
@@ -1411,7 +1425,7 @@
         } };
       }
       setSceneHtml(`
-        <div class="ls-scene ls-ask">
+        <div class="ls-scene ls-ask${prompt ? " ielts-interview" : ""}">
           <div class="ls-ask-card">
             <span class="ls-eyebrow is-teal">${esc(badge)}</span>
             ${scene.scene ? `<div class="ls-ask-art">${sceneFrame(scene.scene, false)}</div>` : scene.emoji ? `<div class="ls-ask-emoji">${esc(scene.emoji)}</div>` : ""}
@@ -1420,7 +1434,19 @@
         </div>
       `);
       pop();
-      await speak(scene.ask);
+      if (prompt) {
+        // Use the approved interviewer for both attempts. Retain newly edited prompts as written.
+        const cue = (name) => playMediaPiece(new Audio("/assets/autoclass/ielts-01/" + name + ".mp3"), 0, 30);
+        // Tommy's lead-in is spoken sentence by sentence: the server only voices the lesson's own lines and their parts.
+        const parts = chunksOf(scene.ask);
+        if (parts.at(-1)?.text === scene.q) {
+          for (const part of parts.slice(0, -1)) {
+            await speak(part.text);
+            if (!stopped && part.pause) await delay(part.pause);
+          }
+          if (!stopped) await cue(prompt);
+        } else await speak(scene.ask);
+      } else await speak(scene.ask);
       if (stopped) return;
       stageEl.classList.add("is-answering");
       const openPayload = await hooks.onRunAsk?.(cue);

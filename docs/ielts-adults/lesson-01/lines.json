@@ -1,0 +1,20 @@
+{
+ "welcome":["Tommy","warm and welcoming, like a mentor","Welcome to Life and Work. Imagine it's eight in the morning. What's the first thing you do before your day gets busy?"],
+ "hello":["Tommy","gently encouraging","Choose a routine you know well. Say hello, give your first name, and tell me where your day usually begins."],
+ "question":["Jessica","professionally curious, with a natural conversational rhythm","What do you usually do before you start work or study?"],
+ "listen":["Tommy","thoughtful and conversational","Dan tried the same question twice. Which answer gives you a clearer picture of his morning?"],
+ "short":["Dan","slightly hesitant but friendly","I usually get to the office early."],
+ "long":["Dan","relaxed and quietly confident","I usually get to the office early because it's quiet. Yesterday I finished a report before the first call, so I could spend the rest of the morning with my team."],
+ "explain":["Tommy","with quiet emphasis","Dan gives us a reason. The office is quiet. Then he takes us to a particular morning. We can picture him finishing that report."],
+ "tip":["Tommy","reassuring and matter of fact","You don't need a long answer. Choose one detail that helps the listener understand you. Give it another try."],
+ "ryan":["Ryan","businesslike and friendly","For Saturday's workshop, shall we test the microphones first? I can get there at eight."],
+ "chris":["Chris","politely correcting a colleague","The technician won't arrive until eight thirty. Can we put out the name cards first and check the sound afterwards?"],
+ "agree":["Ryan","agreeable and decisive","That works. I'll bring the cards. Let's leave the microphones until the technician gets there."],
+ "transfer":["Jessica","neutral and interested","When do you find it easiest to concentrate?"],
+ "model":["Tommy","reflective and unhurried","Here's one possible answer. I concentrate best on the train. Yesterday I read a whole chapter before I reached my stop."],
+ "goal":["Tommy","gently encouraging","Think back to your last answer. What could you change to make it easier for someone to picture that moment?"],
+ "faq1":["Tommy","calm and reassuring","How much should you say? Start with a direct answer. Add a useful detail if you have one, then let the interviewer come back in."],
+ "faq2":["Tommy","supportive and practical","What if you don't have a job? Talk about studying, looking after someone, or a regular task at home. Choose something familiar."],
+ "faq3":["Tommy","patient and conversational","Do you need to use the word because? No. Try a short example instead. I plan my day on the train. This morning I made a list of three calls."],
+ "close":["Tommy","warm, with quiet satisfaction","Before your next call, try describing one small habit. Give a reason or a real example. Next time, we'll listen for a change of plan."]
+}

@@ -1,0 +1,387 @@
+{
+  "version": 1,
+  "id": "ielts-adults-01",
+  "title": "Before the First Call",
+  "theme": "mist",
+  "visualStyle": "editorial-news",
+  "eyebrow": "Lango IELTS · Life & Work · Lesson 01",
+  "voice": {
+    "language": "en-US",
+    "inworldVoiceId": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "speakingRate": 1,
+    "reasoningContext": "Coach an adult English learner. Speak clearly and conversationally. Pause after a question, give precise feedback and avoid exaggerated praise. Keep the exact words."
+  },
+  "cast": [
+    {
+      "name": "Jessica",
+      "voice": "Ashley",
+      "reasoningContext": "Conduct a professional practice interview. Ask the question naturally, with neutral emphasis. Do not hint at a preferred answer. Keep the exact words."
+    },
+    {
+      "name": "Dan",
+      "voice": "Dennis",
+      "reasoningContext": "Speak as an adult sharing a real experience with a colleague. Sound warm and reflective. Keep the exact words and all self-corrections."
+    },
+    {
+      "name": "Ryan",
+      "voice": "Alex",
+      "reasoningContext": "Speak as a confident adult colleague. Sound direct and spontaneous, with an even pace. Keep the exact words. Do not stress answers to listening questions."
+    },
+    {
+      "name": "Chris",
+      "voice": "Arthur",
+      "reasoningContext": "Explain evidence to an adult peer. Be measured and precise. Read numbers naturally. Keep the exact words without emphasizing the correct option."
+    }
+  ],
+  "analysis": {
+    "leadIn": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "allRight": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "mostRight": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "mixed": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "mostWrong": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "noneRight": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "noAnswers": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "singleRight": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "singleWrong": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "someSilent": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "allRight": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "mostRight": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "mixed": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "mostWrong": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "noneRight": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "noAnswers": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "singleRight": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "singleWrong": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ],
+    "someSilent": [
+      "Let’s look at the evidence.",
+      "Think about the order of events.",
+      "Which phrase helped you decide?"
+    ]
+  },
+  "tutor": {
+    "enabled": true,
+    "language": "en",
+    "sttLanguage": "en",
+    "audience": "Adults practising IELTS speaking and listening. Use English throughout. Give specific suggestions without estimating bands.",
+    "leadIns": [
+      "Let’s take that question.",
+      "Here is a question about the lesson.",
+      "Let’s consider this one."
+    ],
+    "leadOuts": [
+      "Let’s return to the interview.",
+      "Back to our example.",
+      "Let’s continue."
+    ]
+  },
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/ielts-01-theme.mp3",
+        "trim": 0.55
+      }
+    },
+    "sfx": {
+      "enter": {
+        "src": "/uploads/autoclass/_media/ielts-01-enter.mp3",
+        "volume": 0.5
+      },
+      "reveal": {
+        "src": "/uploads/autoclass/_media/ielts-01-reveal.mp3",
+        "volume": 0.5
+      },
+      "done": {
+        "src": "/uploads/autoclass/_media/ielts-01-done.mp3",
+        "volume": 0.5
+      }
+    },
+    "credit": [
+      {
+        "file": "ielts-01-theme.mp3",
+        "source": "Original opening theme and excerpts generated with OpenAI Sound for Life & Work",
+        "creator": "Lango · Sound",
+        "license": "Local pilot. Confirm distribution terms before publication.",
+        "downloaded": "2026-12-28"
+      },
+      {
+        "file": "ielts-01-enter.mp3",
+        "source": "Original opening theme and excerpts generated with OpenAI Sound for Life & Work",
+        "creator": "Lango · Sound",
+        "license": "Local pilot. Confirm distribution terms before publication.",
+        "downloaded": "2026-12-28"
+      },
+      {
+        "file": "ielts-01-reveal.mp3",
+        "source": "Original opening theme and excerpts generated with OpenAI Sound for Life & Work",
+        "creator": "Lango · Sound",
+        "license": "Local pilot. Confirm distribution terms before publication.",
+        "downloaded": "2026-12-28"
+      },
+      {
+        "file": "ielts-01-done.mp3",
+        "source": "Original opening theme and excerpts generated with OpenAI Sound for Life & Work",
+        "creator": "Lango · Sound",
+        "license": "Local pilot. Confirm distribution terms before publication.",
+        "downloaded": "2026-12-28"
+      }
+    ]
+  },
+  "intro": {
+    "title": [
+      "Before the",
+      "First Call"
+    ],
+    "sub": "Speaking Part 1 and listening for detail",
+    "say": [
+      "Welcome to Life and Work. Imagine it's eight in the morning. What's the first thing you do before your day gets busy?"
+    ]
+  },
+  "scenes": [
+    {
+      "tommy": "side",
+      "bgm": "silent",
+      "kind": "ask",
+      "q": "Where does your day begin?",
+      "ask": "Choose a routine you know well. Say hello, give your first name, and tell me where your day usually begins.",
+      "reveal": "Thank you. Keep that routine in mind.",
+      "seconds": 30,
+      "warmup": true
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "ask",
+      "q": "What do you usually do before you start work or study?",
+      "ask": "What do you usually do before you start work or study?",
+      "reveal": "Keep that first answer in mind for later.",
+      "seconds": 30,
+      "open": true
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "quiz",
+      "clip": {
+        "src": "/uploads/autoclass/_media/ielts-01-interview.mp3",
+        "seconds": 23
+      },
+      "intro": "Dan tried the same question twice. Which answer gives you a clearer picture of his morning?",
+      "q": "What did Dan do before the first call?",
+      "options": [
+        "Finish a report",
+        "Meet his team",
+        "Make a booking"
+      ],
+      "correct": 0,
+      "line": "Finish a report",
+      "reveal": "He finished a report. Time with the team came later.",
+      "timeLimit": 25,
+      "ask": "What did Dan do before the first call? A. Finish a report. B. Meet his team. C. Make a booking."
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "teach",
+      "layout": "build",
+      "title": [
+        "A closer look"
+      ],
+      "say": "Both answers were relevant. What made the second one clearer?",
+      "pairs": [
+        {
+          "emoji": "01",
+          "home": "Reason",
+          "sentence": "I arrive early because the office is quiet.",
+          "say": "A quiet office explains why he arrives early."
+        },
+        {
+          "emoji": "02",
+          "home": "Example",
+          "sentence": "Yesterday I finished a report before the first call.",
+          "say": "Dan gives us a reason. The office is quiet. Then he takes us to a particular morning. We can picture him finishing that report."
+        }
+      ]
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "ask",
+      "q": "What do you usually do before you start work or study?",
+      "ask": "You don't need a long answer. Choose one detail that helps the listener understand you. Give it another try. What do you usually do before you start work or study?",
+      "reveal": "Think of one difference between your answers.",
+      "seconds": 30,
+      "open": true
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "quiz",
+      "clip": {
+        "src": "/uploads/autoclass/_media/ielts-01-handover.mp3",
+        "seconds": 20
+      },
+      "intro": "Ryan and Chris are planning a workshop. Listen for what they agree to do first.",
+      "q": "What will they do first on Saturday?",
+      "options": [
+        "Check the microphones",
+        "Meet the technician",
+        "Put out the name cards"
+      ],
+      "correct": 2,
+      "line": "Put out the name cards",
+      "reveal": "They will put out the name cards. The sound check has to wait for the technician.",
+      "timeLimit": 25,
+      "ask": "What will they do first on Saturday? A. Check the microphones. B. Meet the technician. C. Put out the name cards."
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "ask",
+      "q": "When do you find it easiest to concentrate?",
+      "ask": "When do you find it easiest to concentrate?",
+      "reveal": "Which detail helped the listener picture that time?",
+      "seconds": 30,
+      "open": true
+    },
+    {
+      "tommy": "side",
+      "bgm": "lobby",
+      "kind": "teach",
+      "layout": "build",
+      "title": [
+        "A fresh example"
+      ],
+      "say": "Consider this response.",
+      "pairs": [
+        {
+          "emoji": "01",
+          "home": "Direct answer",
+          "sentence": "I concentrate best on the train.",
+          "say": "Here's one possible answer. I concentrate best on the train. Yesterday I read a whole chapter before I reached my stop."
+        },
+        {
+          "emoji": "02",
+          "home": "Your next step",
+          "sentence": "Choose one adjustment for tomorrow.",
+          "say": "Think back to your last answer. What could you change to make it easier for someone to picture that moment?"
+        }
+      ]
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "ask",
+      "q": "What will you try next?",
+      "ask": "Would you give a clearer answer, a reason, or a personal example?",
+      "reveal": "Keep that goal for tomorrow.",
+      "seconds": 30,
+      "open": true
+    },
+    {
+      "tommy": "bust",
+      "bgm": "silent",
+      "kind": "qa",
+      "title": "Ask Tommy",
+      "say": "What would you like to ask about developing an answer?",
+      "close": "Thank you. Let’s take one prompt away.",
+      "seconds": 90
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "01",
+        "Answer",
+        "the",
+        "question"
+      ],
+      [
+        "02",
+        "Add",
+        "one",
+        "useful detail"
+      ]
+    ],
+    "say": "Before your next call, try describing one small habit. Give a reason or a real example. Next time, we'll listen for a change of plan.",
+    "bye": "What small habit makes your mornings easier?"
+  }
+}

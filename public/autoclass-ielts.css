@@ -1,0 +1,178 @@
+/* Lango IELTS, Life & Work (ielts-adults-01): the class page in navy, cream and teal, with the adult cast.
+   autoclass.js loads this file, and marks <html> .ielts-adults, for that lesson only. */
+.ielts-adults {
+  --navy: #142e40;
+  --deep: #0e2230;
+  --sea: #09695f; /* not --teal: the stage has its own, made from the kit */
+  --mint: #abe0d7;
+  --paper: #faf9f4;
+  --gold: #f9c688;
+  --rule: #ced9d6;
+  --serif: Georgia, "Times New Roman", serif;
+}
+
+/* ---- The cast: strips of six poses (wave, present, think, tablet, point, thumbs up) ----
+   --n is the pose, --z how close the shot is: 1 shows the whole figure, 2 the head to the waist. */
+.ielts-adults :is(.ielts-coach, .ielts-tommy, .ielts-pair span, .ielts-interview)::before {
+  content: "";
+  display: block;
+  aspect-ratio: 1;
+  background-image: var(--art);
+  background-repeat: no-repeat;
+  background-size: calc(600% * var(--z)) calc(100% * var(--z));
+  background-position: calc(((var(--n) + 0.5) * var(--z) - 0.5) / (6 * var(--z) - 1) * 100%) 0;
+}
+
+.ielts-adults :is(.ielts-coach, .ielts-tommy) {
+  --art: url("/assets/autoclass/story-poses/workplace/smart-casual/tommy.webp");
+  --n: 1;
+  --z: 2;
+}
+
+/* On stage: a suit to welcome and to close, the cardigan while he coaches. */
+.ielts-adults .ielts-coach::before { position: absolute; inset: auto 0 0; }
+.ielts-adults .ielts-coach.is-side { --n: 0; --z: 1.9; right: calc((100% - var(--frame-w)) / 2); }
+.ielts-adults .ielts-coach.is-full { --n: 1; --z: 1; }
+.ielts-adults .stage:has(.live-stage.is-hero) .ielts-coach.is-full {
+  --art: url("/assets/autoclass/story-poses/workplace/suit/tommy.webp");
+  --n: 0;
+}
+.ielts-adults .stage:has(.ls-outro:not(.ls-ghost)) .ielts-coach.is-full { --n: 5; }
+/* The figure fills half of its square frame, so the frame is as wide as the space he stands in is tall. */
+.ielts-adults .stage:has(.live-stage.is-hero) .ielts-coach.is-full::before { left: 50%; right: auto; height: 100%; transform: translateX(-50%); }
+.ielts-adults .stage:has(.ls-qa:not(.ls-ghost)) .ielts-coach { --n: 2; }
+
+/* Everywhere the page has a Tommy of its own. */
+.ielts-adults :is(video.result-tommy, video.tutor-tommy, .su-tommy > img, #scene-tommy > *, .host-leaderboard__tommy-img > *) { display: none; }
+.ielts-adults .ielts-tommy.result-tommy { --n: 5; }
+.ielts-adults .ielts-tommy.tutor-tommy { --n: 2; }
+.ielts-adults :is(.result-tommy, .tutor-tommy).ielts-tommy::before { position: absolute; inset: auto 0 0; }
+.ielts-adults .su-tommy.ielts-tommy { --art: url("/assets/autoclass/story-poses/workplace/suit/tommy.webp"); --n: 0; --z: 1.9; }
+.ielts-adults .su-tommy::before { position: absolute; bottom: 0; left: 8px; width: 176px; }
+.ielts-adults #scene-tommy { --art: url("/assets/autoclass/story-poses/workplace/suit/tommy.webp"); --n: 0; --z: 1; width: calc(var(--u) * 242); height: calc(var(--u) * 226); }
+.ielts-adults #scene-tommy::before { width: calc(var(--u) * 242); }
+.ielts-adults .host-leaderboard__tommy-img { --art: url("/assets/autoclass/story-poses/workplace/suit/tommy.webp"); --n: 5; --z: 1.35; }
+
+/* ---- Listening: the two people talking ---- */
+.ielts-adults .ielts-pair { display: flex; justify-content: center; gap: 2cqw; width: 100%; }
+.ielts-adults .ielts-pair span {
+  --z: 1.9;
+  width: 25cqw;
+  overflow: hidden;
+  border-radius: 1.2cqw;
+  background: linear-gradient(#b6d3ce calc(100% - 3.8cqw), var(--navy) 0);
+  color: #fff;
+  font: 700 2.2cqw/3.8cqw system-ui, sans-serif;
+  text-align: center;
+}
+.ielts-adults .ielts-pair .jessica { --art: url("/assets/autoclass/story-poses/workplace/suit/jessica.webp"); --n: 3; }
+.ielts-adults .ielts-pair .dan { --art: url("/assets/autoclass/story-poses/workplace/smart-casual/dan.webp"); --n: 1; }
+.ielts-adults .ielts-pair .ryan { --art: url("/assets/autoclass/story-poses/workplace/suit/ryan.webp"); --n: 3; }
+.ielts-adults .ielts-pair .chris { --art: url("/assets/autoclass/story-poses/workplace/smart-casual/chris.webp"); --n: 1; }
+.ielts-adults .ielts-listen { margin: 0; font: 400 3.8cqw/1.15 var(--serif); color: var(--navy); }
+.ielts-adults #stage .ls-quiz-media:has(.ielts-pair) { height: auto; aspect-ratio: auto; padding: 0; overflow: hidden; background: var(--navy); }
+.ielts-adults .ls-quiz-media .ielts-pair { gap: 0; }
+.ielts-adults .ls-quiz-media .ielts-pair span { flex: 1; width: auto; min-width: 0; border-radius: 0; }
+
+/* ---- Speaking Part 1: Jessica asks, beside her question ---- */
+.ielts-adults .ielts-interview {
+  --art: url("/assets/autoclass/story-poses/workplace/suit/jessica.webp");
+  --n: 1;
+  --z: 1.6;
+  padding-left: 36cqw;
+  padding-right: 11cqw; /* clear of the room's QR code */
+}
+/* She stands on the bottom edge; the answer strip passes in front of her. */
+.ielts-adults .ielts-interview::before { position: absolute; left: 0; bottom: 0; width: 41cqw; }
+.ielts-adults .is-answering > .ielts-interview::before { clip-path: inset(0 0 4cqw); }
+.ielts-adults .ielts-interview .ls-ask-card { width: 100%; align-items: flex-start; text-align: left; }
+
+/* ---- The lesson's colours on the stage: over the editorial kit (autoclass-visual-styles.css) ---- */
+.ielts-adults #stage.vs-kit {
+  --vs-page: linear-gradient(var(--paper), #f1efe6);
+  --vs-ink: var(--navy);
+  --vs-muted: #48606c;
+  --vs-card: #fff;
+  --vs-edge: 1px solid var(--rule);
+  --vs-radius: 14px;
+  --vs-shadow: 0 0.5cqw 1.6cqw #142e4014;
+  --vs-chip-bg: var(--sea);
+  --vs-letter-bg: var(--navy);
+  --vs-correct-bg: #e4f3ed;
+  --vs-correct-edge: var(--sea);
+  --vs-fill-1: var(--navy);
+  --vs-fill-2: var(--sea);
+  --vs-accent: var(--sea);
+  --vs-frame: inset 0 0.7cqw 0 var(--navy);
+  --vs-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --vs-heading-font: var(--serif);
+}
+
+/* Teaching cards: the two steps are the whole page, so they are set large. The chip already has the number. */
+.ielts-adults .ls-build { justify-content: center; gap: 3cqw; }
+.ielts-adults .ls-build-title { font: 400 5cqw/1.1 var(--serif); }
+.ielts-adults .ls-build-steps { gap: 3cqw; }
+.ielts-adults .ls-step-emoji { display: none; }
+.ielts-adults .ls-chip { width: 6.4cqw; height: 6.4cqw; border-radius: 50%; background: var(--navy); box-shadow: none; }
+.ielts-adults .ls-step:nth-child(2) .ls-chip { background: var(--sea); }
+.ielts-adults .ls-step-name { font-size: 2.2cqw; color: var(--sea); }
+.ielts-adults .ls-step-def { font: 400 3cqw/1.3 var(--serif); color: var(--navy); }
+.ielts-adults .ls-ask-card { align-items: flex-start; text-align: left; }
+
+/* The recap: one line for each step. */
+.ielts-adults #stage .ls-outro-list { grid-template-columns: 1fr; }
+.ielts-adults .ls-outro-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7cqw; }
+.ielts-adults .ls-outro-text small { display: contents; }
+.ielts-adults .ls-outro-text :is(b, strong, span) { font-size: 2.6cqw; font-weight: 700; color: var(--navy); }
+.ielts-adults #stage .ls-outro-item { border: 0; box-shadow: none; }
+
+/* The results, which are the class page's own pink elsewhere. */
+.ielts-adults #stage .result-title { left: 0; right: auto; padding: 0.4cqw 1.6cqw; margin-left: 5cqw; color: #fff; font-size: 2.4cqw; letter-spacing: 0; text-shadow: none; -webkit-text-stroke: 0; }
+.ielts-adults #stage :is(.result-got h3, .result-correct p, .result-legend-item, .result-legend-item *, .result-got-name, .result-caption) { color: var(--navy); text-shadow: none; }
+.ielts-adults #stage .result-correct p span { color: #0b6b3c; }
+.ielts-adults #stage .result-caption, .ielts-adults #stage .result-caption::after { border-color: var(--sea); }
+
+/* The end: no classroom picture, a plain navy evening. */
+.ielts-adults .host-leaderboard__bg { display: none; }
+.ielts-adults #stage.vs-kit .frame .final { background: linear-gradient(160deg, var(--deep), var(--navy) 55%, #1d4a55); }
+.ielts-adults .host-leaderboard__overlay { background: none; }
+
+/* ---- Before the class, and the waiting room ---- */
+.ielts-adults :is(.su, .lw) { background: linear-gradient(160deg, var(--deep), var(--navy) 55%, #1d4a55); }
+.ielts-adults .su::before { display: none; }
+.ielts-adults .su { --night-text: #d5e3e4; }
+.ielts-adults .su-poster { background: var(--navy); box-shadow: 0 0 0 1px #ffffff2e, 0 26px 60px #06121a8c; }
+.ielts-adults .su-poster.is-drawn { background: linear-gradient(90deg, var(--navy) 58%, #b6d3ce 58%); }
+.ielts-adults .su-poster.is-drawn::after {
+  content: "";
+  position: absolute;
+  right: -5%;
+  bottom: 0;
+  height: 95%;
+  aspect-ratio: 1;
+  background: url("/assets/autoclass/story-poses/workplace/suit/tommy.webp") 0 0 / 600% 100% no-repeat;
+}
+.ielts-adults .su-poster.is-drawn p { max-width: 56%; font: 400 9cqw/1.06 var(--serif); }
+.ielts-adults .su-title { font-family: var(--serif); font-weight: 400; }
+.ielts-adults .su-facts b { color: var(--gold); }
+.ielts-adults .ielts-solo {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 6px;
+  color: var(--mint);
+  font-size: 17px;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+.ielts-adults .su-go { background: var(--sea); box-shadow: 0 5px 0 #054840; }
+.ielts-adults .su-go:active { box-shadow: 0 1px 0 #054840; }
+.ielts-adults .lw-class { color: var(--gold); }
+.ielts-adults :is(.lw-code-digits, .lw-panel-title, .lw-zoom) { color: var(--navy); }
+.ielts-adults .lw-count { background: var(--sea); }
+.ielts-adults .lw-panel { background: var(--paper); border-color: #48707a; }
+.ielts-adults .lw-music { color: var(--sea); box-shadow: inset 0 0 0 2px var(--sea); }
+.ielts-adults .ielts-solo:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.ielts-adults .lw-clip { background: linear-gradient(135deg, #1d4a55, var(--navy)) !important; } /* each has a colour of its own set inline */
+.ielts-adults .lw-clip-title { font-family: var(--serif); font-weight: 400; }

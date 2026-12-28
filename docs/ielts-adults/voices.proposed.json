@@ -1,0 +1,30 @@
+{
+  "voice": {
+    "language": "en-US",
+    "inworldVoiceId": "default-zylgts2tamenvybeti3z0w__uncle_tommy_uk",
+    "speakingRate": 1,
+    "reasoningContext": "Coach an adult English learner. Speak clearly and conversationally. Pause after a question, give precise feedback and avoid exaggerated praise. Keep the exact words."
+  },
+  "cast": [
+    {
+      "name": "Jessica",
+      "voice": "Ashley",
+      "reasoningContext": "Conduct a professional practice interview. Ask the question naturally, with neutral emphasis. Do not hint at a preferred answer. Keep the exact words."
+    },
+    {
+      "name": "Dan",
+      "voice": "Dennis",
+      "reasoningContext": "Speak as an adult sharing a real experience with a colleague. Sound warm and reflective. Keep the exact words and all self-corrections."
+    },
+    {
+      "name": "Ryan",
+      "voice": "Alex",
+      "reasoningContext": "Speak as a confident adult colleague. Sound direct and spontaneous, with an even pace. Keep the exact words. Do not stress answers to listening questions."
+    },
+    {
+      "name": "Chris",
+      "voice": "Arthur",
+      "reasoningContext": "Explain evidence to an adult peer. Be measured and precise. Read numbers naturally. Keep the exact words without emphasizing the correct option."
+    }
+  ]
+}
