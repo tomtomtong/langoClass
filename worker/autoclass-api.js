@@ -489,7 +489,7 @@ async function liveLessonPayload(env, id) {
   const renderId = lesson?.published?.renderId;
   const tommyVideo = renderId ? `${renderFolder(id, renderId).url}/tommy-talking.webm` : null;
   return new Response(
-    JSON.stringify({ ok: true, id, script, voices, chunks, tommyVideo, reportCall: reportCallLine(language) }),
+    JSON.stringify({ ok: true, id, script, cover: lessonCover(script), voices, chunks, tommyVideo, reportCall: reportCallLine(language) }),
     { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" } }
   );
 }
