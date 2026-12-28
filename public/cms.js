@@ -409,6 +409,7 @@ function openAiGeneratePath(mode) {
   syncAiSpeakLangSelect();
   syncAiMaterialState();
   placeAiFormatExtras();
+  window.scrollTo(0, 0);
 }
 
 function syncExercisesPageTitle() {
@@ -715,6 +716,7 @@ function setAiWizardBusy(busy, message) {
       status.hidden = true;
     }
   }
+  if (!busy) window.LangoAiWait?.clear();
   syncAiReviewAgentBusy();
 }
 
@@ -757,13 +759,12 @@ function estimateExerciseGenerationMs(material = "", llmTypes = {}) {
 }
 
 function describeExerciseGenerationDetail(material, llmTypes) {
-  const chars = String(material || "").length;
   const parts = Object.entries(llmTypes)
     .filter(([, count]) => Number(count) > 0)
-    .map(([type, count]) => `${count}× ${type}`)
-    .join(", ");
-  if (!parts) return `Working from ${chars.toLocaleString()} characters of source material.`;
-  return `Creating ${parts} from ${chars.toLocaleString()} characters of material.`;
+    .map(([type, count]) => `${cmsT(`cms.type.${type}`)} ${count}`)
+    .join(" · ");
+  if (!parts) return "";
+  return cmsT("aiw.writingFrom", { parts, n: String(material || "").length.toLocaleString() });
 }
 
 function estimateMaterialExtractMs(files = [], pasted = "", videoUrl = "") {
@@ -910,7 +911,8 @@ function setAiGenProgress(percent, label, options = {}) {
   track?.setAttribute("aria-valuetext", `${value}%`);
   if (pctEl) pctEl.textContent = `${value}%`;
   wrap.classList.toggle("is-complete", value >= 100);
-  if (labelEl && label !== undefined) labelEl.textContent = label || "";
+  // Only when it changes: the label is read out to screen readers.
+  if (labelEl && label !== undefined && labelEl.textContent !== (label || "")) labelEl.textContent = label || "";
   if (detailEl) {
     const detail = options.detail || "";
     detailEl.textContent = detail;
@@ -989,14 +991,12 @@ function updateAiWizardSummary() {
   ];
   const file = getAiSelectedFiles()[0];
   const fileCount = getAiSelectedFiles().length;
-  if (fileCount > 1) parts.push(`${fileCount} files`);
+  if (fileCount > 1) parts.push(cmsT("wiz.chip.files", { n: fileCount }));
   else if (file) parts.push(file.name);
-  else if (state.aiMaterialText) parts.push(`${state.aiMaterialText.length.toLocaleString()} chars`);
-  if (getAiInstructions()) parts.push("Focused");
+  else if (state.aiMaterialText) parts.push(cmsT("wiz.chip.chars", { n: state.aiMaterialText.length.toLocaleString() }));
   if (state.aiWizardStep === 3 && state.aiDraftExercises?.length && !state.aiCourseMode) {
-    parts.push(
-      `Est. ${formatSectionDuration(estimateSectionDurationSeconds(state.aiDraftExercises))}`
-    );
+    const minutes = Math.max(1, Math.round(estimateSectionDurationSeconds(state.aiDraftExercises) / 60));
+    parts.push(cmsT("cms.ai.templateEstTime", { n: minutes }));
   }
   el.textContent = parts.filter(Boolean).join(" · ");
 }
@@ -2231,6 +2231,7 @@ function openCmsConfirm({
   cancelLabel,
   danger = true,
   hideCancel = false,
+  inputLabel = "",
 } = {}) {
   const overlay = $("#cms-confirm");
   const titleEl = $("#cms-confirm-title");
@@ -2250,9 +2251,16 @@ function openCmsConfirm({
   okBtn.classList.toggle("primary", !danger);
   cancelBtn.textContent = cancelLabel || cmsT("cms.confirm.cancel");
   cancelBtn.hidden = Boolean(hideCancel);
+  const field = $("#cms-confirm-field");
+  const input = $("#cms-confirm-input");
+  if (field && input) {
+    field.hidden = !inputLabel;
+    field.querySelector("span").textContent = inputLabel;
+    input.value = "";
+  }
 
   overlay.hidden = false;
-  (hideCancel ? okBtn : cancelBtn).focus();
+  (inputLabel && input ? input : hideCancel ? okBtn : cancelBtn).focus();
 
   return new Promise((resolve) => {
     cmsConfirmResolver = resolve;
@@ -2644,7 +2652,7 @@ function scrollAiPreviewToStart({ smooth = false, reason = "" } = {}) {
     $("#cms-ai-review-intro") ||
     preview.querySelector(".cms-ai-item-block");
   if (!anchor) return;
-  const topbar = document.querySelector(".cms-topbar");
+  const topbar = document.querySelector("#app-shell .topbar");
   const stickyOffset = (topbar?.offsetHeight || 0) + 16;
   const targetY = anchor.getBoundingClientRect().top + window.scrollY - stickyOffset;
   window.scrollTo({ top: Math.max(0, targetY), behavior: smooth ? "smooth" : "auto" });
@@ -3069,6 +3077,22 @@ function initGlobalAgentSelection() {
   });
 }
 
+// The host's moving sky behind the login card. The still picture is there at once; the video is
+// large, so it comes only where it is wanted: a wide screen, motion allowed, no data saving.
+function syncLoginSky(show) {
+  const box = $("#cms-login-sky");
+  if (!box) return;
+  const wanted =
+    show && window.matchMedia("(min-width: 900px) and (prefers-reduced-motion: no-preference)").matches && !navigator.connection?.saveData;
+  if (!wanted) return void box.replaceChildren();
+  if (box.firstChild) return;
+  const video = document.createElement("video");
+  Object.assign(video, { autoplay: true, muted: true, loop: true, playsInline: true, src: "/assets/login/BG_Video.mp4" });
+  video.addEventListener("playing", () => video.classList.add("is-on"), { once: true });
+  box.append(video);
+  video.play()?.catch?.(() => {});
+}
+
 function showCmsScreen(id) {
   const isLogin = id === "login";
   const loginScreen = document.querySelector("#screen-cms-login");
@@ -3078,6 +3102,7 @@ function showCmsScreen(id) {
     loginScreen.hidden = !isLogin;
   }
   if (appShell) appShell.hidden = isLogin;
+  syncLoginSky(isLogin);
 
   const screen = document.querySelector(`#screen-cms-${id}`);
   const isNewScreen = Boolean(screen && !screen.classList.contains("active"));
@@ -3119,7 +3144,11 @@ async function handleLogin() {
   }
 
   const btn = $("#btn-cms-login");
+  const label = btn.querySelector("span");
   btn.disabled = true;
+  btn.classList.remove("is-fail");
+  btn.classList.add("is-busy");
+  label.textContent = cmsT("cms.login.busy");
   try {
     const data = await api("/api/lango/login", {
       method: "POST",
@@ -3138,8 +3167,11 @@ async function handleLogin() {
     await enterHome();
   } catch (err) {
     $("#cms-login-error").textContent = err.message;
+    btn.classList.add("is-fail");
   } finally {
     btn.disabled = false;
+    btn.classList.remove("is-busy");
+    label.textContent = cmsT("login.button");
   }
 }
 
@@ -3166,6 +3198,8 @@ function handleLogout() {
   clearCoursePrefetch();
   state.classes = [];
   state.communityLoaded = false;
+  state.communityCourses = [];
+  state.mySharedCourses = null;
   window.cmsClassProgress?.reset();
   state.homeCourseProgress = null;
   state.homeClassSummary = null;
@@ -3480,18 +3514,18 @@ function syncCmsNavScreen(screenId) {
 }
 
 
-const LEGACY_COMMUNITY_LANG_LABELS = {
-  yue: "Cantonese",
-  es: "Spanish",
-};
-
+// The name of a course's language, in the language of the CMS: 廣東話, 日文, English.
 function communityLangLabel(code) {
   const key = String(code || "en").trim();
-  const lower = key.toLowerCase();
-  const match = cmsQuestionLanguageList().find((entry) => entry.code.toLowerCase() === lower);
-  if (match) return match.label;
-  if (LEGACY_COMMUNITY_LANG_LABELS[lower]) return LEGACY_COMMUNITY_LANG_LABELS[lower];
-  return key.toUpperCase();
+  const [base, ...rest] = key.split("-");
+  const region = rest.join("-");
+  const tag = /^zh$/i.test(base) && region ? (/hk|mo/i.test(region) ? "yue" : /tw|hant/i.test(region) ? "zh-Hant" : "zh-Hans") : base;
+  const ui = window.LangoI18n?.getLocale?.() || "en";
+  try {
+    return new Intl.DisplayNames([ui === "yue" ? "zh-HK" : ui, "en"], { type: "language" }).of(tag);
+  } catch {
+    return cmsQuestionLanguageList().find((entry) => entry.code.toLowerCase() === key.toLowerCase())?.label || key.toUpperCase();
+  }
 }
 
 function cmsQuestionLanguageList() {
@@ -3684,9 +3718,9 @@ function renderAiQuestionTtsControls(flatIndex, speakLangCode) {
   const selectedLang = entry?.speakLangCode || speakLangCode || getAiSpeakLangCode();
   return `
     <div class="cms-ai-tts-controls">
-      <button type="button" class="btn ghost small cms-row-btn cms-ai-tts-preview${entry?.cacheKey ? " is-ready" : ""}" data-tts-key="${escapeHtml(key)}" ${entry?.cacheKey ? "" : "disabled"} aria-label="Play speech preview">${entry?.cacheKey ? "▶ Speech" : "…"}</button>
-      <select class="cms-ai-tts-lang" data-tts-key="${escapeHtml(key)}" aria-label="Speech language">${cmsSpeakLangOptionsHtml(selectedLang)}</select>
-      <button type="button" class="btn ghost small cms-row-btn cms-ai-tts-regen" data-tts-key="${escapeHtml(key)}" aria-label="Regenerate speech">↻ Regen</button>
+      <button type="button" class="btn ghost small cms-row-btn cms-ai-tts-preview${entry?.cacheKey ? " is-ready" : ""}" data-tts-key="${escapeHtml(key)}" ${entry?.cacheKey ? "" : "disabled"} aria-label="${escapeHtml(cmsT("cms.ai.playVoice"))}">${entry?.cacheKey ? `▶ ${escapeHtml(cmsT("cms.ai.voice"))}` : "…"}</button>
+      <select class="cms-ai-tts-lang" data-tts-key="${escapeHtml(key)}" aria-label="${escapeHtml(cmsT("cms.ai.voiceLang"))}">${cmsSpeakLangOptionsHtml(selectedLang)}</select>
+      <button type="button" class="btn ghost small cms-row-btn cms-ai-tts-regen" data-tts-key="${escapeHtml(key)}" aria-label="${escapeHtml(cmsT("cms.ai.voiceAgain"))}">↻ ${escapeHtml(cmsT("cms.ai.voiceAgain"))}</button>
     </div>`;
 }
 
@@ -3696,7 +3730,7 @@ function syncCmsQuestionTtsButtons() {
     const entry = key ? state.aiQuestionTts?.[key] : null;
     btn.disabled = !entry?.cacheKey;
     btn.classList.toggle("is-ready", !!entry?.cacheKey);
-    btn.textContent = entry?.cacheKey ? "▶ Speech" : "…";
+    btn.textContent = entry?.cacheKey ? `▶ ${cmsT("cms.ai.voice")}` : "…";
   });
 }
 
@@ -3739,7 +3773,7 @@ function invalidateCmsQuestionTts(key) {
 }
 
 async function prefetchExerciseQuestionTts(exercises, speakLangCode, options = {}) {
-  const { statusEl, label = "Generating speech previews…", silent = false, useDraftKeys = false } =
+  const { statusEl, label = "Generating speech previews…", silent = false, useDraftKeys = false, signal } =
     options;
   if (!state.cmsTtsAvailable) return { ok: true, skipped: true, count: 0 };
 
@@ -3752,6 +3786,7 @@ async function prefetchExerciseQuestionTts(exercises, speakLangCode, options = {
   try {
     const data = await api("/api/cms/prefetch-question-tts", {
       method: "POST",
+      signal,
       body: { items, speakLangCode },
     });
     if (!state.aiQuestionTts) state.aiQuestionTts = {};
@@ -3850,7 +3885,8 @@ function formatCommunityDate(value) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const locale = { yue: "zh-HK" }[window.LangoI18n?.getLocale?.()] || window.LangoI18n?.getLocale?.() || undefined;
+  return date.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
 }
 
 function courseCopiedFromCommunity(course) {
@@ -3902,14 +3938,46 @@ async function enterCommunity() {
     renderCommunityLevelOptions();
     renderCommunityList();
   } else {
-    $("#cms-community-list").innerHTML = `
-    <div class="cms-list-loading" aria-hidden="true">
-      <div class="cms-skeleton-card"></div>
-      <div class="cms-skeleton-card"></div>
-      <div class="cms-skeleton-card"></div>
-    </div>`;
+    $("#community-catalog").innerHTML = COMMUNITY_SKELETON;
   }
-  await loadCommunityCourses();
+  await (state.communityView === "mine" ? loadMySharedCourses() : loadCommunityCourses());
+}
+
+const COMMUNITY_SKELETON = `<div class="community-grid" aria-hidden="true">${'<div class="look-skeleton course-card-skeleton"></div>'.repeat(6)}</div>`;
+
+// "Shared by me": every course this teacher shared, whatever the search box on the other tab says.
+async function loadMySharedCourses() {
+  const grid = $("#templates-mine-grid");
+  const empty = $("#templates-mine-empty");
+  if (!grid || !empty) return;
+  if (!state.mySharedCourses) {
+    empty.hidden = true;
+    grid.innerHTML = COMMUNITY_SKELETON;
+  }
+  $("#templates-mine-error").textContent = "";
+  try {
+    const data = await api("/api/cms/community/courses?sort=newest");
+    state.mySharedCourses = (data.courses || []).filter((course) => course.isOwner);
+    renderMySharedCourses();
+  } catch (err) {
+    if (!state.mySharedCourses) grid.innerHTML = "";
+    $("#templates-mine-error").textContent = err.message;
+  }
+}
+
+function renderMySharedCourses() {
+  const list = state.mySharedCourses;
+  if (!list) return;
+  $("#templates-mine-empty").hidden = list.length > 0;
+  $("#templates-mine-grid").innerHTML = list.length
+    ? `<div class="community-grid">${list.map(communityCardMarkup).join("")}</div>`
+    : "";
+}
+
+function setCommunityView(view) {
+  state.communityView = view === "mine" ? "mine" : "community";
+  if (state.communityView === "mine") void loadMySharedCourses();
+  else renderCommunityList();
 }
 
 async function loadCommunityCourses() {
@@ -3926,11 +3994,8 @@ async function loadCommunityCourses() {
     renderCommunityLevelOptions();
     renderCommunityList();
     $("#cms-community-error").textContent = "";
-    $("#cms-community-status").textContent = state.communityCourses.length
-      ? cmsCountOneMany(state.communityCourses.length, "cms.community.publicOne", "cms.community.publicMany")
-      : "";
   } catch (err) {
-    $("#cms-community-list").innerHTML = "";
+    if (!state.communityLoaded) $("#community-catalog").innerHTML = "";
     $("#cms-community-status").textContent = "";
     $("#cms-community-error").textContent = err.message;
   }
@@ -3964,71 +4029,74 @@ function renderCommunityLevelOptions() {
     `<option value="all">${escapeHtml(cmsT("cms.community.allLevels"))}</option>` +
     levels.map((l) => `<option value="${l}">${l}</option>`).join("");
   select.value = state.communityLevel || "all";
-  const field = select.closest(".field");
-  if (field) field.hidden = levels.length === 0;
+  select.hidden = levels.length === 0;
 }
 
 function renderCommunityList() {
-  const container = $("#community-catalog") || $("#cms-community-list");
+  const container = $("#community-catalog");
   if (!container) return;
   const emptyEl = $("#community-empty");
   const level = state.communityLevel || "all";
   const visible = level === "all" ? state.communityCourses : state.communityCourses.filter((c) => communityCourseLevel(c) === level);
-  if (!visible.length) {
-    if (emptyEl) emptyEl.hidden = false;
-    container.innerHTML = "";
-    cmsMotion()?.playCmsListReveal?.(container);
-    return;
+  if (emptyEl) {
+    emptyEl.hidden = visible.length > 0;
+    // Nothing found is not the same as nothing there yet.
+    const filtered = Boolean(state.communityQuery) || (state.communityLang || "all") !== "all" || level !== "all";
+    $("#community-empty-text").textContent = cmsT(filtered ? "cms.community.noMatch" : "cms.community.emptyCopy");
+    $("#btn-community-clear").hidden = !filtered;
   }
-  if (emptyEl) emptyEl.hidden = true;
-
-  container.innerHTML = `<div class="community-grid">${visible
-    .map((course) => {
-      const banner = courseBannerUrl(course);
-      const cover = banner
-        ? `<div class="cover"><img alt="" src="${escapeHtml(banner)}" /></div>`
-        : `<div class="cover alt"></div>`;
-      const copied = course.alreadyCopied || communityCopiedInLibrary(course.id);
-      const featured = course.featured ? `<span class="badge">${escapeHtml(cmsT("cms.community.featured"))}</span>` : "";
-      const owner = course.isOwner ? `<span class="badge">${escapeHtml(cmsT("cms.community.yours"))}</span>` : "";
-      return `<article class="paper community-card" data-id="${course.id}">
-        ${cover}
-        <div class="card-body">
-          <h2>${escapeHtml(course.name)}</h2>
-          <p class="hint">${escapeHtml(course.description || "")}</p>
-          <div class="badges">
-            <span class="badge">${escapeHtml(communityLangLabel(course.langCode))}</span>
-            ${featured}${owner}
-          </div>
-          <p class="hint community-card-meta">${escapeHtml(cmsCountOneMany(course.exerciseCount || 0, "cms.count.exerciseOne", "cms.count.exerciseMany"))}${course.copyCount ? ` · ${escapeHtml(cmsT("cms.community.addedBy", { n: course.copyCount }))}` : ""}</p>
-          <div class="card-actions">
-            <button type="button" class="btn small cms-community-preview-btn">${escapeHtml(cmsT("cms.community.preview"))}</button>
-            <button type="button" class="btn small primary cms-community-add-btn"${copied ? " disabled" : ""}>${escapeHtml(copied ? cmsT("cms.community.inLibrary") : cmsT("cms.community.add"))}</button>
-            ${
-              course.isOwner
-                ? `<button type="button" class="btn small ghost cms-community-unshare-btn">${escapeHtml(cmsT("cms.community.unshare"))}</button>`
-                : `<button type="button" class="btn small ghost cms-community-report-btn">${escapeHtml(cmsT("cms.community.report"))}</button>`
-            }
-          </div>
-        </div>
-      </article>`;
-    })
-    .join("")}</div>`;
+  $("#cms-community-status").textContent = visible.length
+    ? cmsCountOneMany(visible.length, "cms.community.publicOne", "cms.community.publicMany")
+    : "";
+  container.innerHTML = visible.length
+    ? `<div class="community-grid">${visible.map(communityCardMarkup).join("")}</div>`
+    : "";
   cmsMotion()?.playCmsListReveal?.(container);
 }
+
+// The cover and the name open the course; one button adds it. Reporting is in the opened course.
+function communityCardMarkup(course) {
+  const copied = course.alreadyCopied || communityCopiedInLibrary(course.id);
+  const meta = [
+    communityLangLabel(course.langCode),
+    cmsCountOneMany(course.exerciseCount || 0, "cms.count.exerciseOne", "cms.count.exerciseMany"),
+    course.copyCount ? cmsT("cms.community.addedBy", { n: course.copyCount }) : "",
+  ];
+  const tag = course.isOwner ? "cms.community.yours" : course.featured ? "cms.community.featured" : "";
+  const action = course.isOwner
+    ? `<button type="button" class="btn small ghost cms-community-unshare-btn">${escapeHtml(cmsT("cms.community.unshare"))}</button>`
+    : `<button type="button" class="btn small ${copied ? "ghost" : "primary"} cms-community-add-btn"${copied ? " disabled" : ""}>${copied ? "✓ " : ""}${escapeHtml(cmsT(copied ? "cms.community.inLibrary" : "cms.community.add"))}</button>`;
+  return `<article class="paper community-card" data-id="${course.id}">
+    <div class="look-cover">${window.cmsCoverMarkup?.(course.name, course.banner) || ""}${tag ? `<span class="community-tag">${escapeHtml(cmsT(tag))}</span>` : ""}</div>
+    <div class="card-body">
+      <h2><button type="button" class="community-open cms-community-preview-btn">${escapeHtml(course.name)}</button></h2>
+      ${course.description ? `<p class="community-desc">${escapeHtml(course.description)}</p>` : ""}
+      <p class="community-card-meta">${meta.filter(Boolean).map(escapeHtml).join(" · ")}</p>
+      <div class="card-actions">${action}</div>
+    </div>
+  </article>`;
+}
+
+let communityPreviewOpener = null;
 
 function closeCommunityPreview() {
   const overlay = $("#cms-community-preview");
   if (overlay) overlay.hidden = true;
   state.communityPreviewId = null;
+  if (communityPreviewOpener?.isConnected) communityPreviewOpener.focus();
+  communityPreviewOpener = null;
 }
 
 async function openCommunityPreview(listingId) {
   const overlay = $("#cms-community-preview");
   if (!overlay) return;
   $("#cms-community-preview-error").textContent = "";
+  communityPreviewOpener = document.activeElement;
   overlay.hidden = false;
+  $("#btn-community-preview-close").focus();
   state.communityPreviewId = listingId;
+  const listed = [...state.communityCourses, ...(state.mySharedCourses || [])].find((c) => Number(c.id) === Number(listingId));
+  $("#cms-community-preview-cover").innerHTML = window.cmsCoverMarkup?.(listed?.name || "", listed?.banner) || "";
   $("#cms-community-preview-title").textContent = cmsT("cms.community.loading");
   $("#cms-community-preview-copy").textContent = "";
   $("#cms-community-preview-meta").textContent = "";
@@ -4054,9 +4122,10 @@ async function openCommunityPreview(listingId) {
     $("#cms-community-preview-sections").innerHTML = (course.sections || [])
       .map(
         (section) =>
-          `<li><strong>${escapeHtml(section.title || cmsT("cms.community.sectionFallback"))}</strong> — ${escapeHtml(cmsCountOneMany(section.exerciseCount || 0, "cms.count.exerciseOne", "cms.count.exerciseMany"))}${
-            section.types?.length ? ` (${escapeHtml(section.types.join(", "))})` : ""
-          }</li>`
+          `<li><strong>${escapeHtml(section.title || cmsT("cms.community.sectionFallback"))}</strong>
+            <span>${escapeHtml(cmsCountOneMany(section.exerciseCount || 0, "cms.count.exerciseOne", "cms.count.exerciseMany"))}${
+              section.types?.length ? ` · ${escapeHtml(section.types.map((type) => cmsT(`cms.type.${type}`)).join(cmsT("cms.community.listJoin")))}` : ""
+            }</span></li>`
       )
       .join("");
     const copied = course.alreadyCopied || communityCopiedInLibrary(course.id);
@@ -4109,7 +4178,7 @@ async function addCommunityCourse(listingId, { fromPreview = false, button = nul
     if (errorEl) errorEl.textContent = err.message;
   } finally {
     communityAdding.delete(listingId);
-    if (statusEl && !fromPreview && !errorEl?.textContent) statusEl.textContent = "";
+    if (statusEl && !fromPreview && !ok) renderCommunityList();
     if (button?.isConnected && !ok) {
       button.disabled = false;
       button.classList.remove("is-busy");
@@ -4120,17 +4189,26 @@ async function addCommunityCourse(listingId, { fromPreview = false, button = nul
 }
 
 async function reportCommunityCourse(listingId) {
-  const reason = window.prompt("Why are you reporting this community course? (optional)") || "";
+  const ok = await openCmsConfirm({
+    title: cmsT("cms.community.reportTitle"),
+    body: cmsT("cms.community.reportBody"),
+    inputLabel: cmsT("cms.community.reportReason"),
+    confirmLabel: cmsT("cms.community.report"),
+    cancelLabel: cmsT("cms.confirm.cancel"),
+    danger: true,
+  });
+  if (!ok) return;
+  const reason = $("#cms-confirm-input")?.value.trim() || "";
   try {
     const data = await api(`/api/cms/community/courses/${listingId}/report`, {
       method: "POST",
       body: { reason },
     });
-    showCmsToast(data.hidden ? "Reported. This listing is now hidden." : "Reported. Thanks for the review.");
+    showCmsToast(cmsT(data.hidden ? "cms.community.reportedHidden" : "cms.community.reported"));
     closeCommunityPreview();
     await loadCommunityCourses();
   } catch (err) {
-    $("#cms-community-error").textContent = err.message;
+    $("#cms-community-preview-error").textContent = err.message;
   }
 }
 
@@ -4183,7 +4261,14 @@ async function unshareEditingCourseFromCommunity() {
 }
 
 async function unshareCommunityListing(listingId) {
-  if (!window.confirm("Unshare this course from Community?")) return;
+  const ok = await openCmsConfirm({
+    title: cmsT("cms.editor.unshareTitle"),
+    body: cmsT("cms.editor.unshareBody"),
+    confirmLabel: cmsT("cms.details.unshare"),
+    cancelLabel: cmsT("cms.confirm.cancel"),
+    danger: true,
+  });
+  if (!ok) return;
   try {
     await api(`/api/cms/community/courses/${listingId}/unpublish`, { method: "POST", body: {} });
     if (Number(state.editingCourse?.communityListingId) === Number(listingId)) {
@@ -4191,8 +4276,8 @@ async function unshareCommunityListing(listingId) {
       state.editingCourse.communityPublishedAt = null;
       syncCommunityShareUi();
     }
-    showCmsToast("Removed from Community.");
-    await loadCommunityCourses();
+    showCmsToast(cmsT("cms.editor.unshared"));
+    await (state.communityView === "mine" ? loadMySharedCourses() : loadCommunityCourses());
   } catch (err) {
     $("#cms-community-error").textContent = err.message;
   }
@@ -4942,18 +5027,14 @@ function estimateAiTemplateMinutes(counts) {
   return Math.max(1, Math.round(estimateSectionDurationSeconds(exercises) / 60));
 }
 
-function aiTemplateChipLabels(counts) {
-  const names = {
-    mcquiz: "MC Quiz",
-    fastmcquiz: "Lightning round",
-    buzzin: "Buzz in Question",
-    openanswer: cmsT("cms.type.openanswer"),
-    video: "Video",
-    slides: cmsT("cms.type.slides"),
-  };
-  return AI_CUSTOM_TYPE_KEYS.filter((key) => (counts[key] || 0) > 0).map(
-    (key) => `${names[key]} ${counts[key]}`
-  );
+// What a template makes: the class picture of each kind of question, with how many of it.
+function aiTemplateChipMarkup(counts) {
+  return AI_CUSTOM_TYPE_KEYS.filter((key) => (counts[key] || 0) > 0)
+    .map((key) => `<span class="ai-template-type">
+        <img data-type-picture="${key}" alt="" width="480" height="270" />
+        <span>${escapeHtml(cmsT(`cms.type.${key}`))} <b>${counts[key]}</b></span>
+      </span>`)
+    .join("");
 }
 
 function syncAiTemplateCards() {
@@ -4964,9 +5045,7 @@ function syncAiTemplateCards() {
     const chips = btn.querySelector(".cms-ai-template-chips");
     const meta = btn.querySelector(".cms-ai-template-meta");
     if (chips) {
-      chips.innerHTML = aiTemplateChipLabels(counts)
-        .map((label) => `<span class="chip">${escapeHtml(label)}</span>`)
-        .join("");
+      chips.innerHTML = aiTemplateChipMarkup(counts);
       chips.removeAttribute("aria-hidden");
     }
     if (meta) {
@@ -4980,6 +5059,7 @@ function syncAiTemplateCards() {
       meta.removeAttribute("aria-hidden");
     }
   });
+  window.LangoCourseEditor?.setTypePictures();
 }
 
 function aiWantsVideo(prefix = "cms-ai") {
@@ -5901,6 +5981,7 @@ function setAiWizardStep(step) {
   syncAiTemplateCards();
   syncGlobalAgentUi();
   syncAiReviewAgentLayout();
+  if (next !== prev && next !== 3) window.scrollTo(0, 0);
   if (next === 3 && prev !== 3) {
     resetAiGenProgress();
     const statusEl = $("#cms-ai-generate-status");
@@ -6123,6 +6204,8 @@ async function analyzeAiCoursePlan(options = {}) {
   if (!options.silentStatus && statusEl) statusEl.textContent = cmsT("wiz.progress.buildingOutline");
   if (options.manageBusy !== false) setAiWizardBusy(true, cmsT("wiz.progress.buildingOutline"));
   const signal = startAiAbortable();
+  window.LangoAiWait?.at("outline");
+  if (window.LangoAiWait?.isOn()) setAiGenProgress(60, cmsT("wiz.progress.buildingOutline"), { eta: "" });
   try {
     const data = await api("/api/cms/analyze-course-material", {
       method: "POST",
@@ -6285,6 +6368,12 @@ async function generateCourseFromPlan(options = {}) {
   try {
     state.aiCoursePlan = plan;
     detailsTask = beginCourseDetails(sectionsFromCoursePlan(plan));
+    const stepOf = (index) => `section-${index}`;
+    window.LangoAiWait?.begin([
+      ...sections.map((section, index) => ({ key: stepOf(index), label: section.title || cmsT("wiz.outline.untitled") })),
+      state.cmsTtsAvailable && "voice",
+      (detailsTask || emptyCourseDetailFields().estimatedMinutes) && "finish",
+    ]);
     const results = [];
     const failed = [];
     let stopped = false;
@@ -6301,6 +6390,7 @@ async function generateCourseFromPlan(options = {}) {
       const label = cmsT("wiz.status.sectionOf", { i: i + 1, n: sections.length, title });
       setAiGenProgress(Math.round(5 + (i / sections.length) * 85), label);
       if (!options.silentStatus) statusEl.textContent = label;
+      window.LangoAiWait?.at(stepOf(i));
 
       let entry;
       try {
@@ -6318,6 +6408,7 @@ async function generateCourseFromPlan(options = {}) {
       results.push(result);
       if (!(result.ok && exercises.length)) {
         failed.push({ key: entry.key ?? section.key, title, planIndex: i, section, message: entry.message || "" });
+        window.LangoAiWait?.fail(stepOf(i));
       }
     }
 
@@ -6336,7 +6427,8 @@ async function generateCourseFromPlan(options = {}) {
     }
     renderAiCoursePreview(results);
     renderAiFailedSections();
-    if (state.cmsTtsAvailable) {
+    if (state.cmsTtsAvailable && !stopped) {
+      window.LangoAiWait?.at("voice");
       setAiGenProgress(92, cmsT("wiz.progress.speech"), {
         detail: cmsT("wiz.progress.speechDetail"),
         eta: "",
@@ -6349,6 +6441,7 @@ async function generateCourseFromPlan(options = {}) {
       });
     }
     if (detailsTask || emptyCourseDetailFields().estimatedMinutes) {
+      window.LangoAiWait?.at("finish");
       setAiGenProgress(96, cmsT("cms.ai.fillingDetails"));
       if (statusEl) statusEl.textContent = cmsT("cms.ai.fillingDetails");
       await maybeAutoFillCourseDetails({ task: detailsTask, includeDrafts: true });
@@ -6419,6 +6512,8 @@ async function retryCourseSection(key) {
   setCmsError(errorEl, "");
   collectAiDraftFromDom();
   setAiWizardBusy(true, cmsT("wiz.failed.working"));
+  startAiAbortable(); // the last one may have been stopped, which would stop this one at once
+  window.LangoAiWait?.begin([{ key: "section", label: item.title }]);
   setAiGenProgress(30, cmsT("wiz.failed.working"));
   try {
     const settings = getAiGenerationSettings();
@@ -6456,7 +6551,7 @@ async function retryCourseSection(key) {
       }`
     );
   } catch (err) {
-    setCmsError(errorEl, friendlyCourseError(err));
+    setCmsError(errorEl, isAbortError(err) ? cmsT("wiz.stopped") : friendlyCourseError(err));
   } finally {
     resetAiGenProgress();
     setAiWizardBusy(false);
@@ -7299,12 +7394,11 @@ function collectAiReviewGroupFromDom(groupEl, previous) {
 }
 
 function renderAiAddQuestionRow() {
+  const button = (type) =>
+    `<button type="button" class="btn small ghost cms-ai-add-question" data-add-type="${type}">+ ${escapeHtml(cmsT("aiw.q.add", { type: cmsT(`cms.type.${type}`) }))}</button>`;
   return `
-    <div class="cms-ai-add-question-row" role="group" aria-label="Add question">
-      <button type="button" class="btn small cms-ai-add-question" data-add-type="mcquiz">Add MC</button>
-      <button type="button" class="btn small cms-ai-add-question" data-add-type="fastmcquiz">Add Lightning round</button>
-      <button type="button" class="btn small cms-ai-add-question" data-add-type="buzzin">Add Buzz In</button>
-      <button type="button" class="btn small cms-ai-add-question" data-add-type="openanswer">Add Everyone Answers</button>
+    <div class="cms-ai-add-question-row" role="group" aria-label="${escapeHtml(cmsT("aiw.q.addGroup"))}">
+      ${["mcquiz", "fastmcquiz", "buzzin", "openanswer"].map(button).join("")}
     </div>`;
 }
 
@@ -7316,15 +7410,14 @@ function renderAiQuestionBlock(type, item, questionNumber, flatIndex, included =
       <div class="cms-ai-item-block-head-start">
         ${aiDragHandleMarkup()}
         <label class="cms-ai-include-toggle cms-ai-include-toggle--compact">
-          <input type="checkbox" class="cms-ai-select" ${included ? "checked" : ""} aria-label="Include question ${questionNumber}" />
-          <span class="visually-hidden">Include</span>
+          <input type="checkbox" class="cms-ai-select" ${included ? "checked" : ""} aria-label="${escapeHtml(cmsT("aiw.q.include", { n: questionNumber }))}" />
         </label>
         ${aiTypeBadge(blockType)}
-        <span class="cms-ai-item-number">Question ${questionNumber}</span>
+        <span class="cms-ai-item-number">${escapeHtml(cmsT("aiw.q.number", { n: questionNumber }))}</span>
       </div>
       <div class="cms-ai-item-block-actions">
         ${ttsControls}
-        <button type="button" class="btn ghost small cms-ai-remove-item">Remove</button>
+        <button type="button" class="btn ghost small cms-ai-remove-item">${escapeHtml(cmsT("aiw.q.remove"))}</button>
       </div>
     </div>`;
 
@@ -7333,12 +7426,12 @@ function renderAiQuestionBlock(type, item, questionNumber, flatIndex, included =
       <div class="cms-ai-item-block cms-ai-buzzin-block" data-item-type="${blockType}" data-flat-index="${flatIndex}" data-question-number="${questionNumber}">
         ${head}
         <label class="field cms-ai-field">
-          <textarea class="cms-ai-item-input cms-ai-item-textarea" data-field="topic" rows="2" placeholder="What should the student answer aloud?" aria-label="Question">${escapeHtml(item.topic || "")}</textarea>
+          <textarea class="cms-ai-item-input cms-ai-item-textarea" data-field="topic" rows="2" placeholder="${escapeHtml(cmsT("aiw.q.say"))}" aria-label="${escapeHtml(cmsT("aiw.q.text"))}">${escapeHtml(item.topic || "")}</textarea>
         </label>
         ${renderAiQuestionImageField(item)}
         <label class="field cms-ai-field">
-          <span>Expected answer</span>
-          <textarea class="cms-ai-item-input cms-ai-item-textarea" data-field="correctAnswer" rows="2" placeholder="Acceptable answer rubric for AI scoring">${escapeHtml(item.correctAnswer || "")}</textarea>
+          <span>${escapeHtml(cmsT("aiw.q.expected"))}</span>
+          <textarea class="cms-ai-item-input cms-ai-item-textarea" data-field="correctAnswer" rows="2" placeholder="${escapeHtml(cmsT("aiw.q.expectedHint"))}">${escapeHtml(item.correctAnswer || "")}</textarea>
         </label>
       </div>`;
   }
@@ -7347,8 +7440,8 @@ function renderAiQuestionBlock(type, item, questionNumber, flatIndex, included =
     .map(
       (opt, optIndex) => `
         <div class="cms-ai-option-row">
-          <input type="radio" name="cms-ai-correct-${flatIndex}" ${opt.isCorrect ? "checked" : ""} aria-label="Correct option" />
-          <textarea class="cms-ai-opt-text cms-autogrow" rows="1" placeholder="Option ${optIndex + 1}">${escapeHtml(opt.text || "")}</textarea>
+          <input type="radio" name="cms-ai-correct-${flatIndex}" ${opt.isCorrect ? "checked" : ""} aria-label="${escapeHtml(cmsT("aiw.q.correct"))}" />
+          <textarea class="cms-ai-opt-text cms-autogrow" rows="1" placeholder="${escapeHtml(cmsT("aiw.q.option", { n: optIndex + 1 }))}" aria-label="${escapeHtml(cmsT("aiw.q.option", { n: optIndex + 1 }))}">${escapeHtml(opt.text || "")}</textarea>
         </div>`
     )
     .join("");
@@ -7356,17 +7449,17 @@ function renderAiQuestionBlock(type, item, questionNumber, flatIndex, included =
   return `
     <div class="cms-ai-item-block cms-ai-quiz-block" data-item-type="${escapeHtml(blockType)}" data-flat-index="${flatIndex}" data-question-number="${questionNumber}">
       ${head}
-      <textarea class="cms-ai-item-input cms-ai-item-question cms-autogrow" data-field="title" rows="1" placeholder="Question text">${escapeHtml(item.title || "")}</textarea>
+      <textarea class="cms-ai-item-input cms-ai-item-question cms-autogrow" data-field="title" rows="1" placeholder="${escapeHtml(cmsT("aiw.q.text"))}" aria-label="${escapeHtml(cmsT("aiw.q.text"))}">${escapeHtml(item.title || "")}</textarea>
       ${renderAiQuestionImageField(item)}
       <label class="cms-ai-field field cms-ai-time-field">
-        <span>Time (sec)</span>
+        <span>${escapeHtml(cmsT("aiw.q.time"))}</span>
         <input type="number" class="cms-ai-item-time" min="5" max="60" value="${escapeHtml(String(item.timeLimit || (blockType === "fastmcquiz" ? 10 : 15)))}" />
       </label>
-      <div class="cms-ai-options-stack" aria-label="Answer options">
+      <div class="cms-ai-options-stack" role="group" aria-label="${escapeHtml(cmsT("aiw.q.options"))}">
         ${options}
       </div>
       <div class="cms-ai-item-toolbar">
-        <button type="button" class="btn ghost small cms-ai-add-option">Add option</button>
+        <button type="button" class="btn ghost small cms-ai-add-option">+ ${escapeHtml(cmsT("aiw.q.addOption"))}</button>
       </div>
     </div>`;
 }
@@ -7379,7 +7472,7 @@ function renderAiVideoCard(exercise, index) {
       <div class="cms-ai-preview-head">
         <label class="cms-ai-include-toggle">
           <input type="checkbox" class="cms-ai-select" data-ai-index="${index}" ${included ? "checked" : ""} aria-label="Include ${escapeHtml(exercise.title || "exercise")}" />
-          <span>Include</span>
+          <span>${escapeHtml(cmsT("aiw.q.keep"))}</span>
         </label>
         ${aiTypeBadge("video")}
         <div class="cms-ai-preview-meta">
@@ -7388,7 +7481,7 @@ function renderAiVideoCard(exercise, index) {
       </div>
       <div class="cms-ai-edit-card-body">
         <label class="field">
-          <span>Video URL</span>
+          <span>${escapeHtml(cmsT("aiw.q.videoUrl"))}</span>
           <input type="url" class="cms-ai-video-url" value="${escapeHtml(videoUrl)}" placeholder="https://..." />
         </label>
         ${cmsVideoPreviewMarkup(videoUrl)}
@@ -7444,7 +7537,7 @@ function renderAiReviewGroupContent(groupItems, questionOffset = 0) {
     html: `
       ${slideCards}
       <div class="cms-ai-question-list" data-exercise-indices="${escapeHtml(exerciseIndices)}">
-        ${questions || (hasQuestions ? `<p class="hint cms-ai-question-empty">No questions yet. Add one below.</p>` : "")}
+        ${questions || (hasQuestions ? `<p class="hint cms-ai-question-empty">${escapeHtml(cmsT("aiw.q.none"))}</p>` : "")}
       </div>
       ${videoCards}
       ${renderAiAddQuestionRow()}`,
@@ -7811,12 +7904,13 @@ function runAiGenerationInBackground() {
   if (!job || job.detached || job.status !== "running") return;
   job.detached = true;
   state.aiActiveJob = null;
+  state.aiAbort = null; // "Stop" on the next one must not reach this one
   stopAiGenProgressTicker();
   stopAiGenEtaTicker();
   setAiWizardBusy(false);
   resetAiGeneratePanel({ openChooser: true, keepCourseDetails: true });
   renderAiJobTray();
-  showCmsToast("Generating in the background. Follow it at the bottom right.", { variant: "info" });
+  showCmsToast(cmsT("aiw.bgStarted"), { variant: "info" });
 }
 
 function aiJobDisplayPct(job) {
@@ -7858,16 +7952,16 @@ function renderAiJobTray() {
   }
   tray.innerHTML = jobs
     .map((job) => {
-      const where = [job.courseName, job.sectionTitle].filter(Boolean).join(" · ") || "New section";
+      const where = [job.courseName, job.sectionTitle].filter(Boolean).join(" · ") || cmsT("aiw.tray.new");
       const pct = Math.round(aiJobDisplayPct(job));
       const running = job.status === "running";
       const headline = running
-        ? job.label || "Generating…"
+        ? job.label || cmsT("aiw.writing")
         : job.status === "done"
-          ? `Ready · ${job.result?.exercises?.length || 0} exercise(s)`
-          : "Generation failed";
+          ? cmsT("aiw.tray.ready", { n: job.result?.exercises?.length || 0 })
+          : cmsT("aiw.tray.failed");
       const note = running
-        ? `Elapsed ${formatElapsed(Date.now() - job.startedAt)}`
+        ? cmsT("aiw.tray.elapsed", { time: formatElapsed(Date.now() - job.startedAt) })
         : job.status === "error"
           ? job.error
           : "";
@@ -7875,9 +7969,9 @@ function renderAiJobTray() {
         ? ""
         : `<div class="cms-ai-job-actions">${
             job.status === "done"
-              ? `<button type="button" class="btn primary small" data-job-action="review" data-job-id="${escapeHtml(job.id)}">Review</button>`
+              ? `<button type="button" class="btn primary small" data-job-action="review" data-job-id="${escapeHtml(job.id)}">${escapeHtml(cmsT("aiw.tray.open"))}</button>`
               : ""
-          }<button type="button" class="btn ghost small" data-job-action="dismiss" data-job-id="${escapeHtml(job.id)}">Dismiss</button></div>`;
+          }<button type="button" class="btn ghost small" data-job-action="dismiss" data-job-id="${escapeHtml(job.id)}">${escapeHtml(cmsT("aiw.tray.close"))}</button></div>`;
       return `<section class="cms-ai-job is-${job.status}">
         <p class="cms-ai-job-where">${escapeHtml(where)}</p>
         <p class="cms-ai-job-label">${escapeHtml(headline)}</p>
@@ -7900,7 +7994,12 @@ async function openAiJobResult(job) {
   if (
     state.aiWizardActive &&
     (state.aiDraftExercises?.length || state.aiMaterialText) &&
-    !confirm("Close the generation you have open and review this one instead?")
+    !(await openCmsConfirm({
+      title: cmsT("aiw.tray.swap"),
+      body: cmsT("wiz.leave.body"),
+      confirmLabel: cmsT("aiw.tray.open"),
+      danger: false,
+    }))
   ) {
     return;
   }
@@ -7943,7 +8042,10 @@ async function openAiJobResult(job) {
 
 document.addEventListener("click", (event) => {
   if (event.target.closest("#btn-cms-ai-run-background")) runAiGenerationInBackground();
-  if (event.target.closest("#btn-cms-ai-stop")) state.aiAbort?.abort();
+  if (event.target.closest("#btn-cms-ai-stop") && state.aiAbort) {
+    state.aiAbort.abort();
+    window.LangoAiWait?.stopping();
+  }
 });
 
 window.addEventListener("beforeunload", (event) => {
@@ -7962,23 +8064,23 @@ function aiVideoPhase(job) {
   const part = total > 0 ? Math.min(1, done / total) : null;
   switch (status) {
     case "queued":
-      return { at: 0.02, room: 0.02, creepSec: 60, label: "Waiting for a free video renderer…", detail: "Other videos are being made. Yours starts by itself." };
+      return { at: 0.02, room: 0.02, creepSec: 60, label: cmsT("aiw.v.queued") };
     case "planning":
-      return { at: 0.05, room: 0.1, creepSec: 40, label: "Writing the lesson plan…", detail: "Uncle Tommy is planning the scenes." };
+      return { at: 0.05, room: 0.1, creepSec: 40, label: cmsT("aiw.v.planning") };
     case "voicing":
       return part == null
-        ? { at: 0.15, room: 0.05, creepSec: 20, label: "Recording the voice…", detail: "Uncle Tommy is reading the script aloud." }
-        : { at: 0.15 + 0.3 * part, room: 0, creepSec: 1, label: `Recording the voice (${done} of ${total})…`, detail: "Uncle Tommy is reading the script aloud." };
+        ? { at: 0.15, room: 0.05, creepSec: 20, label: cmsT("aiw.v.voicing") }
+        : { at: 0.15 + 0.3 * part, room: 0, creepSec: 1, label: cmsT("aiw.v.voicingN", { done, n: total }) };
     case "rendering":
       return part == null
-        ? { at: 0.45, room: 0.1, creepSec: 60, label: "Rendering the video…", detail: "This is the slowest step." }
-        : { at: 0.45 + 0.5 * part, room: 0, creepSec: 1, label: `Rendering the video (${Math.round(part * 100)}%)…`, detail: "This is the slowest step." };
+        ? { at: 0.45, room: 0.1, creepSec: 60, label: cmsT("aiw.v.rendering") }
+        : { at: 0.45 + 0.5 * part, room: 0, creepSec: 1, label: cmsT("aiw.v.renderingN", { pct: Math.round(part * 100) }) };
     case "saving":
-      return { at: 0.96, room: 0.03, creepSec: 10, label: "Saving the video…", detail: "Almost there." };
+      return { at: 0.96, room: 0.03, creepSec: 10, label: cmsT("aiw.v.saving") };
     case "completed":
-      return { at: 1, room: 0, creepSec: 1, label: "Video ready", detail: "" };
+      return { at: 1, room: 0, creepSec: 1, label: cmsT("aiw.v.completed") };
     default:
-      return { at: 0.03, room: 0.02, creepSec: 20, label: "Starting the video…", detail: "" };
+      return { at: 0.03, room: 0.02, creepSec: 20, label: cmsT("aiw.v.starting") };
   }
 }
 
@@ -7989,7 +8091,7 @@ function formatElapsed(ms) {
 
 // Drives the generation bar from `start` to `end` percent while one video is
 // made, with the phase in words and the time so far so it never looks stuck.
-function startAiVideoProgress({ aiJob, start, end, prefix = "" }) {
+function startAiVideoProgress({ aiJob, start, end, nameOf = (label) => label }) {
   const startedAt = Date.now();
   let job = null;
   let status = "";
@@ -8000,9 +8102,9 @@ function startAiVideoProgress({ aiJob, start, end, prefix = "" }) {
     const creep = phase.room * (1 - Math.exp(-(Date.now() - phaseSince) / (phase.creepSec * 1000)));
     const pct = Math.max(shown, start + (end - start) * Math.min(1, phase.at + creep));
     shown = pct;
-    reportAiJob(aiJob, pct, `${prefix}${phase.label}`, {
-      detail: phase.detail ? `${phase.detail} Keep this page open until it finishes.` : "",
-      eta: `Elapsed ${formatElapsed(Date.now() - startedAt)} · videos usually take a few minutes`,
+    reportAiJob(aiJob, pct, nameOf(phase.label), {
+      detail: cmsT("aiw.v.detail"),
+      eta: cmsT("aiw.tray.elapsed", { time: formatElapsed(Date.now() - startedAt) }),
     });
   };
   const timer = setInterval(render, 1000);
@@ -8086,6 +8188,13 @@ async function generateAiExercises(options = {}) {
 
   errorEl.textContent = "";
   if (manageBusy) setAiWizardBusy(true);
+  window.LangoAiWait?.begin([
+    "read",
+    Object.keys(llmTypes).length && "write",
+    wantsVideo && "video",
+    state.cmsTtsAvailable && Object.keys(llmTypes).length && "voice",
+    Object.values(emptyCourseDetailFields()).some(Boolean) && "finish",
+  ]);
 
   try {
     if (!material) {
@@ -8108,22 +8217,19 @@ async function generateAiExercises(options = {}) {
       }
     } else {
       resetAiGenProgress();
-      setAiGenProgress(20, "Material ready", {
-        detail: `${material.length.toLocaleString()} characters loaded from your source.`,
+      setAiGenProgress(20, cmsT("aiw.materialReady"), {
+        detail: cmsT("wiz.extract.readyChars", { n: material.length.toLocaleString() }),
         eta: "",
       });
     }
     if (!material) {
       resetAiGenProgress();
-      setCmsError(
-        errorEl,
-        isAiVideoOnly() ? "Paste or upload a lesson script first." : "Add source material first."
-      );
+      setCmsError(errorEl, cmsT("aiw.needMaterial"));
       return false;
     }
     if (!Object.keys(llmTypes).length && !wantsVideo) {
       resetAiGenProgress();
-      setCmsError(errorEl, "Select at least one exercise type.");
+      setCmsError(errorEl, cmsT("aiw.needType"));
       return false;
     }
 
@@ -8134,12 +8240,7 @@ async function generateAiExercises(options = {}) {
       },
     ]);
 
-    const generatingLabel =
-      wantsVideo && !Object.keys(llmTypes).length
-        ? "Generating video…"
-        : getAiInstructions()
-          ? "Applying your prompt, then generating exercises…"
-          : "Generating exercises…";
+    const generatingLabel = Object.keys(llmTypes).length ? cmsT("aiw.writing") : cmsT("aiw.v.starting");
     const genDurationMs = estimateExerciseGenerationMs(material, llmTypes);
     // Everything the run needs is read now: once it is detached the wizard is reset.
     job = createAiJob({
@@ -8151,6 +8252,9 @@ async function generateAiExercises(options = {}) {
     const videoCount = getAiTypeCounts().video || 1;
     const sectionTitle = job.sectionTitle || "Lesson";
     const foreground = () => !job.detached;
+    const signal = startAiAbortable();
+    const enterStep = (key) => foreground() && window.LangoAiWait?.at(key);
+    enterStep(Object.keys(llmTypes).length ? "write" : "video");
     reportAiJob(job, 45, generatingLabel, {
       detail: describeExerciseGenerationDetail(material, llmTypes),
     });
@@ -8164,6 +8268,7 @@ async function generateAiExercises(options = {}) {
     if (hasLlmTypes) {
       const data = await api("/api/cms/generate-exercises", {
         method: "POST",
+        signal,
         body: {
           material,
           langCode: settings.langCode,
@@ -8175,25 +8280,12 @@ async function generateAiExercises(options = {}) {
       });
       exercises = data.exercises || [];
       exercises = autoApplyMaterialImagesToExercises(exercises, job.imageAssets);
-      const stats = data.stats || {};
-      const autoImageStats = data.autoImageStats || {};
       stopAiJobTicker(job);
-      reportAiJob(job, wantsVideo ? 64 : 90, "Finishing…", {
-        detail: `Generated ${stats.generated || exercises.length} item(s). Attaching images and preparing preview.`,
-        eta: "",
-      });
-      if (!options.silentStatus && foreground()) {
-        if (autoImageStats.generated > 0) {
-          statusEl.textContent = `Generated exercises with ${autoImageStats.generated} auto image${
-            autoImageStats.generated === 1 ? "" : "s"
-          }.`;
-        } else if (stats.partial) {
-          statusEl.textContent = `Generated ${stats.generated || exercises.length} item(s) (partial).`;
-        }
-      }
+      reportAiJob(job, wantsVideo ? 64 : 90, cmsT("aiw.checking"), { detail: cmsT("aiw.pictures"), eta: "" });
     }
 
     if (wantsVideo) {
+      enterStep("video");
       const videoFrom = hasLlmTypes ? 64 : 45;
       const videoTo = 95;
       for (let i = 0; i < videoCount; i++) {
@@ -8202,14 +8294,18 @@ async function generateAiExercises(options = {}) {
           aiJob: job,
           start: videoFrom + slice * i,
           end: videoFrom + slice * (i + 1),
-          prefix: videoCount > 1 ? `Video ${i + 1} of ${videoCount}: ` : "",
+          nameOf: (label) => (videoCount > 1 ? cmsT("aiw.v.nOf", { i: i + 1, n: videoCount, label }) : label),
         });
         let videoExercise;
         try {
           videoExercise = await createAiVideoExercise(material, {
             sectionTitle,
             quiet: () => job.detached,
-            onUpdate: (data) => videoProgress.update(data),
+            onUpdate: (data) => {
+              // "Stop" leaves the video: the poll gives up on the next answer.
+              if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+              videoProgress.update(data);
+            },
           });
         } finally {
           videoProgress.stop();
@@ -8238,8 +8334,8 @@ async function generateAiExercises(options = {}) {
       });
       showCmsToast(
         exercises.length
-          ? `Generation finished for ${job.sectionTitle || "your section"}. Open Review at the bottom right.`
-          : "Generation finished but nothing was generated.",
+          ? cmsT("aiw.bgDone", { name: job.sectionTitle || cmsT("aiw.tray.new") })
+          : cmsT("aiw.nothing"),
         { variant: exercises.length ? "success" : "info", durationMs: 8000 }
       );
       return false;
@@ -8254,37 +8350,29 @@ async function generateAiExercises(options = {}) {
     stopAiGenProgressTicker();
     stopAiGenEtaTicker();
     if (state.cmsTtsAvailable && exercises.length) {
-      setAiGenProgress(wantsVideo ? 96 : 92, "Generating speech previews…", {
-        detail: "Creating voice audio for each question.",
-      });
+      window.LangoAiWait?.at("voice");
+      setAiGenProgress(wantsVideo ? 96 : 92, cmsT("wiz.progress.speech"), { detail: cmsT("aiw.voiceDetail") });
       state.aiQuestionTts = {};
       await prefetchExerciseQuestionTts(state.aiDraftExercises, settings.speakLangCode, {
         statusEl,
         useDraftKeys: true,
         silent: true,
+        signal,
       });
     }
     if (detailsTask || emptyCourseDetailFields().estimatedMinutes) {
+      window.LangoAiWait?.at("finish");
       setAiGenProgress(96, cmsT("cms.ai.fillingDetails"));
       await maybeAutoFillCourseDetails({ task: detailsTask, includeDrafts: true });
     }
-    setAiGenProgress(100, "Done", { detail: "Exercises are ready to review.", eta: "" });
-    if (!options.silentStatus) {
-      const withImages = exercises.reduce(
-        (count, exercise) => count + (exercise.items || []).filter((item) => item?.image).length,
-        0
-      );
-      const imageNote = withImages ? ` · ${withImages} question image(s) attached` : "";
-      statusEl.textContent = exercises.length
-        ? `Ready with ${exercises.length} exercise(s)${imageNote}. Edit, then continue.`
-        : "Nothing was generated.";
-    }
+    setAiGenProgress(100, cmsT("wiz.progress.done"), { detail: cmsT("aiw.ready"), eta: "" });
+    if (!exercises.length) setCmsError(errorEl, cmsT("aiw.nothing"));
     showAiGenSummary(buildAiGenSummaryFromExercises(exercises));
     return exercises.length > 0;
   } catch (err) {
     if (job?.detached) {
-      finishAiJob(job, { status: "error", error: err.message });
-      showCmsToast(`Generation failed: ${err.message}`, { variant: "error", durationMs: 8000 });
+      finishAiJob(job, { status: "error", error: friendlyCourseError(err) });
+      showCmsToast(cmsT("aiw.bgFailed", { message: friendlyCourseError(err) }), { variant: "error", durationMs: 8000 });
       return false;
     }
     if (job) {
@@ -8297,7 +8385,7 @@ async function generateAiExercises(options = {}) {
     if (detailsTask && courseDetailsTask === detailsTask) cancelCourseDetails();
     statusEl.textContent = "";
     statusEl.hidden = true;
-    setCmsError(errorEl, err.message);
+    setCmsError(errorEl, isAbortError(err) ? cmsT("wiz.stopped") : friendlyCourseError(err));
     return false;
   } finally {
     if (manageBusy && !job?.detached) setAiWizardBusy(false);
@@ -8413,6 +8501,7 @@ async function handleAiWizardNext() {
       resetAiGenProgress();
       setAiGenProgress(0, cmsT("wiz.progress.buildingOutline"));
       setAiWizardBusy(true, cmsT("wiz.progress.buildingOutline"));
+      window.LangoAiWait?.begin(["read", "outline"]);
       let analyzed = false;
       try {
         analyzed = await analyzeAiCoursePlan({ manageBusy: false, silentStatus: true });
@@ -8453,7 +8542,7 @@ async function handleAiWizardNext() {
     }
     const types = getAiTypeCounts();
     if (!Object.keys(types).length) {
-      setCmsError(errorEl, "Pick a template or at least one custom exercise type.");
+      setCmsError(errorEl, cmsT("aiw.needType"));
       return;
     }
     if (hasAiPreviewReady()) {
@@ -12127,7 +12216,7 @@ function handleCommunityCatalogClick(event) {
   if (!card) return;
   const listingId = Number(card.dataset.id);
   if (!Number.isFinite(listingId)) return;
-  if (event.target.closest(".cms-community-preview-btn")) {
+  if (event.target.closest(".cms-community-preview-btn, .look-cover")) {
     openCommunityPreview(listingId);
     return;
   }
@@ -12136,16 +12225,20 @@ function handleCommunityCatalogClick(event) {
     addCommunityCourse(listingId, { button: addBtn });
     return;
   }
-  if (event.target.closest(".cms-community-report-btn")) {
-    reportCommunityCourse(listingId);
-    return;
-  }
   if (event.target.closest(".cms-community-unshare-btn")) {
     unshareCommunityListing(listingId);
   }
 }
-$("#cms-community-list")?.addEventListener("click", handleCommunityCatalogClick);
 $("#community-catalog")?.addEventListener("click", handleCommunityCatalogClick);
+$("#templates-mine-grid")?.addEventListener("click", handleCommunityCatalogClick);
+$("#btn-community-clear")?.addEventListener("click", () => {
+  state.communityQuery = "";
+  state.communityLang = "all";
+  state.communityLevel = "all";
+  $("#cms-community-search").value = "";
+  void loadCommunityCourses();
+  $("#cms-community-search").focus();
+});
 $("#btn-community-preview-close")?.addEventListener("click", closeCommunityPreview);
 $("#cms-community-preview-backdrop")?.addEventListener("click", closeCommunityPreview);
 $("#btn-community-preview-add")?.addEventListener("click", () => {
@@ -12167,6 +12260,7 @@ $("#btn-cms-asset-preview-attach")?.addEventListener("click", attachMaterialAsse
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   if (!$("#cms-asset-preview")?.hidden) closeMaterialAssetPreview();
+  if ($("#cms-community-preview")?.hidden === false && $("#cms-confirm")?.hidden !== false) closeCommunityPreview();
 });
 $("#btn-cms-confirm-ok")?.addEventListener("click", () => closeCmsConfirm(true));
 $("#btn-cms-confirm-cancel")?.addEventListener("click", () => closeCmsConfirm(false));
@@ -12179,9 +12273,9 @@ document.addEventListener("keydown", (event) => {
   closeCmsConfirm(false);
 });
 
-$("#btn-cms-login").addEventListener("click", handleLogin);
-$("#cms-login-password").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") handleLogin();
+$("#signin-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!$("#btn-cms-login").disabled) handleLogin();
 });
 $("#btn-cms-logout").addEventListener("click", handleLogout);
 $("#btn-new-course").addEventListener("click", createNewCourse);
@@ -12602,6 +12696,11 @@ function populateCmsLanguageSelect() {
     menu.appendChild(option);
   });
   if (hadFocus) menu.querySelector(".is-selected")?.focus();
+  const login = $("#cms-login-language");
+  if (login) {
+    login.replaceChildren(...locales.map((locale) => new Option(locale.label, locale.code)));
+    login.value = current;
+  }
 }
 
 function applyCmsUiLanguage() {
@@ -12623,16 +12722,11 @@ function applyCmsUiLanguage() {
   if ($("#screen-cms-list")?.classList.contains("active")) renderCourseList();
   if ($("#screen-cms-community")?.classList.contains("active")) {
     renderCommunityLangOptions();
+    renderCommunityLevelOptions();
     renderCommunityList();
-    const status = $("#cms-community-status");
-    if (status && state.communityCourses.length) {
-      status.textContent = cmsCountOneMany(
-        state.communityCourses.length,
-        "cms.community.publicOne",
-        "cms.community.publicMany"
-      );
-    }
+    renderMySharedCourses();
   }
+  if (window.LangoAiWait?.isOn()) window.LangoAiWait.render();
   if (state.aiWizardActive) syncAiWizardCopy();
   else {
     syncSectionsStartUi();
@@ -12684,6 +12778,8 @@ function setupCmsLanguage() {
   });
   window.LangoI18n?.onChange?.(() => applyCmsUiLanguage());
   window.LangoI18n?.init?.();
+  window.LangoI18n?.useBrowserLocale();
+  $("#cms-login-language")?.addEventListener("change", (event) => setCmsUiLocale(event.target.value));
   applyCmsUiLanguage();
 }
 
@@ -12702,7 +12798,9 @@ applyCmsLoginDefaults();
 void (async () => {
   await loadCmsAppContext();
   if (state.token && state.user) {
-    enterHome();
+    const open = { "#courses": enterCourseList, "#progress": enterDashboard, "#community": enterCommunity }[location.hash];
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    (open || enterHome)();
   } else {
     showCmsScreen("login");
   }

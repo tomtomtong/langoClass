@@ -574,7 +574,7 @@
   // Cantonese: everything not listed here reads the same as zh-TW. These are the
   // lines teachers see most, written the way they would say them.
   const YUE_OVERRIDES = {
-    "cms.ai.draftsNotSaved": "撳咗最尾嘅「儲存」之前，乜都唔會儲存或者改動。",
+    "cms.ai.draftsNotSaved": "㩒咗最尾嘅「儲存」之前，乜都唔會儲存或者改動。",
     "cms.ai.reviewIntro": "睇吓呢啲題目。想改就改，然後儲存落呢個單元。",
     "wiz.step.checkSave": "檢查同儲存",
     "wiz.stop": "停止",
@@ -600,13 +600,13 @@
     "wiz.progress.outlineReady": "大綱整好喇",
     "wiz.progress.generating": "整緊題目…",
     "wiz.progress.done": "全部搞掂",
-    "wiz.status.planReady": "大綱整好喇（{sections}）。請先睇一睇，再撳掣製作課程。",
+    "wiz.status.planReady": "大綱整好喇（{sections}）。請先睇一睇，再㩒掣製作課程。",
     "wiz.status.generating": "整緊題目…",
     "wiz.status.sectionOf": "第 {i} / {n} 個單元：{title}…",
     "wiz.status.done": "搞掂：{sections} 當中已經製作咗 {ok} 個。請喺下面檢查。",
     "wiz.needSection": "請至少保留一個有教材嘅單元。",
     "wiz.needFormat": "請先揀單元嘅製作方式。",
-    "wiz.reviewOutlineFirst": "請先睇一睇大綱，再撳掣製作課程。",
+    "wiz.reviewOutlineFirst": "請先睇一睇大綱，再㩒掣製作課程。",
     "wiz.outline.none": "仲未有大綱",
     "wiz.outline.noneHelp": "請返去「教材」，加入文件，再整大綱。",
     "wiz.outline.include": "要呢個單元",

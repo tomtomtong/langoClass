@@ -1,7 +1,5 @@
 /* The autoclass studio (autoclass-studio.html): teachers' own self-running lessons. */
 .studio-page { background: var(--bg, #f6f4ff); min-height: 100vh; }
-.studio-top { display: flex; align-items: center; gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--line, #e5e1f0); background: var(--paper, #fff); position: sticky; top: 0; z-index: 5; }
-.studio-top h1 { margin: 0; font-size: 1.25rem; flex: 1; }
 .studio-tokens { font-weight: 700; padding: 0.3rem 0.8rem; border-radius: 999px; background: var(--accent-soft, #efe9ff); }
 .studio-main { max-width: 1240px; margin: 0 auto; padding: 1.2rem 1.4rem 4rem; }
 .studio-card { padding: 1rem 1.2rem; margin-bottom: 1rem; }
@@ -13,8 +11,6 @@
 .studio-lesson h3 { margin: 0; font-size: 1.05rem; }
 .studio-lesson .hint { margin: 0; }
 .studio-status { display: inline-block; font-size: 0.85rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: 999px; background: #eee; }
-.studio-status.live { background: #dff5e6; color: #1d6b3a; }
-.studio-status.busy { background: #fff3d6; color: #7a5300; }
 .studio-status.down { background: #fde2e2; color: #9b1c1c; }
 
 .studio-edit { display: grid; grid-template-columns: 230px minmax(0, 1fr) 340px; gap: 1.2rem; align-items: start; }
@@ -69,7 +65,6 @@
 
 /* Write with AI (autoclass-studio-ai.js) */
 .studio-ai { max-width: 860px; }
-.studio-ai-title { margin: 0; font-size: 1.15rem; }
 .studio-ai .field { display: grid; gap: 0.25rem; margin-bottom: 0.8rem; }
 .studio-ai .field input, .studio-ai .field textarea, .studio-ai .field select { width: 100%; }
 .studio-ai-list { display: grid; gap: 0.6rem; margin: 0.8rem 0; }

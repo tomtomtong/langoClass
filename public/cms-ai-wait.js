@@ -1,0 +1,436 @@
+// What a teacher sees while the AI helper works (cms.html #cms-ai-wizard): the steps of this run,
+// the one being done now, and the words for them. cms.js calls begin() when a run starts, at() when
+// the next step begins and clear() when it is over (setAiWizardBusy).
+(() => {
+  const MESSAGES = {
+    en: {
+      "aiw.title": "Lango is working on it",
+      "aiw.read": "Read your material",
+      "aiw.outline": "Build the outline",
+      "aiw.write": "Write the questions",
+      "aiw.video": "Make the video",
+      "aiw.voice": "Record the question voices",
+      "aiw.finish": "Fill in the course details",
+      "aiw.done": "Done",
+      "aiw.now": "Doing this now",
+      "aiw.next": "Waiting",
+      "aiw.failed": "Not made",
+      "aiw.stopping": "Stopping…",
+      "aiw.materialReady": "Material ready",
+      "aiw.writing": "Writing the questions…",
+      "aiw.writingFrom": "{parts}, from {n} characters of material.",
+      "aiw.checking": "Putting it together…",
+      "aiw.pictures": "Adding the pictures.",
+      "aiw.voiceDetail": "Making the voice for each question.",
+      "aiw.ready": "Ready to look at",
+      "aiw.needMaterial": "Add your material first.",
+      "aiw.needType": "Choose at least one kind of question.",
+      "aiw.nothing": "Nothing was made. Please try again.",
+      "aiw.bgStarted": "Lango carries on in the background. Follow it at the bottom right.",
+      "aiw.bgDone": "“{name}” is ready. Open it at the bottom right.",
+      "aiw.bgFailed": "The questions could not be made: {message}",
+      "aiw.tray.new": "New section",
+      "aiw.tray.ready": "Ready · {n} sets",
+      "aiw.tray.failed": "Could not be made",
+      "aiw.tray.elapsed": "{time} so far",
+      "aiw.tray.open": "Look",
+      "aiw.tray.close": "Close",
+      "aiw.tray.swap": "Close what you are making now and look at this one instead?",
+      "aiw.v.nOf": "Video {i} of {n}: {label}",
+      "aiw.v.queued": "Waiting for a turn…",
+      "aiw.v.planning": "Planning the lesson…",
+      "aiw.v.voicing": "Recording the voice…",
+      "aiw.v.voicingN": "Recording the voice ({done} of {n})…",
+      "aiw.v.rendering": "Drawing the video…",
+      "aiw.v.renderingN": "Drawing the video ({pct}%)…",
+      "aiw.v.saving": "Saving the video…",
+      "aiw.v.completed": "Video ready",
+      "aiw.v.starting": "Starting the video…",
+      "aiw.v.detail": "A video usually takes a few minutes. Keep this page open.",
+      "aiw.q.number": "Question {n}",
+      "aiw.q.include": "Keep question {n}",
+      "aiw.q.keep": "Keep",
+      "aiw.q.remove": "Remove",
+      "aiw.q.time": "Seconds to answer",
+      "aiw.q.option": "Choice {n}",
+      "aiw.q.correct": "Right answer",
+      "aiw.q.options": "Choices",
+      "aiw.q.addOption": "Add a choice",
+      "aiw.q.text": "Question",
+      "aiw.q.say": "What should the student say?",
+      "aiw.q.expected": "A good answer",
+      "aiw.q.expectedHint": "Used to mark the answer",
+      "aiw.q.add": "Add {type}",
+      "aiw.q.addGroup": "Add a question",
+      "aiw.q.none": "No questions yet. Add one below.",
+      "aiw.q.videoUrl": "Video link",
+    },
+    "zh-TW": {
+      "aiw.title": "Lango 正在為你製作",
+      "aiw.read": "閱讀教材",
+      "aiw.outline": "建立大綱",
+      "aiw.write": "撰寫題目",
+      "aiw.video": "製作影片",
+      "aiw.voice": "錄製題目語音",
+      "aiw.finish": "填寫課程資料",
+      "aiw.done": "完成",
+      "aiw.now": "正在進行",
+      "aiw.next": "等候中",
+      "aiw.failed": "未能製作",
+      "aiw.stopping": "正在停止…",
+      "aiw.materialReady": "教材準備好了",
+      "aiw.writing": "正在撰寫題目…",
+      "aiw.writingFrom": "根據 {n} 字教材製作：{parts}。",
+      "aiw.checking": "正在整理…",
+      "aiw.pictures": "正在加入圖片。",
+      "aiw.voiceDetail": "為每條題目製作語音。",
+      "aiw.ready": "可以檢查了",
+      "aiw.needMaterial": "請先加入教材。",
+      "aiw.needType": "請至少選擇一種題目。",
+      "aiw.nothing": "沒有製作到題目，請再試一次。",
+      "aiw.bgStarted": "Lango 會在背景繼續製作，進度在右下角。",
+      "aiw.bgDone": "「{name}」已經準備好，請在右下角打開。",
+      "aiw.bgFailed": "未能製作題目：{message}",
+      "aiw.tray.new": "新單元",
+      "aiw.tray.ready": "準備好了 · {n} 組題目",
+      "aiw.tray.failed": "未能製作",
+      "aiw.tray.elapsed": "已用 {time}",
+      "aiw.tray.open": "查看",
+      "aiw.tray.close": "關閉",
+      "aiw.tray.swap": "要關閉目前正在做的內容，改為查看這一份嗎？",
+      "aiw.v.nOf": "第 {i} / {n} 段影片：{label}",
+      "aiw.v.queued": "正在排隊…",
+      "aiw.v.planning": "正在構思內容…",
+      "aiw.v.voicing": "正在錄音…",
+      "aiw.v.voicingN": "正在錄音（{done} / {n}）…",
+      "aiw.v.rendering": "正在繪製影片…",
+      "aiw.v.renderingN": "正在繪製影片（{pct}%）…",
+      "aiw.v.saving": "正在儲存影片…",
+      "aiw.v.completed": "影片準備好了",
+      "aiw.v.starting": "正在開始製作影片…",
+      "aiw.v.detail": "一段影片通常需要幾分鐘，請不要關閉這個頁面。",
+      "aiw.q.number": "第 {n} 題",
+      "aiw.q.include": "保留第 {n} 題",
+      "aiw.q.keep": "保留",
+      "aiw.q.remove": "移除",
+      "aiw.q.time": "答題秒數",
+      "aiw.q.option": "選項 {n}",
+      "aiw.q.correct": "正確答案",
+      "aiw.q.options": "選項",
+      "aiw.q.addOption": "新增選項",
+      "aiw.q.text": "題目",
+      "aiw.q.say": "學生要說什麼？",
+      "aiw.q.expected": "理想答案",
+      "aiw.q.expectedHint": "用來評分",
+      "aiw.q.add": "新增{type}",
+      "aiw.q.addGroup": "新增題目",
+      "aiw.q.none": "還沒有題目，可以在下面新增。",
+      "aiw.q.videoUrl": "影片連結",
+    },
+    yue: {
+      "wiz.card.change": "改",
+      "wiz.card.t.buzzin": "{n} 題搶答",
+      "wiz.card.t.openanswer": "{n} 題全班作答",
+      "cms.ai.count.buzzin": "搶答題數量",
+      "cms.ai.count.openanswer": "全班作答題數量",
+      "wiz.material.preview": "整理好嘅教材…",
+      "cms.ex.buildingCourse": "整緊成個課程",
+      "wiz.confirmText": "會幫 {sections}出題目。㩒最尾嘅「儲存」之前，乜都唔會儲存。",
+      "cms.ai.imageCompressFailed": "「{name}」縮細咗都仲係太大（要細過 {maxMb} MB）。請用細啲嘅圖片。",
+      "cms.ai.fileTooLarge": "「{name}」太大（最多 {maxMb} MB）。請揀細啲嘅 PDF、影片或者錄音。",
+      "cms.ai.videoCompressFailed": "縮細唔到「{name}」。請用細啲嘅影片。",
+      "cms.ai.materialIntroCourse": "加入你嘅教材，Lango 會整一份大綱俾你睇。",
+      "cms.ai.planIntroLive": "睇吓下面嘅大綱。唔要嘅單元可以唔剔，然後㩒掣出題目。",
+      "cms.ai.reviewIntroCourse": "逐個單元睇吓啲題目。想改就改，唔要就移除。",
+      "cms.ai.publishIntroCourse": "將你保留嘅單元儲存落呢個課程。",
+      "cms.ai.publishIntroSection": "將你保留嘅題目儲存落呢個單元。",
+      "cms.ai.publishCourse": "儲存我嘅課程",
+      "wiz.outline.ai": "AI 整嘅大綱",
+      "wiz.outline.headings": "按標題分段嘅大綱",
+      "wiz.format.perSection": "呢個單元點樣整",
+      "wiz.outline.materialPlaceholder": "呢個單元嘅教材…",
+      "wiz.outline.materialLabel": "呢個單元嘅教材",
+      "wiz.status.video": "第 {i} 個單元：整緊第 {v} / {n} 段影片…",
+      "wiz.publish.pickOne": "請至少剔一個要儲存嘅單元。",
+      "wiz.picture.library": "喺教材嘅圖片度揀",
+      "wiz.picture.hint": "上傳之後，教材入面搵到嘅圖片會喺上面。先㩒掣，再㩒圖片。",
+      "aiw.title": "Lango 幫你整緊",
+      "aiw.read": "睇教材",
+      "aiw.outline": "整大綱",
+      "aiw.write": "出題目",
+      "aiw.video": "整影片",
+      "aiw.voice": "錄題目嘅聲",
+      "aiw.finish": "填好課程資料",
+      "aiw.done": "搞掂",
+      "aiw.now": "而家做緊",
+      "aiw.next": "等緊",
+      "aiw.failed": "整唔到",
+      "aiw.stopping": "停緊…",
+      "aiw.materialReady": "教材準備好喇",
+      "aiw.writing": "出緊題目…",
+      "aiw.writingFrom": "用 {n} 個字嘅教材整：{parts}。",
+      "aiw.checking": "執緊…",
+      "aiw.pictures": "加緊圖片。",
+      "aiw.voiceDetail": "幫每條題目錄聲。",
+      "aiw.ready": "可以睇喇",
+      "aiw.needMaterial": "請先加入教材。",
+      "aiw.needType": "請至少揀一種題目。",
+      "aiw.nothing": "整唔到題目，請再試一次。",
+      "aiw.bgStarted": "Lango 會喺背景繼續整，進度喺右下角。",
+      "aiw.bgDone": "「{name}」整好喇，喺右下角打開。",
+      "aiw.bgFailed": "整唔到題目：{message}",
+      "aiw.tray.new": "新單元",
+      "aiw.tray.ready": "整好喇 · {n} 組題目",
+      "aiw.tray.failed": "整唔到",
+      "aiw.tray.elapsed": "用咗 {time}",
+      "aiw.tray.open": "睇吓",
+      "aiw.tray.close": "關閉",
+      "aiw.tray.swap": "要閂咗而家做緊嗰份，轉睇呢份嗎？",
+      "aiw.v.nOf": "第 {i} / {n} 段影片：{label}",
+      "aiw.v.queued": "排緊隊…",
+      "aiw.v.planning": "諗緊內容…",
+      "aiw.v.voicing": "錄緊聲…",
+      "aiw.v.voicingN": "錄緊聲（{done} / {n}）…",
+      "aiw.v.rendering": "畫緊影片…",
+      "aiw.v.renderingN": "畫緊影片（{pct}%）…",
+      "aiw.v.saving": "儲存緊影片…",
+      "aiw.v.completed": "影片整好喇",
+      "aiw.v.starting": "開始緊整影片…",
+      "aiw.v.detail": "一段影片通常要幾分鐘，唔好閂咗呢頁。",
+      "aiw.q.number": "第 {n} 題",
+      "aiw.q.include": "要第 {n} 題",
+      "aiw.q.keep": "保留",
+      "aiw.q.remove": "移除",
+      "aiw.q.time": "答題秒數",
+      "aiw.q.option": "選項 {n}",
+      "aiw.q.correct": "正確答案",
+      "aiw.q.options": "選項",
+      "aiw.q.addOption": "加選項",
+      "aiw.q.text": "題目",
+      "aiw.q.say": "學生要講咩？",
+      "aiw.q.expected": "好答案",
+      "aiw.q.expectedHint": "用嚟評分",
+      "aiw.q.add": "加{type}",
+      "aiw.q.addGroup": "加題目",
+      "aiw.q.none": "仲未有題目，可以喺下面加。",
+      "aiw.q.videoUrl": "影片連結",
+      // The wizard's own lines that were still written Chinese on the Cantonese page.
+      "cms.ai.dropPrimary": "將檔案拖到呢度",
+      "cms.ai.dropSecondary": "或者㩒呢度揀檔案",
+      "cms.ai.pasteText": "喺呢度貼上文字",
+      "cms.ai.prompt": "題目想重點考咩？",
+      "cms.ai.promptPlaceholder": "例如：淨係考過去式，或者淨係考食物詞彙…",
+      "cms.ai.formatIntro": "揀一個形式，Lango 就會幫你出題目。",
+      "cms.ai.startSection": "用 AI 整呢個單元",
+      "cms.ai.fileAlreadyAdded": "呢個檔案已經喺清單入面。",
+      "cms.ai.fileReady": "「{name}」準備好喇，請㩒下面個掣繼續。",
+      "cms.ai.filesReady": "{count} 個檔案準備好喇，請㩒下面個掣繼續。",
+      "cms.ai.fileStillPreparing": "檔案仲準備緊，請等一等再㩒一次。",
+      "cms.ai.needMaterialSource": "請先加入檔案、貼上文字，或者貼上影片連結。",
+      "cms.ai.preparingFiles": "準備緊你嘅檔案…",
+      "cms.ai.compressingFiles": "縮細緊大張嘅圖片…",
+      "cms.ai.compressingFile": "縮細緊「{name}」…",
+      "cms.ai.compressingVideo": "縮細緊「{name}」…（可能要幾分鐘）",
+      "cms.ai.addingFile": "加緊「{name}」…",
+      "cms.ai.step.review": "檢查",
+      "wiz.link.summary": "改用影片連結",
+      "wiz.focus.summary": "話畀 Lango 知想重點考咩（可以唔填）",
+      "wiz.lang.summary": "題目會用{language}。㩒呢度可以改。",
+      "wiz.lang.note": "題目會用{language}。",
+      "wiz.mode.auto": "等 Lango 幫每個單元決定",
+      "wiz.mode.autoHelp": "建議用呢個。詞彙表、對話同閱讀文章各有啱嘅題目。",
+      "wiz.mode.same": "每個單元都一樣",
+      "wiz.mode.sameHelp": "揀一種形式，所有單元都用佢。",
+      "wiz.mode.custom": "我自己揀題目",
+      "wiz.mode.customHelp": "自己揀題型同數量。",
+      "wiz.makeCourse": "整我嘅課程",
+      "wiz.bg.hint": "題目會喺背景繼續整，進度會喺右下角。請唔好重新整理或者閂咗呢頁。",
+      "wiz.extract.pdf.upload": "上載緊你嘅 PDF…",
+      "wiz.extract.pdf.uploadDetail": "安全咁傳送緊檔案。",
+      "wiz.extract.pdf.text": "搵緊文字…",
+      "wiz.extract.pdf.textDetail": "睇吓 PDF 入面有冇文字。",
+      "wiz.extract.pdf.ocr": "睇緊掃描頁…",
+      "wiz.extract.pdf.ocrDetail": "掃描頁會慢啲，每頁大約 5 秒。",
+      "wiz.extract.pdf.figures": "搵緊圖片…",
+      "wiz.extract.pdf.figuresDetail": "搵緊文件入面嘅圖表同相。",
+      "wiz.extract.finalize": "執緊…",
+      "wiz.extract.finalizeDetail": "整理緊文字內容。",
+      "wiz.extract.video.upload": "上載緊你嘅影片…",
+      "wiz.extract.video.uploadDetail": "安全咁傳送緊影片。",
+      "wiz.extract.video.compress": "縮細緊影片…",
+      "wiz.extract.video.compressDetail": "大嘅影片會先縮細，處理起嚟快啲。",
+      "wiz.extract.video.transcribe": "寫低緊講嘅內容…",
+      "wiz.extract.video.transcribeDetail": "可能要幾分鐘，你可以喺度等一等。",
+      "wiz.extract.transcript.finalize": "準備緊文字…",
+      "wiz.extract.transcript.finalizeDetail": "準備緊課堂文字。",
+      "wiz.extract.audio.upload": "上載緊你嘅錄音…",
+      "wiz.extract.audio.uploadDetail": "安全咁傳送緊檔案。",
+      "wiz.extract.audio.transcribe": "寫低緊講嘅內容…",
+      "wiz.extract.audio.transcribeDetail": "將語音轉做文字。",
+      "wiz.extract.text.process": "睇緊你嘅文字…",
+      "wiz.extract.text.processDetail": "整理緊你嘅教材。",
+      "wiz.extract.file.upload": "上載緊你嘅檔案…",
+      "wiz.extract.file.uploadDetail": "安全咁傳送緊文件。",
+      "wiz.extract.file.text": "睇緊你嘅文件…",
+      "wiz.extract.file.textDetail": "攞緊文字內容。",
+      "wiz.progress.speech": "錄緊聲…",
+      "wiz.progress.speechDetail": "幫每條題目錄聲。",
+      "wiz.failed.title": "有啲單元整唔到",
+      "wiz.failed.help": "整好咗嘅單元會留低，其他嘅請㩒「再試一次」。",
+      "wiz.failed.working": "重新整緊呢個單元…",
+      "wiz.review.none": "仲未有題目",
+      "wiz.review.noneHelp": "請返轉頭再整一次題目。",
+      "wiz.next.looksGood": "睇過喇，繼續",
+      "wiz.publish.none": "未揀到要儲存嘅內容。請返去「檢查」，至少保留一條題目。",
+      "wiz.publish.lead": "準備將 {sections}（{questions}）儲存落呢個課程。唔想儲存嘅單元可以取消剔選。",
+      "wiz.publish.exists": "你已經有一個叫「{title}」嘅單元，想點處理？",
+      "wiz.publish.makeNew": "開新單元",
+      "wiz.publish.addTo": "將題目加落現有單元",
+    },
+    "zh-CN": {
+      "aiw.title": "Lango 正在为你制作",
+      "aiw.read": "阅读教材",
+      "aiw.outline": "建立大纲",
+      "aiw.write": "编写题目",
+      "aiw.video": "制作视频",
+      "aiw.voice": "录制题目语音",
+      "aiw.finish": "填写课程资料",
+      "aiw.done": "完成",
+      "aiw.now": "正在进行",
+      "aiw.next": "等候中",
+      "aiw.failed": "未能制作",
+      "aiw.stopping": "正在停止…",
+      "aiw.materialReady": "教材准备好了",
+      "aiw.writing": "正在编写题目…",
+      "aiw.writingFrom": "根据 {n} 字教材制作：{parts}。",
+      "aiw.checking": "正在整理…",
+      "aiw.pictures": "正在加入图片。",
+      "aiw.voiceDetail": "为每道题目制作语音。",
+      "aiw.ready": "可以检查了",
+      "aiw.needMaterial": "请先加入教材。",
+      "aiw.needType": "请至少选择一种题目。",
+      "aiw.nothing": "没有制作到题目，请再试一次。",
+      "aiw.bgStarted": "Lango 会在后台继续制作，进度在右下角。",
+      "aiw.bgDone": "“{name}”已经准备好，请在右下角打开。",
+      "aiw.bgFailed": "未能制作题目：{message}",
+      "aiw.tray.new": "新单元",
+      "aiw.tray.ready": "准备好了 · {n} 组题目",
+      "aiw.tray.failed": "未能制作",
+      "aiw.tray.elapsed": "已用 {time}",
+      "aiw.tray.open": "查看",
+      "aiw.tray.close": "关闭",
+      "aiw.tray.swap": "要关闭目前正在做的内容，改为查看这一份吗？",
+      "aiw.v.nOf": "第 {i} / {n} 段视频：{label}",
+      "aiw.v.queued": "正在排队…",
+      "aiw.v.planning": "正在构思内容…",
+      "aiw.v.voicing": "正在录音…",
+      "aiw.v.voicingN": "正在录音（{done} / {n}）…",
+      "aiw.v.rendering": "正在绘制视频…",
+      "aiw.v.renderingN": "正在绘制视频（{pct}%）…",
+      "aiw.v.saving": "正在保存视频…",
+      "aiw.v.completed": "视频准备好了",
+      "aiw.v.starting": "正在开始制作视频…",
+      "aiw.v.detail": "一段视频通常需要几分钟，请不要关闭这个页面。",
+      "aiw.q.number": "第 {n} 题",
+      "aiw.q.include": "保留第 {n} 题",
+      "aiw.q.keep": "保留",
+      "aiw.q.remove": "移除",
+      "aiw.q.time": "答题秒数",
+      "aiw.q.option": "选项 {n}",
+      "aiw.q.correct": "正确答案",
+      "aiw.q.options": "选项",
+      "aiw.q.addOption": "添加选项",
+      "aiw.q.text": "题目",
+      "aiw.q.say": "学生要说什么？",
+      "aiw.q.expected": "理想答案",
+      "aiw.q.expectedHint": "用来评分",
+      "aiw.q.add": "添加{type}",
+      "aiw.q.addGroup": "添加题目",
+      "aiw.q.none": "还没有题目，可以在下面添加。",
+      "aiw.q.videoUrl": "视频链接",
+    },
+  };
+  window.LangoI18n?.addMessagesAll?.(MESSAGES);
+  const t = (key, vars) => window.LangoI18n?.t?.(key, vars) ?? key;
+
+  let steps = [];
+  let current = -1;
+
+  // The steps, top to bottom: finished, being done now, still to come. The state is in words too,
+  // so it does not rest on the colour or the moving ring.
+  function render() {
+    const wizard = document.getElementById("cms-ai-wizard");
+    const list = document.getElementById("cms-ai-gen-steps");
+    const title = document.getElementById("cms-ai-gen-title");
+    if (!wizard || !list) return;
+    wizard.classList.toggle("is-waiting", steps.length > 0);
+    list.hidden = !steps.length;
+    if (title) {
+      title.hidden = !steps.length;
+      title.textContent = t("aiw.title");
+    }
+    list.replaceChildren(
+      ...steps.map((step, index) => {
+        const stage = step.failed ? "failed" : index < current ? "done" : index === current ? "now" : "next";
+        const item = document.createElement("li");
+        item.className = `ai-wait-step is-${stage}`;
+        if (stage === "now") item.setAttribute("aria-current", "step");
+        const mark = document.createElement("span");
+        mark.className = "ai-wait-mark";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = { done: "✓", failed: "!", next: String(index + 1) }[stage] || "";
+        const name = document.createElement("span");
+        name.className = "ai-wait-name";
+        name.textContent = step.label || t(`aiw.${step.key}`);
+        const word = document.createElement("span");
+        word.className = "ai-wait-state";
+        word.textContent = t(`aiw.${stage}`);
+        item.append(mark, name, word);
+        return item;
+      })
+    );
+    const stop = document.getElementById("btn-cms-ai-stop");
+    if (stop) {
+      // Reading a file and filling in the details cannot be stopped half way.
+      stop.hidden = !steps.length || ["read", "finish"].includes(steps[current]?.key);
+      stop.disabled = false;
+      stop.textContent = t("wiz.stop");
+    }
+  }
+
+  window.LangoAiWait = {
+    begin(list) {
+      steps = list.filter(Boolean).map((step) => (typeof step === "string" ? { key: step } : { ...step }));
+      current = 0;
+      render();
+      window.scrollTo(0, 0);
+    },
+    at(key) {
+      const index = steps.findIndex((step) => step.key === key);
+      if (index < 0 || index === current) return;
+      current = index;
+      render();
+      document.querySelector("#cms-ai-gen-steps [aria-current]")?.scrollIntoView({ block: "nearest" });
+    },
+    fail(key) {
+      const step = steps.find((entry) => entry.key === key);
+      if (!step) return;
+      step.failed = true;
+      render();
+    },
+    stopping() {
+      const stop = document.getElementById("btn-cms-ai-stop");
+      if (!stop) return;
+      stop.disabled = true;
+      stop.textContent = t("aiw.stopping");
+    },
+    clear() {
+      if (!steps.length) return;
+      steps = [];
+      current = -1;
+      render();
+    },
+    render,
+    isOn: () => steps.length > 0,
+  };
+})();

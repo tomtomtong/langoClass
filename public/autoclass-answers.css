@@ -1,6 +1,5 @@
 /* What students said to autoclass open questions (autoclass-answers.html). */
-.answers-filter { min-width: 16rem; margin: 0; }
-.answers-list { display: grid; gap: 1rem; margin-top: 1rem; }
+.answers-list { display: grid; gap: 1rem; }
 .answers-group { padding: 1rem 1.2rem; }
 .answers-group h3 { margin: 0 0 0.15rem; font-size: 1.05rem; }
 .answers-group .hint { margin: 0 0 0.6rem; }

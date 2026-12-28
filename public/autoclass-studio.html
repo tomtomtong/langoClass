@@ -10,19 +10,26 @@
   <link rel="stylesheet" href="/cms.css" />
   <link rel="stylesheet" href="/cms-compat.css" />
   <link rel="stylesheet" href="/autoclass-studio.css" />
+  <link rel="stylesheet" href="/cms-look.css" />
   <link rel="stylesheet" href="/autoclass-visual-styles.css?v=3" />
+  <script>
+    document.documentElement.dataset.cmsTheme = "light";
+    document.documentElement.dataset.cmsTextSize = "lg";
+  </script>
 </head>
-<body class="cms-page studio-page">
+<body class="cms-light studio-page">
   <!-- Teachers make their own autoclass lessons here (docs/autoclass-cms-design.md, step 4). Signed in
        with the CMS login; the Worker checks every request (worker/autoclass-api.js). -->
-  <header class="studio-top">
-    <a class="btn ghost small" href="/cms.html" id="studio-back" data-i18n="studio.back">‹ Back to CMS</a>
-    <h1 data-i18n="studio.title">Autoclass lessons</h1>
-    <a class="btn ghost small" href="/autoclass-answers.html">學員意見</a>
-    <span class="studio-tokens" id="studio-tokens" hidden></span>
-  </header>
+  <!-- The frame of the CMS: cms-frame.js fills in the menu and the tools. -->
+  <div id="app-shell" class="app-shell">
+    <aside class="sidebar"></aside>
+    <div class="app-content">
+      <header class="topbar topbar-tools"><span class="studio-tokens" id="studio-tokens" hidden></span></header>
+      <script src="/i18n.js"></script>
+      <script src="/i18n-cms.js"></script>
+      <script src="/cms-frame.js"></script>
 
-  <main class="studio-main">
+      <main class="app-main studio-main">
     <p class="error" id="studio-error" role="alert"></p>
 
     <section id="view-signin" class="paper studio-card" hidden>
@@ -32,10 +39,15 @@
     </section>
 
     <section id="view-list" hidden>
-      <div class="studio-row">
+      <header class="studio-head">
+        <h1 data-i18n="studio.title">Autoclass lessons</h1>
+        <div class="studio-head-actions">
+          <a class="btn ghost" href="/autoclass-answers.html"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M8 9.5h8"/><path d="M8 13h5"/></svg><span data-i18n="studio.answers">Students' answers</span></a>
+          <button type="button" class="btn ghost" id="btn-new" data-i18n="studio.new">New lesson</button>
+          <button type="button" class="btn primary" id="btn-ai" data-i18n="ai.btn">Write with AI</button>
+        </div>
         <p class="hint" data-i18n="studio.listHint">Uncle Tommy teaches these on his own. Make one, check it and save it: it is ready to play at once. Add a finished lesson to a course section from the course editor.</p>
-        <span class="studio-row"><button type="button" class="btn ghost" id="btn-ai" data-i18n="ai.btn">✨ Write with AI</button><button type="button" class="btn primary" id="btn-new" data-i18n="studio.new">New lesson</button></span>
-      </div>
+      </header>
       <div class="paper studio-card" id="new-panel" hidden>
         <h2 data-i18n="studio.newTitle">A new lesson</h2>
         <label class="field"><span data-i18n="studio.f.title">Title</span><input id="new-title" maxlength="120" /></label>
@@ -54,6 +66,10 @@
     <section id="view-ai" hidden></section>
 
     <section id="view-edit" hidden>
+      <header class="studio-head">
+        <a class="btn ghost small" href="#" data-i18n="studio.toList">‹ All lessons</a>
+        <h1 id="edit-title"></h1>
+      </header>
       <div class="studio-edit">
         <nav class="studio-rail" id="edit-rail" aria-label="Parts"></nav>
         <div class="studio-form" id="edit-form"></div>
@@ -75,7 +91,9 @@
         </aside>
       </div>
     </section>
-  </main>
+      </main>
+    </div>
+  </div>
 
   <dialog id="picker" class="studio-picker">
     <form method="dialog" class="studio-picker-inner">
@@ -95,7 +113,7 @@
   </dialog>
 
   <script src="/common.js"></script>
-  <script src="/i18n.js"></script>
+  <script src="/cms-cover.js"></script>
   <script src="/autoclass-visual-styles.js"></script>
   <script src="/autoclass-studio-preview.js"></script>
   <script src="/autoclass-studio-ai.js"></script>
