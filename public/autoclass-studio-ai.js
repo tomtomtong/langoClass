@@ -6,7 +6,6 @@
   const EN = {
     "ai.btn": "✨ Write with AI",
     "ai.title": "Write a lesson with AI",
-    "ai.back": "‹ Back to lessons",
     "ai.topic": "What is the lesson about?",
     "ai.topicHint": "For example: ordering tea at a cha chaan teng, or how to spot a scam call.",
     "ai.material": "Teaching material (optional)",
@@ -98,7 +97,6 @@
   const YUE = {
     "ai.btn": "✨ 用 AI 寫",
     "ai.title": "用 AI 寫一堂課",
-    "ai.back": "‹ 返去課堂列表",
     "ai.topic": "呢堂教咩？",
     "ai.topicHint": "例如：喺茶餐廳點餐，或者點樣識破騙案電話。",
     "ai.material": "教材（可以唔填）",
@@ -166,7 +164,7 @@
     "ai.dayLimit": "今日用 AI 寫嘅次數已經用晒，聽日（香港時間）再用。",
     "ai.whole": "✨ 用 AI 改成個課堂",
     "ai.wholeHint": "講你想每一部分點改，例如：字眼淺啲、短啲、語氣暖啲、多啲趣味。問答時間同開場、結尾唔會郁。",
-    "ai.wholeGo": "改 {n} 個部分（{tokens} 個代幣）",
+    "ai.wholeGo": "改 {n} 個部分（{tokens} 個 token）",
     "ai.wholeGoing": "改緊… {done}/{n}",
     "ai.wholeDone": "改好 {n} 個部分。",
     "ai.wholePart": "改好 {n} 個部分；有 {failed} 個改唔到，保持原樣。",
@@ -245,7 +243,7 @@
     "ai.dayLimit": "今天用 AI 寫課的次數已用完，明天（香港時間）再用。",
     "ai.whole": "✨ 用 AI 修改整個課堂",
     "ai.wholeHint": "說明每一部分想怎麼改，例如：用字更簡單、更短、語氣更溫和、更有趣。問答時間和開場、結尾不會動。",
-    "ai.wholeGo": "修改 {n} 個部分（{tokens} 個代幣）",
+    "ai.wholeGo": "修改 {n} 個部分（{tokens} 個 token）",
     "ai.wholeGoing": "修改中… {done}/{n}",
     "ai.wholeDone": "已修改 {n} 個部分。",
     "ai.wholePart": "已修改 {n} 個部分；{failed} 個改不了，維持原樣。",
@@ -298,7 +296,7 @@
   }
 
   function render() {
-    root().innerHTML = `<div class="studio-row"><h2 class="studio-ai-title">${esc(t("ai.title"))}</h2><a class="btn ghost small" href="#">${esc(t("ai.back"))}</a></div>` + (ai.step === "input" ? inputHtml() : ai.step === "outline" ? outlineHtml() : writeHtml());
+    root().innerHTML = `<header class="studio-head"><a class="btn ghost small" href="#">${esc(t("studio.toList"))}</a><h1>${esc(t("ai.title"))}</h1></header>` + (ai.step === "input" ? inputHtml() : ai.step === "outline" ? outlineHtml() : writeHtml());
   }
 
   function langOptions(selected) {

@@ -10,7 +10,10 @@
 
   // ── Words ──────────────────────────────────────────────────────────────────────────────────
   const EN = {
-    "studio.back": "‹ Back to CMS",
+    "studio.toList": "‹ All lessons",
+    "studio.answers": "Students' answers",
+    "studio.loading": "Loading the lessons…",
+    "studio.off": "Autoclass is switched off on this server.",
     "studio.title": "Autoclass lessons",
     "studio.signinTitle": "Sign in first",
     "studio.signinBody": "Open the CMS and sign in, then come back here.",
@@ -25,11 +28,7 @@
     "studio.edit": "Edit",
     "studio.play": "Play",
     "studio.scenes": "{n} parts",
-    "studio.tokens": "🪙 {n} tokens",
-    "studio.st.draft": "Not made yet",
-    "studio.st.busy": "Being made",
-    "studio.st.live": "Ready for class",
-    "studio.st.old": "Ready (changes not made yet)",
+    "studio.tokens": "{n} tokens",
     "studio.st.down": "Taken down by Lango",
     "studio.start.starter": "A short example (warm-up, one teaching part, one question)",
     "studio.start.copy": "Copy: {title}",
@@ -195,7 +194,10 @@
     "studio.w.children": "Never call the class children (小朋友): speak to them as grown-ups.",
   };
   const YUE = {
-    "studio.back": "‹ 返去 CMS",
+    "studio.toList": "‹ 所有課堂",
+    "studio.answers": "學員意見",
+    "studio.loading": "攞緊啲課堂…",
+    "studio.off": "呢個伺服器未開自動課堂。",
     "studio.title": "自動課堂",
     "studio.signinTitle": "請先登入",
     "studio.signinBody": "打開 CMS 登入咗，再返嚟呢度。",
@@ -210,11 +212,7 @@
     "studio.edit": "編輯",
     "studio.play": "播",
     "studio.scenes": "{n} 個環節",
-    "studio.tokens": "🪙 {n} 個 token",
-    "studio.st.draft": "未製作",
-    "studio.st.busy": "製作中",
-    "studio.st.live": "可以上堂",
-    "studio.st.old": "可以上堂（有改動未製作）",
+    "studio.tokens": "{n} 個 token",
     "studio.st.down": "已被 Lango 下架",
     "studio.start.starter": "一個短範例（暖身、一個教學、一條題目）",
     "studio.start.copy": "複製：{title}",
@@ -465,7 +463,10 @@
     "studio.w.zh": "{where}：普通話字詞要放在 <zh>…</zh> 裡面，否則廣東話聲音會用廣東話讀。",
     "studio.w.seconds": "第 {n} 個環節：開口題要給長者最少 20 秒。",
     "studio.w.children": "不要稱學員為「小朋友」：要把他們當大人說話。",
-    "studio.back": "‹ 返回 CMS",
+    "studio.toList": "‹ 所有課堂",
+    "studio.answers": "學員意見",
+    "studio.loading": "正在載入課堂…",
+    "studio.off": "這個伺服器沒有開啟自動課堂。",
     "studio.f.warmup": "暖身（大家打招呼，不計分）",
     "studio.f.open": "分享題（沒有標準答案，不計分）",
   };
@@ -796,11 +797,6 @@
   }
 
   // ── The list ───────────────────────────────────────────────────────────────────────────────
-  function statusOf(lesson) {
-    // A saved lesson plays straight from its script: there is nothing to make (no video renders).
-    if (lesson.takenDown) return ["down", t("studio.st.down")];
-    return ["live", t("studio.st.live")];
-  }
   function languageName(code) {
     const lang = LANGS.find((l) => l.code === code);
     return lang ? t(lang.key) : code;
@@ -811,32 +807,45 @@
     state.id = null;
     show("list");
     setError("");
+    const box = $("#lesson-list");
+    if (!state.lessons.length) box.innerHTML = `<p class="visually-hidden" role="status">${esc(t("studio.loading"))}</p>${`<div class="look-skeleton course-card-skeleton"></div>`.repeat(3)}`;
     try {
       const [mine, library] = await Promise.all([api("/api/autoclass/mine"), api("/api/autoclass/library").catch(() => ({ lessons: [] }))]);
       state.lessons = mine.lessons || [];
       state.library = (library.lessons || []).filter((l) => !l.mine);
     } catch (err) {
-      setError(err.status === 404 ? "Autoclass is switched off on this server." : err.message);
+      // "No lessons yet" would not be true here.
+      if (!state.lessons.length) box.innerHTML = "";
+      setError(err.status === 404 ? t("studio.off") : err.message);
+      return;
     }
     renderList();
   }
 
+  const PLAY_ICON = '<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/></svg>';
+
+  // The covers first, like My courses. A saved lesson plays straight from its script, so only a
+  // lesson that cannot be played says so.
   function renderList() {
-    const box = $("#lesson-list");
-    if (!state.lessons.length) {
-      box.innerHTML = `<p class="hint">${esc(t("studio.empty"))}</p>`;
-      return;
-    }
-    box.innerHTML = state.lessons
-      .map((l) => {
-        const [cls, label] = statusOf(l);
-        const play = !l.takenDown ? `<a class="btn ghost small" target="_blank" rel="noopener" href="/autoclass.html?lesson=${encodeURIComponent(l.id)}&group=off">${esc(t("studio.play"))}</a>` : "";
-        return `<div class="paper studio-lesson">
-          <div><h3>${esc(l.title || l.id)}</h3><p class="hint">${esc(languageName(l.language))} · ${esc(t("studio.scenes", { n: l.scenes }))} · <span class="studio-status ${cls}">${esc(label)}</span></p></div>
-          <div class="studio-row">${play}<a class="btn small" href="#edit=${encodeURIComponent(l.id)}">${esc(t("studio.edit"))}</a></div>
-        </div>`;
-      })
-      .join("");
+    $("#lesson-list").innerHTML = state.lessons.length
+      ? state.lessons
+          .map((l) => {
+            const name = l.title || l.id;
+            const id = encodeURIComponent(l.id);
+            const play = l.takenDown
+              ? `<span class="studio-status down">${esc(t("studio.st.down"))}</span>`
+              : `<a class="btn ghost small" target="_blank" rel="noopener" href="/autoclass.html?lesson=${id}&group=off" aria-label="${esc(`${t("studio.play")} · ${name}`)}">${PLAY_ICON}${esc(t("studio.play"))}</a>`;
+            return `<article class="paper studio-lesson">
+          <div class="look-cover">${window.cmsCoverMarkup?.(name, l.cover) || ""}${!l.cover && l.emoji ? `<span class="studio-cover-emoji" aria-hidden="true">${esc(l.emoji)}</span>` : ""}</div>
+          <div class="card-body">
+            <h2><a href="#edit=${id}">${esc(name)}</a></h2>
+            <p class="hint">${esc(languageName(l.language))} · ${esc(t("studio.scenes", { n: l.scenes }))}</p>
+            <div class="card-actions">${play}<a class="btn ghost small" href="#edit=${id}" aria-label="${esc(`${t("studio.edit")} · ${name}`)}">${esc(t("studio.edit"))}</a></div>
+          </div>
+        </article>`;
+          })
+          .join("")
+      : `<div class="paper community-empty"><img class="empty-tommy" src="/assets/cms/tommy-book.webp" alt="" /><p>${esc(t("studio.empty"))}</p></div>`;
   }
 
   function fillNewPanel() {
@@ -1040,6 +1049,7 @@
 
   function renderRail() {
     const s = state.script;
+    $("#edit-title").textContent = s.title || state.id;
     const bad = new Set((state.errors || []).map((e) => String(selKeyOf(e.path))));
     const item = (key, icon, label, sub, drag) =>
       `<button type="button" class="studio-rail-item${key === state.sel ? " on" : ""}${bad.has(String(key)) ? " bad" : ""}" data-sel="${key}"${drag ? ` draggable="true" data-drag="${key}"` : ""}><span class="studio-rail-icon">${icon}</span><span class="studio-rail-text"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
@@ -1423,7 +1433,6 @@
   }
 
   function boot() {
-    window.LangoI18n?.init?.();
     window.LangoI18n?.applyDom?.();
     if (!auth) {
       show("signin");

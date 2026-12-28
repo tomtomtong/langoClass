@@ -1,6 +1,8 @@
 /* The CMS look from 2026-12 (docs/cms-polish-plan.md, batch 1): the shell, Home and My courses;
-   batch 2: Class progress; batch 3: the course editor.
-   Loaded last on cms.html only, so the other pages that share cms.css and cms-compat.css keep theirs.
+   batch 2: Class progress; batch 3: the course editor; batch 4: the AI wizard, Community, the
+   autoclass studio and signing in.
+   Loaded last on cms.html and the studio's pages only, so the other pages that share cms.css and
+   cms-compat.css keep theirs.
    Same family as the React host: magenta to purple, cream cards on pale blue.
    Gold is only for 上堂 (.btn-teach, .topbar-host). Teal is only for finished. */
 
@@ -572,6 +574,222 @@ body.cms-light { background: var(--bg); color: var(--ink); }
 .cms-type-card:focus-visible { background: var(--paper); outline: 3px solid var(--purple); outline-offset: 2px; }
 #app-shell #cms-exercises-view .cms-ai-callout { border: 0; border-radius: 20px; background: var(--wash); }
 
+/* ---------------------------------------------------------------- AI wizard (batch 4) */
+
+/* The steps: one track, the line only between two steps. */
+#app-shell #cms-ai-wizard .cms-ai-steps { max-width: 46rem; margin: 1rem auto 1.4rem; }
+#app-shell #cms-ai-wizard .cms-ai-intro { margin: 0 0 0.8rem; }
+#app-shell #cms-ai-wizard .cms-ai-steps.is-three-steps .cms-ai-step-wrap:nth-child(3)::after { display: none; }
+#app-shell #cms-ai-wizard .cms-ai-step { gap: 0.4rem; min-width: 5.5rem; min-height: 44px; border-radius: 14px; }
+#app-shell #cms-ai-wizard .cms-ai-step-num { width: 2.6rem; height: 2.6rem; background: var(--paper); border: 2px solid #c9d2e3; font-size: 1.05rem; }
+#app-shell #cms-ai-wizard .cms-ai-step-wrap:not(:last-child)::after { height: 4px; margin-top: 1.2rem; border-radius: 4px; background: #cdd8ec; }
+#app-shell #cms-ai-wizard .cms-ai-step-wrap:has(.cms-ai-step.is-done)::after { background: var(--teal); }
+#app-shell #cms-ai-wizard .cms-ai-step.is-current .cms-ai-step-num { background: var(--brand-fill); border-color: transparent; background-origin: border-box; color: #fff; }
+#app-shell #cms-ai-wizard .cms-ai-step.is-done .cms-ai-step-num { background: var(--teal); border-color: var(--teal); color: #fff; }
+#app-shell #cms-ai-wizard .cms-ai-step-name { font-size: 0.98rem; color: var(--ink-soft); }
+#app-shell #cms-ai-wizard .cms-ai-step.is-current .cms-ai-step-name { color: var(--purple); }
+#app-shell #cms-ai-wizard .cms-ai-step.is-done .cms-ai-step-name { color: var(--teal); }
+#app-shell #cms-ai-wizard :is(.cms-ai-step, .cms-ai-template):focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
+#app-shell #cms-ai-wizard .cms-ai-step-num { font-variant-numeric: tabular-nums; }
+
+/* What to make: each choice shows the class pictures of its questions. */
+#app-shell #cms-ai-wizard .cms-ai-templates { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+#app-shell #cms-ai-wizard .cms-ai-template { gap: 0.6rem; padding: 1rem; border: 3px solid transparent; border-radius: 20px; box-shadow: var(--shadow); transition: transform 0.15s var(--cms-motion-ease); }
+#app-shell #cms-ai-wizard .cms-ai-template:hover { transform: translateY(-2px); }
+#app-shell #cms-ai-wizard .cms-ai-template.is-selected { outline: none; border-color: var(--purple); background: var(--wash); }
+#app-shell #cms-ai-wizard .cms-ai-template.is-selected:focus-visible { outline: 3px solid var(--purple); }
+#app-shell #cms-ai-wizard .cms-ai-template-name { font-size: 1.15rem; }
+#app-shell #cms-ai-wizard .cms-ai-template-meta { font-size: 0.95rem; }
+#app-shell #cms-ai-wizard .cms-ai-template-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
+.ai-template-type { display: grid; gap: 0.25rem; align-content: start; font-size: 0.85rem; line-height: 1.25; font-weight: 700; color: var(--ink); text-align: center; overflow-wrap: anywhere; }
+.ai-template-type img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: var(--wash); }
+.ai-template-type b { color: var(--purple); font-variant-numeric: tabular-nums; }
+
+/* While AI works, only the steps show: finished, being done now, still to come (cms-ai-wait.js). */
+#app-shell #cms-ai-wizard.is-waiting :is(.cms-ai-step-panel, .cms-ai-nav, .cms-ai-wizard-nav, .cms-ai-change-path, .cms-ai-wizard-summary, .cms-ai-gen-summary, .cms-ai-draft-note, .cms-ai-course-banner) { display: none !important; }
+#app-shell #cms-ai-wizard .cms-ai-gen-progress { border: 0; border-radius: 24px; padding: 1.5rem; background: var(--paper); box-shadow: var(--shadow); }
+#app-shell #cms-ai-wizard.is-waiting .cms-ai-gen-progress { max-width: 46rem; margin: 0 auto; }
+.ai-wait-title { margin: 0 0 1rem; font-size: 1.5rem; }
+.ai-wait-steps { list-style: none; margin: 0 0 1.3rem; padding: 0; display: grid; gap: 0.35rem; }
+.ai-wait-step { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 0.2rem 0.9rem; min-height: 3.4rem; padding: 0.4rem 1rem 0.4rem 0.6rem; border-radius: 16px; font-size: 1.05rem; }
+.ai-wait-mark { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 2px solid #c9d2e3; color: var(--ink-soft); font-weight: 800; }
+.ai-wait-name { font-weight: 700; overflow-wrap: anywhere; }
+.ai-wait-state { font-size: 0.95rem; color: var(--ink-soft); }
+.ai-wait-step.is-now { background: var(--wash); }
+.ai-wait-step.is-now .ai-wait-mark { border: 4px solid #dcc9ea; border-top-color: var(--purple); animation: ai-wait-turn 1s linear infinite; }
+.ai-wait-step.is-now :is(.ai-wait-name, .ai-wait-state) { font-weight: 800; color: var(--purple); }
+.ai-wait-step.is-done .ai-wait-mark { background: var(--teal); border-color: var(--teal); color: #fff; }
+.ai-wait-step.is-done .ai-wait-state { color: var(--teal); font-weight: 700; }
+.ai-wait-step.is-next .ai-wait-name { color: var(--ink-soft); }
+.ai-wait-step.is-failed .ai-wait-mark { background: var(--danger, #b42318); border-color: transparent; color: #fff; }
+.ai-wait-step.is-failed .ai-wait-state { color: var(--danger, #b42318); font-weight: 700; }
+@keyframes ai-wait-turn { to { transform: rotate(1turn); } }
+#app-shell #cms-ai-wizard .cms-ai-gen-progress-label { font-size: 1.05rem; }
+#app-shell #cms-ai-wizard .cms-ai-gen-progress-pct { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+#app-shell #cms-ai-wizard .cms-ai-gen-progress-track { background: #dde6f7; }
+#app-shell #cms-ai-wizard .cms-ai-gen-progress-bar { background: var(--brand-fill); }
+#app-shell #cms-ai-wizard .cms-ai-gen-progress-eta { font-size: 0.95rem; }
+#app-shell #cms-ai-wizard .cms-ai-stop { margin-top: 0.9rem; }
+#app-shell #cms-ai-wizard .cms-ai-wizard-nav .cms-wizard-nav-btn { min-height: 52px; font-size: 1.05rem; }
+#app-shell #cms-ai-wizard .cms-ai-wizard-nav .cms-wizard-nav-btn.primary,
+#app-shell #cms-ai-wizard .cms-ai-wizard-nav .cms-wizard-nav-btn.primary:hover:not(:disabled) { background: var(--brand-fill); }
+#app-shell #cms-ai-wizard .cms-ai-wizard-nav #btn-cms-ai-back { background: var(--paper); border-color: #c9d2e3; }
+#app-shell #cms-ai-wizard .cms-ai-type-badge { background: var(--wash); color: var(--purple); }
+#app-shell #cms-ai-wizard input[type="radio"] { width: 1.4rem; height: 1.4rem; flex: none; accent-color: var(--purple); }
+#app-shell #cms-ai-wizard .cms-ai-gen-progress-bg { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+#app-shell #cms-ai-wizard .cms-ai-gen-progress-bg .hint { font-size: 0.95rem; }
+
+/* AI work that carries on while the teacher does something else. */
+.cms-ai-job-tray { right: 1.25rem; bottom: 1.25rem; width: min(22rem, calc(100vw - 2.5rem)); }
+.cms-ai-job { border: 0; border-radius: 20px; background: var(--paper); box-shadow: 0 14px 40px rgba(52, 67, 86, 0.24); }
+.cms-ai-job.is-error { border: 2px solid var(--danger, #b42318); }
+.cms-ai-job-where { font-size: 0.9rem; color: var(--ink-soft); }
+.cms-ai-job-label { font-size: 1.02rem; color: var(--ink); }
+.cms-ai-job-bar { background: var(--brand-fill); }
+.cms-ai-job.is-done .cms-ai-job-bar { background: var(--teal); }
+.cms-ai-job-note { font-size: 0.92rem; color: var(--ink-soft); }
+
+/* ---------------------------------------------------------------- Community (batch 4) */
+
+.community-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.4rem; margin: 0.2rem 0 0.9rem; }
+#app-shell .community-head h1 { margin: 0; }
+#app-shell #screen-cms-community .community-head .templates-tabs { margin: 0; }
+#app-shell #screen-cms-community .templates-tab { min-height: 44px; font-size: 0.98rem; }
+
+/* One line: find, narrow down, sort, how many. */
+#app-shell .community-filters { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1.1rem; padding: 0; }
+.community-search { position: relative; flex: 1 1 14rem; min-width: 9rem; margin: 0; }
+.community-search .nav-icon { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); color: var(--ink-soft); pointer-events: none; }
+#app-shell .community-filters :is(input, select) { min-height: 48px; margin: 0; border: 2px solid #c9d2e3; border-radius: 999px; background-color: var(--paper); color: var(--ink); font-size: 1rem; }
+#app-shell .community-search input { width: 100%; padding: 0.4rem 1rem 0.4rem 2.7rem; }
+#app-shell .community-filters select { flex: 0 1 auto; width: auto; max-width: 13rem; min-width: 0; font-weight: 700; }
+#app-shell .community-filters select[hidden] { display: none; }
+#app-shell .community-filters :is(input, select):focus-visible { outline: 3px solid var(--purple); outline-offset: 1px; border-color: var(--purple); }
+#cms-community-status.community-count { flex: none; margin: 0 0 0 0.4rem; color: var(--ink-soft); font-size: 0.98rem; }
+#cms-community-status.community-count:empty { display: none; }
+#app-shell :is(#screen-cms-community, .studio-main) .error:empty { display: none; }
+
+#app-shell :is(#community-catalog, #templates-mine-grid) .community-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 1.2rem; }
+.community-card { position: relative; display: flex; flex-direction: column; padding: 0; overflow: hidden; transition: transform 0.18s var(--cms-motion-ease), box-shadow 0.18s ease; }
+.community-card:hover { box-shadow: 0 12px 30px rgba(52, 67, 86, 0.14); transform: translateY(-2px); }
+.community-tag { position: absolute; left: 0.7rem; top: 0.7rem; padding: 0.15rem 0.7rem; border-radius: 999px; background: rgba(255, 253, 248, 0.95); color: var(--purple); font-weight: 800; font-size: 0.88rem; box-shadow: 0 1px 4px rgba(20, 24, 48, 0.25); }
+#app-shell .community-card .card-body { display: flex; flex: 1; flex-direction: column; gap: 0.4rem; padding: 1rem 1.1rem 1.05rem; }
+#app-shell .community-card .card-body h2 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
+.community-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; outline: none; }
+.community-open::after { content: ""; position: absolute; inset: 0; } /* the whole card opens it */
+.community-card:has(.community-open:focus-visible) { outline: 3px solid var(--purple); outline-offset: 3px; }
+.community-desc { margin: 0; color: var(--ink-soft); font-size: 0.95rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#app-shell .community-card .community-card-meta { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+#app-shell .community-card .card-actions { position: relative; display: flex; margin-top: auto; padding-top: 0.6rem; border-top: 0; }
+#app-shell .community-card .card-actions .btn.small { flex: 1; min-height: 44px; padding: 0.4rem 1rem; font-size: 1rem; font-weight: 800; order: 0; text-decoration: none; }
+#app-shell .community-card .cms-community-add-btn:disabled { background: none; border-color: transparent; color: var(--teal); opacity: 1; }
+#app-shell .community-card .cms-community-unshare-btn { border: 2px solid #c9d2e3; background: var(--paper); color: var(--purple); }
+
+.community-empty { display: flex; align-items: center; gap: 1.4rem; padding: 1.2rem 1.6rem; border-radius: 24px; }
+.community-empty[hidden] { display: none; }
+.community-empty p { margin: 0 0 0.6rem; font-size: 1.1rem; max-width: 32rem; }
+
+.cms-community-preview-card { width: min(640px, 100%); padding: 0 1.5rem 1.4rem; border-radius: 24px; background: var(--paper); }
+.cms-community-preview-card > .look-cover { margin: 0 -1.5rem 1.1rem; }
+.cms-community-preview-card > :is(p, h2) { margin: 0 0 0.45rem; text-align: left; }
+.cms-community-preview-card h2 { font-size: 1.5rem; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.cms-community-preview-kicker { color: var(--purple); font-weight: 800; font-size: 0.95rem; }
+.cms-community-preview-close { z-index: 1; width: 44px; height: 44px; border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 1.4rem; box-shadow: 0 2px 10px rgba(20, 24, 48, 0.3); }
+.cms-community-preview-sections { list-style: none; margin: 0.9rem 0 1.1rem; padding: 0; display: grid; gap: 0.4rem; }
+.cms-community-preview-sections li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 1rem; padding: 0.55rem 0.9rem; border-radius: 12px; background: var(--bg); }
+.cms-community-preview-sections span { color: var(--ink-soft); font-size: 0.95rem; }
+.cms-community-preview-actions { position: sticky; bottom: -1.4rem; justify-content: flex-start; margin: 0 -1.5rem -1.4rem; padding: 0.9rem 1.5rem 1.2rem; background: var(--paper); }
+.cms-community-preview-actions .btn { width: auto; min-height: 48px; }
+.cms-community-preview-actions .btn.primary { background: var(--brand-fill); box-shadow: 0 2px 8px rgba(116, 60, 155, 0.24); }
+.cms-community-preview-card :focus-visible, .cms-confirm-card :focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.cms-confirm { z-index: 110; } /* it can ask something about the course that is open */
+.cms-confirm-field { display: grid; gap: 0.35rem; margin: 0 0 1rem; }
+.cms-confirm-field[hidden] { display: none; }
+.cms-confirm-field input { width: 100%; min-height: 48px; border: 2px solid #c9d2e3; border-radius: 14px; padding: 0.4rem 0.9rem; font: inherit; color: var(--ink); }
+
+/* Dialogs are outside #app-shell: the same buttons as inside it. */
+.cms-confirm-card { padding: 1.5rem; border-radius: 24px; background: var(--paper); }
+.cms-confirm-card :is(h2, p) { text-align: left; }
+.cms-confirm-card h2 { margin: 0 0 0.4rem; font-size: 1.35rem; color: var(--ink); }
+.cms-confirm-actions { margin-top: 1.2rem; flex-wrap: nowrap; }
+.cms-confirm-actions .btn { width: auto; min-width: 7rem; min-height: 48px; margin: 0; border-radius: 999px; font-size: 1rem; font-weight: 800; }
+.cms-confirm-actions .btn.secondary { background: var(--paper); border: 2px solid #c9d2e3; color: var(--purple); }
+.cms-confirm-actions .btn.primary { background: var(--brand-fill); color: #fff; }
+body.cms-light .cms-confirm-actions .btn.cms-danger { background: #b42318 !important; border: 0; color: #fff !important; } /* style.css sets them with !important */
+
+/* ---------------------------------------------------------------- autoclass studio (batch 4) */
+
+.studio-page { background: var(--bg); }
+.studio-page .topbar { position: sticky; top: 0; z-index: 20; }
+.studio-page .topbar > .studio-tokens { margin-right: auto; align-self: center; background: var(--wash); color: var(--purple); font-variant-numeric: tabular-nums; }
+.studio-page .studio-main { max-width: none; margin: 0; padding: 0.6rem clamp(1.25rem, 2.5vw, 2.75rem) 4rem; }
+.studio-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0.2rem 0 1.1rem; }
+#app-shell .studio-head h1 { margin: 0; overflow-wrap: anywhere; }
+.studio-head-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-left: auto; }
+.studio-head > .hint { flex: 1 0 100%; margin: 0; }
+
+#app-shell .studio-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 1.2rem; margin: 0; }
+#app-shell .studio-list > .community-empty { grid-column: 1 / -1; }
+#app-shell .studio-lesson { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; transition: transform 0.18s var(--cms-motion-ease), box-shadow 0.18s ease; }
+#app-shell .studio-lesson:hover { box-shadow: 0 12px 30px rgba(52, 67, 86, 0.14); transform: translateY(-2px); }
+#app-shell .studio-lesson .card-body { display: flex; flex: 1; flex-direction: column; gap: 0.35rem; padding: 1rem 1.1rem 1.05rem; }
+#app-shell .studio-lesson h2 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
+.studio-lesson h2 a { color: inherit; text-decoration: none; overflow-wrap: anywhere; outline: none; }
+.studio-lesson h2 a::after { content: ""; position: absolute; inset: 0; } /* the whole card opens it */
+.studio-lesson:has(h2 a:focus-visible) { outline: 3px solid var(--purple); outline-offset: 3px; }
+.studio-lesson .card-actions { position: relative; display: flex; align-items: center; gap: 0.5rem; margin-top: auto; padding-top: 0.6rem; }
+#app-shell .studio-lesson .card-actions .btn { flex: 1; min-height: 44px; font-size: 1rem; }
+.studio-lesson .studio-status { flex: 1; text-align: center; }
+.studio-cover-emoji { position: absolute; right: 0.9rem; top: 0.7rem; font-size: 3rem; line-height: 1; }
+
+/* The parts and the save box stay under the top bar. */
+.studio-page :is(.studio-rail, .studio-side) { top: 4.9rem; max-height: calc(100vh - 5.6rem); }
+.studio-page .studio-card, .studio-page .studio-section { border-radius: 20px; }
+.studio-page :is(.field, .studio-row, .studio-ai-row, .answers-filter) :is(input:not([type="checkbox"], [type="file"]), textarea, select) { background-color: #fff; border: 2px solid #c9d2e3; border-radius: 14px; }
+.studio-page.cms-light :is(input, textarea, select):focus-visible { outline: 3px solid var(--purple); outline-offset: 1px; border-color: var(--purple); box-shadow: none; }
+#new-panel { max-width: 46rem; }
+#new-panel .field { margin-bottom: 0.9rem; }
+#new-panel .studio-row { justify-content: flex-start; }
+.studio-section > header { flex-wrap: wrap; }
+.studio-section > header h2 { flex: 1 0 auto; }
+.studio-section > header .btn { flex: none; }
+.studio-page input[type="checkbox"] { width: 1.4rem; height: 1.4rem; accent-color: var(--purple); }
+.studio-page input[type="file"]::file-selector-button { min-height: 40px; margin-right: 0.8rem; padding: 0.3rem 1rem; border: 2px solid #c9d2e3; border-radius: 999px; background: var(--paper); color: var(--purple); font: inherit; font-weight: 800; }
+.answers-filter { margin: 0 0 0 auto; }
+.studio-page .studio-rail-item.on { border-color: var(--purple); background: var(--wash); }
+.studio-page .studio-rail-item:hover { border-color: #dcc9ea; }
+.studio-page .studio-rail-item:focus-visible { outline: 3px solid var(--purple); outline-offset: -3px; }
+.studio-page .studio-rail-text small { color: var(--ink-soft); }
+
+/* ---------------------------------------------------------------- sign in (batch 4) */
+
+/* The host's login page (rn/apps/host LoginStage): sky, white card, the logo on its edge. */
+#screen-cms-login.signin-wrap { position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; padding: 1.25rem; overflow: hidden; background: #cfe4fb; }
+.login-sky { position: absolute; inset: 0; z-index: -1; background: url("/assets/cms/login-sky.webp") center / cover; }
+.login-sky video { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.8s ease; }
+.login-sky video.is-on { opacity: 1; }
+.login-language { position: absolute; right: 1.25rem; top: 1.25rem; z-index: 2; display: flex; align-items: center; gap: 0.5rem; min-height: 48px; margin: 0; padding: 0 0.4rem 0 1rem; border-radius: 999px; background: rgba(255, 255, 255, 0.94); color: var(--ink); box-shadow: 0 2px 10px rgba(52, 67, 86, 0.16); }
+.login-language select { min-height: 44px; border: 0; background-color: transparent; color: inherit; font: inherit; font-weight: 700; outline: none; }
+.login-language:focus-within { outline: 3px solid var(--purple); outline-offset: 2px; }
+
+.login-card { position: relative; width: min(45rem, 100%); margin-top: 6.5rem; padding: 7.5rem clamp(1.25rem, 5vw, 3.6rem) 2.4rem; border: 3px solid transparent; border-radius: 32px; background: linear-gradient(#fff, #fff) padding-box, var(--brand-fill) border-box; box-shadow: 0 24px 60px rgba(52, 40, 110, 0.24); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.2rem; }
+.login-card > * { grid-column: 1 / -1; }
+.login-logo { top: 0; width: 15rem; height: 15rem; transform: translate(-50%, -52%); object-fit: contain; }
+.login-card h1 { margin: 0; text-align: center; font-size: clamp(1.5rem, 3vw, 2rem); color: var(--ink); }
+.login-field { display: grid; gap: 0.35rem; text-align: left; }
+.login-field:has(#cms-login-username), .login-field:has(#cms-login-password) { grid-column: auto; }
+.login-field label { font-weight: 800; color: var(--ink); }
+.login-field input { width: 100%; min-height: 3.5rem; padding: 0.4rem 1.1rem; border: 2px solid #c9d2e3; border-radius: 20px; background: #fff; color: var(--ink); font: inherit; font-size: 1.1rem; }
+.login-field input:focus { outline: 3px solid rgba(45, 115, 181, 0.35); border-color: #2d73b5; }
+.login-card .error { margin: 0; text-align: center; font-weight: 700; }
+.login-card .error:empty { display: none; }
+.login-go { justify-self: center; min-width: min(20rem, 100%); min-height: 4rem; margin: 0.4rem 0 0.6rem; padding: 0.5rem 2.5rem; border: 4px solid #fff; border-radius: 999px; background: var(--brand-fill); background-origin: border-box; color: #fff; font: inherit; font-size: 1.35rem; font-weight: 800; cursor: pointer; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12), 0 8px 0 rgba(116, 60, 155, 0.45), 0 12px 22px rgba(116, 60, 155, 0.22); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+.login-go:hover { filter: brightness(1.06); }
+.login-go:active { transform: translateY(5px); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12), 0 3px 0 rgba(116, 60, 155, 0.45); }
+.login-go:focus-visible { outline: 4px solid #2d73b5; outline-offset: 4px; }
+.login-go.is-busy { cursor: progress; opacity: 0.85; }
+.login-go.is-fail { background: linear-gradient(135deg, #e0474f, #c62831); }
+
 /* ---------------------------------------------------------------- narrower screens */
 
 /* Teacher iPads: the menu is a rail with the word under each icon, so the page keeps its width. */
@@ -596,7 +814,15 @@ body.cms-light { background: var(--bg); color: var(--ink); }
   .progress-overall .look-ring.is-huge > span { font-size: 1.5rem; }
   .home-week-facts { grid-template-columns: 1fr 1fr; gap: 0 1.5rem; }
 }
+@media (max-width: 1300px) and (min-width: 981px) {
+  .studio-edit { grid-template-columns: 11rem minmax(0, 1fr) 15rem; gap: 1rem; }
+}
 @media (max-width: 900px) {
+  #app-shell .community-filters { flex-wrap: wrap; }
+  /* Two covers side by side with the biggest text too. */
+  #app-shell :is(#community-catalog, #templates-mine-grid) .community-grid, #app-shell .studio-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); gap: 1rem; }
+  .community-search { flex: 1 0 100%; }
+  #cms-community-status.community-count { margin-left: auto; }
   .course-main { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 0.4rem 1.4rem; padding: 1.2rem; }
   .course-more-fields { gap: 0 1.4rem; padding-inline: 1.2rem; }
   /* The buttons go under the title, which needs the width. */
@@ -642,12 +868,29 @@ body.cms-light { background: var(--bg); color: var(--ink); }
   #app-shell #cms-tab-sections .cms-section-card-toolbar .cms-remove-section { margin-left: auto; }
   .progress-table-wrap { padding-inline: 0.8rem; }
   .home-empty .row { justify-content: center; }
+  .community-empty { flex-direction: column; text-align: center; }
+  .studio-head-actions { margin-left: 0; }
+  .ai-wait-step { grid-template-columns: 2.4rem minmax(0, 1fr); }
+  .ai-wait-state { grid-column: 2; }
+  .login-card { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Signing in fits a low window without scrolling. */
+@media (max-height: 820px) {
+  .login-card { margin-top: 3.5rem; padding-top: 4.8rem; padding-bottom: 1.4rem; gap: 0.7rem 1.2rem; }
+  .login-logo { width: 10.5rem; height: 10.5rem; }
+  .login-field input { min-height: 3rem; }
+  .login-go { min-height: 3.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .look-skeleton, .score-bar i { animation: none; }
   .path-face, .cms-type-card, #app-shell summary::before { transition: none !important; }
   .path-stop:hover .path-face, .cms-type-card:hover { transform: none; }
+  .ai-wait-step.is-now .ai-wait-mark { animation: none; }
+  .login-sky video, .login-go { transition: none; }
+  #app-shell #cms-ai-wizard .cms-ai-template, #app-shell #cms-ai-wizard .cms-ai-template:hover,
+  .community-card, .community-card:hover, #app-shell .studio-lesson, #app-shell .studio-lesson:hover,
   .course-card, .course-card:hover,
   #app-shell :is(.btn-teach, .topbar-host), #app-shell :is(.btn-teach, .topbar-host):active { transition: none; transform: none; }
 }

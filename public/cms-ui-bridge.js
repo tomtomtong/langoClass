@@ -2,21 +2,9 @@
  * Bridges the reference CMS UI to existing cms.js API handlers.
  */
 (function cmsUiBridge() {
-  const COMING_SOON_MSG = "Coming Soon";
-
-  function showComingSoonToast(feature) {
-    const msg = feature ? `${feature} — ${COMING_SOON_MSG}` : COMING_SOON_MSG;
-    if (typeof showCmsToast === "function") showCmsToast(msg, { variant: "info" });
-    else if (typeof window.alert === "function") window.alert(msg);
-  }
-
-  window.cmsComingSoon = showComingSoonToast;
-
   // The home page's own words, in the CMS languages (English for the rest).
   const HOME_MESSAGES = {
     en: {
-      "cms.nav.settings": "Settings",
-      "cms.nav.language": "Language",
       "cms.agent.hello": "Hi! I can help with courses, sections, AI exercises, sharing and teaching. What do you need?",
       "cms.homeDash.host": "Teach",
       "cms.homeDash.morning": "Good morning, {name}",
@@ -115,8 +103,6 @@
       "cms.autoclass.lang.ja": "Japanese",
     },
     "zh-TW": {
-      "cms.nav.settings": "設定",
-      "cms.nav.language": "語言",
       "cms.agent.hello": "您好！課程、單元、AI 出題、分享和上課，我都可以幫忙。想做什麼？",
       "cms.homeDash.morning": "早安，{name}",
       "cms.homeDash.afternoon": "午安，{name}",
@@ -215,8 +201,6 @@
       "cms.autoclass.lang.ja": "日文",
     },
     yue: {
-      "cms.nav.settings": "設定",
-      "cms.nav.language": "語言",
       "cms.agent.hello": "你好！課程、單元、AI 出題、分享同上堂，我都幫到手。想做啲乜？",
       "cms.homeDash.morning": "早晨，{name}",
       "cms.homeDash.afternoon": "午安，{name}",
@@ -315,8 +299,6 @@
       "cms.autoclass.lang.ja": "日文",
     },
     "zh-CN": {
-      "cms.nav.settings": "设置",
-      "cms.nav.language": "语言",
       "cms.agent.hello": "您好！课程、单元、AI 出题、分享和上课，我都可以帮忙。想做什么？",
       "cms.homeDash.morning": "早上好，{name}",
       "cms.homeDash.afternoon": "下午好，{name}",
@@ -498,32 +480,7 @@
 
   // ---- Shared pieces of the new look (Home and My courses) ----
 
-  // The host's own colours for a course with no cover (rn/apps/host colourOf), so a course looks
-  // the same in both places.
-  const COVER_COLOURS = [
-    ["#7C3AED", "#DB2777"],
-    ["#0F766E", "#0369A1"],
-    ["#C2410C", "#BE123C"],
-    ["#1D4ED8", "#6D28D9"],
-  ];
-
-  function coverMarkup(name, banner) {
-    const url = banner && typeof courseBannerUrl === "function" ? courseBannerUrl({ banner }) : "";
-    if (url) return `<img class="look-cover-img" alt="" loading="lazy" src="${escapeHtml(url)}" data-cover-name="${escapeHtml(name || "")}" />`;
-    const sum = [...String(name || "")].reduce((n, ch) => n + ch.codePointAt(0), 0);
-    const [from, to] = COVER_COLOURS[sum % COVER_COLOURS.length];
-    return `<div class="look-cover-name" aria-hidden="true" style="background:linear-gradient(135deg,${from},${to})"><span>${escapeHtml(name || "")}</span></div>`;
-  }
-  window.cmsCoverMarkup = coverMarkup;
-  // A cover that no longer loads becomes the coloured one (error events do not bubble: capture).
-  document.addEventListener(
-    "error",
-    (event) => {
-      const img = event.target;
-      if (img?.classList?.contains("look-cover-img")) img.outerHTML = coverMarkup(img.dataset.coverName, "");
-    },
-    true
-  );
+  const coverMarkup = window.cmsCoverMarkup; // cms-cover.js
 
   // A progress ring. It only repeats the "13 / 20" text beside it, so screen readers skip it.
   function ringMarkup(percent, cls = "") {
@@ -769,17 +726,6 @@
     if (map && window.state?.coursesLoaded) window.renderCmsHomeWidgets(Promise.resolve(map)).catch(() => {});
   });
 
-  function wireComingSoonInteractions() {
-    document.getElementById("community-main")?.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      showComingSoonToast("Category filters");
-    });
-    document.getElementById("community-sub")?.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      showComingSoonToast("Category filters");
-    });
-  }
-
   function wireSidebarNav() {
     document.querySelectorAll("[data-nav]").forEach((btn) => {
       btn.addEventListener("click", (event) => {
@@ -840,8 +786,7 @@
       });
       if (minePanel) minePanel.hidden = !isMine;
       if (communityPanel) communityPanel.hidden = isMine;
-      if (isMine) showComingSoonToast("My templates");
-      else if (typeof renderCommunityList === "function") renderCommunityList();
+      if (typeof setCommunityView === "function") setCommunityView(isMine ? "mine" : "community");
     });
   }
 
@@ -911,7 +856,6 @@
   document.addEventListener("DOMContentLoaded", () => {
     wireSidebarNav();
     wireHomeQuickActions();
-    wireComingSoonInteractions();
     wireCoursesTabs();
     wireTemplatesTabs();
     wireMenus();

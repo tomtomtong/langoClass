@@ -1,44 +1,57 @@
 <!doctype html>
-<html lang="zh-HK">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>學員意見 · Lango</title>
+  <title>Students' answers · Lango</title>
   <link rel="icon" href="/favicon.ico" />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/cms.css" />
   <link rel="stylesheet" href="/cms-compat.css" />
   <link rel="stylesheet" href="/autoclass-studio.css" />
+  <link rel="stylesheet" href="/cms-look.css" />
   <link rel="stylesheet" href="/autoclass-answers.css" />
+  <script>
+    document.documentElement.dataset.cmsTheme = "light";
+    document.documentElement.dataset.cmsTextSize = "lg";
+  </script>
 </head>
-<body class="cms-page studio-page">
+<body class="cms-light studio-page">
   <!-- What students said to an autoclass open question (a memory, an opinion, feedback on the class),
        kept after class. Signed in with the CMS login; GET /api/autoclass/answers returns only the
        signed-in teacher's own rooms (worker/answer-store.js). -->
-  <header class="studio-top">
-    <a class="btn ghost small" href="/autoclass-studio.html">‹ 返回 Autoclass 課堂</a>
-    <h1>學員意見</h1>
-  </header>
+  <!-- The frame of the CMS: cms-frame.js fills in the menu and the tools. -->
+  <div id="app-shell" class="app-shell">
+    <aside class="sidebar"></aside>
+    <div class="app-content">
+      <header class="topbar topbar-tools"></header>
+      <script src="/i18n.js"></script>
+      <script src="/i18n-cms.js"></script>
+      <script src="/cms-frame.js"></script>
 
-  <main class="studio-main">
-    <p class="error" id="answers-error" role="alert"></p>
+      <main class="app-main studio-main">
+        <header class="studio-head">
+          <a class="btn ghost small" href="/autoclass-studio.html" data-i18n="answers.back">‹ Autoclass lessons</a>
+          <h1 data-i18n="answers.title">Students' answers</h1>
+          <label class="answers-filter" id="answers-filter" hidden><span class="visually-hidden" data-i18n="answers.lesson">Lesson</span><select id="answers-lesson"></select></label>
+          <p class="hint" data-i18n="answers.hint">What students said to an open question, written down. Only the teacher of the class can see it.</p>
+        </header>
+        <p class="error" id="answers-error" role="alert"></p>
 
-    <section id="view-signin" class="paper studio-card" hidden>
-      <h2>請先登入</h2>
-      <p>先打開 CMS 登入，再返嚟呢度。</p>
-      <a class="btn primary" href="/cms.html">打開 CMS</a>
-    </section>
+        <section id="view-signin" class="paper studio-card" hidden>
+          <h2 data-i18n="answers.signinTitle">Sign in first</h2>
+          <p data-i18n="answers.signinBody">Open the CMS and sign in, then come back here.</p>
+          <a class="btn primary" href="/cms.html" data-i18n="answers.openCms">Open the CMS</a>
+        </section>
 
-    <section id="view-answers" hidden>
-      <div class="studio-row">
-        <p class="hint">學員喺開放題（分享、意見）錄音講嘅說話，會以文字儲存喺度。只有開課嘅老師睇到。</p>
-        <label class="field answers-filter"><span>堂課</span><select id="answers-lesson"></select></label>
-      </div>
-      <p class="hint" id="answers-empty" hidden>仲未有學員意見。上堂時學員喺開放題錄音之後，就會出現喺度。</p>
-      <div id="answers-list" class="answers-list"></div>
-    </section>
-  </main>
+        <section id="view-answers" hidden>
+          <div class="paper community-empty" id="answers-empty" hidden><img class="empty-tommy" src="/assets/cms/tommy-book.webp" alt="" /><p data-i18n="answers.empty">No answers yet. They appear here after students speak to an open question in class.</p></div>
+          <div id="answers-list" class="answers-list"></div>
+        </section>
+      </main>
+    </div>
+  </div>
 
   <script src="/autoclass-answers.js"></script>
 </body>

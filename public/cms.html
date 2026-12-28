@@ -21,26 +21,31 @@
   </script>
 </head>
 <body class="cms-light">
+  <!-- The host's login page (rn/apps/host LoginStage): sky, the parrot on the card, the big button. -->
   <section id="screen-cms-login" class="signin-wrap screen active">
-    <form class="paper signin-card" id="signin-form" onsubmit="return false">
-      <img class="signin-logo" src="/assets/login/langoclass_logo.svg" alt="Lango Classroom" />
-      <p class="kicker" data-i18n="cms.brand">Course CMS</p>
-      <h1 data-i18n="cms.login.headline">Prep the lesson. Host it live.</h1>
-      <h2 data-i18n="cms.login.title">Sign in</h2>
-      <div class="field">
+    <div class="login-sky" id="cms-login-sky" aria-hidden="true"></div>
+    <label class="login-language">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.7 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.7-3.8-9S9.4 5.6 12 3z"/></svg>
+      <span class="visually-hidden" data-i18n="cms.nav.language">Language</span>
+      <select id="cms-login-language"></select>
+    </label>
+    <form class="login-card" id="signin-form">
+      <img class="login-logo" src="/assets/cms/logo.webp" alt="Lango Classroom" width="340" height="340" />
+      <h1 data-i18n="cms.login.heading">Lango course studio</h1>
+      <div class="login-field">
         <label for="cms-login-school-code" data-i18n="cms.login.schoolCode">School code (optional)</label>
         <input id="cms-login-school-code" type="text" autocomplete="organization" autocapitalize="characters" spellcheck="false" />
       </div>
-      <div class="field">
+      <div class="login-field">
         <label for="cms-login-username" data-i18n="cms.login.username">Username or email</label>
-        <input id="cms-login-username" type="text" autocomplete="username" />
+        <input id="cms-login-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" />
       </div>
-      <div class="field">
+      <div class="login-field">
         <label for="cms-login-password" data-i18n="cms.login.password">Password</label>
         <input id="cms-login-password" type="password" autocomplete="current-password" />
       </div>
-      <p class="error" id="cms-login-error"></p>
-      <button class="btn primary" type="button" id="btn-cms-login" data-i18n="login.button">Login</button>
+      <p class="error" id="cms-login-error" role="alert"></p>
+      <button class="login-go" type="submit" id="btn-cms-login"><span data-i18n="login.button">Login</span></button>
     </form>
   </section>
 
@@ -194,68 +199,46 @@
     </section>
 
     <section id="screen-cms-community" class="screen">
-      <div class="screen-head">
-        <div>
-          <p class="kicker" data-i18n="cms.nav.community">Community</p>
-          <h1 data-i18n="cms.community.title">Community</h1>
+      <div class="community-head">
+        <h1 data-i18n="cms.community.title">Community</h1>
+        <div class="courses-tabs templates-tabs" id="templates-tabs" role="tablist" aria-label="Community" data-i18n="cms.community.title" data-i18n-attr="aria-label">
+          <button class="courses-tab templates-tab active" type="button" role="tab" id="tab-community" data-templates-tab="community" aria-controls="templates-community-panel" aria-selected="true"><span data-i18n="cms.community.all">All courses</span></button>
+          <button class="courses-tab templates-tab" type="button" role="tab" id="tab-community-mine" data-templates-tab="mine" aria-controls="templates-mine-panel" aria-selected="false"><span data-i18n="cms.templates.mine">Shared by me</span></button>
         </div>
       </div>
-      <div class="templates-tabs" id="templates-tabs" role="tablist">
-        <button class="templates-tab" type="button" role="tab" data-templates-tab="mine" aria-selected="false"><span data-i18n="cms.templates.mine">Shared by me</span></button>
-        <button class="templates-tab active" type="button" role="tab" data-templates-tab="community" aria-selected="true"><span data-i18n="cms.nav.community">Community</span></button>
-      </div>
-      <div id="templates-mine-panel" class="templates-panel" role="tabpanel" hidden>
-        <p class="hint templates-panel-hint" data-i18n="cms.templates.mineHint">Course templates you have created for this account.</p>
-        <div id="templates-mine-empty" class="paper empty" hidden>
-          <p data-i18n="cms.templates.mineEmpty">You have not created any course templates yet. Build a course in My courses, then share it to the Community.</p>
+      <div id="templates-mine-panel" class="templates-panel" role="tabpanel" aria-labelledby="tab-community-mine" hidden>
+        <p class="error" id="templates-mine-error" role="alert"></p>
+        <div id="templates-mine-empty" class="paper community-empty" hidden>
+          <img class="empty-tommy" src="/assets/cms/tommy-book.webp" alt="" />
+          <p data-i18n="cms.templates.mineEmpty">You have not shared any courses yet. Build a course in My courses, then share it to Community.</p>
         </div>
-        <div class="community-grid" id="templates-mine-grid"></div>
+        <div id="templates-mine-grid"></div>
       </div>
-      <div id="templates-community-panel" class="templates-panel" role="tabpanel">
-        <p class="hint templates-panel-hint" data-i18n="cms.community.panelHint">Pick a course you like, then press “Add to My courses”. That is all.</p>
-        <div class="paper community-filters">
-          <div class="community-filter-grid">
-            <div class="field community-filter-search">
-              <label class="field-label" for="cms-community-search" data-i18n="cms.community.search">Search</label>
-              <input id="cms-community-search" type="search" placeholder="Search title, author, or description" data-i18n="cms.community.searchPlaceholder" data-i18n-attr="placeholder" />
-            </div>
-            <div class="field">
-              <label class="field-label" for="community-main" data-i18n="cms.ui.mainCategory">Main category</label>
-              <select id="community-main" disabled><option value="" data-i18n="cms.ui.allCategories">All categories</option></select>
-            </div>
-            <div class="field">
-              <label class="field-label" for="community-sub" data-i18n="cms.ui.subcategory">Subcategory</label>
-              <select id="community-sub" disabled><option value="" data-i18n="cms.ui.allSubcategories">All subcategories</option></select>
-            </div>
-            <div class="field">
-              <label class="field-label" for="cms-community-level" data-i18n="cms.community.level">Level</label>
-              <select id="cms-community-level" aria-label="Filter by level" data-i18n="cms.ui.filterLevel" data-i18n-attr="aria-label">
-                <option value="all" data-i18n="cms.community.allLevels">All levels</option>
-              </select>
-            </div>
-            <div class="field">
-              <label class="field-label" for="cms-community-lang" data-i18n="cms.community.language">Language</label>
-              <select id="cms-community-lang" aria-label="Filter by language" data-i18n="cms.community.filterLang" data-i18n-attr="aria-label">
-                <option value="all" data-i18n="cms.community.allLangs">All languages</option>
-              </select>
-            </div>
-            <div class="field">
-              <label class="field-label" for="cms-community-sort" data-i18n="cms.community.sort">Sort</label>
-              <select id="cms-community-sort" aria-label="Sort community courses" data-i18n="cms.community.sortAria" data-i18n-attr="aria-label">
-                <option value="featured" data-i18n="cms.community.featured">Featured</option>
-                <option value="newest" data-i18n="cms.community.newest">Newest</option>
-                <option value="popular" data-i18n="cms.community.popular">Most added</option>
-              </select>
-            </div>
+      <div id="templates-community-panel" class="templates-panel" role="tabpanel" aria-labelledby="tab-community">
+        <div class="community-filters" role="search">
+          <label class="community-search">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+            <span class="visually-hidden" data-i18n="cms.community.search">Search</span>
+            <input id="cms-community-search" type="search" placeholder="Search title, author, or description" data-i18n="cms.community.searchPlaceholder" data-i18n-attr="placeholder" />
+          </label>
+          <select id="cms-community-level" aria-label="Filter by level" data-i18n="cms.ui.filterLevel" data-i18n-attr="aria-label" hidden></select>
+          <select id="cms-community-lang" aria-label="Filter by language" data-i18n="cms.community.filterLang" data-i18n-attr="aria-label"></select>
+          <select id="cms-community-sort" aria-label="Sort community courses" data-i18n="cms.community.sortAria" data-i18n-attr="aria-label">
+            <option value="featured" data-i18n="cms.community.featured">Featured</option>
+            <option value="newest" data-i18n="cms.community.newest">Newest</option>
+            <option value="popular" data-i18n="cms.community.popular">Most added</option>
+          </select>
+          <p class="community-count" id="cms-community-status" role="status"></p>
+        </div>
+        <p class="error" id="cms-community-error" role="alert"></p>
+        <div id="community-catalog"></div>
+        <div id="community-empty" class="paper community-empty" hidden>
+          <img class="empty-tommy" src="/assets/cms/tommy-book.webp" alt="" />
+          <div>
+            <p id="community-empty-text"></p>
+            <button type="button" class="btn ghost small" id="btn-community-clear" data-i18n="cms.community.clear">Show every course</button>
           </div>
         </div>
-        <div id="community-catalog"></div>
-        <div id="community-empty" class="paper empty" hidden>
-          <p data-i18n="cms.community.emptyCopy">No public courses match your search yet.</p>
-        </div>
-      <div id="cms-community-list" class="cms-community-list" hidden aria-hidden="true"></div>
-      <p class="status-msg" id="cms-community-status"></p>
-      <p class="error" id="cms-community-error"></p>
       </div>
     </section>
 
@@ -829,8 +812,11 @@
 
               <p class="error" id="cms-ai-error"></p>
               <div class="cms-ai-gen-progress" id="cms-ai-gen-progress" hidden>
+                <!-- The steps of this run and the one being done now (cms-ai-wait.js). -->
+                <h2 class="ai-wait-title" id="cms-ai-gen-title" hidden></h2>
+                <ol class="ai-wait-steps" id="cms-ai-gen-steps" hidden></ol>
                 <div class="row cms-ai-gen-progress-head">
-                  <p class="cms-ai-gen-progress-label" id="cms-ai-gen-progress-label"></p>
+                  <p class="cms-ai-gen-progress-label" id="cms-ai-gen-progress-label" role="status"></p>
                   <span class="cms-ai-gen-progress-pct" id="cms-ai-gen-progress-pct" aria-hidden="true">0%</span>
                 </div>
                 <div
@@ -896,6 +882,7 @@
     <div class="cms-confirm-card" role="dialog" aria-modal="true" aria-labelledby="cms-confirm-title" aria-describedby="cms-confirm-body">
       <h2 id="cms-confirm-title">Remove this section?</h2>
       <p id="cms-confirm-body" data-i18n="cms.ui.confirmBody">This will also delete its exercises.</p>
+      <label class="cms-confirm-field" id="cms-confirm-field" hidden><span></span><textarea id="cms-confirm-input" rows="2" maxlength="300"></textarea></label>
       <div class="cms-confirm-actions">
         <button type="button" class="btn secondary" id="btn-cms-confirm-cancel" data-i18n="cms.confirm.cancel">Cancel</button>
         <button type="button" class="btn cms-danger" id="btn-cms-confirm-ok" data-i18n="cms.sections.removeConfirm">Remove</button>
@@ -919,17 +906,15 @@
     <div class="cms-community-preview-backdrop" id="cms-community-preview-backdrop"></div>
     <div class="cms-community-preview-card" role="dialog" aria-modal="true" aria-labelledby="cms-community-preview-title">
       <button type="button" class="cms-icon-btn cms-community-preview-close" id="btn-community-preview-close" aria-label="Close preview" data-i18n="cms.community.closePreview" data-i18n-attr="aria-label">×</button>
+      <div class="look-cover" id="cms-community-preview-cover"></div>
       <p class="cms-community-preview-kicker" id="cms-community-preview-kicker">Community course</p>
       <h2 id="cms-community-preview-title">Course</h2>
       <p class="hint" id="cms-community-preview-meta"></p>
       <p id="cms-community-preview-copy"></p>
       <ul class="cms-community-preview-sections" id="cms-community-preview-sections"></ul>
       <div class="cms-community-preview-actions">
-        <button type="button" class="btn primary cms-cta" id="btn-community-preview-add">
-          <span data-i18n="cms.community.add">Add to My courses</span>
-          <span class="cms-btn-glyph" aria-hidden="true">→</span>
-        </button>
-        <button type="button" class="btn secondary" id="btn-community-preview-report" data-i18n="cms.community.report">Report</button>
+        <button type="button" class="btn primary" id="btn-community-preview-add"><span data-i18n="cms.community.add">Add to My courses</span></button>
+        <button type="button" class="btn ghost" id="btn-community-preview-report" data-i18n="cms.community.report">Report</button>
       </div>
       <p class="error" id="cms-community-preview-error"></p>
     </div>
@@ -1144,10 +1129,12 @@
   <script src="/lango-gsap.js"></script>
   <script src="/lecture-player.js"></script>
   <script src="/slides-player.js"></script>
+  <script src="/cms-cover.js"></script>
   <script src="/cms-ui-bridge.js"></script>
   <script src="/class-progress.js"></script>
   <script src="/cms-class-progress.js"></script>
   <script src="/cms-course-editor.js"></script>
+  <script src="/cms-ai-wait.js"></script>
   <script src="/turnstile.js"></script>
   <script src="/cms.js"></script>
 

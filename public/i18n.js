@@ -2081,6 +2081,23 @@
     }
   }
 
+  // The browser's own language, when it is one of ours (Hong Kong and Macau read Cantonese).
+  function browserLocale() {
+    const chinese = (tag) => (/^yue|-(HK|MO)\b/i.test(tag) ? "yue" : /-(TW|Hant)\b/i.test(tag) ? "zh-TW" : "zh-CN");
+    const tags = typeof navigator === "undefined" ? [] : navigator.languages || [navigator.language || ""];
+    for (const tag of tags) {
+      const code = /^(zh|yue)\b/i.test(tag) ? chinese(tag) : tag.split("-")[0].toLowerCase();
+      if (LOCALES.some((locale) => locale.code === code)) return code;
+    }
+    return null;
+  }
+
+  // Until someone chooses a language, the page speaks the browser's. Not saved: it is not a choice.
+  function useBrowserLocale() {
+    const code = readStoredLocale() ? null : browserLocale();
+    if (code) setLocale(code, { persist: false });
+  }
+
   function init({ locale } = {}) {
     const preferred = locale || readStoredLocale() || document.documentElement.lang || "en";
     setLocale(preferred, { persist: Boolean(locale || readStoredLocale()), apply: true });
@@ -2104,6 +2121,7 @@
   global.LangoI18n = {
     LOCALES,
     STORAGE_LOCALE_KEY,
+    useBrowserLocale,
     t,
     setLocale,
     getLocale,
