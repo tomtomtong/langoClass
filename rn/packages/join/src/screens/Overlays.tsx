@@ -9,7 +9,7 @@ import { useI18n, type Tokens } from "@lango/ui";
 import type { ApplianceRoom, PollRoom, ReactionsRoom, SpellRoom, TutorRoom } from "../activities/useOverlays.ts";
 import type { MicCardRoom } from "../activities/useMicCard.ts";
 import type { RecordPhase } from "../activities/common.ts";
-import { Body, Button, Title, css, useStyles } from "./kit.tsx";
+import { Body, Button, Title, css, useStyles, isAdult } from "./kit.tsx";
 
 // A card over a dimmed screen: for short things that interrupt (a vote, a mic request). `plain` is
 // for a task the student works at for minutes (the writing pad, the play-along machine): a page of its own, no dimming, no
@@ -275,7 +275,7 @@ const MODE_SETTLE_MS = 900;
 // `inline`: a row of its own under the question, not floating over it.
 export function DockButton({ room, record, inline }: { room: TutorRoom; record?: DockRecord | null; inline?: boolean }) {
   const { t } = useI18n();
-  const { tokens, big } = useStyles();
+  const { tokens, big, adult } = useStyles();
   const s = makeStyles(tokens);
   const asking = room.busy;
   const mode: "ask" | "answer" | null = asking ? "ask" : record ? "answer" : room.shown ? "ask" : null;
@@ -330,7 +330,7 @@ export function DockButton({ room, record, inline }: { room: TutorRoom; record?:
               s.dockRound,
               { width: size, height: size, borderRadius: size / 2, borderWidth: answer ? 5 : 3 },
               answer && s.recordRound,
-              answer && !recording ? css({ backgroundImage: "radial-gradient(circle at 36% 26%, #FFE9A8, #FECA57 45%, #FF9F43)", boxShadow: "0 7px 0 #A85C23, 0 14px 24px rgba(0,0,0,0.28)" }) : null,
+              answer && !recording && !adult ? css({ backgroundImage: "radial-gradient(circle at 36% 26%, #FFE9A8, #FECA57 45%, #FF9F43)", boxShadow: "0 7px 0 #A85C23, 0 14px 24px rgba(0,0,0,0.28)" }) : null,
               recording && s.recordingRound,
               off && s.askLocked,
               pressed && s.pressed,
@@ -423,7 +423,7 @@ function makeStyles(t: Tokens) {
     dockCol: { alignItems: "center", gap: 6 },
     dockRound: { backgroundColor: t.color.primary, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
     askLocked: { opacity: 0.5 },
-    recordRound: { backgroundColor: "#FEB84D" },
+    recordRound: { backgroundColor: isAdult(t) ? "#F9C688" : "#FEB84D" },
     recordingRound: { backgroundColor: t.color.wrong },
     meterBubble: { flexShrink: 1, maxWidth: 260, gap: 4, marginBottom: 28, padding: t.space.sm, borderRadius: t.radius.md, backgroundColor: "rgba(255,255,255,0.96)" },
     meterOver: { alignSelf: "stretch", maxWidth: 420, width: "100%", marginBottom: 0, marginHorizontal: "auto", padding: t.space.md, borderWidth: 2, borderColor: t.color.line },

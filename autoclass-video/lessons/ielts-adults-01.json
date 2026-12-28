@@ -35,106 +35,106 @@
   ],
   "analysis": {
     "leadIn": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Let’s see how you did.",
+      "Here are the class results.",
+      "Let’s look at your answers."
     ],
     "allRight": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Everyone got there. That was careful work.",
+      "All of you got it. Well done.",
+      "A full set of good answers."
     ],
     "mostRight": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Most of you got it. Let’s check why it works.",
+      "Most answers are right. Good work.",
+      "That was clear to most of you."
     ],
     "mixed": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "The class is divided, so this one is worth a closer look.",
+      "We have a split. Let’s compare.",
+      "About half of you got it. Let’s go through it."
     ],
     "mostWrong": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Many of you were close. Let’s see what was missing.",
+      "This one is easy to miss. We’ll go through it together.",
+      "A few of you got it. Let’s see how."
     ],
     "noneRight": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Nearly there. Let’s see what was missing.",
+      "That was a hard one. We’ll go through it together.",
+      "Not yet, and that’s fine. This is why we practise."
     ],
     "noAnswers": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "No answers came in. Try the next one on your phone.",
+      "I didn’t receive an answer. Let’s look at it together.",
+      "Nothing came through that time. Join in on the next one."
     ],
     "singleRight": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "That’s right. Well done.",
+      "Yes. You got it.",
+      "Good. That is exactly it."
     ],
     "singleWrong": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Close. Let’s see what was missing.",
+      "Not quite. Here is the difference.",
+      "Nearly. Let’s check it again."
     ],
     "someSilent": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Some answers didn’t arrive. Try the next one, even when you aren’t sure.",
+      "A few phones were quiet. In the test, always give an answer.",
+      "Not everyone answered in time. Join in on the next one."
     ]
   },
   "speakAnalysis": {
     "leadIn": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Let’s hear how that sounded.",
+      "Here is how clearly each word came through.",
+      "Let’s look at your speaking."
     ],
     "allRight": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Every phone understood you clearly. Well done.",
+      "Clear speaking from everyone.",
+      "That came through clearly across the class."
     ],
     "mostRight": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Most of you came through clearly.",
+      "Clear speaking from most of the class.",
+      "Good. Most sentences were easy to follow."
     ],
     "mixed": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Some sentences were clearer than others. Slow down on the key words.",
+      "A mixed result. Give the last sound of each word a little more time.",
+      "Some of you were easy to follow. Let’s keep practising."
     ],
     "mostWrong": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "That sentence was difficult to catch. Try it again at a slower pace.",
+      "Many words ran together. Pause before the reason.",
+      "Let’s take that one more slowly next time."
     ],
     "noneRight": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "The phones found that hard to hear. Move closer and speak a little slower.",
+      "That one didn’t come through well. We can practise it again.",
+      "Not clear yet. Try short groups of words."
     ],
     "noAnswers": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "I didn’t receive any recordings. Press the button before you speak.",
+      "No recordings came in that time.",
+      "It was quiet that time. You can practise it after class."
     ],
     "singleRight": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "That was clear and easy to follow.",
+      "Well said. I heard each part.",
+      "Clear speaking. Well done."
     ],
     "singleWrong": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Some words were hard to catch. Slow down a little.",
+      "Nearly. Give the key words more time.",
+      "Try it once more in two short parts."
     ],
     "someSilent": [
-      "Let’s look at the evidence.",
-      "Think about the order of events.",
-      "Which phrase helped you decide?"
+      "Some recordings didn’t arrive. Check the button next time.",
+      "A few phones were quiet. Join in on the next one.",
+      "We didn’t hear from everyone. You can practise this later."
     ]
   },
   "tutor": {
@@ -222,62 +222,40 @@
       "kind": "ask",
       "q": "Where does your day begin?",
       "ask": "Choose a routine you know well. Say hello, give your first name, and tell me where your day usually begins.",
-      "reveal": "Thank you. Keep that routine in mind.",
+      "reveal": "Thank you. Keep that routine in mind. You’ll use it today.",
       "seconds": 30,
       "warmup": true
     },
     {
-      "tommy": "off",
-      "bgm": "silent",
-      "kind": "ask",
-      "q": "What do you usually do before you start work or study?",
-      "ask": "What do you usually do before you start work or study?",
-      "reveal": "Keep that first answer in mind for later.",
-      "seconds": 30,
-      "open": true
-    },
-    {
-      "tommy": "off",
-      "bgm": "silent",
-      "kind": "quiz",
-      "clip": {
-        "src": "/uploads/autoclass/_media/ielts-01-interview.mp3",
-        "seconds": 23
-      },
-      "intro": "Dan tried the same question twice. Which answer gives you a clearer picture of his morning?",
-      "q": "What did Dan do before the first call?",
-      "options": [
-        "Finish a report",
-        "Meet his team",
-        "Make a booking"
-      ],
-      "correct": 0,
-      "line": "Finish a report",
-      "reveal": "He finished a report. Time with the team came later.",
-      "timeLimit": 25,
-      "ask": "What did Dan do before the first call? A. Finish a report. B. Meet his team. C. Make a booking."
-    },
-    {
-      "tommy": "off",
-      "bgm": "silent",
+      "tommy": "side",
+      "bgm": "lobby",
       "kind": "teach",
       "layout": "build",
       "title": [
-        "A closer look"
+        "Today’s goal"
       ],
-      "say": "Both answers were relevant. What made the second one clearer?",
+      "say": "By the end of this lesson, you’ll turn a short answer into a full one. Here is what you are preparing for.",
       "pairs": [
         {
           "emoji": "01",
-          "home": "Reason",
-          "sentence": "I arrive early because the office is quiet.",
-          "say": "A quiet office explains why he arrives early."
+          "home": "Speaking Part 1",
+          "sentence": "Four to five minutes of questions about your life.",
+          "chip": "TEST",
+          "say": "In Speaking Part 1, the examiner asks about familiar things. Your work, your studies, your home. It lasts four to five minutes."
         },
         {
           "emoji": "02",
-          "home": "Example",
-          "sentence": "Yesterday I finished a report before the first call.",
-          "say": "Dan gives us a reason. The office is quiet. Then he takes us to a particular morning. We can picture him finishing that report."
+          "home": "What they listen for",
+          "sentence": "Can you keep going? Is it clear? Is the grammar right?",
+          "chip": "MARKS",
+          "say": "The examiner listens to how easily you keep going, your vocabulary, your grammar, and your pronunciation. Nobody checks if your story is exciting."
+        },
+        {
+          "emoji": "03",
+          "home": "Your goal today",
+          "sentence": "Answer, reason, example. In two or three sentences.",
+          "chip": "GOAL",
+          "say": "So today you need one pattern. Answer, then a reason, then an example. First, let’s hear how you answer now."
         }
       ]
     },
@@ -286,20 +264,248 @@
       "bgm": "silent",
       "kind": "ask",
       "q": "What do you usually do before you start work or study?",
-      "ask": "You don't need a long answer. Choose one detail that helps the listener understand you. Give it another try. What do you usually do before you start work or study?",
-      "reveal": "Think of one difference between your answers.",
-      "seconds": 30,
+      "ask": "This is your first try. Answer the way you normally would. What do you usually do before you start work or study?",
+      "reveal": "Good. Remember what you said. You’ll answer it again later and compare.",
+      "seconds": 40,
       "open": true
     },
     {
       "tommy": "off",
       "bgm": "silent",
-      "kind": "quiz",
-      "clip": {
-        "src": "/uploads/autoclass/_media/ielts-01-handover.mp3",
-        "seconds": 20
+      "kind": "fact",
+      "art": {
+        "scene": "wp-short-answer"
       },
-      "intro": "Ryan and Chris are planning a workshop. Listen for what they agree to do first.",
+      "hook": "Watch: too short",
+      "hookSay": "Now watch Dan try the same question with Jessica. Listen to how much he gives her.",
+      "bubble": "Watch: too short",
+      "say": "Dan says one short sentence, so Jessica has to ask him why.",
+      "why": "She had to ask twice.",
+      "whySay": "Dan’s English is correct. But Jessica had to ask again to get more. In the test, you want to give her that yourself.",
+      "card": "Don’t wait for “why?”",
+      "detectives": false,
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "What do you usually do before you start work or study?"
+        },
+        {
+          "speaker": "Dan",
+          "text": "I usually get to the office early."
+        },
+        {
+          "speaker": "Jessica",
+          "text": "I see. And why is that?"
+        },
+        {
+          "speaker": "Dan",
+          "text": "Um. It’s quiet."
+        }
+      ]
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "fact",
+      "art": {
+        "scene": "wp-build-answer"
+      },
+      "hook": "Watch: Dan builds it",
+      "hookSay": "Dan’s answer was correct, but it stopped too soon. Chris helps him build it.",
+      "bubble": "Watch: Dan builds it",
+      "say": "Chris helps Dan add a reason, and then one real morning.",
+      "why": "Same idea, three steps.",
+      "whySay": "Dan kept his first sentence. He only added a reason and one real morning. That took him ten seconds.",
+      "card": "Answer + reason + example",
+      "detectives": false,
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "You’ve answered the question. That’s step one. Now tell me why."
+        },
+        {
+          "speaker": "Dan",
+          "text": "I usually get to the office early because it’s quiet."
+        },
+        {
+          "speaker": "Chris",
+          "text": "Better. Now give me one real morning."
+        },
+        {
+          "speaker": "Dan",
+          "text": "Yesterday I finished a report before the first call."
+        },
+        {
+          "speaker": "Chris",
+          "text": "There it is. An answer, a reason, and an example. That’s a full answer."
+        }
+      ]
+    },
+    {
+      "tommy": "side",
+      "bgm": "silent",
+      "kind": "teach",
+      "layout": "build",
+      "title": [
+        "Answer, Reason, Example"
+      ],
+      "say": "Let’s write down what Dan did. Three short steps, always in this order.",
+      "pairs": [
+        {
+          "emoji": "01",
+          "home": "Answer",
+          "sentence": "I usually get to the office early.",
+          "chip": "1",
+          "say": "Step one. Answer the question straight away. Use the words of the question to help you start."
+        },
+        {
+          "emoji": "02",
+          "home": "Reason",
+          "sentence": "because it’s quiet.",
+          "chip": "2",
+          "say": "Step two. Add because, and give one reason. The examiner doesn’t need to ask you why."
+        },
+        {
+          "emoji": "03",
+          "home": "Example",
+          "sentence": "Yesterday I finished a report before the first call.",
+          "chip": "3",
+          "say": "Step three. Give one real moment. Yesterday, last week, this morning. Then stop. You’ve said enough."
+        }
+      ]
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "quiz",
+      "q": "Which part of Dan’s answer is the example?",
+      "options": [
+        "It’s quiet in the office",
+        "He finished a report yesterday",
+        "He gets to the office early"
+      ],
+      "correct": 1,
+      "line": "He finished a report yesterday",
+      "reveal": "He finished a report yesterday. It happened once, on a real morning, so it’s his example.",
+      "timeLimit": 25,
+      "ask": "Which part of Dan’s answer is the example? A. It’s quiet in the office. B. He finished a report yesterday. C. He gets to the office early.",
+      "wrongLines": {
+        "It’s quiet in the office": [
+          "It’s quiet is his reason. It tells us why he goes early."
+        ],
+        "He gets to the office early": [
+          "He gets there early is his direct answer. It comes first."
+        ]
+      },
+      "clip": {
+        "src": "/uploads/autoclass/_media/ielts-01-interview.mp3",
+        "seconds": 23
+      },
+      "intro": "Here are both of Dan’s answers. Listen for the answer, the reason, and the example."
+    },
+    {
+      "tommy": "side",
+      "bgm": "silent",
+      "kind": "teach",
+      "layout": "build",
+      "title": [
+        "Phrases you can use"
+      ],
+      "say": "Here are two sentence patterns. Listen first, then say them with me.",
+      "pairs": [
+        {
+          "emoji": "01",
+          "home": "I usually … because …",
+          "sentence": "I usually walk to work because it wakes me up.",
+          "chip": "SAY",
+          "say": "Use this one for your answer and your reason. I usually walk to work because it wakes me up.",
+          "repeat": "Your turn. I usually walk to work because it wakes me up."
+        },
+        {
+          "emoji": "02",
+          "home": "For example, yesterday …",
+          "sentence": "For example, yesterday I planned my whole day on the way.",
+          "chip": "SAY",
+          "say": "Use this one for your example. For example, yesterday I planned my whole day on the way.",
+          "repeat": "Your turn. For example, yesterday I planned my whole day on the way."
+        }
+      ]
+    },
+    {
+      "tommy": "bust",
+      "bgm": "silent",
+      "kind": "teach",
+      "layout": "build",
+      "title": [
+        "Two tenses, two jobs"
+      ],
+      "say": "Look at the verbs. The examiner will notice when you change tense correctly.",
+      "pairs": [
+        {
+          "emoji": "01",
+          "home": "Every day",
+          "sentence": "I usually check my messages first.",
+          "chip": "NOW",
+          "say": "For a habit, use the present. I usually check my messages first. Not I am usually check."
+        },
+        {
+          "emoji": "02",
+          "home": "One day",
+          "sentence": "Yesterday I checked my calendar first.",
+          "chip": "PAST",
+          "say": "For your example, use the past. Yesterday I checked my calendar first. Listen for the end of checked."
+        }
+      ]
+    },
+    {
+      "tommy": "side",
+      "bgm": "silent",
+      "kind": "quiz",
+      "q": "Which sentence is correct?",
+      "options": [
+        "Yesterday I finish my report early.",
+        "Yesterday I finished my report early.",
+        "I am usually finish my report early."
+      ],
+      "correct": 1,
+      "line": "Yesterday I finished my report early.",
+      "reveal": "Yesterday tells us it is over, so we need the past. Yesterday I finished my report early.",
+      "timeLimit": 25,
+      "ask": "Which sentence is correct? A. Yesterday I finish my report early. B. Yesterday I finished my report early. C. I am usually finish my report early.",
+      "wrongLines": {
+        "Yesterday I finish my report early.": [
+          "Yesterday needs the past. Finish becomes finished."
+        ],
+        "I am usually finish my report early.": [
+          "Usually goes with the simple present. I usually finish. We don’t need am."
+        ]
+      }
+    },
+    {
+      "tommy": "side",
+      "bgm": "silent",
+      "kind": "speak",
+      "language": "en",
+      "sentence": "I usually arrive early because the office is quiet.",
+      "emoji": "🎙️",
+      "seconds": 25,
+      "ask": "Now for clear speaking. Take a small pause before because. I usually arrive early because the office is quiet.",
+      "again": "Listen to the two parts. I usually arrive early. Because the office is quiet."
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "ask",
+      "q": "What do you usually do before you start work or study?",
+      "ask": "Now answer your first question again. This time use all three steps. What do you usually do before you start work or study?",
+      "answer": "A direct answer, a reason with because, and one real example from a particular day. It needs all three.",
+      "reveal": "Look at your phone. It shows what was clear, and what to work on next. Now compare it with your first try. Did you add a reason and one real moment?",
+      "seconds": 45
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "quiz",
       "q": "What will they do first on Saturday?",
       "options": [
         "Check the microphones",
@@ -308,41 +514,78 @@
       ],
       "correct": 2,
       "line": "Put out the name cards",
-      "reveal": "They will put out the name cards. The sound check has to wait for the technician.",
+      "reveal": "They will put out the name cards. The first idea changed, so the first thing you hear isn’t always the answer.",
       "timeLimit": 25,
-      "ask": "What will they do first on Saturday? A. Check the microphones. B. Meet the technician. C. Put out the name cards."
+      "ask": "What will they do first on Saturday? A. Check the microphones. B. Meet the technician. C. Put out the name cards.",
+      "wrongLines": {
+        "Check the microphones": [
+          "That was Ryan’s first idea. Then Chris changed the plan."
+        ],
+        "Meet the technician": [
+          "The technician comes at eight thirty. They start before that."
+        ]
+      },
+      "clip": {
+        "src": "/uploads/autoclass/_media/ielts-01-handover.mp3",
+        "seconds": 20
+      },
+      "intro": "The Listening test uses everyday talk too. Ryan and Chris are planning a workshop. Listen for the plan they agree on."
     },
     {
       "tommy": "off",
       "bgm": "silent",
-      "kind": "ask",
-      "q": "When do you find it easiest to concentrate?",
-      "ask": "When do you find it easiest to concentrate?",
-      "reveal": "Which detail helped the listener picture that time?",
-      "seconds": 30,
-      "open": true
+      "kind": "fact",
+      "art": {
+        "scene": "wp-change-of-plan"
+      },
+      "hook": "Watch: the plan changes",
+      "hookSay": "Let’s watch that conversation again, and see where the plan changes.",
+      "bubble": "Watch: the plan changes",
+      "say": "Ryan wants to test the microphones. Chris suggests the name cards first, and Ryan agrees.",
+      "why": "The first idea was crossed out.",
+      "whySay": "You heard microphones first, but they agreed on the name cards. In the Listening test, wait until both people agree.",
+      "card": "Wait until they agree",
+      "detectives": false,
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "Shall we test the microphones first?"
+        },
+        {
+          "speaker": "Chris",
+          "text": "The technician won’t arrive until eight thirty. Can we put out the name cards first?"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "That works. Name cards first, then the microphones."
+        }
+      ]
     },
     {
       "tommy": "side",
-      "bgm": "lobby",
+      "bgm": "silent",
       "kind": "teach",
       "layout": "build",
       "title": [
-        "A fresh example"
+        "Hear the change"
       ],
-      "say": "Consider this response.",
+      "say": "Speakers often change their minds in the Listening test. These phrases warn you.",
       "pairs": [
         {
           "emoji": "01",
-          "home": "Direct answer",
-          "sentence": "I concentrate best on the train.",
-          "say": "Here's one possible answer. I concentrate best on the train. Yesterday I read a whole chapter before I reached my stop."
+          "home": "Can we … first?",
+          "sentence": "Can we put out the name cards first?",
+          "chip": "WAIT",
+          "say": "This one means a new idea is coming. Keep your pencil up and don’t write yet.",
+          "repeat": "Say it with me. Can we put out the name cards first?"
         },
         {
           "emoji": "02",
-          "home": "Your next step",
-          "sentence": "Choose one adjustment for tomorrow.",
-          "say": "Think back to your last answer. What could you change to make it easier for someone to picture that moment?"
+          "home": "That works.",
+          "sentence": "That works. Name cards first.",
+          "chip": "WRITE",
+          "say": "This one means they agree. Now write your answer.",
+          "repeat": "Say it with me. That works. Name cards first."
         }
       ]
     },
@@ -350,38 +593,70 @@
       "tommy": "off",
       "bgm": "silent",
       "kind": "ask",
-      "q": "What will you try next?",
-      "ask": "Would you give a clearer answer, a reason, or a personal example?",
-      "reveal": "Keep that goal for tomorrow.",
-      "seconds": 30,
-      "open": true
+      "q": "When do you find it easiest to concentrate?",
+      "ask": "Here is a new question, with the same three steps. When do you find it easiest to concentrate?",
+      "answer": "A time or place, a reason with because, and one real example from a particular day. It needs all three.",
+      "reveal": "Read the comment on your phone. You used the same pattern on a new question. That’s exactly what you’ll do in the test.",
+      "seconds": 45
+    },
+    {
+      "tommy": "side",
+      "bgm": "lobby",
+      "kind": "teach",
+      "layout": "build",
+      "title": [
+        "One full answer"
+      ],
+      "say": "Here is one way to answer it. Listen for the three steps.",
+      "pairs": [
+        {
+          "emoji": "01",
+          "home": "Answer and reason",
+          "sentence": "I concentrate best on the train because nobody needs me there.",
+          "chip": "1 + 2",
+          "say": "I concentrate best on the train because nobody needs me there. That is the answer and the reason."
+        },
+        {
+          "emoji": "02",
+          "home": "Example",
+          "sentence": "Yesterday I read a whole chapter before my stop.",
+          "chip": "3",
+          "say": "Yesterday I read a whole chapter before my stop. One real day, in the past tense."
+        }
+      ]
     },
     {
       "tommy": "bust",
       "bgm": "silent",
       "kind": "qa",
       "title": "Ask Tommy",
-      "say": "What would you like to ask about developing an answer?",
-      "close": "Thank you. Let’s take one prompt away.",
+      "say": "What would you like to ask about building an answer?",
+      "close": "Thank you. Let’s finish with what to remember.",
       "seconds": 90
     }
   ],
   "outro": {
     "rows": [
       [
-        "01",
+        "1",
         "Answer",
-        "the",
-        "question"
+        "the question",
+        "first"
       ],
       [
-        "02",
+        "2",
         "Add",
-        "one",
-        "useful detail"
+        "because and",
+        "one reason"
+      ],
+      [
+        "3",
+        "Give",
+        "one real",
+        "example"
       ]
     ],
-    "say": "Before your next call, try describing one small habit. Give a reason or a real example. Next time, we'll listen for a change of plan.",
-    "bye": "What small habit makes your mornings easier?"
+    "say": "Three things to keep. Answer first. Add because and one reason. Then give one real example, in the past tense.",
+    "bye": "Before your next call, try it once out loud. See you in the next lesson."
   }
 }

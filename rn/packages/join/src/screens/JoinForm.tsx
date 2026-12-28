@@ -30,6 +30,10 @@ export function randomName(locale: string): string {
   return `${pick(parts.adj)}${parts.sep}${pick(parts.noun)}${parts.sep}${Math.floor(Math.random() * 90) + 10}`.slice(0, 40);
 }
 
+function guestName(): string {
+  return `Guest ${Math.floor(Math.random() * 900) + 100}`;
+}
+
 export function JoinForm({
   initialPin,
   initialName,
@@ -51,9 +55,10 @@ export function JoinForm({
   const { t, locale } = useI18n();
   const [pin, setPin] = useState(normalizePin(initialPin));
   // Scanned the QR code with no name: suggest one; the student can keep it or type their own.
-  const [suggested] = useState(() => (!initialName && normalizePin(initialPin).length === 6 ? randomName(locale) : ""));
+  // An adult class gets no "Happy Panda".
+  const { tokens, adult } = useStyles();
+  const [suggested] = useState(() => (initialName || normalizePin(initialPin).length !== 6 ? "" : adult ? guestName() : randomName(locale)));
   const [name, setName] = useState(initialName || suggested);
-  const { tokens } = useStyles();
   const pinRef = useRef<TextInput>(null);
   const nameRef = useRef<TextInput>(null);
   const [editRoom, setEditRoom] = useState(pin.length !== 6 || !!error || !!errorKey);

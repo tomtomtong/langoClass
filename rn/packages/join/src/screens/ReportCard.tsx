@@ -17,9 +17,10 @@ type ReportProps = { data: ClassReportData; name: string; corn: number; ticket?:
 
 export function ReportCard({ data, name, corn, ticket = "", origin = "" }: ReportProps) {
   const { t } = useI18n();
+  const { adult } = useStyles();
   const [failed, setFailed] = useState(false);
   if (Platform.OS !== "web" || !canMakeReportPdf() || !hasReport(data)) return null;
-  const info = () => ({ t, name: name || "", corn, dateText: new Date().toLocaleDateString() });
+  const info = () => ({ t, name: name || "", corn, adult, dateText: new Date().toLocaleDateString() });
   const make = async () => {
     try {
       setFailed(false);

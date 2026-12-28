@@ -36,4 +36,22 @@ The original piano motif and its three excerpts were generated with OpenAI Sound
 
 ### Group adaptation
 
-Run `node docs/ielts-adults/lesson-01/room.mjs /path/to/room` to build the media tree, validate the group lesson and refresh autoclass-video/lessons/ielts-adults-01.json. This local import draft uses the existing editorial host theme. Jessica and Dan appear in the interview clip, Ryan and Chris in the workshop clip. The host voices its own instructions. The two versions have different layouts, prompts and Q&A. The individual player has the custom adult design, private recordings and inline directions. The lesson was saved to D1 on 2026-12-28 with its voice lines cached. The class page has its own look for it (public/autoclass-ielts.css): English controls, the adult cast, and Jessica's recorded question for the interview scenes. The React host has the same look (rn/apps/host/src/AdultLesson.tsx, keyed on the lesson id in rn/packages/core/src/autoclass/adult.ts) and plays the two listening clips. It lists only published lessons, so the lesson must be published before a teacher can pick it there. The student phones still show the cartoon Tommy. Real-device review is still pending.
+Run `node docs/ielts-adults/lesson-01/room.mjs /path/to/room` to build the media tree, validate the group lesson and refresh autoclass-video/lessons/ielts-adults-01.json. This local import draft uses the existing editorial host theme. Jessica and Dan appear in the interview clip, Ryan and Chris in the workshop clip. The host voices its own instructions. The two versions have different layouts, prompts and Q&A. The individual player has the custom adult design, private recordings and inline directions. The lesson was saved to D1 on 2026-12-28 with its voice lines cached. The class page has its own look for it (public/autoclass-ielts.css): English controls, the adult cast, and Jessica's recorded question for the interview scenes. The React host has the same look (rn/apps/host/src/AdultLesson.tsx, keyed on the lesson id in rn/packages/core/src/autoclass/adult.ts) and plays the two listening clips. It lists only published lessons, so the lesson must be published before a teacher can pick it there. The student phones have the same look (theme `workplace`). Real-device review is still pending.
+
+### Group lesson, second version: it teaches
+
+The first group version asked questions and set quizzes, and explained little. This one has a goal, a model, language to use and a marked second try. `room.mjs` holds the script.
+
+| Part | Scenes | What the class does | Tommy | Sound |
+| --- | --- | --- | --- | --- |
+| Start | Warm-up, today's goal | Says hello, learns what Part 1 is and what the examiner listens for | Side | Theme under the goal |
+| First try | Jessica's question | Answers as usual, not marked | Off, Jessica asks | None while recording |
+| Watch | `wp-short-answer`, `wp-build-answer` | Sees a short answer fail, then Chris and Dan build it on a whiteboard | Off | None |
+| The pattern | Answer, Reason, Example, then a quiz on the interview clip | Finds the example in Dan's answer | Side, off for the clip | None under the clip |
+| Language | Two phrases said together, two tenses, spot the correct sentence, one sentence aloud | Repeats, chooses, records | Side, bust, side | None |
+| Second try | Jessica's question again | Answers again. The AI marks it for an answer, a reason and an example, and the phone says what is missing | Off | None while recording |
+| Listening | Handover clip, `wp-change-of-plan`, two warning phrases | Hears a plan change, sees it crossed out, repeats the phrases | Off, then side | None under the clip |
+| Transfer | New question, one full answer | Uses the pattern again, then compares with a model | Off, then side | Theme under the model |
+| End | Questions, recap | Asks Tommy, takes away three steps | Bust, then full | Theme |
+
+The cast act with the words. On the story pages each turn of the dialogue sets everyone's pose and what is on the board (`acts` in public/autoclass-scenes/workplace-story.js). On the React host Tommy's pose follows each sentence (`coachPose`), and in a clip the one who is heard gestures while the other listens (`clipTurn`, timed to the two recordings). They breathe, and only the pose changes under reduced motion. The six drawn poses are all there are: more would need new artwork.

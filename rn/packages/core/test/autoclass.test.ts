@@ -180,6 +180,9 @@ test("the phones' look: the teacher's choice, else the lesson's", () => {
   assert.equal(phonesTheme("mist", "elderly"), "mist");
   assert.equal(phonesTheme("", undefined), "");
   assert.equal(phonesTheme("", "neon"), "", "an unknown look is the default");
+  assert.equal(phonesTheme("", "mist", "ielts-adults-01"), "workplace", "a lesson for adults has its own look");
+  assert.equal(phonesTheme("elderly", "mist", "ielts-adults-01"), "elderly", "the teacher can still pick another");
+  assert.equal(phonesTheme("", "mist", "hk-nostalgia"), "mist");
 });
 
 test("a poll's teaching scenes play for the top choice, or the first two on a tie, and none with no votes", () => {
@@ -187,4 +190,17 @@ test("a poll's teaching scenes play for the top choice, or the first two on a ti
   assert.deepEqual(Autoclass.pollPicks([2, 0, 2, 2]), [0, 2]);
   assert.deepEqual(Autoclass.pollPicks([0, 0, 0]), []);
   assert.deepEqual(Autoclass.pollPicks([]), []);
+});
+
+test("the adult cast act with the words: a sentence picks Tommy's pose, and the one heard in a clip gestures", () => {
+  const { coachPose, clipTurn, clipCast } = Autoclass;
+  assert.equal(coachPose("Welcome to Life and Work.", 0), "wave");
+  assert.equal(coachPose("What would you like to ask?", 3), "think");
+  assert.equal(coachPose("Step two.", 1), "point");
+  assert.equal(coachPose("Thank you.", 2), "thumbsUp");
+  assert.ok(new Set([0, 1, 2, 3].map((n) => coachPose("It lasts four minutes.", n))).size > 1, "he does not stand still");
+  const clip = "/uploads/autoclass/_media/ielts-01-interview.mp3";
+  assert.deepEqual([0, 5, 9, 14].map((s) => clipTurn(clip, s)?.who), ["jessica", "dan", "jessica", "dan"]);
+  assert.equal(clipTurn("/other.mp3", 3), null);
+  assert.deepEqual(clipCast("ielts-adults-01", clip).map((c) => c.who), ["jessica", "dan"]);
 });

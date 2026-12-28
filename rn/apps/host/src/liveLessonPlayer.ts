@@ -520,6 +520,19 @@ export function useLiveBgm(player: LiveLessonPlayer) {
   return choice;
 }
 
+// Whether the lesson is playing (not paused, and not stopped for the class).
+export function useLiveRunning(player: LiveLessonPlayer) {
+  const [running, setRunning] = useState(player.playing);
+  useEffect(() => {
+    setRunning(player.playing);
+    const sub = player.addListener("playingChange", (e: { isPlaying: boolean }) => setRunning(e.isPlaying));
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
+  return running;
+}
+
 // What Tommy is saying now ("" when he is not).
 export function useLiveCaption(player: LiveLessonPlayer) {
   const [caption, setCaption] = useState(player.caption);

@@ -3,6 +3,7 @@
 // `at`; the big screen sends that question to the phones, waits for the answers, plays on into the
 // reveal, then pauses once more at `result.at` for the results page.
 import type { CmsExercise } from "../host/api.ts";
+import { isAdultLesson } from "./adult.ts";
 import type { Line } from "./analysis.ts";
 
 export type CueResult = { at: number; key?: string; wrong?: Record<string, Line[]> };
@@ -107,7 +108,9 @@ export function lessonMediaUrl(origin: string, path: string | null | undefined):
 export const PHONE_LOOKS = ["", "standard", "mist", "elderly"] as const;
 export type PhoneLook = (typeof PHONE_LOOKS)[number];
 
-export function phonesTheme(choice: string, lessonTheme?: string): "" | "mist" | "elderly" {
+// A lesson for adult learners has its own look, "workplace", unless the teacher picks another.
+export function phonesTheme(choice: string, lessonTheme?: string, lessonId?: string): "" | "mist" | "elderly" | "workplace" {
+  if (!choice && isAdultLesson(lessonId)) return "workplace";
   const pick = choice === "standard" ? "" : choice || lessonTheme || "";
   if (pick === "paper-collage") return "mist";
   return pick === "mist" || pick === "elderly" ? pick : "";

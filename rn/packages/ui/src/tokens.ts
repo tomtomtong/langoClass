@@ -103,6 +103,14 @@ const workplace: Tokens = {
     line: "#CED9D6", primary: "#09695F", onPrimary: "#FFFFFF",
     correct: "#0B6B3C", wrong: "#9B2F2F", selection: "#142E40",
   },
+  // A to D as on the big screen (core autoclass/look.ts OPTION_COLORS).
+  options: [
+    { bg: "#E838A8", fg: "#FFFFFF" },
+    { bg: "#FFE566", fg: "#4B2E83" },
+    { bg: "#5C3A9E", fg: "#FFFFFF" },
+    { bg: "#45E0E8", fg: "#1A3D42" },
+    ...base.options.slice(4),
+  ],
   radius: { md: 10, lg: 16 },
 };
 

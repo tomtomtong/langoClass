@@ -63,7 +63,8 @@ export type PlayerScreen =
     }
   | { name: "ended"; statusKey: string };
 
-export type RoomLook = { theme: "" | "elderly" | "mist"; uiLocale: string; signUp: string };
+export type RoomLook = { theme: "" | "elderly" | "mist" | "workplace"; uiLocale: string; signUp: string };
+const LOOKS = ["elderly", "mist", "workplace"] as const;
 
 export type PlayerState = {
   screen: PlayerScreen;
@@ -132,7 +133,7 @@ export function isClosedRoomJoinError(ack: JoinSessionAck | undefined): boolean 
 function applyLook(look: RoomLook, data: any): RoomLook {
   if (!data || typeof data !== "object") return look;
   const next = { ...look };
-  if (data.theme != null) next.theme = data.theme === "elderly" ? "elderly" : data.theme === "mist" ? "mist" : "";
+  if (data.theme != null) next.theme = LOOKS.find((look) => look === data.theme) || "";
   if (typeof data.uiLocale === "string" && data.uiLocale) next.uiLocale = data.uiLocale;
   // The lesson's own sign-up link for guests (the room only passes on an https lango.ai link).
   if (typeof data.signUp === "string") next.signUp = data.signUp;

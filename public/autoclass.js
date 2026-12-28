@@ -303,6 +303,8 @@
   function chosenTheme() {
     const look = lookChoice;
     if (look === "standard") return "";
+    // A lesson for adult learners has its own look on the phones (rn core phonesTheme).
+    if (!look && LESSON === "ielts-adults-01") return "workplace";
     const theme = look || state.lesson?.theme || "";
     return theme === "paper-collage" ? "mist" : theme;
   }

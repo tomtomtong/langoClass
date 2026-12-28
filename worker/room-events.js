@@ -277,7 +277,8 @@ export function lessonSummaryOf(value) {
 // with the lesson's theme. null when the host did not say, so a reconnect keeps the room's theme.
 // "mist" is the default look on a plain light-blue background (the teacher's choice on the autoclass
 // page); "elderly" brings big type and buttons as well.
-export const JOIN_THEMES = ["elderly", "mist"];
+// "workplace" is the look of the lessons for adult learners (Lango IELTS): navy, cream and teal.
+export const JOIN_THEMES = ["elderly", "mist", "workplace"];
 function themeOf(data) {
   if (data.theme != null) return JOIN_THEMES.includes(data.theme) ? data.theme : "";
   if (data.variant === "hk-elderly") return "elderly";

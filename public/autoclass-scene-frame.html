@@ -79,6 +79,34 @@
         for (const body of cast.values()) body.style.filter = body === active ? "drop-shadow(0 0 8px #ffbd27) brightness(1.08)" : "";
       });
     }
+    // A scene whose people act with the words (drawn.acts, workplace-story.js): each time another character starts to
+    // speak, everyone takes the poses of that turn, and what the turn says goes up on the board.
+    if (drawn.acts) {
+      let turn = 0, last = "", timers = [];
+      const show = (id, on) => gsap.to(`#${id}`, { opacity: on ? 1 : 0, duration: reduced ? 0 : 0.35, overwrite: true });
+      const strike = (name, view) => {
+        const cell = document.getElementById(`sc-pose-${name}`);
+        if (!cell || cell.getAttribute("viewBox") === view) return;
+        cell.setAttribute("viewBox", view);
+        // A small settle, so the new pose reads as a movement and not a cut.
+        const body = cell.parentElement.nextElementSibling;
+        if (!reduced) gsap.fromTo(body, { y: 7 }, { y: 0, duration: 0.38, ease: "back.out(2.4)", overwrite: true });
+      };
+      addEventListener("message", (e) => {
+        if (e.source !== parent || e.origin !== location.origin || e.data?.cf !== "speaker") return;
+        const speaker = String(e.data.speaker || "");
+        if (!speaker || speaker === last) return;
+        last = speaker;
+        const now = drawn.acts[turn++];
+        if (!now) return;
+        timers.forEach(clearTimeout);
+        timers = [];
+        for (const [name, views] of Object.entries(now.poses))
+          views.forEach((view, i) => (i ? timers.push(setTimeout(strike, i * 1900, name, view)) : strike(name, view)));
+        now.show.forEach((id) => show(id, true));
+        now.hide.forEach((id) => show(id, false));
+      });
+    }
     tell("scene-ready");
   }
 </script>

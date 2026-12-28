@@ -1,11 +1,11 @@
 // Small building blocks for the join screens. Every look draws the same screens: the standard one is
 // the night sky and cream cards of the big screen ("night"), the elderly and "mist" ones a plain
-// light page. Sizes and colours come from the theme tokens, so the elderly look gets 64pt targets and
+// light page, and the lessons for adult learners (the workplace tokens) a cream one with navy. Sizes and colours come from the theme tokens, so the elderly look gets 64pt targets and
 // big type without extra code.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
-import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
-import { studentHue, studentInitials } from "@lango/core";
-import { useI18n, useTokens, type Tokens } from "@lango/ui";
+import { AccessibilityInfo, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
+import { Autoclass, studentHue, studentInitials } from "@lango/core";
+import { TOKENS, useI18n, useTokens, type Tokens } from "@lango/ui";
 
 const WEB = Platform.OS === "web";
 export const css = (style: Record<string, unknown>): any => (WEB ? style : null);
@@ -20,6 +20,21 @@ const SKY = "linear-gradient(180deg, #0B1030 0%, #171A44 46%, #35205F 100%)";
 const NightContext = createContext(false);
 export function useNight() {
   return useContext(NightContext);
+}
+
+// The adult look's own colours, as on the big screen (rn/apps/host/src/AdultLesson.tsx).
+export const NAVY = "#142E40";
+export const MINT = "#B6D3CE";
+export const isAdult = (t: Tokens) => t === TOKENS.workplace;
+const SERIF = { fontFamily: Platform.select({ web: 'Georgia, "Times New Roman", serif', ios: "Georgia", default: "serif" }), fontWeight: "400" } as const;
+
+// The grown-up Uncle Tommy, one pose in a square `size` wide.
+export function AdultTommy({ origin, pose, size, zoom }: { origin: string; pose: Autoclass.CastPose; size: number; zoom?: number }) {
+  return (
+    <View style={{ width: size, height: size, overflow: "hidden" }} accessible={false} pointerEvents="none" testID="adult-tommy">
+      <Image source={{ uri: Autoclass.lessonMediaUrl(origin, Autoclass.castArt("tommy", "suit")) }} style={{ position: "absolute", ...Autoclass.castCrop(pose, size, zoom) }} resizeMode="stretch" accessible={false} />
+    </View>
+  );
 }
 
 // The host's colours (rn/apps/host/src/stage): cream cards, purple ink, and A to D as on its tiles.
@@ -45,7 +60,7 @@ export function useStyles() {
   return useMemo(() => {
     const tokens = night ? nightTokens(base) : base;
     // `big` is the elderly look: 64pt targets, nothing hidden behind a tab.
-    return { tokens, night, big: tokens.minTouch >= 64, s: makeStyles(tokens, night) };
+    return { tokens, night, big: tokens.minTouch >= 64, adult: isAdult(tokens), s: makeStyles(tokens, night) };
   }, [base, night]);
 }
 
@@ -194,13 +209,13 @@ function useClockSize(): number {
 // The clock: a round face whose gold edge runs down with the time, red for the last seconds.
 // `of` is what is being timed; the longest time seen for it is a full ring.
 export function Clock({ seconds, urgent, of = "", label, testID }: { seconds: number; urgent?: boolean; of?: string | number; label?: string; testID?: string }) {
-  const { tokens, big } = useStyles();
+  const { tokens, big, adult } = useStyles();
   const full = useRef({ of, most: 0 });
   if (full.current.of !== of) full.current = { of, most: 0 };
   if (seconds > full.current.most) full.current.most = seconds;
   const share = !full.current.most ? 1 : seconds / full.current.most;
   const size = useClockSize();
-  const edge = urgent ? tokens.color.wrong : big ? tokens.color.primary : GOLD;
+  const edge = urgent ? tokens.color.wrong : big || adult ? tokens.color.primary : GOLD;
   return (
     <View
       style={[kit.clock, { width: size, height: size, borderRadius: size / 2, backgroundColor: edge }, css({ backgroundImage: `conic-gradient(${edge} ${Math.round(share * 360)}deg, rgba(150,130,190,0.45) 0deg)` })]}
@@ -267,7 +282,7 @@ export function Body({ children, tone = "ink", live }: { children: ReactNode; to
 
 // "quiet" is the second choice on a card (Later, Close): outlined, so the main one stands out.
 export function Button({ label, onPress, disabled, testID, quiet, prominent }: { label: string; onPress: () => void; disabled?: boolean; testID?: string; quiet?: boolean; prominent?: boolean }) {
-  const { s, tokens, big } = useStyles();
+  const { s, tokens, big, adult } = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -279,7 +294,7 @@ export function Button({ label, onPress, disabled, testID, quiet, prominent }: {
         s.button,
         quiet && s.buttonQuiet,
         prominent && { borderRadius: 32, minHeight: Math.max(58, tokens.minTouch) },
-        !quiet && !big && css({ backgroundImage: "linear-gradient(100deg, #A1268E, #743C9B)", boxShadow: "0 4px 0 #572467" }),
+        !quiet && !big && !adult && css({ backgroundImage: "linear-gradient(100deg, #A1268E, #743C9B)", boxShadow: "0 4px 0 #572467" }),
         disabled && s.disabled,
         pressed && s.pressed,
       ]}
@@ -356,18 +371,19 @@ const kit = StyleSheet.create({
 });
 
 function makeStyles(t: Tokens, night: boolean) {
+  const adult = isAdult(t);
   return StyleSheet.create({
     page: { flex: 1, backgroundColor: t.color.page },
-    strip: { backgroundColor: night ? "rgba(255,255,255,0.1)" : t.color.primary, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: t.space.sm },
+    strip: { backgroundColor: night ? "rgba(255,255,255,0.1)" : adult ? NAVY : t.color.primary, paddingHorizontal: t.space.md, paddingVertical: t.space.sm, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: t.space.sm },
     stripText: { flexShrink: 1, color: "#FFFFFF", fontSize: t.font.body, fontWeight: "800" },
     banner: { backgroundColor: t.color.wrong, padding: t.space.sm },
     bannerText: { color: "#FFFFFF", fontSize: t.font.body, textAlign: "center", fontWeight: "600" },
     scroll: { flexGrow: 1, justifyContent: "center", padding: t.space.md },
     more: { position: "absolute", right: t.space.sm, bottom: t.space.sm, alignItems: "center", justifyContent: "center", backgroundColor: GOLD, borderWidth: 3, borderColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
-    moreText: { color: "#3A1450", fontSize: Math.round(t.minTouch * 0.4), fontWeight: "900" },
+    moreText: { color: adult ? NAVY : "#3A1450", fontSize: Math.round(t.minTouch * 0.4), fontWeight: "900" },
     column: { width: "100%", maxWidth: 560, alignSelf: "center", gap: t.space.md },
     headingRow: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 44 },
-    heading: { fontSize: t.font.title, lineHeight: Math.round(t.font.title * 1.3), fontWeight: "900", color: night ? "#FFFFFF" : t.color.ink },
+    heading: { fontSize: t.font.title, lineHeight: Math.round(t.font.title * 1.3), fontWeight: "900", color: night ? "#FFFFFF" : t.color.ink, ...(adult ? SERIF : null) },
     headingNote: { fontSize: t.font.body, lineHeight: Math.round(t.font.body * 1.35), fontWeight: "700", color: night ? "#D9CFF2" : t.color.muted },
     card: {
       backgroundColor: t.color.surface,
@@ -378,7 +394,7 @@ function makeStyles(t: Tokens, night: boolean) {
       borderColor: t.color.line,
       ...(night ? css({ boxShadow: "0 14px 34px rgba(6,6,30,0.38)" }) : null),
     },
-    title: { fontSize: t.font.title, lineHeight: Math.round(t.font.title * 1.3), fontWeight: "900", color: t.color.ink, textAlign: "center", ...BALANCED },
+    title: { fontSize: t.font.title, lineHeight: Math.round(t.font.title * 1.3), fontWeight: "900", color: t.color.ink, textAlign: "center", ...BALANCED, ...(adult ? SERIF : null) },
     body: { fontSize: t.font.body, lineHeight: Math.round(t.font.body * 1.45), fontWeight: night ? "700" : "400", textAlign: "center", ...BALANCED },
     button: { minHeight: Math.max(t.minTouch, night ? 54 : 0), borderRadius: night ? 999 : t.radius.md, backgroundColor: t.color.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: t.space.md, paddingVertical: t.space.xs },
     buttonText: { color: t.color.onPrimary, fontSize: t.font.body, fontWeight: "800", textAlign: "center" },

@@ -25,10 +25,10 @@ export default function Waiting() {
   useKeepAwake();
   const { t } = useI18n();
   const { width, height } = useWindowDimensions();
-  const { api, origin, user, room, classItem, course, endRoom, prefs } = useHostSession();
+  const { api, origin, user, room, classItem, course, endRoom, prefs, phoneLook } = useHostSession();
   const preview = useLessonPreview();
   const adult = Autoclass.isAdultLesson(course?.lessonId);
-  const joinUrl = useJoinUrl(api, origin, room.roomId, adult ? "en" : prefs.locale, prefs.elderly);
+  const joinUrl = useJoinUrl(api, origin, room.roomId, phoneLook.uiLocale, phoneLook.theme);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // The app-wide music (src/sound.ts); its switch is the Sound menu's music switch.
   const sound = useSound();
