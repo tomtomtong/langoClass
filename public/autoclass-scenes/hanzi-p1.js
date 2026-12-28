@@ -387,7 +387,7 @@ function quizMen(p, t) {
 // The warm-up: the lesson's lead stands in front and says their name, the other three greet back.
 const CHEER = { dan: "stretch", chris: "cheer", ryan: "approve", jessica: "show" }, REST = { dan: "clap", chris: "look", ryan: "boast", jessica: "ready" };
 const NAMES = { dan: "Dan", chris: "Chris", ryan: "Ryan", jessica: "Jessica" };
-const helloFrom = (lead) => (p, t) => {
+export const helloFrom = (lead) => (p, t) => {
   const { L, g } = start(t);
   const others = Object.keys(NAMES).filter((w) => w !== lead).map((w, i) => [w, [590, 740, 890][i], 215]);
   const svg = shell(p, `${room(p, "corridor")}
@@ -411,25 +411,24 @@ const helloFrom = (lead) => (p, t) => {
   return { svg, lines: L.join("\n") };
 };
 
-// "Say a sentence": today's characters float past Dan's speech bubble.
-function saySentence(p, t) {
+// "Say a sentence": today's characters float past the lead's speech bubble.
+export const saySentence = (lead, chars) => (p, t) => {
   const { L, g } = start(t);
-  const chars = ["你", "天", "住", "們", "大", "位"];
   const svg = shell(p, `${room(p, "classroom")}
-    ${who(p, "dan", 330, 508, 290, false, 3)}${who(p, "tommy", 830, 510, 330)}
+    ${who(p, lead, 330, 508, 290, false, lead === "dan" ? 3 : 0)}${who(p, "tommy", 830, 510, 330)}
     ${bubble(p, `${p}-b`, 440, 60, 270, 190, 430, `<text x="575" y="236" text-anchor="middle" font-size="24" ${FONT} fill="#8a6bd1">用一個字講一句</text>`)}
     ${chars.map((c, i) => kai(`${p}-o${i}`, c, 510, 74, 130, { color: [PINK, "#8a6bd1", BLUE][i % 3], hidden: true })).join("")}`);
   drawOn(L, p, t);
-  breathe(L, q(p, "dan"), t.at, t);
+  breathe(L, q(p, lead), t.at, t);
   breathe(L, q(p, "tommy"), t.at + 0.3, t, 1.6);
   pop(L, `#${p}-b`, g + 0.1);
   turns(L, chars.map((_, i) => `${p}-o${i}`), g + 0.5, t, 1.4);
-  for (let s = g + 0.2, k = 0; s < t.leave && k < 20; s += 2.8, k++) { pose(L, p, "dan", s, k % 2 ? "stretch" : "clap"); pose(L, p, "tommy", s, k % 2 ? "teach" : "present"); }
+  for (let s = g + 0.2, k = 0; s < t.leave && k < 20; s += 2.8, k++) { pose(L, p, lead, s, (k % 2 ? CHEER : REST)[lead]); pose(L, p, "tommy", s, k % 2 ? "teach" : "present"); }
   return { svg, lines: L.join("\n") };
-}
+};
 
 // ---- Icons for the opening tiles and the closing rows ----------------------------------------------------------------
-const writeIcon = (ch, color) => iconOf(
+export const writeIcon = (ch, color) => iconOf(
   (p) => `${paper(p, square(48, 16, 146))}${kaiPen(`${p}-k`, ch, 48, 16, 146, { color, ghost: "#ece4da" })}`,
   (L, p, at, _, t) => {
     const every = strokeCount(ch) * 0.8 + 3;
@@ -438,7 +437,7 @@ const writeIcon = (ch, color) => iconOf(
       writeKai(L, `${p}-k`, ch, s, 0.6);
     }
   });
-const joinIcon = (ch, split = 2) => iconOf(
+export const joinIcon = (ch, split = 2) => iconOf(
   (p) => `${paper(p, square(48, 16, 146))}${kai(`${p}-l`, ch, 48, 16, 146, { idx: Array.from({ length: split }, (_, k) => k), color: PINK })}${kai(`${p}-r`, ch, 48, 16, 146, { idx: Array.from({ length: strokeCount(ch) - split }, (_, k) => k + split), color: BLUE })}`,
   (L, p, at, n) => {
     L.push(`      tl.fromTo("#${p}-l", { x: -20 }, { x: 0, duration: 0.8, ease: "power2.inOut", yoyo: true, repeat: ${n(3.2)}, repeatDelay: 0.8, immediateRender: false }, ${r2(at)});`);
@@ -475,7 +474,7 @@ export const HANZI_P1_SCENES = {
   "p1-q-tai": blankQuiz("陳", "太", ["大", "太", "天"], { actor: "ryan", poses: ["oops", "boast"], picture: (p) => paper(p, lady(`${p}-lady`, 330, 592, 0.76)) }),
   "p1-q-ta": blankQuiz("", "係 Ryan", ["你", "他"], { poses: ["think", "point"], picture: (p) => who(p, "ryan", 300, 590, 200) }),
   "p1-a-hello": helloFrom("dan"),
-  "p1-a-say": saySentence,
+  "p1-a-say": saySentence("dan", ["你", "天", "住", "們", "大", "位"]),
   "icon-p1-ren": writeIcon("人", PINK),
   "icon-p1-tian": writeIcon("天", "#8a6bd1"),
   "icon-p1-ta": joinIcon("他"),

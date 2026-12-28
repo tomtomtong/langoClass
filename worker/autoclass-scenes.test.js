@@ -84,7 +84,7 @@ test("the adult story pages have an act for every turn of their dialogue, and dr
 });
 
 test("every character speaking on a story card has a sprite to highlight", () => {
-  for (const id of ["hanzi-story-writing", "hanzi-p1-01-ren", "little-gita-1-courage-to-try"]) {
+  for (const id of ["hanzi-story-writing", "hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui", "little-gita-1-courage-to-try"]) {
     const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
     for (const card of script.scenes.filter((s) => s.dialogue)) {
       const { svg } = SCENES[card.art.scene]("sc", { at: 0, go: 1, leave: 90 });
@@ -96,14 +96,16 @@ test("every character speaking on a story card has a sprite to highlight", () =>
 });
 
 test("a fill-in question's picture can settle on the right choice", () => {
-  const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/hanzi-p1-01-ren.json", import.meta.url)));
-  let asked = 0;
-  for (const quiz of script.scenes.filter((s) => s.kind === "quiz" && s.scene)) {
-    const { svg, choices } = SCENES[quiz.scene]("sc", { at: 0, go: 1, leave: 90 });
-    if (!choices) continue;
-    asked++;
-    // the player sends the option's text, so each option needs its element in the picture
-    for (const option of quiz.options) assert.ok(svg.includes(`id="${choices[option]}"`), `${quiz.scene} ${option}`);
+  for (const id of ["hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui"]) {
+    const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
+    let asked = 0;
+    for (const quiz of script.scenes.filter((s) => s.kind === "quiz" && s.scene)) {
+      const { svg, choices } = SCENES[quiz.scene]("sc", { at: 0, go: 1, leave: 90 });
+      if (!choices) continue;
+      asked++;
+      // the player sends the option's text, so each option needs its element in the picture
+      for (const option of quiz.options) assert.ok(svg.includes(`id="${choices[option]}"`), `${quiz.scene} ${option}`);
+    }
+    assert.ok(asked > 0, id);
   }
-  assert.ok(asked > 0);
 });

@@ -24,9 +24,11 @@ import { HANZI_STORY_SCENES } from "./hanzi-story.js";
 import { GITA_STORY_SCENES } from "./gita-story.js";
 // hanzi-p1.js (the primary Chinese character course, P1 first unit) draws its cards with hanzi-kai.js; live-player only too.
 import { HANZI_P1_SCENES } from "./hanzi-p1.js";
+import { HANZI_P1_2_SCENES } from "./hanzi-p1-2.js";
+import { HANZI_P1_3_SCENES } from "./hanzi-p1-3.js";
 // workplace-story.js (the lessons for adult learners, Lango IELTS) has its own grown-up cast; live-player only too.
 import { WORKPLACE_STORY_SCENES } from "./workplace-story.js";
 
-export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...ICON_SCENES, ...XMAS_SCENES, ...SCIENCE_SCENES, ...KIDS_TRIVIA_SCENES, ...MONEY_SCENES, ...EXTRA_SCENES, ...FX_SCENES, ...MACHINE_SCENES, ...AI_SCAM_SCENES, ...HANZI_STORY_SCENES, ...GITA_STORY_SCENES, ...HANZI_P1_SCENES, ...WORKPLACE_STORY_SCENES };
+export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...ICON_SCENES, ...XMAS_SCENES, ...SCIENCE_SCENES, ...KIDS_TRIVIA_SCENES, ...MONEY_SCENES, ...EXTRA_SCENES, ...FX_SCENES, ...MACHINE_SCENES, ...AI_SCAM_SCENES, ...HANZI_STORY_SCENES, ...GITA_STORY_SCENES, ...HANZI_P1_SCENES, ...HANZI_P1_2_SCENES, ...HANZI_P1_3_SCENES, ...WORKPLACE_STORY_SCENES };
 // A wide scene whose actors stand near the edges is shown whole (fitted to the bottom, the sky colour above it).
 export const SCENE_FIT = { "elephant-jump": { par: "xMidYMax meet", bg: "#d6ebe5" } };
