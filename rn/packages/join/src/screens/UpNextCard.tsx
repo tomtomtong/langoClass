@@ -6,14 +6,14 @@
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useI18n } from "@lango/ui";
-import { NightSky, useNight } from "./kit.tsx";
+import { AdultTommy, NAVY, NightSky, useStyles } from "./kit.tsx";
 import type { UpNextInfo } from "../usePlayerRoom.ts";
 
 export function UpNextCard({ info, origin }: { info: UpNextInfo | null; origin: string }) {
   const { t } = useI18n();
   const { width, height } = useWindowDimensions();
   const [shown, setShown] = useState<UpNextInfo | null>(null);
-  const night = useNight();
+  const { night, adult, tokens } = useStyles();
   const fade = useRef(new Animated.Value(0)).current;
   const quick = useRef(false);
   useEffect(() => {
@@ -37,6 +37,7 @@ export function UpNextCard({ info, origin }: { info: UpNextInfo | null; origin: 
   const base = origin.replace(/\/+$/, "");
   const tommySrc = { uri: `${base}/assets/transitions/user_uncletommy_1.png` };
   // Loaded up front so the card never comes up without Uncle Tommy.
+  if (!shown && adult) return <View style={s.preload}><AdultTommy origin={base} pose="wave" size={2} /></View>;
   if (!shown) return <Image source={tommySrc} style={s.preload} accessible={false} />;
 
   const section = shown.kind === "section";
@@ -50,6 +51,8 @@ export function UpNextCard({ info, origin }: { info: UpNextInfo | null; origin: 
     <Animated.View style={[s.layer, { opacity: fade }]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="up-next">
       {night ? (
         <NightSky />
+      ) : adult ? (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: NAVY }]} />
       ) : (
         <>
           <Image source={{ uri: `${base}/assets/class/bg.jpg` }} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
@@ -58,18 +61,18 @@ export function UpNextCard({ info, origin }: { info: UpNextInfo | null; origin: 
       )}
       <View style={[s.row, { flexDirection: narrow ? "column" : "row" }]}>
         <Animated.View style={{ transform: [{ translateX: tommyX }] }}>
-          <Image source={tommySrc} style={{ width: tommy, height: tommy }} resizeMode="contain" accessible={false} />
+          {adult ? <AdultTommy origin={base} pose="present" size={tommy} zoom={1.3} /> : <Image source={tommySrc} style={{ width: tommy, height: tommy }} resizeMode="contain" accessible={false} />}
         </Animated.View>
         <Animated.View style={[s.card, { maxWidth: Math.min(576, width - 32), transform: [{ translateY: cardY }] }]}>
           {!!kicker && (
-            <View style={s.kicker}>
+            <View style={[s.kicker, adult && { backgroundColor: tokens.color.primary }]}>
               <Text style={s.kickerText}>{kicker}</Text>
             </View>
           )}
-          <Text style={[s.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) }]} accessibilityRole="header">
+          <Text style={[s.title, adult && { color: NAVY }, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) }]} accessibilityRole="header">
             {shown.title || t("section.upNextFallback")}
           </Text>
-          {section && !!shown.exerciseTitle && <Text style={s.first}>{t("section.transitionFirst", { title: shown.exerciseTitle })}</Text>}
+          {section && !!shown.exerciseTitle && <Text style={[s.first, adult && { color: tokens.color.primary }]}>{t("section.transitionFirst", { title: shown.exerciseTitle })}</Text>}
         </Animated.View>
       </View>
     </Animated.View>

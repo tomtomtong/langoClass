@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { SCENES } from "../public/autoclass-scenes/index.js";
-import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES, HANZI_P1_STAGE_SCENES, HANZI_ICONS, HANZI_P1_ICONS } from "../lib/autoclass-script.mjs";
+import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES, HANZI_P1_STAGE_SCENES, WORKPLACE_STAGE_SCENES, HANZI_ICONS, HANZI_P1_ICONS } from "../lib/autoclass-script.mjs";
 
 const files = ["elephant-jump", "octopus-hearts", "seahorse-dad", "animal-homes"];
 
@@ -17,7 +17,7 @@ test("the live copies of the scenes match the video's", () => {
 });
 
 test("every scene draws an svg and a timeline script that runs on a gsap-like timeline", () => {
-  const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "butterfly-flutter", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES];
+  const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "butterfly-flutter", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...WORKPLACE_STAGE_SCENES];
   assert.deepEqual([...STAGE_SCENES].sort(), [...names].sort(), "a lesson may name exactly the scenes the frame can draw");
   // the closing recap's little moving animals are drawn by the frame too, but a lesson cannot name them as a scene
   const icons = [...["nest", "hive", "river", "burrow", "cave", "pond", ...HANZI_ICONS, ...HANZI_P1_ICONS].map((h) => `icon-${h}`), "fx-confetti"];
@@ -33,7 +33,7 @@ test("every scene draws an svg and a timeline script that runs on a gsap-like ti
 });
 
 test("the live lesson scenes give every element they move an id, and ids are unique", () => {
-  for (const name of [...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES]) {
+  for (const name of [...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...WORKPLACE_STAGE_SCENES]) {
     const art = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
     const ids = [...art.svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length, `${name}: duplicate ids`);
@@ -65,6 +65,22 @@ test("every Jessica and Gita card changes a real character pose within its sprit
     assert.ok(changed, scene);
   }
   assert.deepEqual([...cast].sort(), ["ari", "chris", "dan", "ira", "jessica", "ryan", "tommy", "vivana"]);
+});
+
+test("the adult story pages have an act for every turn of their dialogue, and draw all of it", () => {
+  const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/ielts-adults-01.json", import.meta.url)));
+  const pages = script.scenes.filter((s) => s.dialogue);
+  assert.deepEqual(pages.map((s) => s.art.scene).sort(), [...WORKPLACE_STAGE_SCENES].sort());
+  for (const page of pages) {
+    const { svg, acts } = SCENES[page.art.scene]("sc", { at: 0, go: 1, leave: 90 });
+    const speakers = page.dialogue.map((turn) => turn.speaker);
+    // A turn is counted when the speaker changes, so nobody speaks twice in a row.
+    speakers.slice(1).forEach((name, i) => assert.notEqual(name, speakers[i], page.art.scene));
+    assert.equal(acts.length, speakers.length, page.art.scene);
+    for (const name of speakers) assert.ok(svg.includes(`id="sc-pose-${name.toLowerCase()}"`), name);
+    for (const act of acts) for (const id of [...act.show, ...act.hide]) assert.ok(svg.includes(`id="${id}"`), id);
+    for (const [, url] of svg.matchAll(/<image href="([^"]+)"/g)) assert.ok(readFileSync(new URL("../public" + url, import.meta.url)).length > 0);
+  }
 });
 
 test("every character speaking on a story card has a sprite to highlight", () => {

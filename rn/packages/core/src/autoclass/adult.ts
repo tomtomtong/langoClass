@@ -17,6 +17,48 @@ export function castArt(who: CastName, look: CastLook): string {
   return `/assets/autoclass/story-poses/workplace/${look}/${who}.webp`;
 }
 
+// Where a strip sits behind a square window `size` wide, so that only this pose shows. `zoom` is how close the
+// shot is: 1 shows the whole figure, 2 the head to the waist.
+export function castCrop(pose: CastPose, size: number, zoom = 1): { left: number; top: number; width: number; height: number } {
+  return { left: -((CAST_POSES[pose] + 0.5) * zoom - 0.5) * size, top: 0, width: 6 * zoom * size, height: zoom * size };
+}
+
+// What Tommy does with his hands while he says a sentence: the sentence decides, and where it does not he goes through
+// a few gestures (`n` counts his sentences), so that he never stands still.
+const TALKING: CastPose[] = ["present", "point", "present", "tablet"];
+export function coachPose(sentence: string, n: number): CastPose {
+  const said = sentence.trim();
+  if (/^(welcome|hello|good morning)\b/i.test(said)) return "wave";
+  if (/\b(well done|good work|exactly|that works|thank you|thanks)\b/i.test(said)) return "thumbsUp";
+  if (said.endsWith("?")) return "think";
+  if (/\b(step|look|first|second|third|here)\b/i.test(said)) return "point";
+  return TALKING[Math.max(0, n) % TALKING.length]!;
+}
+
+// Who is heard when in a listening clip, in seconds: the speaker gestures and the other one listens.
+type ClipTurn = { from: number; who: CastName; pose: CastPose };
+const CLIP_TURNS: Record<string, ClipTurn[]> = {
+  "ielts-01-interview.mp3": [
+    { from: 0, who: "jessica", pose: "present" },
+    { from: 4.4, who: "dan", pose: "present" },
+    { from: 8.3, who: "jessica", pose: "present" },
+    { from: 12.8, who: "dan", pose: "present" },
+    { from: 16, who: "dan", pose: "point" },
+    { from: 19.5, who: "dan", pose: "thumbsUp" },
+  ],
+  "ielts-01-handover.mp3": [
+    { from: 0, who: "ryan", pose: "present" },
+    { from: 5.7, who: "chris", pose: "tablet" },
+    { from: 9.5, who: "chris", pose: "present" },
+    { from: 14, who: "ryan", pose: "thumbsUp" },
+    { from: 16.5, who: "ryan", pose: "present" },
+  ],
+};
+export function clipTurn(src: string, seconds: number): ClipTurn | null {
+  const turns = CLIP_TURNS[src.split("/").pop() || ""] || [];
+  return turns.filter((turn) => turn.from <= seconds).pop() || null;
+}
+
 // The two people heard in a listening clip.
 const DAN_AND_JESSICA: CastShot[] = [
   { who: "jessica", look: "suit", pose: "tablet", name: "Jessica" },

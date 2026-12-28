@@ -5,7 +5,7 @@ import { AccessibilityInfo, Animated, StyleSheet, Text, View } from "react-nativ
 import { openAnswerResult, openAnswerStatusKey } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import type { OpenAnswerRoom } from "../activities/useOpenAnswer.ts";
-import { BALANCED, Body, Card, Clock, Heading, HintBar, useStyles } from "./kit.tsx";
+import { BALANCED, Body, Card, Clock, Heading, HintBar, useStyles, isAdult } from "./kit.tsx";
 
 export function OpenAnswerScreen({ room, title }: { room: OpenAnswerRoom; title: string }) {
   const { t } = useI18n();
@@ -97,6 +97,7 @@ export function ProcessingSteps() {
   }, [breathe]);
   const ink = tokens.color.ink;
   const done = tokens.color.correct;
+  const now = isAdult(tokens) ? tokens.color.primary : "#B11980";
   const size = Math.round(tokens.font.body * 1.4);
   return (
     <View style={p.box} accessibilityLiveRegion="polite" testID="openanswer-processing">
@@ -107,8 +108,8 @@ export function ProcessingSteps() {
               <Text style={p.tick}>✓</Text>
             </View>
           ) : (
-            <Animated.View style={[p.mark, { width: size, height: size, borderRadius: size / 2, borderColor: i === stage ? "#B11980" : ink }, i === stage && { transform: [{ scale: breathe }] }]}>
-              {i === stage && <View style={[p.dot, { width: size / 2, height: size / 2, borderRadius: size / 4 }]} />}
+            <Animated.View style={[p.mark, { width: size, height: size, borderRadius: size / 2, borderColor: i === stage ? now : ink }, i === stage && { transform: [{ scale: breathe }] }]}>
+              {i === stage && <View style={[{ backgroundColor: now, width: size / 2, height: size / 2, borderRadius: size / 4 }]} />}
             </Animated.View>
           )}
           <Text style={[p.text, { color: ink, fontSize: Math.round(tokens.font.body * 1.15) }]}>{t(key)}</Text>
@@ -123,7 +124,6 @@ const p = StyleSheet.create({
   box: { alignSelf: "stretch", gap: 12, paddingVertical: 6 },
   row: { flexDirection: "row", alignItems: "center", gap: 14 },
   mark: { borderWidth: 3, alignItems: "center", justifyContent: "center" },
-  dot: { backgroundColor: "#B11980" },
   tick: { color: "#FFFFFF", fontWeight: "900", fontSize: 14, lineHeight: 16 },
   text: { fontWeight: "800", flexShrink: 1 },
 });

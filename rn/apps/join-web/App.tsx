@@ -15,7 +15,7 @@ function linkParams() {
     ...link,
     elderly: params.get("variant") === "hk-elderly",
     // The class's own look, put in the QR link by the host (core joinLink.ts); the room can still change it.
-    theme: params.get("theme") === "elderly" ? "elderly" : "",
+    theme: ["elderly", "workplace"].find((look) => look === params.get("theme")) || "",
     locale: params.get("lang") || window.navigator.language || "",
   };
 }

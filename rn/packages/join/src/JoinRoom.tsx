@@ -95,6 +95,8 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   // The room's look (join.js): "standard" is the big screen's night sky, "mist" and elderly the plain
   // light page. A look forced by the app (Lango 3.0) stays plain.
   const night = !variant && theme === "";
+  // The lessons for adult learners (Lango IELTS): navy, cream and teal, with the grown-up Tommy.
+  const adultLook = variant ? variant === "workplace" : theme === "workplace";
   // Before the room has said its language (the join form) it is the link's `lang`, then the browser's.
   // A room that sent only a look ("mist") has not picked a language, so that does not make it English.
   const roomHasLanguage = !!look.uiLocale || look.theme === "elderly";
@@ -192,8 +194,8 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   // practises on their own phone. A class that starts (the room joins) takes over the page.
   const [practising, setPractising] = useState(false);
   // Chinese writing practice has English and Chinese words only; a Japanese class (the Christmas Japanese +
-  // English lesson) does not offer it.
-  const practice = writingAvailable && !/^ja/i.test(activeLocale) ? () => setPractising(true) : undefined;
+  // English lesson) does not offer it, nor does a lesson for adults.
+  const practice = writingAvailable && !adultLook && !/^ja/i.test(activeLocale) ? () => setPractising(true) : undefined;
   const ended = state.screen.name === "ended";
   useEffect(() => {
     if (ended) onEnded?.();
@@ -289,6 +291,11 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       body = <FastResultsScreen answerReview={screen.answerReview} answerHistory={screen.answerHistory} leaderboard={screen.leaderboard} playerId={playerId} />;
       break;
     case "finished":
+      // A lesson for adults ranks nobody: with no scores in the class there is no empty board to show.
+      if (adultLook && !screen.exerciseLeaderboard.length) {
+        body = <ClassStatus screen={{ name: "watch", title: "" }} roomId="" origin={origin} tutor={tutor} name="" />;
+        break;
+      }
       body = (
         <FinishedScreen
           exerciseLeaderboard={screen.exerciseLeaderboard}
@@ -313,7 +320,7 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   }
 
   return (
-    <ThemeProvider variant={elderlyLook ? "hk-elderly" : "default"}>
+    <ThemeProvider variant={elderlyLook ? "hk-elderly" : adultLook ? "workplace" : "default"}>
       <I18nProvider i18n={i18n}>
         <Page
           night={night}

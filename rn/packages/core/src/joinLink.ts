@@ -16,7 +16,8 @@ export function studentJoinQuery({ roomId = "", studentId = "", name = "", path 
   const language = String(lang || "").trim();
   if (language) params.set("lang", language.slice(0, 16));
   // Elderly mode: the big type from the first screen, not only once the room has been joined.
-  if (theme === "elderly") params.set("theme", "elderly");
+  // The lessons for adult learners ("workplace") have their look from the first screen too.
+  if (theme === "elderly" || theme === "workplace") params.set("theme", theme);
   const qs = params.toString();
   return qs ? `${path}?${qs}` : path;
 }

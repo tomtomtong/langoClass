@@ -19,7 +19,7 @@ import { useAutoclass, type GroupView, type Live, type PollView, type ResultView
 import { useLessonLook } from "../src/useLessonLook.ts";
 import { useLiveBgm, useLiveCaption, useLiveLessonPlayer, useLiveSceneNumber, useLiveSpeaker } from "../src/liveLessonPlayer.ts";
 import { LiveScene } from "../src/LiveScene.tsx";
-import { AdultLook, CastPhoto, SERIF, useAdultLook } from "../src/AdultLesson.tsx";
+import { AdultLook, CastActor, CastPhoto, SERIF, useAdultLook, useCoachPose } from "../src/AdultLesson.tsx";
 import { Enter, Pop } from "../src/motion.tsx";
 import { loadJson, saveJson } from "../src/storage";
 
@@ -36,7 +36,7 @@ const LESSON_ID = process.env.EXPO_PUBLIC_LANGO_LESSON_ID || "";
 
 export default function AutoclassScreen() {
   const { t } = useI18n();
-  const { user, room, origin, run, prefs } = useHostSession();
+  const { user, room, origin, run, prefs, phoneLook } = useHostSession();
   // A course section's autoclass item brings its lesson (sections.tsx); a dev build may set one.
   // go=1: it plays at once. Opened from a course section it carries the item too (`exercise`,
   // `section`): finishing marks the item done and leaving goes back to the sections. Otherwise the
@@ -54,7 +54,7 @@ export default function AutoclassScreen() {
 
   // An adult lesson is all in English, on the big screen and the phones.
   const adult = Autoclass.isAdultLesson(chosen);
-  if (chosen) return <AdultLook on={adult}><Stage lessonLocale={adult ? "en" : prefs.locale} lessonId={chosen} groupCode={groupCode.trim()} hostLook={{ uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" }} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => (direct ? router.replace(back) : setChosen(""))} onDone={() => router.replace(back)} onFinished={item ? () => run.markItemDone(item.exerciseId, item.sectionId) : undefined} /></AdultLook>;
+  if (chosen) return <AdultLook on={adult}><Stage lessonLocale={adult ? "en" : prefs.locale} lessonId={chosen} groupCode={groupCode.trim()} hostLook={phoneLook} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => (direct ? router.replace(back) : setChosen(""))} onDone={() => router.replace(back)} onFinished={item ? () => run.markItemDone(item.exerciseId, item.sectionId) : undefined} /></AdultLook>;
 
   const go = () => {
     const id = lessonId.trim();
@@ -154,7 +154,7 @@ function Stage({
   const s = exerciseStyles(tokens);
   useEffect(() => {
     if (!ac.lesson) return;
-    const say = () => socket.emit("host_session", { roomId, uiLocale: lessonLocale, theme: Autoclass.phonesTheme(phones, lessonTheme) }, () => {});
+    const say = () => socket.emit("host_session", { roomId, uiLocale: lessonLocale, theme: Autoclass.phonesTheme(phones, lessonTheme, lessonId) }, () => {});
     say();
     // After a reconnect the room hears the teacher's usual look first; the lesson's look goes after it.
     let again: ReturnType<typeof setTimeout> | null = null;
@@ -167,7 +167,7 @@ function Stage({
       socket.off("connect", onConnect);
       if (again) clearTimeout(again);
     };
-  }, [ac.lesson, phones, lessonTheme, socket, roomId, lessonLocale]);
+  }, [ac.lesson, phones, lessonTheme, lessonId, socket, roomId, lessonLocale]);
   useEffect(
     () => () => {
       socket.emit("host_session", { roomId, uiLocale: hostLook.uiLocale, theme: hostLook.theme }, () => {});
@@ -640,6 +640,7 @@ function HandsBoard({ poll, onPick }: { poll: PollView; onPick(index: number): v
 // class answered, (2) who got it right. Tommy stands in the corner: calm while he waits, happy
 // while he talks, cheering for a good result.
 function ResultPage({ view }: { view: ResultView }) {
+  const coach = useCoachPose(view.caption, view.mood === "neutral" ? "present" : "thumbsUp");
   const { t } = useI18n();
   const { tokens, u } = useStageTokens();
   const paper = useStyles().tokens === TOKENS["paper-collage"];
@@ -722,7 +723,7 @@ function ResultPage({ view }: { view: ResultView }) {
         </Text>
       )}
       {boxH > 0 && adult && (
-        <CastPhoto who="tommy" look="smart-casual" pose={view.mood === "neutral" ? "present" : "thumbsUp"} size={boxH * 0.46} zoom={2} style={{ position: "absolute", right: 0, bottom: 0, zIndex: 2 }} testID={`tommy-${view.mood}`} />
+        <CastActor who="tommy" look="smart-casual" flip pose={coach} size={boxH * 0.46} zoom={2} style={{ position: "absolute", right: 0, bottom: 0, zIndex: 2 }} testID={`tommy-${view.mood}`} />
       )}
       {boxH > 0 && !adult && (
         <Image

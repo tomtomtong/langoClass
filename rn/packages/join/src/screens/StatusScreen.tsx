@@ -4,7 +4,7 @@ import { Image, Linking, StyleSheet, Text, View, useWindowDimensions } from "rea
 import { formatRoomCode, type PlayerScreen } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import type { TutorRoom } from "../activities/useOverlays.ts";
-import { Avatar, Body, Button, Card, ClassCard, Pop, Title, css, useStyles } from "./kit.tsx";
+import { AdultTommy, Avatar, Body, Button, Card, ClassCard, MINT, NAVY, Pop, Title, css, useStyles } from "./kit.tsx";
 
 export function StatusScreen({ titleKey, title, statusKey, action }: { titleKey?: string; title?: string; statusKey: string; action?: { labelKey: string; onPress: () => void } }) {
   const { t } = useI18n();
@@ -28,7 +28,7 @@ export function ClassStatus({ screen, roomId, origin, tutor, name }: {
   name: string;
 }) {
   const { t } = useI18n();
-  const { tokens, big } = useStyles();
+  const { tokens, big, adult } = useStyles();
   const { height } = useWindowDimensions();
   const watching = screen.name === "watch";
   const asking = watching && tutor.shown;
@@ -42,13 +42,15 @@ export function ClassStatus({ screen, roomId, origin, tutor, name }: {
   return (
     <ClassCard>
       {(face || !!base) && (
-        <View style={[styles.scene, { height: face ? size + 54 : size, justifyContent: face ? "center" : "flex-start" }, css({ backgroundImage: "linear-gradient(135deg, #2A1F63, #6B3FA0)" })]}>
-          <Text style={styles.starLeft} accessible={false} aria-hidden>✦</Text>
-          <Text style={styles.starRight} accessible={false} aria-hidden>✦</Text>
+        <View style={[styles.scene, { height: face ? size + 54 : size, justifyContent: face ? "center" : "flex-start" }, adult ? { backgroundColor: face ? NAVY : MINT } : css({ backgroundImage: "linear-gradient(135deg, #2A1F63, #6B3FA0)" })]}>
+          {!adult && <Text style={styles.starLeft} accessible={false} aria-hidden>✦</Text>}
+          {!adult && <Text style={styles.starRight} accessible={false} aria-hidden>✦</Text>}
           {face ? (
             <Pop>
               <Avatar name={name} size={short ? 96 : 128} dot />
             </Pop>
+          ) : adult ? (
+            <AdultTommy origin={base} pose="present" size={size} zoom={1.7} />
           ) : (
             <Image source={{ uri: `${base}/assets/transitions/user_uncletommy_1.png` }} resizeMode="contain"
               style={{ width: size * 1.55, height: size * 1.55 }} accessible={false} />

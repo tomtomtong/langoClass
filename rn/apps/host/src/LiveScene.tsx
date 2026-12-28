@@ -10,8 +10,8 @@ import { Animated, Easing, Image, Platform, Text, View, type LayoutChangeEvent, 
 import { Image as ExpoImage } from "expo-image";
 import { Autoclass } from "@lango/core";
 import { TOKENS, useTokens } from "@lango/ui";
-import { CastPair, CastPhoto, SERIF, useAdultLook } from "./AdultLesson.tsx";
-import { useLiveCaption, useLiveSpeaker, useLiveTommy, useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
+import { CastActor, CastPair, SERIF, useAdultLook, useCoachPose } from "./AdultLesson.tsx";
+import { useLiveCaption, useLiveRunning, useLiveSpeaker, useLiveTommy, useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
 import { Bob, Drift, Enter, Pop, Reveal, Swap } from "./motion.tsx";
 import { prefersReducedMotion } from "./stage/Impact.tsx";
@@ -50,24 +50,27 @@ function sceneAnswering(view: Autoclass.LiveView) {
 // Uncle Tommy in the corner, as .ls-tommy on the web page. He steps aside while the class answers.
 // A scene may pick another shot (`scene.tommy`): "full" the whole figure (web only; elsewhere the corner bust),
 // "side" a larger bust with room kept for him, "off" not on screen. The intro and the outro always show him full.
-function Tommy({ view, u, origin, shot }: { view: Autoclass.LiveView; u: number; origin: string; shot: string }) {
+function Tommy({ view, u, origin, shot, words }: { view: Autoclass.LiveView; u: number; origin: string; shot: string; words: string }) {
   const hero = view.kind === "intro" || view.kind === "outro";
   const hidden = sceneAnswering(view);
   const adult = useAdultLook();
+  const pose = useCoachPose(words, view.kind === "outro" ? "thumbsUp" : view.kind === "qa" ? "think" : hero || shot === "side" ? "wave" : "present");
   if (!hero && shot === "off") return null;
   if (adult) {
     // A suit to welcome and to close, the cardigan while he coaches.
     const full = hero || shot === "full";
     const size = (hero ? 50 : full ? 40 : shot === "side" ? 30 : 22) * u;
     return (
-      <CastPhoto
+      <CastActor
         who="tommy"
+        flip
         look={hero ? "suit" : "smart-casual"}
-        pose={view.kind === "outro" ? "thumbsUp" : view.kind === "qa" ? "think" : hero || shot === "side" ? "wave" : "present"}
+        pose={pose}
         size={size}
         zoom={full ? 1 : shot === "side" ? 1.9 : 2}
+        bleed={full ? 0 : 0.16}
         origin={origin}
-        style={{ position: "absolute", right: (hero ? -5 : full ? -8 : 0) * u, bottom: 0, zIndex: 4, opacity: hidden ? 0 : 1 }}
+        style={{ position: "absolute", right: (hero ? -5 : full ? -8 : shot === "side" ? -3 : -1) * u, bottom: 0, zIndex: 4, opacity: hidden ? 0 : 1 }}
         testID="live-tommy"
       />
     );
@@ -137,6 +140,7 @@ export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin
   const shot = useLiveTommy(player);
   const speaker = useLiveSpeaker(player);
   const caption = useLiveCaption(player);
+  const running = useLiveRunning(player);
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   const u = w / 100;
@@ -160,10 +164,10 @@ export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin
         <>
           {layers.map((l) => (
             <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
-              <Scene view={l.view} u={u} origin={origin} shot={l.view.kind === "intro" || l.view.kind === "outro" ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} />
+              <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={l.view.kind === "intro" || l.view.kind === "outro" ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} />
             </Swap>
           ))}
-          <Tommy view={view} u={u} origin={origin} shot={cur?.shot ?? shot} />
+          <Tommy view={view} u={u} origin={origin} shot={cur?.shot ?? shot} words={speaker ? "" : caption} />
         </>
       )}
     </View>
@@ -297,7 +301,7 @@ function Record({ size, playing = false }: { size: number; playing?: boolean }) 
 // The drawn story scenes are 1100 x 520 (public/autoclass-scenes/ai-scam.js shell); the strip takes the rest of the stage.
 const STORY_ART = (100 * 520) / 1100;
 
-function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.LiveView; u: number; origin: string; shot: string; speaker: string; words: string }) {
+function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoclass.LiveView; u: number; origin: string; running: boolean; shot: string; speaker: string; words: string }) {
   const side = shot === "side";
   const off = shot === "off";
   const tokens = useTokens();
@@ -343,7 +347,7 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
         <View style={{ alignSelf: "flex-start", backgroundColor: C.deep, borderRadius: 1.6 * u, paddingHorizontal: 2.2 * u, paddingVertical: 1.1 * u }} testID="live-say-with">
           <Text style={{ color: "#fff", fontSize: 2.8 * u, fontWeight: "800" }}>
             {w.lead}
-            {!!w.word && <Text style={{ color: C.gold }}>{w.word}</Text>}
+            {!!w.word && <Text style={{ color: adult ? "#F9C688" : C.gold }}>{w.word}</Text>}
             {w.end}
           </Text>
         </View>
@@ -460,7 +464,7 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
             {view.q}
           </Text>
         )}
-        {view.clip.cast.length ? <CastPair cast={view.clip.cast} width={50 * u} origin={origin} /> : <Record size={26 * u} playing={view.clip.step === "playing"} />}
+        {view.clip.cast.length ? <CastPair cast={view.clip.cast} width={50 * u} origin={origin} src={view.clip.src} running={running && view.clip.step === "playing"} /> : <Record size={26 * u} playing={view.clip.step === "playing"} />}
         {hintPill(view.clip.hint, true)}
       </View>
     );
@@ -516,7 +520,7 @@ function Scene({ view, u, origin, shot, speaker, words }: { view: Autoclass.Live
   if (view.kind === "ask")
     return (
       <View style={[pad, { alignItems: "center" }, off && { paddingHorizontal: 17 * u }, view.interviewer && { paddingLeft: 36 * u, paddingRight: 13 * u }]}>
-        {view.interviewer && <CastPhoto who="jessica" look="suit" pose="present" size={41 * u} zoom={1.6} origin={origin} style={{ position: "absolute", left: 0, bottom: 0 }} testID="live-interviewer" />}
+        {view.interviewer && <CastActor who="jessica" look="suit" pose={words ? "present" : "tablet"} size={41 * u} zoom={1.6} origin={origin} style={{ position: "absolute", left: 0, bottom: 0 }} testID="live-interviewer" />}
         <View style={[card, { width: "100%", padding: 3.4 * u, alignItems: adult ? "flex-start" : "center", gap: 1.4 * u }]}>
           {eyebrow(view.badge, C.correct)}
           {view.scene ? (

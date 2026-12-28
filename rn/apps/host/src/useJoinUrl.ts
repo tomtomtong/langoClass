@@ -11,8 +11,7 @@ function isLocal(host: string): boolean {
   return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".localhost");
 }
 
-export function useJoinUrl(api: HostApi, origin: string, roomId: string, lang = "", elderly = false): string {
-  const theme = elderly ? "elderly" : "";
+export function useJoinUrl(api: HostApi, origin: string, roomId: string, lang = "", theme = ""): string {
   const fallback = roomId ? studentJoinUrl(origin, { roomId, path: JOIN_PATH, lang, theme }) : "";
   const [url, setUrl] = useState(fallback);
   useEffect(() => {

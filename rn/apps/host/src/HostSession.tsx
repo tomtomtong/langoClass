@@ -2,7 +2,7 @@
 // class and room that are open, the language and the elderly look.
 // The room socket lives here so it survives moving between screens.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { OLD_PREFS_KEY, OLD_THEME_KEY, autoclassExerciseHref, courseKey, createHostApi, createI18n, hostModeOf, localeFromOldPrefs, teacherFromOldPrefs, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
+import { Autoclass, OLD_PREFS_KEY, OLD_THEME_KEY, autoclassExerciseHref, courseKey, createHostApi, createI18n, hostModeOf, localeFromOldPrefs, teacherFromOldPrefs, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
 import en from "@lango/core/i18n/en";
 import yue from "@lango/core/i18n/yue";
 import zhTW from "@lango/core/i18n/zh-TW";
@@ -64,6 +64,8 @@ type HostSessionValue = {
   api: HostApi;
   user: Teacher | null;
   prefs: Prefs;
+  // The students' phones outside a lesson's own screen: their language and look.
+  phoneLook: { uiLocale: string; theme: string };
   setPrefs(patch: Partial<Prefs>): void;
   signIn(user: Teacher): void;
   signOut(): Promise<void>;
@@ -160,7 +162,12 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     setUser(next);
   }, []);
 
-  const room = useHostRoom({ origin, roomId, uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" });
+  // An adult lesson has its look and English on the phones from the waiting room to the report at the end.
+  const adultCourse = Autoclass.isAdultLesson(course?.lessonId);
+  const phoneLocale = adultCourse ? "en" : prefs.locale;
+  const phoneTheme = prefs.elderly ? "elderly" : adultCourse ? "workplace" : "";
+  const phoneLook = useMemo(() => ({ uiLocale: phoneLocale, theme: phoneTheme }), [phoneLocale, phoneTheme]);
+  const room = useHostRoom({ origin, roomId, ...phoneLook });
 
   const [progressVersion, setProgressVersion] = useState(0);
   const bumpProgress = useCallback(() => setProgressVersion((n) => n + 1), []);
@@ -257,7 +264,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     return createI18n({ locale, messages: MESSAGES, overlays: prefs.elderly ? [elderlyMessages[locale]] : [] });
   }, [prefs.locale, prefs.elderly]);
 
-  const value: HostSessionValue = { origin, api, user, prefs, setPrefs, signIn, signOut, classItem, course, setCourse, last, setLastTab, openRoom, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
+  const value: HostSessionValue = { origin, api, user, prefs, phoneLook, setPrefs, signIn, signOut, classItem, course, setCourse, last, setLastTab, openRoom, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
   return (
     <HostSessionContext.Provider value={value}>
       <ThemeProvider variant={prefs.elderly ? "hk-elderly" : "default"}>

@@ -5,11 +5,12 @@
 // Each A4 page is drawn on a canvas with the phone's own Chinese font (a PDF font for Chinese would be
 // megabytes) and stored as a JPEG inside a small hand-written PDF, so there is no library to ship.
 import type { ClassReportData, ReportSound, SayVerdict } from "@lango/core";
-import { appTipKey, cornKind, DIMENSION_KEYS, quizTally, type DimensionKey } from "@lango/core";
+import { Autoclass, appTipKey, cornKind, DIMENSION_KEYS, quizTally, type DimensionKey } from "@lango/core";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 export type ReportImages = { wordmark?: HTMLImageElement | null; tommy?: HTMLImageElement | null };
-export type ReportInfo = { name: string; dateText: string; corn: number; t: T; images?: ReportImages };
+// `adult`: the look of the lessons for adult learners (Lango IELTS).
+export type ReportInfo = { name: string; dateText: string; corn: number; t: T; images?: ReportImages; adult?: boolean };
 
 const MM = 5.906; // A4 at 150 dpi
 const W = 1240;
@@ -18,7 +19,7 @@ const M = Math.round(14 * MM);
 const CW = W - 2 * M;
 const BOTTOM = H - Math.round(18 * MM);
 const FONT = '"Nunito","PingFang HK","PingFang TC","Noto Sans TC","Microsoft JhengHei","Heiti TC","Segoe UI",sans-serif';
-const C = {
+const STANDARD = {
   page: "#EAF1FF",
   pageDeep: "#DDE9FF",
   surface: "#FFFDF8",
@@ -37,7 +38,27 @@ const C = {
   stripe: "#F6F9FF",
   track: "#E6EAF2",
 };
-const LEVEL_COLOR: Record<SayVerdict, string> = { great: C.teal, almost: C.sel, tried: C.amber };
+const WORKPLACE: typeof STANDARD = {
+  ...STANDARD,
+  page: "#F4F2EA",
+  pageDeep: "#D9E7E3",
+  surface: "#FFFFFF",
+  primary: "#09695F",
+  primaryDeep: "#142E40",
+  teal: "#0B6B3C",
+  tealSoft: "#E1F0EA",
+  yellow: "#F9C688",
+  yellowSoft: "#FBF0DF",
+  sel: "#2F6480",
+  ink: "#142E40",
+  muted: "#48606C",
+  line: "#CED9D6",
+  stripe: "#F7F8F4",
+  track: "#E4EAE8",
+};
+// The report being drawn (drawReport picks it; drawing is one go, so two reports never mix).
+let C = STANDARD;
+const levelColor = (level: SayVerdict): string => ({ great: C.teal, almost: C.sel, tried: C.amber })[level];
 const LEVEL_KEY: Record<SayVerdict, string> = { great: "report.levelGreat", almost: "report.levelAlmost", tried: "report.levelTried" };
 const LEVEL_FILL: Record<SayVerdict, number> = { great: 100, almost: 66, tried: 33 };
 const LABELS = "ABCDEFGH";
@@ -150,8 +171,11 @@ function hero(sheet: Sheet, info: ReportInfo) {
   const { wordmark, tommy } = info.images || {};
   if (tommy) {
     const th = Math.round(56 * MM);
-    const tw = (tommy.width / tommy.height) * th;
-    ctx.drawImage(tommy, x + CW - tw - 4 * MM, y + h - th + 3 * MM, tw, th);
+    // The adult Tommy is the last square (a thumbs up) of his strip of poses.
+    const side = tommy.height;
+    const tw = info.adult ? th : (tommy.width / side) * th;
+    if (info.adult) ctx.drawImage(tommy, tommy.width - side, 0, side, side, x + CW - tw - 2 * MM, y + h - th, tw, th);
+    else ctx.drawImage(tommy, x + CW - tw - 4 * MM, y + h - th + 3 * MM, tw, th);
   }
   ctx.restore();
   [C.primary, C.teal, C.yellow].forEach((color, i) => {
@@ -342,6 +366,7 @@ function dimensionBars(sheet: Sheet, items: { label: string; value: number }[], 
 }
 
 export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasElement[] {
+  C = info.adult ? WORKPLACE : STANDARD;
   const { t } = info;
   const sheet = new Sheet();
   hero(sheet, info);
@@ -350,7 +375,7 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
   const p = data.pronunciation;
   const cards: Kpi[] = [];
   if (tally.total) cards.push({ value: `${tally.right} / ${tally.total}`, label: t("report.kpiQuiz"), color: C.primary });
-  if (p) cards.push({ value: String(p.progress), label: t("report.kpiPron", { n: p.goes, level: t(LEVEL_KEY[p.level]) }), color: LEVEL_COLOR[p.level] });
+  if (p) cards.push({ value: String(p.progress), label: t("report.kpiPron", { n: p.goes, level: t(LEVEL_KEY[p.level]) }), color: levelColor(p.level) });
   const spellWords = data.spells.flatMap((race) => race.words);
   const spelled = spellWords.filter((w) => w.solved).length;
   if (spellWords.length) cards.push({ value: `${spelled} / ${spellWords.length}`, label: t("report.kpiSpell"), color: C.teal });
@@ -408,7 +433,8 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
   const soundText = (s: ReportSound) => t(s.tone ? "report.toneOf" : "report.soundOf", { word: s.word, sound: s.sound });
   const allSounds = [...new Map(data.say.flatMap((item) => item.detail?.sounds || []).sort((a, b) => a.score - b.score).map((s) => [soundText(s), s])).values()].slice(0, 4);
   if (allSounds.length) nextPoints.push(t("report.nextSounds", { sounds: allSounds.map(soundText).join("、") }));
-  nextPoints.push(t(appTipKey(data)));
+  // The host app sends no lesson language: an adult lesson is English, so not the beginner Cantonese lessons.
+  nextPoints.push(t(info.adult ? "report.nextAppOther" : appTipKey(data)));
   twoCards(sheet, { title: t("report.goodTitle"), points: goodPoints }, { title: t("report.nextTitle"), points: nextPoints });
 
   const dims = p?.dimensions;
@@ -435,7 +461,7 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
       data.say.map((item) => [
         // The go's weakest sounds go under the sentence.
         { text: item.detail?.sounds?.length ? `${item.sentence}\n${t("report.sayHint", { sounds: item.detail.sounds.map(soundText).join("、") })}` : item.sentence, weight: "700" },
-        { text: item.score == null ? "—" : String(item.score), color: LEVEL_COLOR[item.verdict], weight: "800" },
+        { text: item.score == null ? "—" : String(item.score), color: levelColor(item.verdict), weight: "800" },
         ...present.map((key) => ({ text: item.detail?.[key] == null ? "—" : String(item.detail[key]), color: C.ink, weight: "600" })),
       ])
     );
@@ -667,15 +693,15 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 
 // The Lango wordmark and Tommy, from the page's own site (public/assets/report/). A picture that does
 // not load is just left out; the report still makes.
-export async function loadReportImages(base = ""): Promise<ReportImages> {
+export async function loadReportImages(base = "", adult = false): Promise<ReportImages> {
   const root = base.replace(/\/+$/, "");
-  const [wordmark, tommy] = await Promise.all([loadImage(`${root}/assets/report/lango-wordmark.png`), loadImage(`${root}/assets/report/tommy.png`)]);
+  const [wordmark, tommy] = await Promise.all([loadImage(`${root}/assets/report/lango-wordmark.png`), loadImage(root + (adult ? Autoclass.castArt("tommy", "suit") : "/assets/report/tommy.png"))]);
   return { wordmark, tommy };
 }
 
 // The report as a PDF file, for the download below and for sending it by WhatsApp (ReportCard).
 export async function makeReportPdf(data: ClassReportData, info: ReportInfo): Promise<Blob> {
-  const images = info.images || (await loadReportImages());
+  const images = info.images || (await loadReportImages("", info.adult));
   const pages = drawReport(data, { ...info, images });
   const pdf = jpegPdf(pages.map((canvas) => fromDataUrl(canvas.toDataURL("image/jpeg", 0.92))), W, H);
   return new Blob([pdf as BlobPart], { type: "application/pdf" });

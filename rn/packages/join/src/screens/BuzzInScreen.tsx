@@ -42,6 +42,7 @@ function BuzzButton({ onPress, disabled }: { onPress: () => void; disabled: bool
       ring.setValue(0);
     };
   }, [disabled, ring]);
+  const { adult } = useStyles();
   const size = Math.round(Math.min(264, width - 110, height * (height < 720 ? 0.31 : 0.36)));
   const label = t("buzzin.buzzInBtn");
   const font = [...label].length <= 4 ? size * 0.24 : Math.min(size * 0.2, (size * 1.45) / [...label].length);
@@ -63,7 +64,7 @@ function BuzzButton({ onPress, disabled }: { onPress: () => void; disabled: bool
         style={({ pressed }) => [
           b.buzz,
           round,
-          css({ backgroundImage: "radial-gradient(circle at 36% 26%, #FFE9A8, #FECA57 45%, #FF9F43)", boxShadow: pressed ? "0 3px 0 #A85C23" : "0 12px 0 #A85C23, 0 22px 34px rgba(0,0,0,0.3)" }),
+          !adult && css({ backgroundImage: "radial-gradient(circle at 36% 26%, #FFE9A8, #FECA57 45%, #FF9F43)", boxShadow: pressed ? "0 3px 0 #A85C23" : "0 12px 0 #A85C23, 0 22px 34px rgba(0,0,0,0.3)" }),
           disabled && { opacity: 0.4 },
           pressed && { transform: [{ translateY: 8 }] },
         ]}

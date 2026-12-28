@@ -49,9 +49,9 @@ export function RoomTag({ settings, code = true }: { settings?: boolean; code?: 
 
 function JoinSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useI18n();
-  const { api, origin, room, prefs } = useHostSession();
+  const { api, origin, room, phoneLook } = useHostSession();
   const { width, height } = useWindowDimensions();
-  const url = useJoinUrl(api, origin, open ? room.roomId : "", prefs.locale, prefs.elderly);
+  const url = useJoinUrl(api, origin, open ? room.roomId : "", phoneLook.uiLocale, phoneLook.theme);
   return (
     <Dialog open={open} onClose={onClose}>
       <View style={{ alignItems: "center", gap: 14 }}>

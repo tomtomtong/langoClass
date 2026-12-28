@@ -27,7 +27,7 @@ export type LiveStep = { chip: string; tone: string; name: string; emoji: string
 export type LiveSayWith = { lead: string; word: string; end: string };
 // A song or sound quiz: "wait" while Tommy says his `intro`, "playing" while the class listens, then "done" (the
 // question shows). `cast` are the people talking, in a lesson that draws them; otherwise a record plays.
-export type LiveClipView = { step: "wait" | "playing" | "done"; hint: string; cast: CastShot[] };
+export type LiveClipView = { src: string; step: "wait" | "playing" | "done"; hint: string; cast: CastShot[] };
 export type LiveView =
   | { kind: "intro"; eyebrow: string; title: string[]; hl: number; sub: string; tiles: string[] }
   | { kind: "teach"; tag: string; title: string[]; hl: number; dots: number; active: number; pair: { media: string; scene?: string; big: string; home: string; sentence: string } | null; sayWith?: LiveSayWith }
@@ -174,7 +174,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
   const voiceLang = String(script.voice?.language || "");
   const L = /^(yue|zh-hk)/i.test(voiceLang) ? LABELS.yue : /^(zh|cmn)/i.test(voiceLang) ? LABELS.zh : /^ja/i.test(voiceLang) ? LABELS.ja : LABELS.en;
   const sayWithOf = (pair: any): LiveSayWith | undefined =>
-    pair.chant ? { lead: untag(pair.chant), word: "", end: "" } : pair.repeat ? { lead: L.sayWith[0], word: String(pair.home || ""), end: L.sayWith[1] } : undefined;
+    pair.chant ? { lead: untag(pair.chant), word: "", end: "" } : pair.repeat ? { lead: L.sayWith[0], word: String(pair.home || ""), end: /[.?!…。？！]$/.test(String(pair.home || "").trim()) ? "" : L.sayWith[1] } : undefined;
   const bank = (b: Record<string, unknown> = {}): Record<string, Line[]> => {
     const out: Record<string, Line[]> = {};
     for (const [key, texts] of Object.entries(b)) {
@@ -288,7 +288,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
       // A song or sound quiz: the class listens first. Tommy's intro, the clip plays, then the question.
       const clip = scene.clip?.src ? { src: String(scene.clip.src), from: Number(scene.clip.from) || 0, seconds: Number(scene.clip.seconds) || 15 } : null;
       const cast = clip ? clipCast(String(script.id || payload.id || ""), clip.src) : [];
-      const quiz = (revealed: boolean, step: LiveClipView["step"] = "done"): LiveView => ({ kind: "quiz", tag: L.quizTag, q: String(scene.q || ""), media: String(scene.image || scene.emoji || ""), ...(scene.scene ? { scene: String(scene.scene) } : {}), options, correct: Number(scene.correct), revealed, line: revealed ? String(scene.line || "") : "", ...(clip ? { clip: { step, hint: L.listenHint, cast } } : {}) });
+      const quiz = (revealed: boolean, step: LiveClipView["step"] = "done"): LiveView => ({ kind: "quiz", tag: L.quizTag, q: String(scene.q || ""), media: String(scene.image || scene.emoji || ""), ...(scene.scene ? { scene: String(scene.scene) } : {}), options, correct: Number(scene.correct), revealed, line: revealed ? String(scene.line || "") : "", ...(clip ? { clip: { step, src: clip.src, hint: L.listenHint, cast } } : {}) });
       const wrong: Record<string, Line[]> = {};
       for (const [option, texts] of Object.entries(scene.wrongLines || {})) {
         const i = (scene.options || []).indexOf(option);
