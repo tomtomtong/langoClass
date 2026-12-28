@@ -38,6 +38,7 @@
   const CLOSE_WAIT_MS = 3000;
 
   const el = (id) => document.getElementById(id);
+  const Lobby = window.LangoAutoclassLobby;
   const video = el("lesson-video");
 
   const state = {
@@ -213,18 +214,28 @@
     }
   }
 
-  // The waiting room's "connected students" panel, like the host's: a round coloured badge with the
-  // initials and the name for each person in, in the order they came; a ding for each new arrival.
+  // The waiting room's class, like the host's: everyone on the class list, those who are in first and in
+  // colour, then the rest; a ding, a pop and a line at the foot for each new arrival.
   const lobbySeen = new Set();
   let lobbyPrimed = false;
+  let lobbyLineTimer = 0;
   function renderLobbyPlayers(online) {
-    const grid = el("scene-players");
     const people = online.map((p) => ({ id: String(p.userId ?? p.id ?? p.displayName ?? p.name), name: p.displayName || p.name || "?" }));
-    const fresh = new Set(people.filter((p) => !lobbySeen.has(p.id)).map((p) => p.id));
-    fresh.forEach((id) => lobbySeen.add(id));
-    if (fresh.size && lobbyPrimed && !el("setup").hidden) playLobbySound("/assets/soundeffect/login_success.mp3", 0.5);
+    const fresh = people.filter((p) => !lobbySeen.has(p.id));
+    fresh.forEach((p) => lobbySeen.add(p.id));
+    if (fresh.length && lobbyPrimed && !el("setup").hidden) {
+      playLobbySound("/assets/soundeffect/login_success.mp3", 0.5);
+      const line = el("scene-line");
+      line.textContent = acT(fresh.length > 1 ? "{name} and {n} more joined" : "{name} joined", { name: fresh[0].name, n: fresh.length - 1 });
+      line.hidden = true;
+      void line.offsetWidth; // restart its entrance
+      line.hidden = false;
+      clearTimeout(lobbyLineTimer);
+      lobbyLineTimer = setTimeout(() => (line.hidden = true), 5000);
+    }
     lobbyPrimed = true;
 
+    const rows = Lobby.lobbyRows(state.classItem?.studentList, people);
     const count = el("scene-count");
     if (count.textContent !== String(people.length)) {
       count.textContent = String(people.length);
@@ -232,25 +243,14 @@
       void count.offsetWidth; // restart the pop
       count.classList.add("pop");
     }
-    el("scene-wait").hidden = people.length > 0;
-    grid.textContent = "";
-    for (const p of people) {
-      const li = document.createElement("li");
-      li.className = `lw-student${fresh.has(p.id) ? " pop" : ""}`;
-      const badge = document.createElement("span");
-      badge.className = "lw-avatar";
-      badge.style.setProperty("--hue", String([...p.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 17)));
-      const initials = document.createElement("span");
-      initials.className = "lw-initials";
-      initials.textContent = initialsOf(p.name);
-      badge.appendChild(initials);
-      const name = document.createElement("span");
-      name.className = "lw-name";
-      name.textContent = p.name;
-      li.append(badge, name);
-      grid.appendChild(li);
-    }
-    if (fresh.size) grid.scrollTop = grid.scrollHeight;
+    el("scene-total").textContent = rows.length > people.length ? `/ ${rows.length}` : "";
+    el("scene-wait").hidden = rows.length > 0;
+    const grid = el("scene-players");
+    grid.dataset.size = rows.length <= 6 ? "s" : rows.length <= 12 ? "m" : "l";
+    grid.innerHTML = rows
+      .map((row) => `<li class="lw-student${row.joined ? "" : " is-away"}${fresh.some((p) => p.id === row.id) ? " pop" : ""}"><span class="lw-avatar" style="--hue:${Lobby.hue(row.name)}" aria-hidden="true">${escapeText(Lobby.initials(row.name))}</span><span class="lw-name">${escapeText(row.name)}</span></li>`)
+      .join("");
+    if (fresh.length) grid.scrollTop = 0; // the ones who are in come first
   }
 
   // Short sounds in the waiting room. The browser may refuse until someone has clicked the page; then it is silent.
@@ -493,6 +493,7 @@
   // is nothing to count.
   function showReady(text, pct = null) {
     el("ready-text").textContent = text;
+    el("scene-ready").textContent = text; // and in the waiting room, where Start waits for it
     el("ready-bar").hidden = pct == null;
     if (pct != null) el("ready-bar").firstElementChild.style.width = `${pct}%`;
   }
@@ -619,6 +620,7 @@
         const avatar = window.LangoAutoclassLive.createVivanaAvatar();
         avatar.classList.add("su-vivana");
         el("su-tommy").replaceWith(avatar);
+        el("scene-tommy").replaceWith(window.LangoAutoclassLive.createVivanaAvatar());
       }
       const posterUp = showPoster();
       showSettingsNow();
@@ -808,7 +810,8 @@
       const match = state.classes.find((c) => String(c.id) === wanted || String(c.name || c.class_name) === wanted);
       if (match) el("class-select").value = String(match.id);
     }
-    el("setup").classList.add("lobby", "lw-loading"); // the scene waits, empty, until the room is open
+    el("setup").classList.add("lobby", "lw-loading"); // only the preview plays until the room is open
+    showReel();
     await openRoom();
     if (!state.roomId) {
       el("setup").classList.remove("lobby", "lw-loading"); // show the setup card and its error
@@ -823,7 +826,13 @@
       const left = Math.max(0, deadline - Date.now());
       const secs = Math.ceil(left / 1000);
       label.textContent = left > 0 || state.videoReady ? acT("Countdown starts") : acT("Getting ready…");
-      timer.textContent = `${String(Math.floor(secs / 60)).padStart(2, "0")} : ${String(secs % 60).padStart(2, "0")}`;
+      const clock = `${String(Math.floor(secs / 60)).padStart(2, "0")} : ${String(secs % 60).padStart(2, "0")}`;
+      if (timer.textContent !== clock) {
+        timer.textContent = clock;
+        timer.classList.remove("is-urgent");
+        void timer.offsetWidth; // a pulse on each of the last ten seconds
+        timer.classList.toggle("is-urgent", secs > 0 && secs <= 10);
+      }
       if (left <= 0 && state.videoReady) break;
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
@@ -850,7 +859,8 @@
       await window.LangoAutoclassLive.preloadLesson({
         lessonId: LESSON,
         payload: state.livePayload,
-        onProgress: (done, total) => progress(Math.min(99, Math.floor((done / Math.max(1, total)) * 100))),
+        // It goes on counting the files that load behind the class; by then the lesson can start.
+        onProgress: (done, total) => state.videoReady || progress(Math.min(99, Math.floor((done / Math.max(1, total)) * 100))),
       }).then((result) => {
         result.finished?.then((all) => all.failed && console.warn(`autoclass: ${all.failed} lesson file(s) will load as needed`));
       });
@@ -950,10 +960,10 @@
 
   // The room is open: show the host-style waiting room (code card with QR, who has joined, Start).
   // Started by hand (Open room) it has no countdown; autoStart adds one.
-  // "今堂：<lesson>", and how many places are linked, so the host can check before starting.
+  // How many places are linked, so the host can check before starting.
   function showLobbyLesson() {
-    const title = state.lesson?.title ? acT("Today: {title}", { title: state.lesson.title }) : "";
-    const linked = state.group
+    const alone = state.group?.members === 1 && !el("group-code").value;
+    const linked = state.group && !alone
       ? acT("Linked {n} places (group {code})", { n: state.group.members, code: state.group.code })
       : state.groupError
         ? acT("Not linked to other places")
@@ -962,7 +972,16 @@
     const inStep = sync
       ? acT("In step: {ready} of {n} places ready (group {code})", { ready: sync.status === "lobby" ? sync.ready : sync.active, n: sync.rooms, code: state.group?.code || "" })
       : "";
-    el("scene-lesson").textContent = [title, inStep || linked].filter(Boolean).join(" · ");
+    el("scene-lesson").textContent = inStep || linked;
+  }
+
+  // The preview of the lesson, playing while the class comes in.
+  let reelOn = false;
+  function showReel() {
+    if (reelOn) return;
+    reelOn = true;
+    const clips = Lobby.previewClips({ script: state.livePayload?.script, cover: state.livePayload?.cover, title: state.lesson?.title });
+    Lobby.startReel(el("scene-reel"), clips, { title: state.lesson?.title || "", label: acT("Coming up today"), pause: acT("Pause"), play: acT("Play") });
   }
 
   let waitingRoomWired = false;
@@ -971,13 +990,23 @@
     setup.classList.add("lobby");
     setup.classList.remove("lw-loading");
     setup.classList.toggle("untimed", !AUTOSTART);
-    el("scene-pin").textContent = state.roomId;
+    el("scene-class").textContent = state.classItem ? state.classItem.name || state.classItem.class_name || "" : "";
+    el("scene-pin").textContent = formatRoomCode(state.roomId);
     el("scene-qr").src = el("room-qr").src;
+    el("scene-url").textContent = el("room-link").href.replace(/^https?:\/\//, "").replace(/\?.*$/, "");
     showLobbyLesson();
     const start = el("scene-start");
     start.textContent = AUTOSTART ? acT("Start now") : acT("Start class");
     if (waitingRoomWired) return;
     waitingRoomWired = true;
+    showReel();
+    const zoom = el("scene-zoom");
+    el("scene-ticket").addEventListener("click", () => {
+      zoom.querySelector("img").src = el("scene-qr").src;
+      zoom.querySelector("b").textContent = el("scene-pin").textContent;
+      zoom.showModal();
+    });
+    zoom.addEventListener("click", () => zoom.close());
     start.addEventListener("click", () => el("start-class").click());
     // The Start button follows the lesson video: not before it can play through.
     const sync = setInterval(() => {
