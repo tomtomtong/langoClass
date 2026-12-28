@@ -7,3 +7,4 @@ export * from "./look.ts";
 export * from "./group.ts";
 export * from "./lecture.ts";
 export * from "./live.ts";
+export * from "./adult.ts";

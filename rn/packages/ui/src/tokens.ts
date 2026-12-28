@@ -1,7 +1,7 @@
 // Design tokens shared by every target. Default follows DESIGN.md (Lango 3.0);
 // hk-elderly follows docs/autoclass-lesson-rules.md and PRODUCT.md:
 // text contrast at least 7:1, touch targets at least 64, larger type.
-export type Variant = "default" | "hk-elderly" | "paper-collage";
+export type Variant = "default" | "hk-elderly" | "paper-collage" | "workplace";
 
 export type Tokens = {
   color: {
@@ -95,4 +95,15 @@ const paperCollage: Tokens = {
   minTouch: 48,
 };
 
-export const TOKENS: Record<Variant, Tokens> = { default: base, "hk-elderly": elderly, "paper-collage": paperCollage };
+// The lessons for adult learners (Autoclass.isAdultLesson): navy, cream and teal, as public/autoclass-ielts.css.
+const workplace: Tokens = {
+  ...base,
+  color: {
+    page: "#F4F2EA", surface: "#FFFFFF", ink: "#142E40", muted: "#48606C",
+    line: "#CED9D6", primary: "#09695F", onPrimary: "#FFFFFF",
+    correct: "#0B6B3C", wrong: "#9B2F2F", selection: "#142E40",
+  },
+  radius: { md: 10, lg: 16 },
+};
+
+export const TOKENS: Record<Variant, Tokens> = { default: base, "hk-elderly": elderly, "paper-collage": paperCollage, workplace };

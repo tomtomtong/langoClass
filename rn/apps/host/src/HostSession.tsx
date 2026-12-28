@@ -24,6 +24,8 @@ export const HOST_LOCALES = [
   { code: "en", label: "English" },
 ];
 const MESSAGES = { en, yue, "zh-TW": zhTW, "zh-CN": zhCN };
+// For a lesson taught all in English (AdultLesson.tsx), whatever language the teacher's app is in.
+export const ENGLISH = createI18n({ locale: "en", messages: MESSAGES });
 const PREFS_KEY = "lango_host_next_prefs";
 const AUTH_KEY = "lango_host_next_auth";
 // The open room, so a reload (or the app coming back) returns to it.

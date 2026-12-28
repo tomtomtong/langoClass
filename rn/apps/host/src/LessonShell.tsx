@@ -8,6 +8,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { Autoclass } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import { Chip, Confirm, useStyles } from "./kit.tsx";
+import { useAdultLook } from "./AdultLesson.tsx";
 import { TV_SAFE, useBackButton } from "./tv.ts";
 import type { useLessonLook } from "./useLessonLook.ts";
 
@@ -131,9 +132,11 @@ export function LessonShell({
   const screen = useWindowDimensions().width;
   // On a phone the elderly look's larger buttons leave the title no room, so it goes under them.
   const under = isElderly(tokens) && screen < 600;
+  // An adult lesson's own background is its cream page, until the teacher picks another.
+  const adult = useAdultLook();
   const stageW = Math.floor(Math.min(room.width, room.height * STAGE_RATIO));
   return (
-    <View style={[s.page, { backgroundColor: look.background.color || tokens.color.page }]}>
+    <View style={[s.page, { backgroundColor: (adult && !look.background.id ? "" : look.background.color) || tokens.color.page }]}>
       <LessonBackground look={look} origin={origin} paper={paper} />
       <View style={[s.safe, TV_SAFE]}>
         <View style={[s.top, under && s.topPhone]}>
@@ -330,6 +333,7 @@ const RATE_NAMES: Record<number, string> = { 0.8: "host.autoclassSpeedSlow", 1: 
 export function LessonSettings({ look, origin, phones, onPhones, places }: { look: Look; origin: string; phones: string; onPhones(value: string): void; places?: ReactNode }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
+  const adult = useAdultLook();
   const s = shellStyles(tokens);
   return (
     <>
@@ -353,6 +357,7 @@ export function LessonSettings({ look, origin, phones, onPhones, places }: { loo
       </Setting>
       <Setting label={t("host.autoclassBackground")}>
         {Autoclass.BACKGROUNDS.map((b) => {
+          const own = adult && !b.id; // the lesson's own cream page
           const active = look.background.id === b.id;
           return (
             <Pressable
@@ -363,11 +368,11 @@ export function LessonSettings({ look, origin, phones, onPhones, places }: { loo
               testID={`bg-${b.id || "default"}`}
               style={({ pressed, focused }: any) => [s.swatch, (pressed || focused) && s.focus]}
             >
-              <View style={[s.swatchFace, { backgroundColor: b.color }, active && s.swatchActive]}>
+              <View style={[s.swatchFace, { backgroundColor: own ? tokens.color.page : b.color }, active && s.swatchActive]}>
                 {!!b.photo && <Image source={{ uri: Autoclass.lessonMediaUrl(origin, b.photo) }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
               </View>
               <Text style={[s.swatchText, active && s.swatchTextActive]} numberOfLines={1}>
-                {t(BACKGROUND_NAMES[b.id])}
+                {t(own ? "host.autoclassPhonesLesson" : BACKGROUND_NAMES[b.id])}
               </Text>
             </Pressable>
           );

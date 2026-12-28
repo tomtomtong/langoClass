@@ -75,6 +75,43 @@ export async function playUrl(url: string, volume = 1, onTime?: (progress: numbe
   await playUri(url, null, volume, onTime);
 }
 
+// A piece of a sound file the class listens to (a song, a conversation): from `from` for `seconds`, at its own
+// speed, fading in and out over `fade` seconds. Resolves when it ends, fails or is stopped.
+export async function playClip(url: string, { from, seconds, fade }: { from: number; seconds: number; fade: number }): Promise<void> {
+  stopSpeech();
+  if (!url) return;
+  await audioMode();
+  const player = createAudioPlayer({ uri: url });
+  player.volume = fade ? 0 : 1;
+  current = { player, file: null };
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      if (finish !== done) return;
+      finish = null;
+      clearInterval(timer);
+      clearTimeout(guard);
+      sub.remove();
+      if (current?.player === player) release();
+      resolve();
+    };
+    finish = done;
+    const sub = player.addListener("playbackStatusUpdate", (status) => {
+      if (status.didJustFinish) done();
+    });
+    const timer = setInterval(() => {
+      const t = player.currentTime - from;
+      if (fade) player.volume = Math.max(0, Math.min(1, t / fade, (seconds - t) / fade));
+      if (t >= seconds) done();
+    }, 100);
+    // A clip that never loads must not hold the class.
+    const guard = setTimeout(done, seconds * 1000 + 15_000);
+    void (async () => {
+      if (from) await player.seekTo(from).catch(() => {});
+      if (finish === done) player.play();
+    })().catch(done);
+  });
+}
+
 // A sound effect (applause, a ding) over whatever plays; nothing waits for it.
 export function playEffect(url: string, volume = 1) {
   if (!url) return;

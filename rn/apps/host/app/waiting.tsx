@@ -7,7 +7,7 @@ import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
 import { AccessibilityInfo, Animated, View, useWindowDimensions } from "react-native";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
-import { WAITING_SECONDS, WAITING_URGENT_SECONDS, autoclassHref, formatRoomCode, formatWaitingTimer, lobbyRows, newlyJoined, waitingLeft, type LobbyRow } from "@lango/core";
+import { Autoclass, WAITING_SECONDS, WAITING_URGENT_SECONDS, autoclassHref, formatRoomCode, formatWaitingTimer, lobbyRows, newlyJoined, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { useJoinUrl } from "../src/useJoinUrl.ts";
@@ -17,6 +17,7 @@ import { T } from "../src/stage/kit.tsx";
 import { Big, E, ElderlyPage, H, P, Panel } from "../src/tabs/elderly.tsx";
 import { playEffect, setSound, useSound } from "../src/sound.ts";
 import { LessonReel } from "../src/stage/LessonReel.tsx";
+import { AdultLook } from "../src/AdultLesson.tsx";
 import { WaitingStage } from "../src/stage/WaitingStage.tsx";
 import { previewLabel, useLessonPreview } from "../src/useLessonPreview.ts";
 
@@ -26,7 +27,8 @@ export default function Waiting() {
   const { width, height } = useWindowDimensions();
   const { api, origin, user, room, classItem, course, endRoom, prefs } = useHostSession();
   const preview = useLessonPreview();
-  const joinUrl = useJoinUrl(api, origin, room.roomId, prefs.locale, prefs.elderly);
+  const adult = Autoclass.isAdultLesson(course?.lessonId);
+  const joinUrl = useJoinUrl(api, origin, room.roomId, adult ? "en" : prefs.locale, prefs.elderly);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // The app-wide music (src/sound.ts); its switch is the Sound menu's music switch.
   const sound = useSound();
@@ -52,7 +54,8 @@ export default function Waiting() {
   // Start rings and Uncle Tommy says "Let's go" (host.js startSession sounds).
   const start = () => {
     playEffect("startSession");
-    playEffect(Math.random() < 0.5 ? "letsGo1" : "letsGo2");
+    // An adult lesson opens in its own voices, without the cartoon's cheer.
+    if (!adult) playEffect(Math.random() < 0.5 ? "letsGo1" : "letsGo2");
     // An autoclass lesson is a course with no units: Start plays it.
     nav.replace((course?.lessonId ? autoclassHref(course) : course ? "/sections" : "/courses") as any);
   };
@@ -73,11 +76,13 @@ export default function Waiting() {
   if (!prefs.elderly) {
     return (
       <>
+        <AdultLook on={adult}>
         <WaitingStage
           className={classItem?.name || ""}
           roomCode={room.roomId}
           joinUrl={joinUrl}
           preview={preview}
+          adult={adult}
           rows={lobby.rows}
           joined={lobby.rosterTotal ? lobby.rosterJoined : lobby.online}
           total={lobby.rosterTotal || lobby.online}
@@ -88,6 +93,7 @@ export default function Waiting() {
           onBack={() => setConfirmEnd(true)}
           onStart={start}
         />
+        </AdultLook>
         {confirm}
       </>
     );

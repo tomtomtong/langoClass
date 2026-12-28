@@ -8,6 +8,7 @@ import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingT
 import { QrCode, useI18n } from "@lango/ui";
 import { FocusPressable } from "../FocusPressable.tsx";
 import { previewLabel, type LessonPreview } from "../useLessonPreview.ts";
+import { CastPhoto, Evening, NAVY } from "../AdultLesson.tsx";
 import { Enter, prefersReducedMotion } from "./Impact.tsx";
 import { LessonReel } from "./LessonReel.tsx";
 import { C, PillButton, QrSheet, Stage, T, TommySprite, UtilityBar, nunito } from "./kit.tsx";
@@ -19,6 +20,7 @@ export function WaitingStage({
   roomCode,
   joinUrl,
   preview,
+  adult = false,
   rows,
   joined,
   total,
@@ -33,6 +35,8 @@ export function WaitingStage({
   roomCode: string;
   joinUrl: string;
   preview: LessonPreview | null;
+  // The room is for an adult lesson (AdultLesson.tsx): navy, and Uncle Tommy in a suit.
+  adult?: boolean;
   rows: LobbyRow[];
   joined: number;
   total: number;
@@ -49,7 +53,7 @@ export function WaitingStage({
   const line = status || notice;
   const wrong = !!status && statusWrong;
   return (
-    <Stage backdrop={<Night />} onBack={onBack}>
+    <Stage backdrop={adult ? <Evening /> : <Night />} onBack={onBack}>
       <Enter style={s.reel} from={{ scale: 0.94 }} delay={60} duration={700} ease="expo">
         {preview ? <LessonReel clips={preview.clips} label={previewLabel(preview, t)} glow style={StyleSheet.absoluteFill} /> : <View style={s.dark} />}
       </Enter>
@@ -69,7 +73,7 @@ export function WaitingStage({
           {shortUrl}
         </T>
         <FocusPressable onPress={() => setQr(true)} accessibilityRole="button" accessibilityLabel={`${t("waiting.roomCode")} ${formatRoomCode(roomCode)}. ${t("waiting.qrHint")}`} testID="room-code" style={s.code}>
-          <T size={72} color={C.primaryDeep} lines={1} style={{ letterSpacing: 4, lineHeight: 78 }}>
+          <T size={72} color={adult ? NAVY : C.primaryDeep} lines={1} style={{ letterSpacing: 4, lineHeight: 78 }}>
             {formatRoomCode(roomCode)}
           </T>
         </FocusPressable>
@@ -77,16 +81,16 @@ export function WaitingStage({
 
       <Enter style={s.tommy} from={{ y: 60 }} delay={260} duration={650} ease="back" pointerEvents="none">
         <Clock />
-        <TommySprite width={132} />
+        {adult ? <CastPhoto who="tommy" look="suit" pose="wave" size={226} zoom={1.3} /> : <TommySprite width={132} />}
       </Enter>
 
-      <Enter style={s.panel} from={{ x: 48 }} delay={200} duration={700} ease="expo">
-        <LinearGradient colors={["#FFFCFF", "#FFF4FC"]} style={s.panelInner}>
+      <Enter style={[s.panel, adult && { backgroundColor: "rgba(171,224,215,0.35)" }]} from={{ x: 48 }} delay={200} duration={700} ease="expo">
+        <LinearGradient colors={adult ? ["#FFFFFF", "#FAF9F4"] : ["#FFFCFF", "#FFF4FC"]} style={s.panelInner}>
           <View style={s.panelHead}>
-            <T size={42} color={C.magenta} lines={1} style={{ flex: 1, lineHeight: 56 }}>
+            <T size={42} color={adult ? NAVY : C.magenta} lines={1} style={{ flex: 1, lineHeight: 56 }}>
               {t("waiting.studentsTitle")}
             </T>
-            <LinearGradient colors={["#B4307F", "#6D4BD8"]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={s.count}>
+            <LinearGradient colors={adult ? ["#09695F", "#09695F"] : ["#B4307F", "#6D4BD8"]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={s.count}>
               <T size={48} color="#FFFFFF" style={{ lineHeight: 60, fontVariant: ["tabular-nums"] }} testID="waiting-count">
                 {joined}
               </T>

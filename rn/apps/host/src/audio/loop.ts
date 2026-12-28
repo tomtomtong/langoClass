@@ -35,6 +35,8 @@ export function createLoop(url: string, onError?: () => void): Loop {
         window.removeEventListener("keydown", unlock);
       }
       audio.pause();
+      // Letting the file go is an "error" to the browser: not one of the track's, which may be wanted again.
+      if (onError) audio.removeEventListener("error", onError);
       audio.src = "";
     },
   };

@@ -19,6 +19,7 @@ import { useAutoclass, type GroupView, type Live, type PollView, type ResultView
 import { useLessonLook } from "../src/useLessonLook.ts";
 import { useLiveBgm, useLiveCaption, useLiveLessonPlayer, useLiveSceneNumber, useLiveSpeaker } from "../src/liveLessonPlayer.ts";
 import { LiveScene } from "../src/LiveScene.tsx";
+import { AdultLook, CastPhoto, SERIF, useAdultLook } from "../src/AdultLesson.tsx";
 import { Enter, Pop } from "../src/motion.tsx";
 import { loadJson, saveJson } from "../src/storage";
 
@@ -51,7 +52,9 @@ export default function AutoclassScreen() {
   if (!user) return <Redirect href="/" />;
   if (!room.roomId) return <Redirect href="/classes" />;
 
-  if (chosen) return <Stage lessonId={chosen} groupCode={groupCode.trim()} hostLook={{ uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" }} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => (direct ? router.replace(back) : setChosen(""))} onDone={() => router.replace(back)} onFinished={item ? () => run.markItemDone(item.exerciseId, item.sectionId) : undefined} />;
+  // An adult lesson is all in English, on the big screen and the phones.
+  const adult = Autoclass.isAdultLesson(chosen);
+  if (chosen) return <AdultLook on={adult}><Stage lessonLocale={adult ? "en" : prefs.locale} lessonId={chosen} groupCode={groupCode.trim()} hostLook={{ uiLocale: prefs.locale, theme: prefs.elderly ? "elderly" : "" }} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => (direct ? router.replace(back) : setChosen(""))} onDone={() => router.replace(back)} onFinished={item ? () => run.markItemDone(item.exerciseId, item.sectionId) : undefined} /></AdultLook>;
 
   const go = () => {
     const id = lessonId.trim();
@@ -85,6 +88,7 @@ export default function AutoclassScreen() {
 
 function Stage({
   lessonId,
+  lessonLocale,
   groupCode,
   hostLook,
   lessonOrigin,
@@ -96,6 +100,8 @@ function Stage({
   onFinished,
 }: {
   lessonId: string;
+  // The phones' language while the lesson is open.
+  lessonLocale: string;
   groupCode: string;
   // The room's look outside the lesson, put back when the lesson closes.
   hostLook: { uiLocale: string; theme: string };
@@ -142,12 +148,13 @@ function Stage({
   // ---- The students' phones: the teacher's choice, else the lesson's own look; they follow at once ----
   const [phones, setPhones] = useState<string>(() => loadJson<string>(PHONES_KEY, ""));
   const lessonTheme = ac.lesson?.theme;
+  const adult = useAdultLook();
   const paper = ac.lesson?.visualStyle === "paper-collage" && ac.status !== "ready";
   const tokens = paper ? TOKENS["paper-collage"] : hostTokens;
   const s = exerciseStyles(tokens);
   useEffect(() => {
     if (!ac.lesson) return;
-    const say = () => socket.emit("host_session", { roomId, uiLocale: hostLook.uiLocale, theme: Autoclass.phonesTheme(phones, lessonTheme) }, () => {});
+    const say = () => socket.emit("host_session", { roomId, uiLocale: lessonLocale, theme: Autoclass.phonesTheme(phones, lessonTheme) }, () => {});
     say();
     // After a reconnect the room hears the teacher's usual look first; the lesson's look goes after it.
     let again: ReturnType<typeof setTimeout> | null = null;
@@ -160,7 +167,7 @@ function Stage({
       socket.off("connect", onConnect);
       if (again) clearTimeout(again);
     };
-  }, [ac.lesson, phones, lessonTheme, socket, roomId, hostLook.uiLocale]);
+  }, [ac.lesson, phones, lessonTheme, socket, roomId, lessonLocale]);
   useEffect(
     () => () => {
       socket.emit("host_session", { roomId, uiLocale: hostLook.uiLocale, theme: hostLook.theme }, () => {});
@@ -282,7 +289,8 @@ function Stage({
     >
       {ended ? (
         <>
-          <Text style={s.big} accessibilityRole="header">
+          {adult && <CastPhoto who="tommy" look="suit" pose="thumbsUp" size={260} zoom={1.35} origin={lessonOrigin} style={{ alignSelf: "center" }} testID="final-tommy" />}
+          <Text style={[s.big, adult && SERIF]} accessibilityRole="header">
             {t("host.autoclassEnded")}
           </Text>
           {!ac.lecture && <Board title={lesson.title} rows={ac.totals.map((row) => ({ id: row.id, name: row.name, value: t("mcq.pts", { n: row.score }) }))} />}
@@ -302,7 +310,7 @@ function Stage({
               ))}
             </View>
           )}
-          <JoinCorner roomId={roomId} note={ac.lecture ? t("host.autoclassScanToAsk") : ""} />
+          <JoinCorner roomId={roomId} locale={lessonLocale} note={ac.lecture ? t("host.autoclassScanToAsk") : ""} />
         </>
       )}
     </LessonShell>
@@ -313,16 +321,17 @@ function Stage({
 // The QR code and room code in the top right for the whole lesson, so someone who comes in late can
 // always scan in (public/autoclass.html .roomcard).
 // `note` says what the phone is for in a lecture.
-function JoinCorner({ roomId, note }: { roomId: string; note?: string }) {
+function JoinCorner({ roomId, locale, note }: { roomId: string; locale: string; note?: string }) {
   const { t } = useI18n();
-  const { api, origin, prefs } = useHostSession();
-  const url = useJoinUrl(api, origin, roomId, prefs.locale);
+  const { api, origin } = useHostSession();
+  const adult = useAdultLook();
+  const url = useJoinUrl(api, origin, roomId, locale);
   if (!url) return null;
   return (
     <View pointerEvents="none" testID="lesson-join-qr" style={{ position: "absolute", top: 10, right: 10, zIndex: 20, alignItems: "center", gap: 4, padding: 6, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.94)" }}>
       {!!note && <Text style={{ width: 104, fontSize: 15, lineHeight: 18, fontWeight: "900", textAlign: "center", color: "#1F2937" }}>{note}</Text>}
       <QrCode value={url} size={104} label={note || t("waiting.scanToJoin")} />
-      <Text style={{ fontSize: 16, fontWeight: "900", letterSpacing: 2, color: "#EA580C" }}>{formatRoomCode(roomId)}</Text>
+      <Text style={{ fontSize: 16, fontWeight: "900", letterSpacing: 2, color: adult ? "#09695F" : "#EA580C" }}>{formatRoomCode(roomId)}</Text>
     </View>
   );
 }
@@ -462,6 +471,7 @@ function TutorCard({ view }: { view: TutorView }) {
   const length = [...view.question, ...view.pieces.join("")].reduce((sum, ch) => sum + (ch > "\u2e80" ? 2 : 1), 0);
   const size = length > 480 ? Math.max(17, Math.round(1.6 * u)) : tokens.font.body;
   const tommyW = 28 * u;
+  const adult = useAdultLook();
   return (
     <View
       style={{ position: "absolute", inset: 0, justifyContent: "center", backgroundColor: tokens.color.surface, padding: tokens.space.lg, paddingRight: "31%", gap: tokens.space.md }}
@@ -484,7 +494,8 @@ function TutorCard({ view }: { view: TutorView }) {
           </Text>
         </>
       )}
-      {tommyW > 0 && (
+      {tommyW > 0 && adult && <CastPhoto who="tommy" look="smart-casual" pose="think" size={tommyW} zoom={2} style={{ position: "absolute", right: 0, bottom: 0 }} testID="tutor-tommy" />}
+      {tommyW > 0 && !adult && (
         <Image source={TOMMY.happy} style={{ position: "absolute", right: tokens.space.sm, bottom: 0, width: tommyW, height: tommyW * (540 / 504) }} contentFit="contain" autoplay accessibilityIgnoresInvertColors testID="tutor-tommy" />
       )}
     </View>
@@ -509,6 +520,7 @@ function PollBoard({ poll, onPick }: { poll: PollView; onPick(index: number): vo
   const { tokens, u } = useStageTokens();
   const s = exerciseStyles(tokens);
   const [boardH, setBoardH] = useState(0);
+  const adult = useAdultLook();
   const bar = { height: Math.max(28, 3 * u), borderRadius: Math.max(14, 1.5 * u) };
   if (poll.phase === "hands") return <HandsBoard poll={poll} onPick={onPick} />;
   const isResult = poll.phase === "result";
@@ -548,7 +560,7 @@ function PollBoard({ poll, onPick }: { poll: PollView; onPick(index: number): vo
       {isResult ? (
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: tokens.space.lg }}>
           <View style={{ flex: 1.35, gap: tokens.space.md }}>
-            <Text style={[s.question, { maxWidth: 82 * u }]} accessibilityRole="header">
+            <Text style={[s.question, { maxWidth: 82 * u }, adult && SERIF]} accessibilityRole="header">
               {poll.question}
             </Text>
             {bars}
@@ -556,13 +568,14 @@ function PollBoard({ poll, onPick }: { poll: PollView; onPick(index: number): vo
               <Text style={{ color: tokens.color.ink, fontSize: tokens.font.body, fontWeight: "700" }}>{poll.summary ? `💬 ${poll.summary}` : t("host.autoclassPollSharing")}</Text>
             </View>
           </View>
-          {boardH > 0 && (
+          {boardH > 0 && adult && <CastPhoto who="tommy" look="smart-casual" pose="present" size={boardH * 0.5} zoom={2} testID="poll-tommy" />}
+          {boardH > 0 && !adult && (
             <Image source={TOMMY.happy} style={{ width: boardH * 0.5 * (504 / 540), height: boardH * 0.5 }} contentFit="contain" autoplay accessibilityIgnoresInvertColors testID="poll-tommy" />
           )}
         </View>
       ) : (
         <>
-          <Text style={[s.question, { maxWidth: 82 * u }]} accessibilityRole="header">
+          <Text style={[s.question, { maxWidth: 82 * u }, adult && SERIF]} accessibilityRole="header">
               {poll.question}
             </Text>
           {bars}
@@ -632,6 +645,7 @@ function ResultPage({ view }: { view: ResultView }) {
   const paper = useStyles().tokens === TOKENS["paper-collage"];
   const s = exerciseStyles(tokens);
   const [boxH, setBoxH] = useState(0);
+  const adult = useAdultLook();
   const own: Partial<Record<ResultView["kind"], string[]>> = {
     ask: [`✅ ${t("host.autoclassGot")}`, `👍 ${t("host.autoclassPartly")}`, `💪 ${t("host.autoclassNotYet")}`],
     speak: [`🌟 ${t("host.autoclassGreat")}`, `👍 ${t("host.autoclassAlmost")}`, `💪 ${t("host.autoclassGoodTry")}`],
@@ -667,7 +681,7 @@ function ResultPage({ view }: { view: ResultView }) {
         </>
       ) : view.page === 1 ? (
         <>
-          <Text style={[s.question, { maxWidth: 82 * u }]} accessibilityRole="header">
+          <Text style={[s.question, { maxWidth: 82 * u }, adult && SERIF]} accessibilityRole="header">
             {view.question || t("host.autoclassClass")}
           </Text>
           {!!answer && <Text style={s.key}>{answer}</Text>}
@@ -707,7 +721,10 @@ function ResultPage({ view }: { view: ResultView }) {
           {view.caption}
         </Text>
       )}
-      {boxH > 0 && (
+      {boxH > 0 && adult && (
+        <CastPhoto who="tommy" look="smart-casual" pose={view.mood === "neutral" ? "present" : "thumbsUp"} size={boxH * 0.46} zoom={2} style={{ position: "absolute", right: 0, bottom: 0, zIndex: 2 }} testID={`tommy-${view.mood}`} />
+      )}
+      {boxH > 0 && !adult && (
         <Image
           source={TOMMY[view.mood]}
           style={{ position: "absolute", right: tokens.space.sm, bottom: 0, height: boxH * 0.42, width: boxH * 0.42 * (504 / 540), zIndex: 2 }}
