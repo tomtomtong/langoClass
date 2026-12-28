@@ -1,0 +1,654 @@
+/* The page before a room is open (autoclass.html #su): the lesson as a lit poster on the night sky the host
+   and the phones use, and the desk where the teacher picks a class and opens the classroom. */
+.su {
+  --night-text: #d9cff2;
+  --desk: #fffdf8;
+  --line: #e4dcef;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+  padding: 112px clamp(18px, 4vw, 64px) 22px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0b1030 0%, #171a44 46%, #35205f 100%);
+  color: #fff;
+  font-family: "Nunito", "Noto Sans TC", "PingFang HK", "PingFang TC", system-ui, sans-serif;
+}
+
+.su::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(circle at 12% 9%, #fff 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 31% 5%, #cfd6ff 0 1px, transparent 1.8px),
+    radial-gradient(circle at 57% 11%, #fff 0 1.2px, transparent 2px),
+    radial-gradient(circle at 74% 6%, #feca57 0 1.6px, transparent 2.6px),
+    radial-gradient(circle at 93% 17%, #fff 0 1.2px, transparent 2px),
+    radial-gradient(circle at 4% 71%, #fff 0 1.1px, transparent 1.9px),
+    radial-gradient(circle at 60% 92%, #cfd6ff 0 1.2px, transparent 2px);
+}
+
+/* The cover's own light, thrown on the sky behind it. */
+.su-glow {
+  position: absolute;
+  inset: 0 24% 4% -10%;
+  z-index: -2;
+  background: center / cover no-repeat;
+  filter: blur(64px) saturate(2.2);
+  opacity: 0.62;
+  -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent);
+  mask-image: radial-gradient(closest-side, #000 35%, transparent);
+  transition: opacity 0.9s ease 0.1s;
+}
+
+.su::after {
+  /* keeps the sky the base colour under the glow */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background: inherit;
+}
+
+.su.is-loading .su-glow { opacity: 0; }
+
+.su-logo {
+  position: absolute;
+  top: 18px;
+  left: clamp(18px, 4vw, 64px);
+  width: 88px;
+  height: auto;
+}
+
+.su-main {
+  display: grid;
+  /* The poster is as large as the window's height lets it be with its words under it. */
+  grid-template-columns: minmax(0, max(400px, calc((100vh - 346px) * 16 / 9))) clamp(340px, 29vw, 480px);
+  justify-content: center;
+  gap: clamp(28px, 4.6vw, 80px);
+  align-items: center;
+  margin: 0 auto;
+}
+
+/* ---- The lesson ---- */
+
+.su-poster {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 26px 60px rgba(4, 6, 26, 0.55);
+}
+
+.su-poster > img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: su-light 0.9s ease both;
+}
+
+@keyframes su-light {
+  from { opacity: 0; filter: brightness(2.1) saturate(0.4); }
+}
+
+.su-poster.is-whole::before {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  background: var(--cover) center / cover;
+  filter: blur(26px) brightness(0.75);
+}
+
+.su-poster.is-whole > img { object-fit: contain; }
+
+/* No cover: the lesson's own title, set as a card. */
+.su-poster.is-drawn {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4cqw;
+  padding: 0 7%;
+  background: radial-gradient(90% 120% at 100% 0%, #d6409a 0%, rgba(161, 38, 142, 0) 60%), linear-gradient(140deg, #4a2a9c, #7a1f86);
+}
+
+.su-poster.is-drawn p {
+  margin: 0;
+  font-size: 13cqw;
+  font-weight: 900;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.su-poster.is-drawn p.is-long { font-size: 9.4cqw; }
+.su-poster.is-drawn p span { display: block; }
+.su-poster.is-drawn p .is-hl { color: #feca57; }
+.su-poster.is-drawn div { display: flex; gap: 2cqw; }
+
+.su-poster.is-drawn i {
+  display: grid;
+  place-items: center;
+  width: 10cqw;
+  height: 10cqw;
+  border-radius: 2.4cqw;
+  background: rgba(255, 255, 255, 0.94);
+  overflow: hidden;
+  font-size: 5.8cqw;
+  font-style: normal;
+}
+
+.su-poster.is-drawn i img { width: 100%; height: 100%; object-fit: cover; }
+
+.su-title {
+  position: relative; /* over the poster's shadow */
+  margin: clamp(16px, 2.6vh, 28px) 0 0;
+  font-size: clamp(26px, 3vw, 44px);
+  font-weight: 900;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.su-sub {
+  position: relative;
+  max-width: 34em;
+  margin: 8px 0 0;
+  font-size: clamp(16px, 1.35vw, 20px);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--night-text);
+  text-wrap: pretty;
+}
+
+.su-facts {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(15px, 1.2vw, 17px);
+  font-weight: 700;
+  color: var(--night-text);
+}
+
+.su-facts b {
+  margin-right: 2px;
+  font-size: 1.55em;
+  font-weight: 900;
+  color: #feca57;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The desk ---- */
+
+.su-host {
+  display: flex;
+  align-items: flex-end;
+  height: 176px;
+}
+
+/* Uncle Tommy, down to the waist: the card hides the rest of him. */
+.su-tommy {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 192px;
+  overflow: hidden;
+}
+
+.su-tommy img {
+  position: absolute;
+  top: -15px;
+  left: -46px;
+  width: 318px;
+  max-width: none;
+  height: auto;
+}
+
+.su-vivana {
+  flex: none;
+  width: 150px;
+  margin: 0 8px 10px;
+}
+
+.su-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 52px 8px;
+  padding: 12px 16px 13px;
+  border-radius: 18px;
+  background: #fff;
+  color: #1f1a24;
+}
+
+.su-bubble::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  bottom: 14px;
+  border: 7px solid transparent;
+  border-right: 11px solid #fff;
+  border-left: 0;
+}
+
+.su-bubble-text {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.su-bar {
+  height: 8px;
+  margin-top: 9px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #ece5f4;
+}
+
+.su-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #a1268e;
+  transition: width 0.3s ease;
+}
+
+.su-card {
+  position: relative;
+  padding: 26px 28px 12px;
+  border-radius: 26px;
+  background: var(--desk);
+  color: #1f1a24;
+  box-shadow: 0 26px 60px rgba(4, 6, 26, 0.45);
+}
+
+.su-label {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #5a5168;
+}
+
+.su-select {
+  width: 100%;
+  height: 60px;
+  padding: 0 48px 0 18px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23743c9b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 7 6 6 6-6'/%3E%3C/svg%3E") right 16px center no-repeat;
+  color: inherit;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.su-go {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 66px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(100deg, #b02a9b, #743c9b);
+  color: #fff;
+  font: inherit;
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #51246f;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+}
+
+.su-pick:not([hidden]) + .su-go { margin-top: 16px; }
+.su-go:hover { filter: brightness(1.08); }
+.su-go:active { transform: translateY(4px); box-shadow: 0 1px 0 #51246f; }
+.su-go:disabled { opacity: 0.6; cursor: default; filter: none; }
+
+.su-plain {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: #743c9b;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.su-plain:hover { background: #f4edf8; }
+
+.su-lead {
+  margin: 0 0 16px;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.su-hint {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #6b6478;
+}
+
+#signin-needed .su-hint { margin-top: 16px; }
+#look-step { padding-top: 16px; }
+#group-step { padding-bottom: 6px; }
+
+.su-error {
+  margin: 16px 0 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fde8ec;
+  color: #a01f41;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.su-error:empty { display: none; }
+
+/* A class still open waits for its answer first. */
+#class-step:has(#resume-box) > :not(#resume-box) { display: none; }
+
+/* A lesson that cannot open: nothing to set. */
+.su.is-broken :is(.su-settings, .su-lesson) { display: none; }
+.su.is-broken .su-main { grid-template-columns: min(440px, 100%); }
+.su.is-broken .su-card { display: flex; flex-direction: column-reverse; padding-bottom: 28px; }
+.su.is-broken .su-error { margin: 0 0 18px; }
+
+/* ---- Settings ----
+   Open, they take the card over (the poster beside it stays where it is); "Done" brings the desk back. */
+
+.su-desk:has(#su-settings[open]) :is(.su-host, #signin-needed, #class-step) { display: none; }
+.su-settings[open] { margin-top: 0; }
+.su-desk:has(#su-settings[open]) .su-error { margin: 0 0 12px; }
+.su-settings:not([open]) .su-settings-done,
+.su-settings[open] .su-settings-now { display: none; }
+
+.su-settings[open] .su-settings-name {
+  flex: 1;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.su-settings-done {
+  padding: 9px 20px;
+  border-radius: 12px;
+  background: #743c9b;
+  color: #fff;
+  font-weight: 800;
+}
+
+.su-settings[open] summary:hover { background: none; }
+.su-settings[open] summary:hover .su-settings-done { background: #8a1c79; }
+
+.su-settings { margin-top: 12px; }
+
+.su-settings summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 16px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.su-settings summary::-webkit-details-marker { display: none; }
+.su-settings summary:hover { background: #f4edf8; }
+.su-settings-name { font-weight: 800; }
+
+.su-settings-now {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #6b6478;
+  font-weight: 700;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.su-settings summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: -4px 4px 0 2px;
+  border: solid #743c9b;
+  border-width: 0 3px 3px 0;
+  border-radius: 1px;
+  rotate: 45deg;
+}
+
+.su-settings[open] summary::after { display: none; }
+
+.su-set {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 0 12px;
+  border: 0;
+}
+
+.su-set legend {
+  padding: 0;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.su-set-now { margin-left: 8px; color: #6b6478; font-size: 15px; font-weight: 700; }
+
+.su-looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+
+.su-look {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+}
+
+.su-look input,
+.su-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* A student's phone, in small: a question and three answers. */
+.su-phone {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 58px;
+  height: 96px;
+  padding: 13px 7px 7px;
+  border: 3px solid #2a2140;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #0b1030, #35205f);
+}
+
+.su-phone b { height: 6px; margin-bottom: 4px; border-radius: 3px; background: #fff; }
+.su-phone u { flex: 1; border-radius: 4px; background: #f0555b; }
+.su-phone u:nth-of-type(2) { background: #2f8be6; }
+.su-phone u:nth-of-type(3) { background: #f2a71b; }
+.su-phone[data-look="mist"], .su-phone[data-look="elderly"] { background: linear-gradient(180deg, #eaf3ff, #cfe3fb); }
+.su-phone[data-look="mist"] b, .su-phone[data-look="elderly"] b { background: #1f164a; }
+.su-phone[data-look="elderly"] { gap: 7px; padding: 10px 6px 7px; }
+.su-phone[data-look="elderly"] b { height: 13px; margin-bottom: 2px; }
+.su-phone[data-look="elderly"] u:nth-of-type(3) { display: none; }
+
+.su-look input:checked + .su-phone,
+.su-swatch input:checked + i { outline: 4px solid #a1268e; outline-offset: 3px; }
+.su-look input:checked ~ span { color: #8a1c79; font-weight: 900; }
+
+.su-swatches { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 10px; padding: 14px 4px 4px; }
+.su-swatch { position: relative; }
+
+.su-swatch i {
+  display: block;
+  height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #f6f9ff, #cfe0ff) center / cover;
+  box-shadow: inset 0 0 0 1.5px rgba(60, 40, 90, 0.18);
+}
+
+.su-swatch.is-own i {
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' fill='none' stroke='%23743c9b' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M11 4v14M4 11h14'/%3E%3C/svg%3E") center no-repeat;
+}
+
+.su-swatch.is-own i[style*="blob:"] { background-size: cover; }
+
+.su-blur {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.su-blur input { flex: 1; min-width: 0; height: 28px; accent-color: #a1268e; }
+
+.su-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.su-code {
+  width: 7.2em;
+  height: 48px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.su-code::placeholder { color: #756d84; font-weight: 700; }
+
+.su-switch {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.su-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+.su-switch i {
+  width: 56px;
+  height: 32px;
+  padding: 4px;
+  border-radius: 99px;
+  background: #b7aec4;
+  transition: background 0.15s ease;
+}
+
+.su-switch i::before {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.15s ease;
+}
+
+.su-switch input:checked + i { background: #a1268e; }
+.su-switch input:checked + i::before { translate: 24px 0; }
+.su-switch + .su-hint { margin-top: 0; }
+
+.su :is(button, a, select, summary, .su-code):focus-visible,
+.su :is(.su-look, .su-swatch) input:focus-visible + i,
+.su-switch input:focus-visible + i {
+  outline: 4px solid #ffb84d;
+  outline-offset: 3px;
+}
+
+/* ---- Smaller screens ---- */
+
+@media (max-width: 960px) {
+  .su { align-items: start; padding-top: 100px; }
+  .su-logo { top: 14px; width: 78px; }
+  .su-main { grid-template-columns: minmax(0, 1fr); gap: 20px; width: min(620px, 100%); }
+  .su-glow { inset: -10% -20% 40%; }
+}
+
+@media (max-width: 480px) {
+  .su-card { padding: 22px 20px 10px; border-radius: 22px; }
+  .su-host { height: 140px; }
+  .su-tommy { width: 156px; }
+  .su-tommy img { top: -12px; left: -38px; width: 262px; }
+  .su-vivana { width: 122px; }
+  .su-bubble { margin-bottom: 36px; }
+  .su-swatches { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+}
+
+@media (min-width: 961px) and (max-height: 720px) {
+  .su { padding-top: 96px; padding-bottom: 24px; }
+  .su-logo { top: 14px; width: 74px; }
+  .su-host { height: 138px; }
+  .su-tommy { width: 154px; }
+  .su-tommy img { top: -12px; left: -37px; width: 256px; }
+  .su-vivana { width: 122px; }
+  .su-bubble { margin-bottom: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .su-poster > img { animation: none; }
+  .su *, .su *::before, .su *::after { transition: none !important; }
+}

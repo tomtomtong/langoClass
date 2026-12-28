@@ -267,8 +267,16 @@
   // The students' join page takes the lesson's look (for example big type for older learners).
   // The teacher can override it on the setup page (kept on this device); "standard" is no theme.
   const LOOK_KEY = "lango_autoclass_look";
+  // [value, name, the drawing of it]. "" follows the lesson, so its drawing is the lesson's own look.
+  const LOOKS = [
+    ["", acT("Same as the lesson"), ""],
+    ["standard", acT("Night sky"), "night"],
+    ["mist", acT("Light blue"), "mist"],
+    ["elderly", acT("Elderly (big type)"), "elderly"],
+  ];
+  let lookChoice = "";
   function chosenTheme() {
-    const look = el("look-select")?.value || "";
+    const look = lookChoice;
     if (look === "standard") return "";
     const theme = look || state.lesson?.theme || "";
     return theme === "paper-collage" ? "mist" : theme;
@@ -314,11 +322,22 @@
     }
   }
 
+  let bgChoice = "";
+  function showBackgroundChoice() {
+    el("bg-live").value = bgChoice;
+    for (const input of el("bg-options").querySelectorAll("input")) input.checked = input.value === bgChoice;
+    el("bg-name").textContent = (BACKGROUNDS.find(([, value]) => value === bgChoice)?.[0] || "").replace(/…$/, "");
+    el("bg-blur-row").hidden = !bgChoice.startsWith("photo:") && bgChoice !== "custom";
+    showSettingsNow();
+  }
+
   function chooseBackground(value) {
     if (value === "custom" && !customPhotoUrl) {
+      showBackgroundChoice(); // stays on the one in use until a photo is picked
       el("bg-file").click();
       return;
     }
+    bgChoice = value;
     applyBackground(value);
     // A photo from this computer is not remembered, only the choice of a colour or a built-in photo.
     try {
@@ -326,7 +345,7 @@
     } catch {
       /* private mode */
     }
-    for (const id of ["bg-select", "bg-live"]) el(id).value = value;
+    showBackgroundChoice();
   }
 
   // How blurred a photo is (0 to 24 px), changed any time; the default shows the photo fairly clearly.
@@ -358,16 +377,25 @@
     }
     setBlur(savedBlur, { save: false });
     for (const id of ["bg-blur", "bg-blur-live"]) el(id).addEventListener("input", () => setBlur(el(id).value));
-    for (const id of ["bg-select", "bg-live"]) {
-      const select = el(id);
-      select.innerHTML = BACKGROUNDS.map(([label, value]) => `<option value="${value}">${label}</option>`).join("");
-      select.addEventListener("change", () => chooseBackground(select.value));
-    }
+    const live = el("bg-live");
+    live.innerHTML = BACKGROUNDS.map(([label, value]) => `<option value="${value}">${label}</option>`).join("");
+    live.addEventListener("change", () => chooseBackground(live.value));
+    const swatches = el("bg-options");
+    swatches.innerHTML = BACKGROUNDS.map(([label, value]) => {
+      const paint = value.startsWith("color:") ? `background:${value.slice(6)}` : value.startsWith("photo:") ? `background-image:url(${value.slice(6)})` : "";
+      return `<label class="su-swatch${value === "custom" ? " is-own" : ""}" title="${label}"><input type="radio" name="bg" value="${value}" aria-label="${label}" /><i style="${paint}"></i></label>`;
+    }).join("");
+    swatches.addEventListener("change", (event) => chooseBackground(event.target.value));
+    // Picking your own photo again opens the file window again.
+    swatches.addEventListener("click", (event) => {
+      if (event.target.value === "custom" && bgChoice === "custom") el("bg-file").click();
+    });
     el("bg-file").addEventListener("change", () => {
       const file = el("bg-file").files?.[0];
       if (!file) return;
       if (customPhotoUrl) URL.revokeObjectURL(customPhotoUrl);
       customPhotoUrl = URL.createObjectURL(file);
+      swatches.querySelector(".is-own i").style.backgroundImage = `url("${customPhotoUrl}")`;
       chooseBackground("custom");
     });
     let saved = "";
@@ -423,26 +451,102 @@
     return data;
   }
 
+  // Each look is a small drawing of the phone (autoclass-setup.css .su-phone).
+  const PHONE = "<b></b><u></u><u></u><u></u>";
   function initLookChoice() {
-    const select = el("look-select");
     try {
       const saved = localStorage.getItem(LOOK_KEY);
-      if (saved != null && [...select.options].some((o) => o.value === saved)) select.value = saved;
+      if (saved != null && LOOKS.some(([value]) => value === saved)) lookChoice = saved;
     } catch {
       /* private mode */
     }
-    select.addEventListener("change", () => {
+    const box = el("look-options");
+    box.innerHTML = LOOKS.map(
+      ([value, name, drawing]) =>
+        `<label class="su-look"><input type="radio" name="look" value="${value}"${value === lookChoice ? " checked" : ""} /><i class="su-phone" data-look="${drawing}" aria-hidden="true">${PHONE}</i><span>${name}</span></label>`
+    ).join("");
+    box.addEventListener("change", (event) => {
+      lookChoice = event.target.value;
       try {
-        localStorage.setItem(LOOK_KEY, select.value);
+        localStorage.setItem(LOOK_KEY, lookChoice);
       } catch {
         /* private mode */
       }
+      showSettingsNow();
       // Once the room is open the phones follow at once.
       if (state.socket) emit("host_session", hostSessionData()).catch(() => {});
     });
   }
 
+  // What is chosen, beside "Settings", so nobody has to open it to check.
+  function showSettingsNow() {
+    const theme = chosenTheme();
+    const drawing = theme === "elderly" ? "elderly" : theme === "mist" ? "mist" : "night";
+    el("look-options").querySelector("i").dataset.look = drawing;
+    const look = LOOKS.find(([, , d]) => d === drawing)[1];
+    el("su-settings-now").textContent = acT("Phones: {look}", { look });
+  }
+
   // ---- Setup ----
+
+  // Where the lesson has got to, in Uncle Tommy's speech bubble: `pct` while it is on its way, null when there
+  // is nothing to count.
+  function showReady(text, pct = null) {
+    el("ready-text").textContent = text;
+    el("ready-bar").hidden = pct == null;
+    if (pct != null) el("ready-bar").firstElementChild.style.width = `${pct}%`;
+  }
+
+  // The lesson as a poster: its cover, or a title card made from its opening when it has none.
+  function showPoster() {
+    const script = state.livePayload?.script || {};
+    const intro = script.intro || {};
+    const poster = el("su-poster");
+    const plain = (v) => String(v ?? "").replace(/<\/?(zh|yue|en)>|⏸/g, "").trim();
+    const lightUp = () => el("su").classList.remove("is-loading");
+    const titleCard = () => {
+      const lines = (intro.title?.length ? intro.title : [state.lesson.title]).map(plain);
+      const emojis = (intro.emojis || []).map(String).filter((e) => !e.startsWith("scene:")).slice(0, 5);
+      const tile = (e) => `<i>${/^(https?:|\/)/.test(e) ? `<img src="${escapeText(e).replace(/"/g, "&quot;")}" alt="" onerror="this.parentNode.remove()" />` : escapeText(e)}</i>`;
+      poster.className = "su-poster is-drawn";
+      poster.innerHTML = `<p class="${lines.length > 2 || lines.join("").length > 16 ? "is-long" : ""}">${lines.map((line, i) => `<span${intro.title?.length > 1 && i === intro.hl ? ' class="is-hl"' : ""}>${escapeText(line)}</span>`).join("")}</p>${emojis.length ? `<div>${emojis.map(tile).join("")}</div>` : ""}`;
+      lightUp();
+    };
+    const cover = state.livePayload?.cover;
+    if (cover) {
+      const img = new Image();
+      img.alt = "";
+      img.onload = () => {
+        poster.className = "su-poster";
+        // A picture out of the lesson may be tall or square: shown whole, over a blur of itself.
+        if (img.naturalWidth / img.naturalHeight < 1.3) poster.classList.add("is-whole");
+        poster.style.setProperty("--cover", `url("${encodeURI(cover)}")`);
+        poster.replaceChildren(img);
+        el("su-glow").style.backgroundImage = `url("${encodeURI(cover)}")`;
+        lightUp();
+      };
+      img.onerror = titleCard;
+      img.src = cover;
+    } else titleCard();
+
+    el("setup-lesson").textContent = state.lesson.title;
+    const sub = plain(intro.sub);
+    el("su-sub").textContent = sub;
+    el("su-sub").hidden = !sub;
+
+    const cues = state.lesson.cues;
+    const count = (kind) => cues.filter((cue) => cue[kind]).length;
+    const [polls, speaks, spells, asks] = [count("poll"), count("speak"), count("spell"), count("ask")];
+    const facts = [
+      [cues.length - polls - speaks - spells - asks, "{n} question", "{n} questions"],
+      [asks, "{n} chat", "{n} chats"],
+      [speaks, "{n} speaking", "{n} speaking"],
+      [spells, "{n} spelling race", "{n} spelling races"],
+      [polls, "{n} poll", "{n} polls"],
+    ].filter(([n]) => n > 0);
+    el("su-facts").innerHTML = facts.map(([n, one, many]) => `<li>${escapeText(acT(n === 1 ? one : many)).replace("{n}", `<b>${n}</b>`)}</li>`).join("");
+    el("su-facts").hidden = !facts.length;
+  }
 
   function notifyLiveDone(val) {
     const fn = state.liveDone;
@@ -464,7 +568,7 @@
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || acT('No lesson "{id}".', { id: LESSON }));
+        throw new Error((res.status !== 404 && data.message) || acT('No lesson "{id}".', { id: LESSON }));
       }
       if (useLive) {
         state.liveMode = true;
@@ -500,15 +604,13 @@
         avatar.classList.add("vivana-final");
         sprite.after(avatar);
       }
-      const polls = state.lesson.cues.filter((cue) => cue.poll).length;
-      const speaks = state.lesson.cues.filter((cue) => cue.speak).length;
-      const spells = state.lesson.cues.filter((cue) => cue.spell).length;
-      el("setup-lesson").textContent =
-        acT("Lesson: {title} · {n} questions", { title: state.lesson.title, n: state.lesson.cues.length - polls - speaks - spells }) +
-        (speaks ? acT(" · {n} speaking", { n: speaks }) : "") +
-        (spells ? acT(spells > 1 ? " · {n} spelling races" : " · {n} spelling race", { n: spells }) : "") +
-        (polls ? acT(polls > 1 ? " · {n} polls" : " · {n} poll", { n: polls }) : "") +
-        (state.liveMode && !PUBLIC ? " · Live JSON" : "");
+      if (state.liveMode && state.lesson.presenter === "vivana") {
+        const avatar = window.LangoAutoclassLive.createVivanaAvatar();
+        avatar.classList.add("su-vivana");
+        el("su-tommy").replaceWith(avatar);
+      }
+      showPoster();
+      showSettingsNow();
       if (state.liveMode) {
         initBackground(true);
         void preloadLiveLesson(); // Start waits only for the lead; the rest loads in the background
@@ -518,15 +620,17 @@
         void loadVideo(seeThrough ? state.lesson.videoAlpha : state.lesson.video);
       }
     } catch (err) {
+      el("su").classList.add("is-broken");
+      el("other-lesson").hidden = false;
+      showReady(acT("This lesson cannot open"));
       showError(err.message);
       return;
     }
 
     if (PUBLIC) {
       // No login and no class: Open room opens a room of the page's own.
-      el("class-select").hidden = true;
-      el("class-step").querySelector('label[for="class-select"]').hidden = true;
-      for (const node of [el("group-code"), el("group-sync").closest("label"), el("class-step").querySelector('label[for="group-code"]')]) node.hidden = true;
+      el("class-pick").hidden = true;
+      el("group-step").hidden = true;
       el("class-step").hidden = false;
       if (AUTOSTART) void autoStart();
       else offerResume();
@@ -616,11 +720,10 @@
     const rec = savedHost();
     if (!rec || el("resume-box")) return;
     const box = document.createElement("div");
-    box.id = "resume-box";
-    box.style.cssText = "margin:0 0 16px;padding:14px 16px;border-radius:16px;background:#fff7d6;border:2px solid #f3c969";
-    box.innerHTML = `<p style="margin:0 0 10px;font-weight:700">${escapeText(acT("This class is still open (room {code}). Carry on with it?", { code: rec.roomId }))}</p>
-      <button id="resume-room" type="button" class="btn">${escapeText(acT("Carry on with this class"))}</button>
-      <button id="resume-new" type="button" class="btn" style="margin-left:8px">${escapeText(acT("Open a new room"))}</button>`;
+    box.id = "resume-box"; // while it shows, the class and Open room wait behind it (autoclass-setup.css)
+    box.innerHTML = `<p class="su-lead">${escapeText(acT("This class is still open (room {code}). Carry on with it?", { code: formatRoomCode(rec.roomId) }))}</p>
+      <button id="resume-room" type="button" class="su-go">${escapeText(acT("Carry on with this class"))}</button>
+      <button id="resume-new" type="button" class="su-plain">${escapeText(acT("Open a new room"))}</button>`;
     el("class-step").prepend(box);
     el("resume-new").addEventListener("click", () => {
       forgetHost();
@@ -726,31 +829,25 @@
   // order the class needs them (autoclass-live.js preloadLesson). A failure never blocks Start: the player
   // fetches whatever is missing when it is due.
   async function preloadLiveLesson() {
-    const label = el("setup-lesson");
-    const base = label.textContent;
     const start = el("start-class");
     start.disabled = true;
     state.videoReady = false;
-    const ready = () => {
-      state.videoReady = true;
-      start.disabled = false;
-    };
+    const progress = (pct) => showReady(acT("Getting ready, {pct}%", { pct }), pct);
+    progress(0);
     try {
       await window.LangoAutoclassLive.preloadLesson({
         lessonId: LESSON,
         payload: state.livePayload,
-        onProgress: (done, total) => {
-          label.textContent = `${base}${acT(" · getting the lesson ready {pct}%", { pct: Math.min(99, Math.floor((done / Math.max(1, total)) * 100)) })}`;
-        },
+        onProgress: (done, total) => progress(Math.min(99, Math.floor((done / Math.max(1, total)) * 100))),
       }).then((result) => {
-        label.textContent = `${base}${acT(result.failed ? " · lesson ready (some files will load as needed)" : " · lesson ready")}`;
         result.finished?.then((all) => all.failed && console.warn(`autoclass: ${all.failed} lesson file(s) will load as needed`));
       });
     } catch (err) {
       console.warn("autoclass: preload", err);
-      label.textContent = base;
     }
-    ready();
+    state.videoReady = true;
+    start.disabled = false;
+    showReady(acT("The lesson is ready!"));
   }
 
   // Stream the lesson instead of downloading it all first (a 25 MB render took most of a minute on
@@ -759,8 +856,6 @@
   // through; it keeps buffering ahead with preload="auto", including while the video is paused on
   // a quiz.
   function loadVideo(url) {
-    const label = el("setup-lesson");
-    const base = label.textContent;
     const start = el("start-class");
     start.disabled = true;
     state.videoReady = false;
@@ -768,13 +863,14 @@
       if (state.videoReady) return;
       state.videoReady = true;
       start.disabled = false;
-      label.textContent = `${base}${acT(" · video ready")}`;
+      showReady(acT("The lesson is ready!"));
     };
     video.addEventListener("canplaythrough", ready, { once: true });
     video.addEventListener("progress", () => {
       if (state.videoReady || !video.duration || !video.buffered.length) return;
       const loaded = video.buffered.end(video.buffered.length - 1) / video.duration;
-      label.textContent = `${base}${acT(" · loading video {pct}%", { pct: Math.round(loaded * 100) })}`;
+      const pct = Math.round(loaded * 100);
+      showReady(acT("Getting ready, {pct}%", { pct }), pct);
     });
     video.addEventListener("error", () => showError(acT("Could not load the lesson video ({code}).", { code: video.error?.code ?? "?" })), { once: true });
     video.preload = "auto";
@@ -790,6 +886,8 @@
   async function openRoom() {
     if (wantsSync() && !syncCodeTyped()) {
       showError(acT("To play in step, type the same four-digit group code at every place."));
+      el("su-settings").open = true;
+      el("group-code").focus();
       return;
     }
     startBgm(); // still inside the click, so the browser will allow the music

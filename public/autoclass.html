@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Autoclass (internal test) · LangoClass</title>
+  <title>Self-running class · LangoClass</title>
   <!--
     Internal test page: a self-running class. Plays a HyperFrames lesson video, pauses at the
     cue times in the lesson's cues (/api/autoclass/lessons/<id>/cues), sends that quiz to the students' phones over the normal room
@@ -14,7 +14,8 @@
   <!-- The results page and the leaderboard look like the host's (host.html): same art, same board. -->
   <link rel="stylesheet" href="/uncle-tommy-sprite.css" />
   <link rel="stylesheet" href="/host-leaderboard.css" />
-  <link rel="stylesheet" href="/autoclass.css?v=9" />
+  <link rel="stylesheet" href="/autoclass.css?v=10" />
+  <link rel="stylesheet" href="/autoclass-setup.css?v=1" />
   <link rel="stylesheet" href="/autoclass-live.css?v=36" />
   <link rel="stylesheet" href="/autoclass-paper-collage.css?v=3" />
   <link rel="stylesheet" href="/autoclass-poster-vector.css?v=1" />
@@ -61,62 +62,92 @@
       </div>
       <div class="lw-footer"><button id="scene-music" class="lw-music" type="button" data-ac>🎵 Music</button><button id="scene-start" class="lw-start" type="button" disabled data-ac>Start now</button></div>
     </div>
-    <div class="setup-card">
-      <p class="eyebrow" data-ac>Internal test · Autoclass</p>
-      <h1 data-ac>Self-running class</h1>
-      <p id="setup-lesson" class="muted" data-ac>Loading lesson…</p>
+    <!-- Before the room is open: the lesson as a poster, and the desk to open its room (autoclass-setup.css). -->
+    <div id="su" class="su is-loading">
+      <div id="su-glow" class="su-glow" aria-hidden="true"></div>
+      <img class="su-logo" src="/assets/login/langoclass_logo.svg" alt="LangoClass" />
+      <div class="su-main">
+        <section class="su-lesson">
+          <div id="su-poster" class="su-poster" aria-hidden="true"></div>
+          <h1 id="setup-lesson" class="su-title" data-ac>Loading lesson…</h1>
+          <p id="su-sub" class="su-sub" hidden></p>
+          <ul id="su-facts" class="su-facts" hidden></ul>
+        </section>
 
-      <div id="signin-needed" class="notice" hidden data-ac-html>
-        Sign in on <a href="/host.html">the host page</a> first, then come back here.
-      </div>
-
-      <!-- How the students' phones look. Can be changed after the room is open: phones follow. -->
-      <div id="look-step">
-        <label for="look-select" data-ac>Students' phones</label>
-        <select id="look-select">
-          <option value="" data-ac>Lesson default</option>
-          <option value="standard" data-ac>Standard</option>
-          <option value="mist" data-ac>Standard, light-blue background</option>
-          <option value="elderly" data-ac>Elderly (big type, light-blue background)</option>
-        </select>
-      </div>
-
-      <!-- Colour or blurred photo behind the lesson. Only when the lesson has a see-through video. -->
-      <div id="bg-step" hidden>
-        <label for="bg-select" data-ac>Background</label>
-        <select id="bg-select"></select>
-        <input id="bg-file" type="file" accept="image/*" hidden />
-        <label for="bg-blur" data-ac>Photo blur</label>
-        <input id="bg-blur" class="blur-range" type="range" min="0" max="24" step="1" value="8" />
-      </div>
-
-      <div id="class-step" hidden>
-        <label for="class-select" data-ac>Class</label>
-        <div class="row">
-          <select id="class-select"></select>
-          <button id="open-room" class="btn" data-ac>Open room</button>
-        </div>
-        <label for="group-code" data-ac>Group code (empty: places on the same lesson and day link up by themselves)</label>
-        <input id="group-code" class="group-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Auto" data-ac-attr="placeholder" autocomplete="off" />
-        <label class="group-sync"><input id="group-sync" type="checkbox" /> <span data-ac>Play in step with the other places (type the same group code at each)</span></label>
-      </div>
-
-      <div id="room-step" hidden>
-        <div class="room">
-          <img id="room-qr" alt="Join QR code" data-ac-attr="alt" />
-          <div>
-            <p class="muted" data-ac>Students join at</p>
-            <p><a id="room-link" target="_blank" rel="noopener"></a></p>
-            <p class="muted" data-ac>Room code</p>
-            <p id="room-pin" class="pin"></p>
+        <section class="su-desk">
+          <div class="su-host">
+            <span id="su-tommy" class="su-tommy"><img src="/assets/transitions/user_uncletommy_2.png" alt="" /></span>
+            <div id="su-bubble" class="su-bubble">
+              <p id="ready-text" class="su-bubble-text" aria-live="polite" data-ac>Fetching the lesson…</p>
+              <div id="ready-bar" class="su-bar" hidden><i></i></div>
+            </div>
           </div>
-        </div>
-        <p class="muted joined-line"><span id="joined-count">0</span> <span data-ac>joined:</span> <span id="joined-names"></span></p>
-        <button id="start-class" class="btn btn-primary" data-ac>Start class</button>
-        <button id="lobby-music" class="btn" type="button" data-ac>🎵 Music</button>
-      </div>
+          <div class="su-card">
+            <div id="signin-needed" hidden>
+              <p class="su-lead" data-ac>Sign in as a teacher to open a classroom for this lesson.</p>
+              <a class="su-go" href="/host.html" data-ac>Sign in</a>
+              <p class="su-hint" data-ac>Come back to this page after signing in.</p>
+            </div>
 
-      <p id="setup-error" class="error" role="alert"></p>
+            <div id="other-lesson" hidden>
+              <a class="su-go" href="/host.html" data-ac>Pick another lesson</a>
+            </div>
+
+            <div id="class-step" hidden>
+              <div id="class-pick" class="su-pick">
+                <label class="su-label" for="class-select" data-ac>Class</label>
+                <select id="class-select" class="su-select"></select>
+              </div>
+              <button id="open-room" class="su-go su-open" type="button" data-ac>Open room</button>
+            </div>
+
+            <!-- The room's link and code. The waiting room covers this card as soon as the room is open. -->
+            <div id="room-step" hidden>
+              <img id="room-qr" alt="Join QR code" data-ac-attr="alt" />
+              <p><span data-ac>Students join at</span> <a id="room-link" target="_blank" rel="noopener"></a></p>
+              <p><span data-ac>Room code</span> <b id="room-pin"></b></p>
+              <p><span id="joined-count">0</span> <span data-ac>joined:</span> <span id="joined-names"></span></p>
+              <button id="start-class" class="su-go" type="button" data-ac>Start class</button>
+              <button id="lobby-music" class="su-plain" type="button" data-ac>🎵 Music</button>
+            </div>
+
+            <p id="setup-error" class="su-error" role="alert"></p>
+
+            <details id="su-settings" class="su-settings">
+              <summary>
+                <span class="su-settings-name" data-ac>Settings</span>
+                <span id="su-settings-now" class="su-settings-now"></span>
+                <span class="su-settings-done" data-ac>Done</span>
+              </summary>
+
+              <!-- How the students' phones look. Can be changed after the room is open: phones follow. -->
+              <fieldset id="look-step" class="su-set">
+                <legend data-ac>Students' phones</legend>
+                <div id="look-options" class="su-looks"></div>
+              </fieldset>
+
+              <!-- Colour or blurred photo behind the lesson. Only when the lesson has a see-through video. -->
+              <fieldset id="bg-step" class="su-set" hidden>
+                <legend><span data-ac>Background on the big screen</span> <span id="bg-name" class="su-set-now"></span></legend>
+                <div id="bg-options" class="su-swatches"></div>
+                <input id="bg-file" type="file" accept="image/*" hidden />
+                <label id="bg-blur-row" class="su-blur" hidden><span data-ac>Photo blur</span><input id="bg-blur" type="range" min="0" max="24" step="1" value="8" /></label>
+              </fieldset>
+
+              <fieldset id="group-step" class="su-set">
+                <legend data-ac>More than one place</legend>
+                <div class="su-group">
+                  <label for="group-code" data-ac>Group code</label>
+                  <input id="group-code" class="su-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Auto" data-ac-attr="placeholder" autocomplete="off" aria-describedby="group-hint" />
+                </div>
+                <p id="group-hint" class="su-hint" data-ac>Leave it empty: places on the same lesson and day link up by themselves.</p>
+                <label class="su-switch"><input id="group-sync" type="checkbox" role="switch" aria-describedby="sync-hint" /><i aria-hidden="true"></i><span data-ac>Play in step</span></label>
+                <p id="sync-hint" class="su-hint" data-ac>Type the same group code at each place, and the lesson plays together.</p>
+              </fieldset>
+            </details>
+          </div>
+        </section>
+      </div>
     </div>
   </section>
 
@@ -293,7 +324,7 @@
   <script src="/i18n.js"></script>
   <script src="/i18n-exercise.js"></script>
   <script src="/i18n-world.js"></script>
-  <script src="/autoclass-i18n.js?v=6"></script>
+  <script src="/autoclass-i18n.js?v=7"></script>
   <script src="/exercise-utils.js"></script>
   <script src="/autoclass-analysis.js"></script>
   <script src="/autoclass-group-code.js"></script>
@@ -301,6 +332,6 @@
   <script src="/autoclass-visual-styles.js"></script>
   <script src="/autoclass-sync.js?v=1"></script>
   <script src="/autoclass-live.js?v=44"></script>
-  <script src="/autoclass.js?v=26"></script>
+  <script src="/autoclass.js?v=27"></script>
 </body>
 </html>

@@ -281,6 +281,7 @@ test("live JSON playback returns script + voice map and caches on-demand lesson 
   assert.equal((await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: { script } })).status, 201);
 
   const live = await call("/api/autoclass/lessons/animal-homes/live", { auth: false });
+  assert.equal(live.body.cover, "/assets/autoclass/covers/animal-homes.webp", "the class page shows the lesson as its poster");
   assert.equal(live.status, 200);
   assert.equal(live.body.id, "animal-homes");
   assert.equal(live.body.script.title, script.title);
