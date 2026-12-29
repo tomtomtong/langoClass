@@ -103,6 +103,22 @@ test("only a class that offers WhatsApp reports gives its students tickets", asy
   assert.equal(state.session.whatsAppReport, true);
 });
 
+test("a class whose phones are in English gets its message in English", async () => {
+  const session = { roomId: "123456", whatsAppReport: true, lessonTitle: "Before the First Call", participants: [{ userId: "p1" }] };
+  const env = { UPLOADS: bucket(), WHATSAPP_VERIFY_API_KEY: ENV_KEY };
+  const sent = async (uiLocale) => {
+    const [frame] = await reportTicketFrames(env, { session: { ...session, uiLocale } });
+    const { calls, fetchImpl } = sender(200);
+    await post(env, { ticket: frame.data.ticket, phone: "9123 4567", consent: "1", pdf: pdfFile() }, { fetchImpl });
+    return calls[0].body.message;
+  };
+  const english = await sent("en");
+  assert.match(english, /^Thank you for joining “Before the First Call” with Lango!/);
+  assert.match(english, /reply with any letter first/);
+  assert.doesNotMatch(english, /[\u4e00-\u9fff]/);
+  assert.match(await sent("yue"), /^多謝你今日嚟 Lango 上「Before the First Call」/);
+});
+
 test("a good ticket sends the fixed message once, with a link to the stored PDF", async () => {
   const UPLOADS = bucket();
   const env = { UPLOADS, WHATSAPP_VERIFY_API_KEY: ENV_KEY };

@@ -439,8 +439,8 @@
   // The phones' language. A public lesson's phones follow the lesson (Japanese for the Japanese + English one).
   function hostUiLocale() {
     // The demo page's booths (?whatsapp=1): the phones, and so each student's report, are always in
-    // Cantonese Chinese, whatever language the booth computer was last set to.
-    if (params.get("whatsapp") === "1") return "yue";
+    // Cantonese Chinese, whatever language the booth computer was last set to. Lango IELTS is all in English.
+    if (params.get("whatsapp") === "1") return LESSON === "ielts-adults-01" ? "en" : "yue";
     return PUBLIC?.phoneLocale || window.acLocale || "yue";
   }
 
