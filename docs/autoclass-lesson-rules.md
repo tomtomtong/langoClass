@@ -238,6 +238,8 @@ See [Pixabay's license summary](https://pixabay.com/service/license-summary/),
   over a question, its options or Tommy; Settings turns it off and sets his speed (0.8, 1 or 1.2: the voice
   only, pauses and answer times stay). In a quiz still open, words in a voice tag (`<yue>`, `<zh>`, `<en>`) that
   the question and options do not print show as 🎧, so a listening question is not given away: tag them.
+- **A lesson's link** (`/autoclass.html?lesson=<id>`) opens the lesson in the React host: sign in, pick the class, start.
+  The old page still plays `group=…`, `autostart`, `whatsapp`, `live` and `legacy=1` links (worker/autoclass-page.js).
 - **Lecture mode (React host).** Before Start the teacher picks interactive or lecture. In a lecture nobody
   answers on a phone; a phone is only for asking Tommy, all lesson long. The same lesson plays: a quiz gives 8 s to
   think and then the answer, a poll is hands up and the teacher taps the top choice, a warm-up or open question

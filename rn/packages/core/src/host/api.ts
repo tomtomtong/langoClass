@@ -82,6 +82,19 @@ export function autoclassCourse(lesson: AutoclassSummary, groupCode = ""): Cours
   };
 }
 
+// The same from the lesson itself (GET /api/autoclass/lessons/<id>/live), for one that is not on the list.
+export function autoclassCourseOf(id: string, live: { script?: any; cover?: unknown }): CourseSummary {
+  return autoclassCourse({
+    id,
+    title: String(live.script?.title || ""),
+    language: String(live.script?.voice?.language || ""),
+    scenes: Array.isArray(live.script?.scenes) ? live.script.scenes.length : 0,
+    mine: false,
+    cover: typeof live.cover === "string" && live.cover ? live.cover : null,
+    emoji: "",
+  });
+}
+
 // Tells courses apart, autoclass lessons included (they all have id 0).
 export function courseKey(course: CourseSummary): string {
   return course.lessonId ? `autoclass:${course.lessonId}` : String(course.id);

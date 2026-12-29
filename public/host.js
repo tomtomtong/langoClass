@@ -4218,6 +4218,7 @@ async function launchHostExercise(exercise, {
   if (autoclassLessonId) {
     const url = `/autoclass.html?${new URLSearchParams({
       lesson: autoclassLessonId,
+      legacy: "1", // this old page's lessons stay on the old lesson page
       ...(state.classItem?.id ? { class: String(state.classItem.id) } : {}),
     })}`;
     if (!window.open(url, "_blank")) {
