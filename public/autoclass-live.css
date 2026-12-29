@@ -2921,6 +2921,125 @@
 
 .ls-story-text.is-long { font-size: 2.2cqw; line-height: 1.27; }
 
+/* ---- Big pictures (BIG_ART_LESSONS in autoclass-live.js): a teaching card's or a question's drawing fills the whole
+   screen, its paper out to every edge, and the words are written on that same paper, right of the drawing. ---- */
+.live-stage > .ls-scene:is(.ls-bigteach, .ls-quiz.is-bigart) {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  background: #f3ebdd; /* the drawing's paper, until it has loaded */
+}
+
+.live-stage > .ls-scene.ls-bigteach { display: block; }
+
+.ls-bigteach-art {
+  position: absolute;
+  inset: 0;
+}
+
+.ls-bigteach-copy {
+  position: absolute;
+  inset: 21cqw 4.6cqw 1.5cqw 76.3cqw; /* under the room code and its QR */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1cqw;
+}
+
+.ls-bigteach-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.8cqw;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.ls-bigteach-home {
+  margin: 0;
+  color: var(--purple-deep);
+  font-size: 9cqw;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.ls-bigteach-home.is-word { font-size: 7cqw; }
+
+.ls-bigteach-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 2.5cqw;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.ls-bigteach .ls-dots { margin-top: 0.8cqw; }
+
+/* The paper fills the stage, so the room code and its QR go over it: someone late still scans in. */
+.frame:has(.live-stage:not([hidden]) :is(.ls-bigteach, .ls-quiz.is-bigart)) .roomcard { z-index: 2; }
+
+/* the QR as small as on a quiz, so the words start under it */
+.frame:has(.live-stage:not([hidden]) .ls-bigteach) .roomcard .roomcard-qr {
+  width: 7.6cqw;
+  height: 7.6cqw;
+  padding: 0.4cqw;
+}
+
+.ls-bigteach .ls-saywith {
+  position: absolute;
+  left: 3cqw;
+  bottom: 2.6cqw;
+  margin: 0;
+}
+
+/* The question and its options are one column; the bottom stays clear for the answer count, where the "listen" chip
+   waits until then. */
+.live-stage > .ls-scene.ls-quiz.is-bigart {
+  display: grid;
+  grid-template-columns: 26cqw;
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 1.4cqw;
+  padding: 8.8cqw 0 9.6cqw 64.5cqw; /* under the room code, over the answer count */
+}
+
+.ls-quiz.is-bigart > div:first-child { z-index: 1; }
+
+.ls-quiz.is-bigart .ls-quiz-body { display: contents; }
+
+.ls-quiz.is-bigart .ls-quiz-body > div:last-child { z-index: 1; }
+
+.ls-quiz.is-bigart .ls-quiz-media,
+.ls-quiz.is-bigart.is-revealed .ls-quiz-media:not(.is-record) {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
+}
+
+.ls-quiz.is-bigart .ls-quiz-chip {
+  position: absolute;
+  left: 3cqw;
+  bottom: 2.6cqw;
+  z-index: 1;
+  margin: 0;
+}
+
+.ls-quiz.is-bigart .ls-eyebrow {
+  position: absolute;
+  left: 3cqw;
+  top: 2.6cqw;
+}
+
+.ls-quiz.is-bigart .ls-quiz-q { margin: 0; font-size: 2.8cqw; } /* nine characters a line: "個窿應該填邊個字？" */
+
+.ls-quiz.is-bigart .ls-opt {
+  padding-block: 0.6cqw;
+  font-size: 3.4cqw;
+}
+
 /* ---- Closing recap: the pictures move too. Each pops in as its row lands; an emoji then bobs gently, and a drawn animal
    (a row with "scene:<habitat>", public/autoclass-scenes/animal-homes.js) is a little animation of its own. ---- */
 @keyframes ls-outro-thumb-pop {

@@ -51,8 +51,15 @@ Use the plan below as a generation and review requirement for new courses.
   boundaries, not mid-sentence, and keep at most one change inside a scene. Do not use the same shot
   for more than three scenes in a row (`off` may run longer). In a lesson led by characters he is `off` in
   the stories, the teaching cards and any page whose picture already draws him, and only his voice tells
-  them; he is on screen for the opening, the warm-up, the quizzes, Q&A and the ending. Keep Tommy's design, size and voice recognizable in every
+  them; he is on screen for the opening, the warm-up, the quizzes, Q&A and the ending. A lesson whose drawings fill the screen
+  (next point) keeps him off its quizzes too. Keep Tommy's design, size and voice recognizable in every
   shot, never cover answer options or names, and give reduced motion a plain cut with no zoom.
+- **Drawings that fill the screen.** In the 小一字詞 lessons (id `hanzi-p1-…`) a teaching card and a quiz picture are
+  not shown in a frame: the drawing's own paper covers the whole screen, the drawing is on the left, and the word and
+  its example, or the question and its options, are written on that paper on the right. Tommy is only a voice there,
+  whatever `scene.tommy` says for the quiz. Both players do it: `BIG_ART_LESSONS` in public/autoclass-live.js and `bigArt` in
+  rn/packages/core/src/autoclass/live.ts; keep the two the same. A new drawing for these lessons is 800 × 600 with a
+  `#sc-bg` paper, which public/autoclass-scene-frame.html stretches to the edges.
 - **Buttons and feedback.** Carry the course's palette, icon treatment and graphics through the
   buttons and feedback states where the player supports it. Keep familiar labels, placement and
   behavior on the host screen and students' phones. Show choices and their selected, submitted and

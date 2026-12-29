@@ -12,6 +12,9 @@ import { clipCast, interviewAudio, type CastShot } from "./adult.ts";
 import { LECTURE_QA_ANSWERS, lectureScenes } from "./lecture.ts";
 
 export const SCENE = 100;
+// Lessons whose drawn teaching cards and quiz pictures fill the screen (BIG_ART_LESSONS in public/autoclass-live.js).
+// Their pictures carry the character being taught, and Tommy is only a voice on them.
+export const bigArt = (lessonId: string) => /^hanzi-p1-/.test(lessonId);
 const LETTERS = ["A", "B", "C", "D"];
 
 // A line's recording: one `url`, or `parts` for a line in several voices (<zh>…</zh>), said in turn.
@@ -30,7 +33,7 @@ export type LiveSayWith = { lead: string; word: string; end: string };
 export type LiveClipView = { src: string; step: "wait" | "playing" | "done"; hint: string; cast: CastShot[] };
 export type LiveView =
   | { kind: "intro"; eyebrow: string; title: string[]; hl: number; sub: string; tiles: string[] }
-  | { kind: "teach"; tag: string; title: string[]; hl: number; dots: number; active: number; pair: { media: string; scene?: string; big: string; home: string; sentence: string } | null; sayWith?: LiveSayWith }
+  | { kind: "teach"; tag: string; title: string[]; hl: number; dots: number; active: number; pair: { media: string; scene?: string; big: string; home: string; sentence: string } | null; sayWith?: LiveSayWith; big?: boolean }
   | { kind: "build"; title: string[]; hl: number; steps: LiveStep[]; now: number; sayWith?: LiveSayWith }
   | { kind: "speak"; tag: string; emoji: string; scene?: string; image?: string; words: string[]; hint: string; answering: boolean; lit: boolean; done: string }
   | { kind: "spell"; tag: string; hint: string; words: { emoji: string; word: string }[]; answering: boolean; revealed: boolean }
@@ -53,7 +56,7 @@ export type LiveView =
       // 0 the question, 1 the answer, 2 why, 3 try it, 4 the card
       step: number;
     }
-  | { kind: "quiz"; tag: string; q: string; media: string; scene?: string; options: { letter: string; text: string }[]; correct: number; revealed: boolean; line: string; clip?: LiveClipView }
+  | { kind: "quiz"; tag: string; q: string; media: string; scene?: string; options: { letter: string; text: string }[]; correct: number; revealed: boolean; line: string; clip?: LiveClipView; big?: boolean }
   | { kind: "ask"; badge: string; emoji: string; scene?: string; q: string; interviewer?: boolean }
   // The little street (public/autoclass-city.js): `step` 0 the whole street with a pin, 1 the camera dives onto
   // `spot`, 2 it has landed (the name of the place shows).
@@ -166,6 +169,7 @@ const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-
 // `lecture`: the same lesson for a hall where nobody answers on a phone (lecture.ts).
 export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?: boolean } = {}): LiveLesson {
   const script = lecture ? { ...payload.script, scenes: lectureScenes(payload.script?.scenes) } : payload.script || {};
+  const bigPictures = bigArt(String(script.id || payload.id || ""));
   const voices = payload.voices || {};
   const voiceUrl = (text: unknown) => {
     const v = text ? voices[String(text).trim()] : null;
@@ -220,7 +224,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
   (script.scenes || []).forEach((scene: any, index: number) => {
     const base = (index + 1) * SCENE;
     // A lesson with its own sound or shots tells the stage at the start of each scene (older lessons add no beat).
-    if (script.audio || scene.bgm || scene.tommy) beats.push({ t: base, bgm: String(scene.bgm || ""), tommy: String(scene.tommy || ""), cue: "enter" });
+    if (script.audio || scene.bgm || scene.tommy) beats.push({ t: base, bgm: String(scene.bgm || ""), tommy: bigPictures && scene.kind === "quiz" && scene.scene && !scene.clip?.src ? "off" : String(scene.tommy || ""), cue: "enter" });
     if (scene.kind === "teach" && scene.layout === "build") {
       const title = words(scene.title);
       const hl = Number(scene.hl) || 0;
@@ -265,7 +269,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
       const pairs: any[] = scene.pairs || [];
       const card = (i: number): LiveView => {
         const p = pairs[i];
-        return { kind: "teach", tag: L.takeawayTag, title, hl, dots: pairs.length, active: i, pair: p ? { media: String(p.image || p.emoji || "💡"), ...(p.stage?.scene ? { scene: String(p.stage.scene) } : {}), big: String(p.big || ""), home: String(p.home || ""), sentence: plain(p.sentence) } : null };
+        return { kind: "teach", tag: L.takeawayTag, title, hl, dots: pairs.length, active: i, pair: p ? { media: String(p.image || p.emoji || "💡"), ...(p.stage?.scene ? { scene: String(p.stage.scene) } : {}), big: String(p.big || ""), home: String(p.home || ""), sentence: plain(p.sentence) } : null, ...(bigPictures && p?.stage?.scene ? { big: true } : {}) };
       };
       beats.push({ t: base + 1, view: card(0) });
       say(base + 2, scene.say);
@@ -288,7 +292,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
       // A song or sound quiz: the class listens first. Tommy's intro, the clip plays, then the question.
       const clip = scene.clip?.src ? { src: String(scene.clip.src), from: Number(scene.clip.from) || 0, seconds: Number(scene.clip.seconds) || 15 } : null;
       const cast = clip ? clipCast(String(script.id || payload.id || ""), clip.src) : [];
-      const quiz = (revealed: boolean, step: LiveClipView["step"] = "done"): LiveView => ({ kind: "quiz", tag: L.quizTag, q: String(scene.q || ""), media: String(scene.image || scene.emoji || ""), ...(scene.scene ? { scene: String(scene.scene) } : {}), options, correct: Number(scene.correct), revealed, line: revealed ? String(scene.line || "") : "", ...(clip ? { clip: { step, src: clip.src, hint: L.listenHint, cast } } : {}) });
+      const quiz = (revealed: boolean, step: LiveClipView["step"] = "done"): LiveView => ({ kind: "quiz", tag: L.quizTag, q: String(scene.q || ""), media: String(scene.image || scene.emoji || ""), ...(scene.scene ? { scene: String(scene.scene) } : {}), ...(bigPictures && scene.scene && !clip ? { big: true } : {}), options, correct: Number(scene.correct), revealed, line: revealed ? String(scene.line || "") : "", ...(clip ? { clip: { step, src: clip.src, hint: L.listenHint, cast } } : {}) });
       const wrong: Record<string, Line[]> = {};
       for (const [option, texts] of Object.entries(scene.wrongLines || {})) {
         const i = (scene.options || []).indexOf(option);
