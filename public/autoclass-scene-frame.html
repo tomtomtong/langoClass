@@ -7,6 +7,8 @@
 <!-- A hand-drawn animated scene of an autoclass story card or Animal Homes card (public/autoclass-scenes), hosted
      in an iframe so the live page and the React host draw it the same way, as the city frame does.
      Query: ?scene=elephant-jump (any key of SCENES), &hold=1 (wait for go), &revealed=1 (start at the revealed pose).
+     &view=x,y,w,h shows that area of the drawing instead: a card drawn on paper (4:3, id "sc-bg") then fills a wide
+     screen, its paper stretched and its torn edges moved out to the new sides.
      It says { cf: "scene-ready" } to its parent once drawn. -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
@@ -36,6 +38,23 @@
     const fit = SCENE_FIT[name] || { par: "xMidYMid slice" };
     const art = document.getElementById("art");
     art.innerHTML = drawn.svg.replace('class="scene-svg"', `class="scene-svg" preserveAspectRatio="${fit.par}"${fit.bg ? ` style="background:${fit.bg}"` : ""}`);
+    const view = (q.get("view") || "").split(",").map(Number);
+    const paper = document.getElementById("sc-bg");
+    if (view.length === 4 && view.every(Number.isFinite) && paper) {
+      const svg = art.querySelector(".scene-svg");
+      const { width, height } = svg.viewBox.baseVal;
+      const [x, y, w, h] = view;
+      svg.setAttribute("viewBox", view.join(" "));
+      for (const sheet of paper.querySelectorAll("rect")) {
+        for (const [k, v] of Object.entries({ x: x - 40, y: y - 40, width: w + 80, height: h + 80 })) sheet.setAttribute(k, v);
+      }
+      for (const torn of paper.nextElementSibling?.querySelectorAll(":scope > path") || []) {
+        const box = torn.getBBox();
+        const dx = box.x < 0 ? x : box.x + box.width > width ? x + w - width : 0;
+        const dy = box.y + box.height > height ? y + h - height : 0;
+        torn.setAttribute("transform", `translate(${dx} ${dy})`);
+      }
+    }
     const tl = gsap.timeline({ paused: true });
     new Function("tl", drawn.lines)(tl);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

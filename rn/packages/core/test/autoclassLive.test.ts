@@ -310,6 +310,20 @@ test("a story page has no trivia number, no guess veil and no right-answer sound
   assert.ok(trivia.every((v) => v.story === false && /1|2|3|4|5|6|7|8|9/.test(v.badge)), "a trivia card keeps its number");
 });
 
+test("a hanzi-p1 lesson shows its drawn cards and quiz pictures big, and other lessons keep theirs", () => {
+  const views = (id: string) => Autoclass.liveLesson({ id, script: lessons.find((l) => l.id === id), voices: {} }).beats.map((b) => b.view).filter((v: any) => v && (v.kind === "teach" || v.kind === "quiz")) as any[];
+  for (const id of ["hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui"]) {
+    const drawn = views(id).filter((v) => v.scene || v.pair?.scene);
+    assert.ok(drawn.some((v) => v.kind === "teach") && drawn.some((v) => v.kind === "quiz"));
+    assert.ok(drawn.every((v) => v.big === true), id);
+    // Tommy is only a voice on the questions; he still welcomes the class and takes its questions.
+    const script = lessons.find((l) => l.id === id)!;
+    const shots = Autoclass.liveLesson({ id, script, voices: {} }).beats.filter((b) => b.cue === "enter" && b.tommy !== undefined).map((b) => b.tommy);
+    script.scenes.forEach((s: any, i: number) => assert.equal(shots[i], s.kind === "quiz" ? "off" : s.tommy || "", `${id} scene ${i + 1}`));
+  }
+  for (const id of lessons.map((l) => l.id).filter((id) => !id.startsWith("hanzi-p1-"))) assert.ok(views(id).every((v) => !("big" in v)), id);
+});
+
 test("a trivia card between story pages is counted on its own", () => {
   const script = structuredClone(lessons.find((l) => l.id === "hanzi-story-writing"));
   const told = script.scenes.find((s: any) => s.kind === "fact" && !s.dialogue);

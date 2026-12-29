@@ -231,9 +231,9 @@ const xing = joinCard("星", "生", {
 });
 const chun = joinCard("春", "日", {
   split: 5, tall: true, rule: "春字下面有個「日」", speak: "開花喇！",
-  picture: (p) => `${paper(p, tree(`${p}-tree`, 700, 588, 1.35, "pink"))}${who(p, "jessica", 555, 588, 255)}`,
+  picture: (p) => `${paper(p, tree(`${p}-tree`, 668, 588, 1.12, "pink"))}${who(p, "jessica", 555, 588, 255)}`,
   poses: [["jessica", 0.2, "ready"], ["jessica", 2.7, "show"]],
-  act: (L, p, at) => L.push(`      tl.fromTo("#${p}-tree", { rotation: -3 }, { rotation: 3, svgOrigin: "700 588", duration: 0.35, yoyo: true, repeat: 5, ease: "sine.inOut", immediateRender: false }, ${r2(at)});`),
+  act: (L, p, at) => L.push(`      tl.fromTo("#${p}-tree", { rotation: -3 }, { rotation: 3, svgOrigin: "668 588", duration: 0.35, yoyo: true, repeat: 5, ease: "sine.inOut", immediateRender: false }, ${r2(at)});`),
 });
 
 // ---- The words ----------------------------------------------------------------------------------------------------------------

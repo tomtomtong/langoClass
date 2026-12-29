@@ -224,9 +224,10 @@ function hintParts(text: string): ReactNode {
 
 // A hand-drawn animated scene (public/autoclass-scene-frame.html in an iframe, as the street is). `hold`: it shows
 // still and starts when `go` turns true (a story card's reveal). `speaker`: the character to light up while they
-// talk. `answer`: a question's right option, once it is out. Where there is no page to show, `fallback` (the
+// talk. `answer`: a question's right option, once it is out. `area`: the part of the drawing to show (x,y,w,h), for a
+// card that fills the screen. Where there is no page to show, `fallback` (the
 // animal as an emoji) stands in.
-function SceneArt({ scene, hold, go, origin, fallback, revealed = false, speaker = "", answer = "" }: { scene: string; hold: boolean; go: boolean; origin: string; fallback: ReactNode; revealed?: boolean; speaker?: string; answer?: string }) {
+function SceneArt({ scene, hold, go, origin, fallback, revealed = false, speaker = "", answer = "", area = "" }: { scene: string; hold: boolean; go: boolean; origin: string; fallback: ReactNode; revealed?: boolean; speaker?: string; answer?: string; area?: string }) {
   const frame = useRef<HTMLIFrameElement | null>(null);
   const now = useRef({ go, speaker, answer });
   now.current = { go, speaker, answer };
@@ -244,7 +245,7 @@ function SceneArt({ scene, hold, go, origin, fallback, revealed = false, speaker
   useEffect(() => void sendSpeaker(), [speaker]);
   useEffect(() => void sendAnswer(), [answer]);
   if (Platform.OS !== "web") return <>{fallback}</>;
-  const src = `${Autoclass.lessonMediaUrl(origin, "/autoclass-scene-frame.html")}?scene=${encodeURIComponent(scene)}${hold ? "&hold=1" : ""}${revealed ? "&revealed=1" : ""}`;
+  const src = `${Autoclass.lessonMediaUrl(origin, "/autoclass-scene-frame.html")}?scene=${encodeURIComponent(scene)}${hold ? "&hold=1" : ""}${revealed ? "&revealed=1" : ""}${area ? `&view=${area}` : ""}`;
   return createElement("iframe", { ref: (el: HTMLIFrameElement | null) => (frame.current = el), src, title: scene, onLoad: send, style: { width: "100%", height: "100%", border: 0, display: "block" } } as any);
 }
 
@@ -300,6 +301,9 @@ function Record({ size, playing = false }: { size: number; playing?: boolean }) 
 
 // The drawn story scenes are 1100 x 520 (public/autoclass-scenes/ai-scam.js shell); the strip takes the rest of the stage.
 const STORY_ART = (100 * 520) / 1100;
+// The areas of a big picture's 800 x 600 drawing, 16:9: a card full height, a question with some paper above and below.
+const BIG_TEACH_AREA = "30,0,1067,600";
+const BIG_QUIZ_AREA = "0,-57,1269,714";
 
 function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoclass.LiveView; u: number; origin: string; running: boolean; shot: string; speaker: string; words: string }) {
   const side = shot === "side";
@@ -353,6 +357,15 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
         </View>
       </Pop>
     ) : null;
+  // Which of a teaching page's cards is up.
+  const dots = (count: number, active: number) =>
+    count > 1 ? (
+      <View style={{ flexDirection: "row", gap: 0.6 * u }}>
+        {Array.from({ length: count }, (_, i) => (
+          <View key={i} style={{ width: i === active ? 2.4 * u : 0.9 * u, height: 0.9 * u, borderRadius: u, backgroundColor: i === active ? C.deep : "rgba(116,60,155,0.25)" }} />
+        ))}
+      </View>
+    ) : null;
   const hintPill = (text: string, shown: boolean) => (
     <Reveal shown={shown} rise={u} style={{ alignSelf: "center", backgroundColor: C.deep, borderRadius: 99, paddingHorizontal: 2.2 * u, paddingVertical: 0.9 * u }}>
       <Text style={{ color: "#fff", fontSize: 2.2 * u, fontWeight: "900" }}>{hintParts(text)}</Text>
@@ -375,6 +388,29 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
       </View>
     );
 
+  // Big pictures (Autoclass.bigArt): the drawing fills the screen, its paper out to every edge, and the words are written
+  // on that same paper, right of the drawing and under the join code in the corner (.ls-bigteach and .ls-quiz.is-bigart on the web page).
+  const paperPage = (scene: string, area: string, fallback: ReactNode, answer = "") => (
+    <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#F3EBDD" }}>
+      <SceneArt key={scene} scene={scene} area={area} hold={false} go origin={origin} answer={answer} fallback={fallback} />
+    </View>
+  );
+  if (view.kind === "teach" && view.big && view.pair?.scene)
+    return (
+      <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} testID="live-big-teach">
+        {paperPage(view.pair.scene, BIG_TEACH_AREA, <View style={{ width: 75 * u, flex: 1, alignItems: "center", justifyContent: "center" }}>{media(view.pair.media, 30 * u)}</View>)}
+        <Enter key={view.active} rise={u} style={{ position: "absolute", top: 16 * u, bottom: 1.5 * u, left: 76.3 * u, right: 4.6 * u, justifyContent: "center", gap: u }}>
+          <Text style={{ fontSize: 1.8 * u, lineHeight: 2.4 * u, fontWeight: "800", color: C.muted }} accessibilityRole="header">
+            {view.title.join(" ")}
+          </Text>
+          <Text style={{ fontSize: (view.pair.home.length > 1 ? 7 : 9) * u, lineHeight: (view.pair.home.length > 1 ? 7.8 : 10) * u, fontWeight: "900", color: C.deep }}>{view.pair.home}</Text>
+          <Text style={{ fontSize: 2.5 * u, lineHeight: 3.5 * u, fontWeight: "800", color: C.ink }}>{view.pair.sentence}</Text>
+          {dots(view.dots, view.active)}
+        </Enter>
+        {!!view.sayWith && <View style={{ position: "absolute", left: 3 * u, bottom: 2.6 * u }}>{sayWith(view.sayWith)}</View>}
+      </View>
+    );
+
   if (view.kind === "teach") {
     // A drawn card is 4:3 and shown whole. With Tommy off the screen it grows into his place.
     const art = (off ? 27 : 21) * u;
@@ -383,13 +419,7 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
       <View style={[pad, off && { paddingRight: 6 * u }]}>
         {eyebrow(view.tag)}
         {heading(view.title, view.hl, 4.2 * u)}
-        {view.dots > 1 && (
-          <View style={{ flexDirection: "row", gap: 0.6 * u }}>
-            {Array.from({ length: view.dots }, (_, i) => (
-              <View key={i} style={{ width: i === view.active ? 2.4 * u : 0.9 * u, height: 0.9 * u, borderRadius: u, backgroundColor: i === view.active ? C.deep : "rgba(116,60,155,0.25)" }} />
-            ))}
-          </View>
-        )}
+        {dots(view.dots, view.active)}
         {view.pair && (
           <Enter key={view.active} rise={2 * u} style={[card, { flexDirection: "row", alignItems: "center", gap: 2.4 * u, padding: 2 * u }]}>
             {view.pair.scene ? (
@@ -469,23 +499,25 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
       </View>
     );
 
-  if (view.kind === "quiz")
+  if (view.kind === "quiz") {
+    const big = !!view.big && !!view.scene;
     return (
-      <View style={pad}>
+      <View style={[pad, big && { paddingLeft: 64.5 * u, paddingRight: 9.5 * u, paddingTop: 16 * u, paddingBottom: 1.5 * u, gap: 1.2 * u }]} testID={big ? "live-big-quiz" : undefined}>
+        {big && paperPage(view.scene!, BIG_QUIZ_AREA, <></>, view.revealed ? view.options[view.correct]?.text : "")}
         {view.revealed && !adult && (
           // a gentle fall of confetti over the whole screen when the answer shows
           <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 6 }}>
             <SceneArt scene="fx-confetti" hold={false} go origin={origin} fallback={<></>} />
           </View>
         )}
-        {eyebrow(view.tag, tagTone)}
-        <Text style={[{ fontSize: 3.8 * u, fontWeight: "900", color: C.ink }, display]} accessibilityRole="header">
+        {big ? <View style={{ position: "absolute", left: 3 * u, top: 2.6 * u }}>{eyebrow(view.tag, tagTone)}</View> : eyebrow(view.tag, tagTone)}
+        <Text style={[{ fontSize: (big ? 2.8 : 3.8) * u, fontWeight: "900", color: C.ink }, display]} accessibilityRole="header">
           {view.q}
         </Text>
         <View style={{ flexDirection: "row", gap: 2.4 * u, alignItems: "center" }}>
           {view.clip ? (
             view.clip.cast.length ? <CastPair cast={view.clip.cast} width={30 * u} origin={origin} /> : <Record size={18 * u} />
-          ) : (!!view.media || !!view.scene) && (
+          ) : !big && (!!view.media || !!view.scene) && (
             // the picture pops in, a photo drifts slowly closer (an emoji bobs), and it bounces when the answer shows; a
             // drawn scene (4:3) stays as it is and settles on the answer
             <Pop key={view.revealed && !view.scene ? "revealed" : "asked"} from={view.revealed ? 0.9 : 0.8} style={[card, { width: (view.scene ? 24 : 18) * u, height: 18 * u, alignItems: "center", justifyContent: "center", overflow: "hidden" }]}>
@@ -498,11 +530,11 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
               const dim = view.revealed && !right;
               return (
                 <Enter key={i} delay={200 + i * 80} rise={1.4 * u}>
-                  <Reveal shown={!dim} dim={0.45} rise={0} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: 1.1 * u, borderWidth: right ? 0.3 * u : 0, borderColor: C.correct }]}>
+                  <Reveal shown={!dim} dim={0.45} rise={0} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: (big ? 0.8 : 1.1) * u, borderWidth: right ? 0.3 * u : 0, borderColor: C.correct }]}>
                     <Pop key={right ? "right" : "letter"} from={right ? 0.4 : 1} style={{ width: 4 * u, height: 4 * u, borderRadius: 2 * u, backgroundColor: right ? C.correct : C.deep, alignItems: "center", justifyContent: "center" }}>
                       <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2 * u }}>{right ? "✓" : option.letter}</Text>
                     </Pop>
-                    <Text style={{ flex: 1, fontSize: 2.5 * u, fontWeight: "800", color: C.ink }}>{option.text}</Text>
+                    <Text style={{ flex: 1, fontSize: (big ? 3.4 : 2.5) * u, fontWeight: "800", color: C.ink }}>{option.text}</Text>
                   </Reveal>
                 </Enter>
               );
@@ -516,6 +548,7 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
         </View>
       </View>
     );
+  }
 
   if (view.kind === "ask")
     return (

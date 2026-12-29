@@ -301,7 +301,17 @@
   // The scenes that have a cue (buildSyntheticLesson), which a place that skips ahead must step over.
   const CUE_KINDS = new Set(["quiz", "poll", "ask", "speak", "spell", "appliance", "write"]);
 
+  // Lessons whose drawn teaching cards and quiz pictures fill the screen (the React host: Autoclass.bigArt,
+  // rn/packages/core/src/autoclass/live.ts). Their pictures carry the character being taught. Tommy is only a voice
+  // on them. The views are areas of the 800 x 600 drawing, 16:9: a card is full height with room for the words on its
+  // right; a question leaves the bottom clear for the answer count.
+  const BIG_ART_LESSONS = /^hanzi-p1-/;
+  const BIG_TEACH_VIEW = "30,0,1067,600";
+  const BIG_QUIZ_VIEW = "0,0,1269,714";
+
   function createLivePlayer({ stageEl, lessonId, payload, hooks }) {
+    const bigArt = BIG_ART_LESSONS.test(lessonId);
+    const bigQuiz = (scene) => bigArt && scene.kind === "quiz" && Boolean(scene.scene) && !scene.clip?.src;
     const script = payload.script;
     const vivana = script.presenter === "vivana";
     const ielts = lessonId === "ielts-adults-01";
@@ -932,8 +942,9 @@
     }
 
     // The frame of a drawn scene. `hold`: it shows still and plays when `go()` is called (the story card's reveal).
-    const sceneFrame = (name, hold, revealed = false) =>
-      `<iframe class="ls-scene-frame" src="/autoclass-scene-frame.html?scene=${encodeURIComponent(name)}${hold ? "&hold=1" : ""}${revealed ? "&revealed=1" : ""}" title="" tabindex="-1" aria-hidden="true"></iframe>`;
+    // `view`: the area of the drawing to show, for a card that fills the screen.
+    const sceneFrame = (name, hold, revealed = false, view = "") =>
+      `<iframe class="ls-scene-frame" src="/autoclass-scene-frame.html?scene=${encodeURIComponent(name)}${hold ? "&hold=1" : ""}${revealed ? "&revealed=1" : ""}${view ? `&view=${view}` : ""}" title="" tabindex="-1" aria-hidden="true"></iframe>`;
     function sceneGo(root) {
       const frame = root?.querySelector(".ls-scene-frame");
       if (!frame) return;
@@ -1122,18 +1133,32 @@
       const words = Array.isArray(scene.title) ? scene.title : [scene.title || ""];
       const hl = Number(scene.hl) || 0;
       const pairs = scene.pairs || [];
+      const dotsHtml = (activeIndex) => pairs.length > 1
+        ? `<div class="ls-dots">${pairs.map((_, i) => `<span class="ls-dot ${i === activeIndex ? "is-active" : ""}"></span>`).join("")}</div>`
+        : "";
       const renderCard = (activeIndex) => {
         const pair = pairs[activeIndex];
+        // Big pictures: the drawn card fills the screen, with the word and its example written on the same paper.
+        if (bigArt && pair?.stage?.scene) {
+          setSceneHtml(`
+            <div class="ls-scene ls-bigteach">
+              <div class="ls-bigteach-art">${sceneFrame(pair.stage.scene, false, false, BIG_TEACH_VIEW)}</div>
+              <div class="ls-bigteach-copy">
+                <h2 class="ls-bigteach-title">${esc(words.join(" "))}</h2>
+                <h3 class="ls-bigteach-home${String(pair.home || "").length > 1 ? " is-word" : ""}">${esc(pair.home || "")}</h3>
+                <p class="ls-bigteach-text">${esc(pair.sentence || "")}</p>
+                ${dotsHtml(activeIndex)}
+              </div>
+            </div>
+          `);
+          return;
+        }
         setSceneHtml(`
           <div class="ls-scene ls-teach">
             <div class="ls-teach-head">
               <span class="ls-eyebrow is-purple">${esc(L.takeawayTag)}</span>
               <h2 class="ls-teach-title">${words.map((w, i) => `<span class="${i === hl ? "is-hl" : ""}">${esc(w)}</span>`).join(" ")}</h2>
-              ${
-                pairs.length > 1
-                  ? `<div class="ls-dots">${pairs.map((_, i) => `<span class="ls-dot ${i === activeIndex ? "is-active" : ""}"></span>`).join("")}</div>`
-                  : ""
-              }
+              ${dotsHtml(activeIndex)}
             </div>
             ${
               pair
@@ -1260,14 +1285,14 @@
       const heardOptions = new Set(askChunks.map(optionOfChunk).filter((n) => n >= 0 && n < options.length));
       const stepwise = options.length > 1 && heardOptions.size === options.length;
       setSceneHtml(`
-        <div class="ls-scene ls-quiz${stepwise ? " is-listening" : ""}">
+        <div class="ls-scene ls-quiz${stepwise ? " is-listening" : ""}${bigQuiz(scene) ? " is-bigart" : ""}">
           <div>
             <span class="ls-eyebrow">${esc(L.quizTag)}</span>
             <h2 class="ls-quiz-q">${esc(scene.q || "")}</h2>
             ${stepwise ? `<p class="ls-listen-chip ls-quiz-chip">${hintHtml(L.listen)}</p>` : ""}
           </div>
           <div class="ls-quiz-body ${hasMedia ? "" : "no-media"}">
-            ${hasMedia ? `<div class="ls-quiz-media${clip ? " is-record" : ""}">${clip ? (cast || recordMarkup(false)) : scene.scene ? sceneFrame(scene.scene, false) : mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
+            ${hasMedia ? `<div class="ls-quiz-media${clip ? " is-record" : ""}">${clip ? (cast || recordMarkup(false)) : scene.scene ? sceneFrame(scene.scene, false, false, bigQuiz(scene) ? BIG_QUIZ_VIEW : "") : mediaMarkup(scene.image || scene.emoji, "❓")}</div>` : ""}
             <div>
               <ol class="ls-opts">
                 ${options
@@ -2298,7 +2323,7 @@
           continue;
         }
         hooks.onMood?.(moodForScene(scene));
-        tommyShot = scene.tommy || null;
+        tommyShot = bigQuiz(scene) ? "off" : scene.tommy || null;
         if (lessonSfx.enter?.src) {
           popQuietUntil = Date.now() + 900;
           playCue("enter");
