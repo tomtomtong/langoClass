@@ -33,6 +33,8 @@ const quiz=(q,options,correct,reveal,wrong,extra)=>({kind:'quiz',q,options,corre
  ask:q+' '+options.map((s,i)=>'ABC'[i]+'. '+s.replace(/[.?]$/,'')+'.').join(' '),
  wrongLines:Object.fromEntries(Object.entries(wrong).map(([i,l])=>[options[i],[l]])),...extra})
 const build=(title,say,pairs,extra)=>({kind:'teach',layout:'build',title:[title],say,tommy:'side',pairs:pairs.map((p,i)=>({emoji:'0'+(i+1),...p})),...extra})
+// A sentence everyone reads aloud on their phone; the phone shows how clear each word was.
+const aloud=(sentence,ask,again,extra)=>({kind:'speak',language:'en',sentence,emoji:'🎙️',seconds:20,tommy:'side',ask:ask+' '+sentence,again:again+' '+sentence,...extra})
 // The cast act this one out. `say` is Tommy's version of the page, kept for a player that cannot show the dialogue.
 const story=(scene,hook,hookSay,turns,say,why,whySay,card)=>({kind:'fact',art:{scene},hook,hookSay,bubble:hook,say,why,whySay,card,detectives:false,
  dialogue:turns.map(([speaker,text])=>({speaker,text}))})
@@ -96,10 +98,13 @@ const lesson={
  'He finished a report yesterday. It happened once, on a real morning, so it’s his example.',
  {0:'It’s quiet is his reason. It tells us why he goes early.',2:'He gets there early is his direct answer. It comes first.'},
  {clip:mix('interview',['question','short','question','long']),intro:'Here are both of Dan’s answers. Listen for the answer, the reason, and the example.'}),
- build('Phrases you can use','Here are two sentence patterns. Listen first, then say them with me.',[
- {home:'I usually … because …',sentence:'I usually walk to work because it wakes me up.',chip:'SAY',say:'Use this one for your answer and your reason. I usually walk to work because it wakes me up.',repeat:'Your turn. I usually walk to work because it wakes me up.'},
- {home:'For example, yesterday …',sentence:'For example, yesterday I planned my whole day on the way.',chip:'SAY',say:'Use this one for your example. For example, yesterday I planned my whole day on the way.',repeat:'Your turn. For example, yesterday I planned my whole day on the way.'},
- {home:'Sorry, could you repeat that?',sentence:'For when you didn’t hear the question.',chip:'SAY',say:'You can ask the examiner to repeat a question. That’s fine in Part 1. Sorry, could you repeat that?',repeat:'Your turn. Sorry, could you repeat that?'}]),
+ // Three sentences to take away. Each one is read aloud on the phones and checked.
+ aloud('I usually walk to work because it wakes me up.','Here are three sentences you can use in the test. Read each one aloud on your phone. The first gives your answer and your reason.',
+ 'Keep the pattern. I usually, then because. Change the rest to fit your own life.'),
+ aloud('For example, yesterday I planned my whole day on the way.','The second one starts your example.',
+ 'Keep the start. For example, yesterday. Then say what you did.'),
+ aloud('Sorry, could you repeat that?','The third is for when you didn’t hear the question. You can ask the examiner to repeat it. That’s fine in Part 1.',
+ 'It’s polite, and it gives you a moment to think.',{tommy:'bust'}),
  build('Two tenses, two jobs','Look at the verbs. The examiner will notice when you change tense correctly.',[
  {home:'Every day',sentence:'I usually check my messages first.',chip:'NOW',say:'For a habit, use the present. I usually check my messages first. Not I am usually check.'},
  {home:'One day',sentence:'Yesterday I checked my calendar first.',chip:'PAST',say:'For your example, use the past. Yesterday I checked my calendar first. Listen for the end of checked.'}],{tommy:'bust'}),

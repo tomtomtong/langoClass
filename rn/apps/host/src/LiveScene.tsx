@@ -455,7 +455,7 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
             step.shown ? (
               <Enter key={i} rise={1.6 * u}>
                 <Reveal shown={view.now < 0 || view.now === i} dim={0.7} rise={0} style={[card, { flexDirection: "row", gap: 1.6 * u, padding: 1.3 * u, alignItems: "flex-start" }]}>
-                  <Pop delay={120} style={{ minWidth: 5 * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: adult ? (i % 2 ? C.correct : C.deep) : TONES[step.tone] || C.deep, alignItems: "center", justifyContent: "center", paddingHorizontal: 0.8 * u }}>
+                  <Pop delay={120} style={{ minWidth: (adult && view.steps.some((x) => x.chip.length > 3) ? 10 : 5) * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: adult ? (i % 2 ? C.correct : C.deep) : TONES[step.tone] || C.deep, alignItems: "center", justifyContent: "center", paddingHorizontal: 0.8 * u }}>
                     <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2 * u }}>{step.chip}</Text>
                   </Pop>
                   <View style={{ flex: 1, gap: 0.4 * u }}>

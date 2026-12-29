@@ -406,38 +406,35 @@
     {
       "tommy": "side",
       "bgm": "silent",
-      "kind": "teach",
-      "layout": "build",
-      "title": [
-        "Phrases you can use"
-      ],
-      "say": "Here are two sentence patterns. Listen first, then say them with me.",
-      "pairs": [
-        {
-          "emoji": "01",
-          "home": "I usually … because …",
-          "sentence": "I usually walk to work because it wakes me up.",
-          "chip": "SAY",
-          "say": "Use this one for your answer and your reason. I usually walk to work because it wakes me up.",
-          "repeat": "Your turn. I usually walk to work because it wakes me up."
-        },
-        {
-          "emoji": "02",
-          "home": "For example, yesterday …",
-          "sentence": "For example, yesterday I planned my whole day on the way.",
-          "chip": "SAY",
-          "say": "Use this one for your example. For example, yesterday I planned my whole day on the way.",
-          "repeat": "Your turn. For example, yesterday I planned my whole day on the way."
-        },
-        {
-          "emoji": "03",
-          "home": "Sorry, could you repeat that?",
-          "sentence": "For when you didn’t hear the question.",
-          "chip": "SAY",
-          "say": "You can ask the examiner to repeat a question. That’s fine in Part 1. Sorry, could you repeat that?",
-          "repeat": "Your turn. Sorry, could you repeat that?"
-        }
-      ]
+      "kind": "speak",
+      "language": "en",
+      "sentence": "I usually walk to work because it wakes me up.",
+      "emoji": "🎙️",
+      "seconds": 20,
+      "ask": "Here are three sentences you can use in the test. Read each one aloud on your phone. The first gives your answer and your reason. I usually walk to work because it wakes me up.",
+      "again": "Keep the pattern. I usually, then because. Change the rest to fit your own life. I usually walk to work because it wakes me up."
+    },
+    {
+      "tommy": "side",
+      "bgm": "silent",
+      "kind": "speak",
+      "language": "en",
+      "sentence": "For example, yesterday I planned my whole day on the way.",
+      "emoji": "🎙️",
+      "seconds": 20,
+      "ask": "The second one starts your example. For example, yesterday I planned my whole day on the way.",
+      "again": "Keep the start. For example, yesterday. Then say what you did. For example, yesterday I planned my whole day on the way."
+    },
+    {
+      "tommy": "bust",
+      "bgm": "silent",
+      "kind": "speak",
+      "language": "en",
+      "sentence": "Sorry, could you repeat that?",
+      "emoji": "🎙️",
+      "seconds": 20,
+      "ask": "The third is for when you didn’t hear the question. You can ask the examiner to repeat it. That’s fine in Part 1. Sorry, could you repeat that?",
+      "again": "It’s polite, and it gives you a moment to think. Sorry, could you repeat that?"
     },
     {
       "tommy": "bust",
