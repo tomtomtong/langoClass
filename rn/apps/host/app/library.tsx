@@ -16,6 +16,7 @@ import { web } from "../src/stage/css.ts";
 import { CourseRows, type Box, type CourseRow } from "../src/stage/CourseRows.tsx";
 import { CourseDetail } from "../src/stage/CourseDetail.tsx";
 import { StageTabBar } from "../src/HomeTabs.tsx";
+import { doneLinkLesson, linkLesson, linkLessonClass } from "../src/oldHost.ts";
 import { useStartClass } from "../src/startClass.ts";
 import { Big, Choice, CourseCard, Cover, E, ElderlyTab, Fit, H, P, Panel, Wrong, useFit } from "../src/tabs/elderly.tsx";
 import { Slide, TabStage } from "../src/tabs/travel.tsx";
@@ -70,9 +71,26 @@ export default function Library() {
     glide(1, 640, () => setAway(true));
   };
   const closeCourse = () => {
+    doneLinkLesson();
     setAway(false);
     glide(0, 440, () => setPicked(null));
   };
+
+  // A lesson's own link (/autoclass.html?lesson=…) opens on that lesson, ready to pick the class.
+  useEffect(() => {
+    if (!courses) return;
+    let live = true;
+    void linkLesson(courses).then((linked) => {
+      if (!linked || !live) return;
+      setFrom(null);
+      setPicked(linked);
+      open.setValue(1);
+      setAway(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [courses, open]);
 
   // The course's units, for the preview (an autoclass lesson has none).
   const pickedCourse = picked && !picked.lessonId ? picked : null;
@@ -90,12 +108,13 @@ export default function Library() {
   }, [api, pickedCourse]);
 
   const choices = useMemo(() => classesFor(classes, picked), [classes, picked]);
-  // The class used last, when it can take this; else the first one.
+  // The class the link names, else the one used last, when it can take this; else the first one.
   useEffect(() => {
     if (!picked) return;
     setGroupCode("");
     setAdvanced(false);
-    const lastId = String(last.classItem?.id ?? "");
+    const linked = linkLessonClass(choices);
+    const lastId = String(linked?.id ?? last.classItem?.id ?? "");
     setClassId(choices.some((item) => String(item.id) === lastId) ? lastId : String(choices[0]?.id ?? ""));
   }, [picked, choices]);
   if (!user) return <Redirect href="/" />;
@@ -107,7 +126,10 @@ export default function Library() {
   const startPicked = () => {
     if (!picked || !chosenClass || !groupOk) return;
     const course = isLesson ? { ...picked, groupCode: groupCode.trim() } : picked;
-    void start(chosenClass, () => setCourse(course));
+    void start(chosenClass, () => {
+      doneLinkLesson();
+      setCourse(course);
+    });
   };
   const title = picked?.name || "";
   const countLine = (course: CourseSummary) =>
@@ -134,7 +156,7 @@ export default function Library() {
   if (prefs.elderly) {
     if (picked) {
       return (
-        <ElderlyTab key="course" tab="courses" onBack={() => setPicked(null)}>
+        <ElderlyTab key="course" tab="courses" onBack={() => { doneLinkLesson(); setPicked(null); }}>
           <View style={[{ gap: 24 }, wide && { flexDirection: "row", alignItems: "flex-start" }]}>
             <View style={[{ gap: 16 }, wide && { flex: 1.15 }]}>
               <Cover course={picked} style={{ borderRadius: 32 }} />

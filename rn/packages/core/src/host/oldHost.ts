@@ -4,7 +4,9 @@
 //   localStorage "lango_host_prefs", so the React host keeps it there too;
 // - the elderly look the old page saved in "lango_host_theme";
 // - the links into the host: ?class=5&course=12 from the CMS home page, ?course=…&section=… from
-//   the session page, ?theme=elderly|standard from the old /hk links.
+//   the session page, ?theme=elderly|standard from the old /hk links, and ?open=<lesson> from an
+//   autoclass lesson's own link (/autoclass.html?lesson=…, worker/autoclass-page.js). It is not called
+//   `lesson` because the app's own /autoclass?lesson=… address must survive a reload.
 import type { Teacher } from "./api.ts";
 
 export const OLD_PREFS_KEY = "lango_host_prefs";
@@ -48,7 +50,7 @@ export function localeFromOldPrefs(raw: string | null | undefined): string {
   return typeof locale === "string" ? locale : "";
 }
 
-export type HostLink = { classId: string | null; courseId: number | null; elderly: boolean | null };
+export type HostLink = { classId: string | null; courseId: number | null; lessonId: string | null; elderly: boolean | null };
 
 export function hostLinkFrom(search: string): HostLink {
   const params = new URLSearchParams(search);
@@ -56,6 +58,7 @@ export function hostLinkFrom(search: string): HostLink {
   return {
     classId: params.get("class") || null,
     courseId: Number(params.get("course")) || null,
+    lessonId: params.get("open") || null,
     elderly: theme === "elderly" || params.get("variant") === "hk-elderly" ? true : theme === "standard" ? false : null,
   };
 }
@@ -63,7 +66,7 @@ export function hostLinkFrom(search: string): HostLink {
 // The address without the link's one-time parts, so a reload or Back starts fresh.
 export function searchWithoutHostLink(search: string): string {
   const params = new URLSearchParams(search);
-  ["class", "course", "section", "theme", "variant"].forEach((key) => params.delete(key));
+  ["class", "course", "section", "theme", "variant", "open"].forEach((key) => params.delete(key));
   const rest = params.toString();
   return rest ? `?${rest}` : "";
 }

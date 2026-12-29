@@ -22,6 +22,23 @@ test("autoclass is a 404 unless AUTOCLASS is on", async () => {
   assert.equal(await on.text(), "asset /autoclass.html");
 });
 
+test("a lesson's own link opens it in the React host; the old page keeps what only it does", async () => {
+  const site = (names) => ({ fetch: async (request) => (names.includes(new URL(request.url).pathname) ? new Response("asset") : new Response("missing", { status: 404 })) });
+  const built = { AUTOCLASS: "1", ASSETS: site(["/autoclass.html", "/host-next/index.html"]) };
+  const open = async (path, env = built) => {
+    const res = await serveAutoclassPage(get(path), env, new URL(path, "https://x").pathname);
+    return res.headers.get("location") || res.status;
+  };
+  assert.equal(await open("/autoclass.html?lesson=hanzi-p1-01-ren"), "/host-next/?open=hanzi-p1-01-ren");
+  assert.equal(await open("/autoclass.html?lesson=hanzi-p1-01-ren&class=62&fbclid=x"), "/host-next/?open=hanzi-p1-01-ren&class=62");
+  for (const extra of ["autostart=1&lobby=30", "group=off", "group=1234", "whatsapp=1", "sync=1", "live=0", "legacy=1"]) {
+    assert.equal(await open(`/autoclass.html?lesson=hanzi-p1-01-ren&${extra}`), 200, extra);
+  }
+  assert.equal(await open("/autoclass.html"), 200);
+  assert.equal(await open("/autoclass.html?lesson=x", { ...built, HOST_PAGE: "legacy" }), 200);
+  assert.equal(await open("/autoclass.html?lesson=x", { AUTOCLASS: "1", ASSETS: site(["/autoclass.html"]) }), 200);
+});
+
 test("other paths are left alone", async () => {
   assert.equal(await serveAutoclassPage(get("/host.html"), { ASSETS: assets, AUTOCLASS: "1" }, "/host.html"), null);
 });

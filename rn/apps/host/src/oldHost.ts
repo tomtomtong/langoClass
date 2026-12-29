@@ -3,7 +3,7 @@
 // the links into the old page (@lango/core host/oldHost.ts). Nothing here runs in the app.
 import "./demoRoom.ts";
 import { Platform } from "react-native";
-import { OLD_PREFS_KEY, OLD_THEME_KEY, hostLinkFrom, oldPrefsWithLogin, searchWithoutHostLink, type ClassItem, type CourseSummary, type HostLink, type Teacher } from "@lango/core";
+import { OLD_PREFS_KEY, OLD_THEME_KEY, autoclassCourseOf, hostLinkFrom, oldPrefsWithLogin, searchWithoutHostLink, type ClassItem, type CourseSummary, type HostLink, type Teacher } from "@lango/core";
 
 const web = Platform.OS === "web" && typeof window !== "undefined";
 
@@ -40,7 +40,7 @@ export function shareElderly(elderly: boolean) {
 // Read once when the page loads and taken off the address bar, so a reload or Back starts fresh
 // (like public/host.js hostDeepLink).
 const link: HostLink = (() => {
-  if (!web) return { classId: null, courseId: null, elderly: null };
+  if (!web) return { classId: null, courseId: null, lessonId: null, elderly: null };
   const found = hostLinkFrom(window.location.search);
   const rest = searchWithoutHostLink(window.location.search);
   if (rest !== window.location.search) {
@@ -57,7 +57,7 @@ export const linkElderly = link.elderly;
 
 // The class the link opens, once: picked as soon as the class list is in.
 export function takeLinkClass(classes: ClassItem[]): ClassItem | null {
-  if (!link.classId) return null;
+  if (!link.classId || link.lessonId) return null; // with a lesson it is only the class to choose
   const found = classes.find((item) => String(item.id) === link.classId) || null;
   link.classId = null;
   return found;
@@ -69,6 +69,44 @@ export function takeLinkCourse(courses: CourseSummary[]): CourseSummary | null {
   const found = courses.find((item) => Number(item.id) === link.courseId) || null;
   link.courseId = null;
   return found;
+}
+
+// The autoclass lesson the link opens, as soon as the course list is in. It stays the link's until
+// the teacher leaves or starts it (doneLinkLesson), because signing in can mount the courses screen
+// twice, and the one that goes away must not use the link up.
+// The list has published lessons only, but a link plays any lesson that is not taken down, so one that
+// is not on it is read from its script. One that cannot be played goes to the old lesson page, which
+// says what is wrong.
+export async function linkLesson(courses: CourseSummary[]): Promise<CourseSummary | null> {
+  const id = link.lessonId;
+  if (!id) return null;
+  const listed = courses.find((item) => item.lessonId === id);
+  if (listed) return listed;
+  try {
+    const res = await fetch(`/api/autoclass/lessons/${encodeURIComponent(id)}/live`, { cache: "no-store" });
+    const data = res.ok ? await res.json() : null;
+    if (data?.script) return autoclassCourseOf(id, data);
+  } catch {
+    /* offline: the old page has its own way to try again */
+  }
+  if (web) window.location.replace(`/autoclass.html?${new URLSearchParams({ lesson: id, legacy: "1" })}`);
+  return null;
+}
+
+// The class a lesson's link names (/autoclass.html?lesson=…&class=5), to choose for it.
+export function linkLessonClass(classes: ClassItem[]): ClassItem | null {
+  return (link.lessonId && classes.find((item) => String(item.id) === link.classId)) || null;
+}
+
+// The teacher left the link's lesson or started it: coming back to the courses does not open it again.
+export function doneLinkLesson() {
+  if (link.lessonId) link.classId = null;
+  link.lessonId = null;
+}
+
+// Whether the address carried a lesson, so the app opens on the courses tab with it picked.
+export function hasLinkLesson(): boolean {
+  return !!link.lessonId;
 }
 
 // Whether the address carried ?class=, so the app opens on the classes tab to pick it.
