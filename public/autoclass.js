@@ -24,7 +24,7 @@
     document.documentElement.classList.add("ielts-adults");
     const sheet = document.createElement("link");
     sheet.rel = "stylesheet";
-    sheet.href = "/autoclass-ielts.css?v=1";
+    sheet.href = "/autoclass-ielts.css?v=2";
     document.head.appendChild(sheet);
     const solo = document.createElement("a");
     solo.className = "ielts-solo";
@@ -468,6 +468,9 @@
 
   function hostSessionData() {
     const data = { uiLocale: hostUiLocale(), theme: chosenTheme(), signUp: state.lesson?.signUpUrl || "" };
+    // Its practice in the Lango app: a button on the phones from the practice page on, and at the end of the class.
+    const practice = state.lesson?.practice;
+    data.practice = practice ? { url: practice.url, title: practice.title, note: practice.note, open: !!state.practiceOpen } : null;
     if (state.hostKey) data.hostKey = state.hostKey;
     // The lesson's name and recap card go into each student's report at the end (worker/room-report.js summaryFrames).
     data.lessonTitle = state.lesson?.title || "";
@@ -1385,6 +1388,10 @@
               idle: !tutorBusy && !answerReady() && !state.hands.size,
               full: !tutor || askedSoFar(tutor) >= tutor.maxAnswers,
             };
+          },
+          onPractice: () => {
+            state.practiceOpen = true;
+            emit("host_session", hostSessionData()).catch(() => {});
           },
           onEnded: () => onVideoEnded(),
           // The demo page's classes end with Tommy pointing to the WhatsApp report on the phones.

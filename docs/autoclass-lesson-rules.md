@@ -90,6 +90,10 @@ Use supported script fields to turn the plan into playable scenes (both the web 
   and `done` (the class finishes). A cue the lesson leaves out keeps the shared sound.
 - `audio.credit`: one entry per file (`file`, `source`, `creator`, `license`, `downloaded`). Every file in
   `audio.bgm` and `audio.sfx` needs one; say "Lango recording" or "earshot" for our own.
+- `practice`: the matching lesson in the Lango app, as the last page after the recap: `{ url, title, say, note?, steps? }`
+  (`title` is its name in the app, up to three short `steps`). The big screen shows a QR code, and the phones get a
+  button at the same moment and keep it on the class-ended screen; the report names it too. The link must be on
+  lango.ai or the open IELTS demo (`lib/signup-link.mjs`). Teach in class the words and patterns that lesson practises.
 - `scene.tommy`: `full`, `bust` (the default corner bust), `side` (a larger bust with room kept for him) or
   `off`. The intro and outro are always full body. The React host shows `full` on the web only, and a
   teaching card's picture grows into his place when he is `off`.
@@ -104,6 +108,7 @@ Use supported script fields to turn the plan into playable scenes (both the web 
 - A story page is a clear full picture with one strip of words under it: the hook, then who is speaking and
   their words, then the reason, the thing to try and the story card. It has no trivia label, number, question
   mark or guessing countdown. If the guide is already drawn in the picture, set `tommy: "off"` on that scene.
+- When more than one person is in a picture, each has their name beside them the whole time, not only when they speak.
 - Audio files live in the shared media folder (`/uploads/autoclass/_media/<name>.mp3` or `.m4a`, upload with
   `PUT /api/autoclass/media/:name`), so a new course needs no deploy. The players stay silent for listening
   clips and recording turns by themselves, and respect the Music button.

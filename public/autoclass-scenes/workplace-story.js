@@ -27,12 +27,14 @@ const act = (poses, show = [], hide = []) => ({
   hide,
 });
 
-// One of the cast, standing with the middle of their feet at (x, y).
+// One of the cast, standing with the middle of their feet at (x, y), with their name in front of them.
 function person(p, name, look, x, y, h, flip, pose) {
   const id = `${p}-pose-${name}`;
+  const label = name[0].toUpperCase() + name.slice(1), w = 44 + label.length * 15;
   return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="-4" rx="${r2(h * 0.2)}" ry="9" fill="${NAVY}" opacity="0.16"/><g id="${p}-${name}">
     <defs><pattern id="${id}" width="1" height="1" viewBox="${box(pose)}"><image href="/assets/autoclass/story-poses/workplace/${look}/${name}.webp" width="6" height="1"/></pattern></defs>
-    <rect x="${-h / 2}" y="${-h}" width="${h}" height="${h}" fill="url(#${id})"${flip ? ` transform="scale(-1 1)"` : ""}/></g></g>`;
+    <rect x="${-h / 2}" y="${-h}" width="${h}" height="${h}" fill="url(#${id})"${flip ? ` transform="scale(-1 1)"` : ""}/></g>
+    <g><rect x="${-w / 2}" y="-46" width="${w}" height="42" rx="21" fill="${NAVY}" stroke="#fff" stroke-width="3"/><text y="-16" text-anchor="middle" font-size="26" ${SANS} fill="#fff">${label}</text></g></g>`;
 }
 
 // The meeting room: a window over the city at eight in the morning, a clock, a plant and the carpet.

@@ -113,10 +113,17 @@
 .ielts-adults .ls-build-title { font: 400 5cqw/1.1 var(--serif); }
 .ielts-adults .ls-build-steps { gap: 3cqw; }
 .ielts-adults .ls-step-emoji { display: none; }
-.ielts-adults .ls-chip { width: 6.4cqw; height: 6.4cqw; border-radius: 50%; background: var(--navy); box-shadow: none; }
-.ielts-adults .ls-step:nth-child(2) .ls-chip { background: var(--sea); }
+.ielts-adults .ls-chip { width: 6.4cqw; height: 6.4cqw; border-radius: 50%; background: var(--navy); color: #fff; box-shadow: none; }
+.ielts-adults .ls-build-steps.is-four .ls-chip { width: 5.2cqw; height: 5.2cqw; }
+/* A word (MARKS, WRITE) does not fit a circle: every chip on that page becomes the same wide pill. */
+.ielts-adults .ls-build-steps:has(.ls-chip.is-long) .ls-chip { width: 9.4cqw; height: 4.8cqw; border-radius: 2.4cqw; font-size: 2cqw; }
+.ielts-adults .ls-build-steps:has(.ls-chip.is-long) { gap: 2cqw; }
+.ielts-adults .ls-build-steps:has(.ls-chip.is-long) .ls-step-def { font-size: 2.7cqw; }
+.ielts-adults .ls-step:nth-child(even) .ls-chip { background: var(--sea); }
 .ielts-adults .ls-step-name { font-size: 2.2cqw; color: var(--sea); }
 .ielts-adults .ls-step-def { font: 400 3cqw/1.3 var(--serif); color: var(--navy); }
+/* "Say it with me": the phrase is lighter than the strip, which is navy here. */
+.ielts-adults .ls-saywith b { color: #a9e5d3; }
 .ielts-adults .ls-ask-card { align-items: flex-start; text-align: left; }
 
 /* The recap: one line for each step. */
@@ -125,6 +132,19 @@
 .ielts-adults .ls-outro-text small { display: contents; }
 .ielts-adults .ls-outro-text :is(b, strong, span) { font-size: 2.6cqw; font-weight: 700; color: var(--navy); }
 .ielts-adults #stage .ls-outro-item { border: 0; box-shadow: none; }
+
+/* The practice page: the same teal label and serif heading as the teaching cards. */
+.ielts-adults .ls-practice-tag { color: var(--sea); }
+.ielts-adults .ls-practice-title { font-family: var(--serif); font-weight: 400; color: var(--navy); }
+.ielts-adults .ls-practice-steps, .ielts-adults .ls-practice-note { color: var(--navy); }
+.ielts-adults .ls-practice-steps span { background: var(--sea); }
+.ielts-adults .stage:has(.ls-practice:not(.ls-ghost)) .ielts-coach.is-full { --n: 1; }
+/* He is drawn pointing right; the code is on his left, so he is turned round. */
+.ielts-adults .stage:has(.live-stage.is-hero):has(.ls-practice:not(.ls-ghost)) .ielts-coach.is-full::before { transform: translateX(-50%) scaleX(-1); }
+
+/* "Maya has a question": clear of the names on a story page, and of the last step on a teaching page. */
+.ielts-adults .stage:has(.ls-story:not(.ls-ghost)) .hands-chip { left: 50%; bottom: 10.4cqw; transform: translateX(-50%); }
+.ielts-adults .stage:has(:is(.ls-build, .ls-outro, .ls-practice):not(.ls-ghost)):not(:has(.ls-saywith.is-in)) .hands-chip { bottom: 1.8cqw; }
 
 /* The results, which are the class page's own pink elsewhere. */
 .ielts-adults #stage .result-title { left: 0; right: auto; padding: 0.4cqw 1.6cqw; margin-left: 5cqw; color: #fff; font-size: 2.4cqw; letter-spacing: 0; text-shadow: none; -webkit-text-stroke: 0; }

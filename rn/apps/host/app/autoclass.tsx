@@ -152,9 +152,20 @@ function Stage({
   const paper = ac.lesson?.visualStyle === "paper-collage" && ac.status !== "ready";
   const tokens = paper ? TOKENS["paper-collage"] : hostTokens;
   const s = exerciseStyles(tokens);
+  // The lesson's practice in the Lango app goes to the phones too: from the practice page on, and at the end of the class.
+  const practice = ac.lesson?.practice;
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  useEffect(() => {
+    const sub = player.addListener("view", (view: Autoclass.LiveView | null) => {
+      if (view?.kind === "practice") setPracticeOpen(true);
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [player]);
   useEffect(() => {
     if (!ac.lesson) return;
-    const say = () => socket.emit("host_session", { roomId, uiLocale: lessonLocale, theme: Autoclass.phonesTheme(phones, lessonTheme, lessonId) }, () => {});
+    const say = () => socket.emit("host_session", { roomId, uiLocale: lessonLocale, theme: Autoclass.phonesTheme(phones, lessonTheme, lessonId), practice: practice ? { ...practice, open: practiceOpen } : null }, () => {});
     say();
     // After a reconnect the room hears the teacher's usual look first; the lesson's look goes after it.
     let again: ReturnType<typeof setTimeout> | null = null;
@@ -167,7 +178,7 @@ function Stage({
       socket.off("connect", onConnect);
       if (again) clearTimeout(again);
     };
-  }, [ac.lesson, phones, lessonTheme, lessonId, socket, roomId, lessonLocale]);
+  }, [ac.lesson, phones, lessonTheme, lessonId, socket, roomId, lessonLocale, practice, practiceOpen]);
   useEffect(
     () => () => {
       socket.emit("host_session", { roomId, uiLocale: hostLook.uiLocale, theme: hostLook.theme }, () => {});
@@ -310,7 +321,8 @@ function Stage({
               ))}
             </View>
           )}
-          <JoinCorner roomId={roomId} locale={lessonLocale} note={ac.lecture ? t("host.autoclassScanToAsk") : ""} />
+          {/* The practice page has a QR code of its own: only one to scan. */}
+          {!practiceOpen && <JoinCorner roomId={roomId} locale={lessonLocale} note={ac.lecture ? t("host.autoclassScanToAsk") : ""} />}
         </>
       )}
     </LessonShell>

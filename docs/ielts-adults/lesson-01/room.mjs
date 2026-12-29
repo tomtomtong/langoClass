@@ -33,6 +33,8 @@ const quiz=(q,options,correct,reveal,wrong,extra)=>({kind:'quiz',q,options,corre
  ask:q+' '+options.map((s,i)=>'ABC'[i]+'. '+s.replace(/[.?]$/,'')+'.').join(' '),
  wrongLines:Object.fromEntries(Object.entries(wrong).map(([i,l])=>[options[i],[l]])),...extra})
 const build=(title,say,pairs,extra)=>({kind:'teach',layout:'build',title:[title],say,tommy:'side',pairs:pairs.map((p,i)=>({emoji:'0'+(i+1),...p})),...extra})
+// A sentence everyone reads aloud on their phone; the phone shows how clear each word was.
+const aloud=(sentence,ask,again,extra)=>({kind:'speak',language:'en',sentence,emoji:'🎙️',seconds:20,tommy:'side',ask:ask+' '+sentence,again:again+' '+sentence,...extra})
 // The cast act this one out. `say` is Tommy's version of the page, kept for a player that cannot show the dialogue.
 const story=(scene,hook,hookSay,turns,say,why,whySay,card)=>({kind:'fact',art:{scene},hook,hookSay,bubble:hook,say,why,whySay,card,detectives:false,
  dialogue:turns.map(([speaker,text])=>({speaker,text}))})
@@ -70,7 +72,7 @@ const lesson={
  audio:{bgm:{lobby:{src:src('theme'),trim:.55}},sfx:Object.fromEntries(music.slice(1).map(k=>[k,{src:src(k),volume:.5}])),
  credit:music.map(k=>({file:file(k),source:'Original opening theme and excerpts generated with OpenAI Sound for Life & Work',creator:'Lango · Sound',license:'Local pilot. Confirm distribution terms before publication.',downloaded:'2026-12-28'}))},
  intro:{title:['Before the','First Call'],sub:'Speaking Part 1 and listening for detail',say:[line('welcome')]},
- // The plan: a goal, a first try, watch it done badly then well, the pattern, language for it, a marked second try, then the same skill in listening and on a new question.
+ // The plan: a goal, a first try, watch it done badly then well, the pattern, language for it, words for it, a marked second try, then the same skill in listening and on a new question.
  scenes:[
  {kind:'ask',q:'Where does your day begin?',ask:line('hello'),reveal:'Thank you. Keep that routine in mind. You’ll use it today.',seconds:30,warmup:true,tommy:'side'},
  build('Today’s goal','By the end of this lesson, you’ll turn a short answer into a full one. Here is what you are preparing for.',[
@@ -96,19 +98,32 @@ const lesson={
  'He finished a report yesterday. It happened once, on a real morning, so it’s his example.',
  {0:'It’s quiet is his reason. It tells us why he goes early.',2:'He gets there early is his direct answer. It comes first.'},
  {clip:mix('interview',['question','short','question','long']),intro:'Here are both of Dan’s answers. Listen for the answer, the reason, and the example.'}),
- build('Phrases you can use','Here are two sentence patterns. Listen first, then say them with me.',[
- {home:'I usually … because …',sentence:'I usually walk to work because it wakes me up.',chip:'SAY',say:'Use this one for your answer and your reason. I usually walk to work because it wakes me up.',repeat:'Your turn. I usually walk to work because it wakes me up.'},
- {home:'For example, yesterday …',sentence:'For example, yesterday I planned my whole day on the way.',chip:'SAY',say:'Use this one for your example. For example, yesterday I planned my whole day on the way.',repeat:'Your turn. For example, yesterday I planned my whole day on the way.'}]),
+ // Three sentences to take away. Each one is read aloud on the phones and checked.
+ aloud('I usually walk to work because it wakes me up.','Here are three sentences you can use in the test. Read each one aloud on your phone. The first gives your answer and your reason.',
+ 'Keep the pattern. I usually, then because. Change the rest to fit your own life.'),
+ aloud('For example, yesterday I planned my whole day on the way.','The second one starts your example.',
+ 'Keep the start. For example, yesterday. Then say what you did.'),
+ aloud('Sorry, could you repeat that?','The third is for when you didn’t hear the question. You can ask the examiner to repeat it. That’s fine in Part 1.',
+ 'It’s polite, and it gives you a moment to think.',{tommy:'bust'}),
  build('Two tenses, two jobs','Look at the verbs. The examiner will notice when you change tense correctly.',[
  {home:'Every day',sentence:'I usually check my messages first.',chip:'NOW',say:'For a habit, use the present. I usually check my messages first. Not I am usually check.'},
  {home:'One day',sentence:'Yesterday I checked my calendar first.',chip:'PAST',say:'For your example, use the past. Yesterday I checked my calendar first. Listen for the end of checked.'}],{tommy:'bust'}),
  quiz('Which sentence is correct?',['Yesterday I finish my report early.','Yesterday I finished my report early.','I am usually finish my report early.'],1,
  'Yesterday tells us it is over, so we need the past. Yesterday I finished my report early.',
  {0:'Yesterday needs the past. Finish becomes finished.',2:'Usually goes with the simple present. I usually finish. We don’t need am.'},{tommy:'side'}),
+ // The words the matching Lango app lesson practises, so the learner meets them here first. "Concentrate on" comes with the new question.
+ build('Words for your routine','Here are four useful phrases for talking about your day. You’ll practise them again in the Lango app.',[
+ {home:'get a head start',sentence:'I leave early to get a head start.',chip:'1',say:'Get a head start means you begin before other people do. I leave early to get a head start.',repeat:'Say it with me. Get a head start.'},
+ {home:'commute',sentence:'My commute takes half an hour.',chip:'2',say:'Your commute is your usual journey to work or study. My commute takes half an hour.',repeat:'Say it with me. Commute.'},
+ {home:'settle in',sentence:'I make some tea while I settle in.',chip:'3',say:'Settle in means you get comfortable before you begin. I make some tea while I settle in.',repeat:'Say it with me. Settle in.'},
+ {home:'run through',sentence:'I run through my notes before a call.',chip:'4',say:'Run through means you check something quickly, from start to end. I run through my notes before a call.',repeat:'Say it with me. Run through.'}]),
+ quiz('Jessica checks her notes quickly before a call. What does she do?',['She settles in','She runs through her notes','She gets a head start'],1,
+ 'She runs through her notes. Run through means a quick check, from start to end.',
+ {0:'Settle in is about getting comfortable. She is checking something.',2:'Get a head start is about beginning early. She is checking something.'}),
  {kind:'speak',language:'en',sentence:'I usually arrive early because the office is quiet.',emoji:'🎙️',seconds:25,tommy:'side',
  ask:'Now for clear speaking. Take a small pause before because. I usually arrive early because the office is quiet.',
  again:'Listen to the two parts. I usually arrive early. Because the office is quiet.'},
- marked(line('question'),'Now answer your first question again. This time use all three steps. '+line('question'),
+ marked(line('question'),'Now answer your first question again. This time use all three steps. Try one of the new phrases too. '+line('question'),
  'A direct answer, a reason with because, and one real example from a particular day. It needs all three.',
  'Look at your phone. It shows what was clear, and what to work on next. Now compare it with your first try. Did you add a reason and one real moment?'),
  quiz('What will they do first on Saturday?',['Check the microphones','Meet the technician','Put out the name cards'],2,
@@ -126,11 +141,16 @@ const lesson={
  'Read the comment on your phone. You used the same pattern on a new question. That’s exactly what you’ll do in the test.'),
  build('One full answer','Here is one way to answer it. Listen for the three steps.',[
  {home:'Answer and reason',sentence:'I concentrate best on the train because nobody needs me there.',chip:'1 + 2',say:'I concentrate best on the train because nobody needs me there. That is the answer and the reason.'},
- {home:'Example',sentence:'Yesterday I read a whole chapter before my stop.',chip:'3',say:'Yesterday I read a whole chapter before my stop. One real day, in the past tense.'}],{bgm:'lobby'}),
+ {home:'Example',sentence:'Yesterday I read a whole chapter before my stop.',chip:'3',say:'Yesterday I read a whole chapter before my stop. One real day, in the past tense.'},
+ {home:'concentrate on',sentence:'I can concentrate on my book there.',chip:'SAY',say:'One more useful phrase. Concentrate on means you give something all your attention. I can concentrate on my book there.',repeat:'Say it with me. Concentrate on.'}],{bgm:'lobby'}),
  {kind:'qa',title:'Ask Tommy',say:'What would you like to ask about building an answer?',close:'Thank you. Let’s finish with what to remember.',seconds:90,tommy:'bust'}
  ].map(s=>({tommy:'off',bgm:'silent',...s})),
  outro:{rows:[['1','Answer','the question','first'],['2','Add','because and','one reason'],['3','Give','one real','example']],
- say:'Three things to keep. Answer first. Add because and one reason. Then give one real example, in the past tense.',bye:'Before your next call, try it once out loud. See you in the next lesson.'}
+ say:'Three things to keep. Answer first. Add because and one reason. Then give one real example, in the past tense.',bye:'Before your next call, try it once out loud.'},
+ // The same lesson in Lango 3.0's IELTS course. It opens on the course list, so the steps say where to go.
+ practice:{url:'https://lango-ielts-demo.langolearningapp.workers.dev/',title:'Lesson 1: Before the First Call',note:'16 short activities. No sign-in needed.',
+ steps:['Scan, or tap the button on your phone','Under Speaking, choose Lesson 1','Finish with Jessica’s interview'],
+ say:'Your practice is ready in the Lango app. Scan the code, or tap the button on your phone. Under Speaking, choose Lesson 1, Before the First Call. You’ll use today’s phrases again. Then Jessica will interview you, one to one.'}
 }
 const result=validateLessonScript(lesson)
 if(!result.ok)throw Error(JSON.stringify(result.errors))

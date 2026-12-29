@@ -406,30 +406,35 @@
     {
       "tommy": "side",
       "bgm": "silent",
-      "kind": "teach",
-      "layout": "build",
-      "title": [
-        "Phrases you can use"
-      ],
-      "say": "Here are two sentence patterns. Listen first, then say them with me.",
-      "pairs": [
-        {
-          "emoji": "01",
-          "home": "I usually … because …",
-          "sentence": "I usually walk to work because it wakes me up.",
-          "chip": "SAY",
-          "say": "Use this one for your answer and your reason. I usually walk to work because it wakes me up.",
-          "repeat": "Your turn. I usually walk to work because it wakes me up."
-        },
-        {
-          "emoji": "02",
-          "home": "For example, yesterday …",
-          "sentence": "For example, yesterday I planned my whole day on the way.",
-          "chip": "SAY",
-          "say": "Use this one for your example. For example, yesterday I planned my whole day on the way.",
-          "repeat": "Your turn. For example, yesterday I planned my whole day on the way."
-        }
-      ]
+      "kind": "speak",
+      "language": "en",
+      "sentence": "I usually walk to work because it wakes me up.",
+      "emoji": "🎙️",
+      "seconds": 20,
+      "ask": "Here are three sentences you can use in the test. Read each one aloud on your phone. The first gives your answer and your reason. I usually walk to work because it wakes me up.",
+      "again": "Keep the pattern. I usually, then because. Change the rest to fit your own life. I usually walk to work because it wakes me up."
+    },
+    {
+      "tommy": "side",
+      "bgm": "silent",
+      "kind": "speak",
+      "language": "en",
+      "sentence": "For example, yesterday I planned my whole day on the way.",
+      "emoji": "🎙️",
+      "seconds": 20,
+      "ask": "The second one starts your example. For example, yesterday I planned my whole day on the way.",
+      "again": "Keep the start. For example, yesterday. Then say what you did. For example, yesterday I planned my whole day on the way."
+    },
+    {
+      "tommy": "bust",
+      "bgm": "silent",
+      "kind": "speak",
+      "language": "en",
+      "sentence": "Sorry, could you repeat that?",
+      "emoji": "🎙️",
+      "seconds": 20,
+      "ask": "The third is for when you didn’t hear the question. You can ask the examiner to repeat it. That’s fine in Part 1. Sorry, could you repeat that?",
+      "again": "It’s polite, and it gives you a moment to think. Sorry, could you repeat that?"
     },
     {
       "tommy": "bust",
@@ -484,6 +489,74 @@
     {
       "tommy": "side",
       "bgm": "silent",
+      "kind": "teach",
+      "layout": "build",
+      "title": [
+        "Words for your routine"
+      ],
+      "say": "Here are four useful phrases for talking about your day. You’ll practise them again in the Lango app.",
+      "pairs": [
+        {
+          "emoji": "01",
+          "home": "get a head start",
+          "sentence": "I leave early to get a head start.",
+          "chip": "1",
+          "say": "Get a head start means you begin before other people do. I leave early to get a head start.",
+          "repeat": "Say it with me. Get a head start."
+        },
+        {
+          "emoji": "02",
+          "home": "commute",
+          "sentence": "My commute takes half an hour.",
+          "chip": "2",
+          "say": "Your commute is your usual journey to work or study. My commute takes half an hour.",
+          "repeat": "Say it with me. Commute."
+        },
+        {
+          "emoji": "03",
+          "home": "settle in",
+          "sentence": "I make some tea while I settle in.",
+          "chip": "3",
+          "say": "Settle in means you get comfortable before you begin. I make some tea while I settle in.",
+          "repeat": "Say it with me. Settle in."
+        },
+        {
+          "emoji": "04",
+          "home": "run through",
+          "sentence": "I run through my notes before a call.",
+          "chip": "4",
+          "say": "Run through means you check something quickly, from start to end. I run through my notes before a call.",
+          "repeat": "Say it with me. Run through."
+        }
+      ]
+    },
+    {
+      "tommy": "off",
+      "bgm": "silent",
+      "kind": "quiz",
+      "q": "Jessica checks her notes quickly before a call. What does she do?",
+      "options": [
+        "She settles in",
+        "She runs through her notes",
+        "She gets a head start"
+      ],
+      "correct": 1,
+      "line": "She runs through her notes",
+      "reveal": "She runs through her notes. Run through means a quick check, from start to end.",
+      "timeLimit": 25,
+      "ask": "Jessica checks her notes quickly before a call. What does she do? A. She settles in. B. She runs through her notes. C. She gets a head start.",
+      "wrongLines": {
+        "She settles in": [
+          "Settle in is about getting comfortable. She is checking something."
+        ],
+        "She gets a head start": [
+          "Get a head start is about beginning early. She is checking something."
+        ]
+      }
+    },
+    {
+      "tommy": "side",
+      "bgm": "silent",
       "kind": "speak",
       "language": "en",
       "sentence": "I usually arrive early because the office is quiet.",
@@ -497,7 +570,7 @@
       "bgm": "silent",
       "kind": "ask",
       "q": "What do you usually do before you start work or study?",
-      "ask": "Now answer your first question again. This time use all three steps. What do you usually do before you start work or study?",
+      "ask": "Now answer your first question again. This time use all three steps. Try one of the new phrases too. What do you usually do before you start work or study?",
       "answer": "A direct answer, a reason with because, and one real example from a particular day. It needs all three.",
       "reveal": "Look at your phone. It shows what was clear, and what to work on next. Now compare it with your first try. Did you add a reason and one real moment?",
       "seconds": 45
@@ -622,6 +695,14 @@
           "sentence": "Yesterday I read a whole chapter before my stop.",
           "chip": "3",
           "say": "Yesterday I read a whole chapter before my stop. One real day, in the past tense."
+        },
+        {
+          "emoji": "03",
+          "home": "concentrate on",
+          "sentence": "I can concentrate on my book there.",
+          "chip": "SAY",
+          "say": "One more useful phrase. Concentrate on means you give something all your attention. I can concentrate on my book there.",
+          "repeat": "Say it with me. Concentrate on."
         }
       ]
     },
@@ -657,6 +738,17 @@
       ]
     ],
     "say": "Three things to keep. Answer first. Add because and one reason. Then give one real example, in the past tense.",
-    "bye": "Before your next call, try it once out loud. See you in the next lesson."
+    "bye": "Before your next call, try it once out loud."
+  },
+  "practice": {
+    "url": "https://lango-ielts-demo.langolearningapp.workers.dev/",
+    "title": "Lesson 1: Before the First Call",
+    "note": "16 short activities. No sign-in needed.",
+    "steps": [
+      "Scan, or tap the button on your phone",
+      "Under Speaking, choose Lesson 1",
+      "Finish with Jessica’s interview"
+    ],
+    "say": "Your practice is ready in the Lango app. Scan the code, or tap the button on your phone. Under Speaking, choose Lesson 1, Before the First Call. You’ll use today’s phrases again. Then Jessica will interview you, one to one."
   }
 }

@@ -34,7 +34,7 @@ import { applyCheerJob, requestCheer } from "./room-cheer.js";
 import { applyHighlightsJob, requestHighlights } from "./room-highlights.js";
 import { applianceForStudent, closeAppliance, endAppliance, sendApplianceStep, startAppliance } from "./room-appliance.js";
 import { closeSpellRace, endSpellRace, resultsOf as spellResultsOf, sendSpell, spellForStudent, startSpellRace } from "./room-spell.js";
-import { signUpLink } from "../lib/signup-link.mjs";
+import { practiceForRoom, signUpLink } from "../lib/signup-link.mjs";
 
 export { askIsLateAnswer, openAnswerSubmitCheck } from "./room-open-answer.js";
 export { tutorAskCheck } from "./room-tutor.js";
@@ -241,6 +241,8 @@ function hostSession(state, data, ctx) {
   if (theme !== null) state.session.theme = theme;
   // The lesson's own sign-up link for guests (lib/signup-link.mjs); only the host page says it.
   if (data.signUp !== undefined) state.session.signUp = signUpLink(data.signUp);
+  // The lesson's practice in the Lango app, for a button on every phone (null: this lesson has none).
+  if (data.practice !== undefined) state.session.practice = practiceForRoom(data.practice);
   // The demo page's classes: each phone gets a ticket to have its report sent by WhatsApp when the class
   // ends (room.js close, report-whatsapp.js). The title goes into the message.
   if (data.whatsAppReport !== undefined) state.session.whatsAppReport = data.whatsAppReport === true;
@@ -342,6 +344,7 @@ function joinSession(state, data, ctx) {
       uiLocale: state.session.uiLocale || "en",
       theme: state.session.theme || "",
       signUp: state.session.signUp || "",
+      practice: state.session.practice || null,
       reactions: !!state.session.reactions,
       reactionEmojis: REACTION_EMOJIS,
       reactionEmojiOpen: !!state.session.reactions && !!state.session.emojiOpen,
@@ -378,6 +381,7 @@ function selectExercise(state, data, ctx) {
   if (!isHost(ctx)) return done(state, { ack: { ok: false, error: "Only the host can select an exercise." } });
   if (!data.exercise?.id) return done(state, { ack: { ok: false, error: "Select a valid exercise." } });
   state.session.exercise = data.exercise;
+  if (state.session.practice) state.session.practice = { ...state.session.practice, open: false };
   startRewardRound(state);
   if (data.course?.id) {
     state.session.courseId = data.course.id;
@@ -395,6 +399,7 @@ function startNextExercise(state, data, ctx) {
   if (!data.exercise?.id) return done(state, { ack: { ok: false, error: "Select a valid exercise." } });
   queueOpenScores(state, ctx.now);
   state.session.exercise = data.exercise;
+  if (state.session.practice) state.session.practice = { ...state.session.practice, open: false };
   startRewardRound(state);
   state.session.status = "start";
   state.game = null;
@@ -1368,6 +1373,7 @@ function lobby(state) {
       uiLocale: state.session.uiLocale || "en",
       theme: state.session.theme || "",
       signUp: state.session.signUp || "",
+      practice: state.session.practice || null,
     },
   };
 }

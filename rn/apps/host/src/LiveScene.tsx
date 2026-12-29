@@ -9,7 +9,7 @@ import { createElement, Fragment, useEffect, useRef, useState, type ReactNode } 
 import { Animated, Easing, Image, Platform, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Autoclass } from "@lango/core";
-import { TOKENS, useTokens } from "@lango/ui";
+import { QrCode, TOKENS, useTokens } from "@lango/ui";
 import { CastActor, CastPair, SERIF, useAdultLook, useCoachPose } from "./AdultLesson.tsx";
 import { useLiveCaption, useLiveRunning, useLiveSpeaker, useLiveTommy, useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
@@ -47,14 +47,17 @@ function sceneAnswering(view: Autoclass.LiveView) {
   return "answering" in view && view.answering;
 }
 
+// The opening and the two closing pages: Tommy stands there full length.
+const isHero = (view: Autoclass.LiveView) => view.kind === "intro" || view.kind === "outro" || view.kind === "practice";
+
 // Uncle Tommy in the corner, as .ls-tommy on the web page. He steps aside while the class answers.
 // A scene may pick another shot (`scene.tommy`): "full" the whole figure (web only; elsewhere the corner bust),
 // "side" a larger bust with room kept for him, "off" not on screen. The intro and the outro always show him full.
 function Tommy({ view, u, origin, shot, words }: { view: Autoclass.LiveView; u: number; origin: string; shot: string; words: string }) {
-  const hero = view.kind === "intro" || view.kind === "outro";
+  const hero = isHero(view);
   const hidden = sceneAnswering(view);
   const adult = useAdultLook();
-  const pose = useCoachPose(words, view.kind === "outro" ? "thumbsUp" : view.kind === "qa" ? "think" : hero || shot === "side" ? "wave" : "present");
+  const pose = useCoachPose(words, view.kind === "outro" ? "thumbsUp" : view.kind === "practice" ? "present" : view.kind === "qa" ? "think" : hero || shot === "side" ? "wave" : "present");
   if (!hero && shot === "off") return null;
   if (adult) {
     // A suit to welcome and to close, the cardigan while he coaches.
@@ -164,7 +167,7 @@ export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin
         <>
           {layers.map((l) => (
             <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
-              <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={l.view.kind === "intro" || l.view.kind === "outro" ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} />
+              <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={isHero(l.view) ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} />
             </Swap>
           ))}
           <Tommy view={view} u={u} origin={origin} shot={cur?.shot ?? shot} words={speaker ? "" : caption} />
@@ -452,7 +455,7 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
             step.shown ? (
               <Enter key={i} rise={1.6 * u}>
                 <Reveal shown={view.now < 0 || view.now === i} dim={0.7} rise={0} style={[card, { flexDirection: "row", gap: 1.6 * u, padding: 1.3 * u, alignItems: "flex-start" }]}>
-                  <Pop delay={120} style={{ minWidth: 5 * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: adult ? (i % 2 ? C.correct : C.deep) : TONES[step.tone] || C.deep, alignItems: "center", justifyContent: "center", paddingHorizontal: 0.8 * u }}>
+                  <Pop delay={120} style={{ minWidth: (adult && view.steps.some((x) => x.chip.length > 3) ? 10 : 5) * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: adult ? (i % 2 ? C.correct : C.deep) : TONES[step.tone] || C.deep, alignItems: "center", justifyContent: "center", paddingHorizontal: 0.8 * u }}>
                     <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2 * u }}>{step.chip}</Text>
                   </Pop>
                   <View style={{ flex: 1, gap: 0.4 * u }}>
@@ -761,6 +764,28 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
       </View>
     );
   }
+
+  if (view.kind === "practice")
+    return (
+      <View style={[pad, { paddingRight: 36 * u }]} testID="live-practice">
+        {eyebrow(view.tag)}
+        {heading([view.title], -1, 4.2 * u)}
+        <Enter delay={150} rise={1.4 * u} style={[card, { flexDirection: "row", alignItems: "center", gap: 3 * u, padding: 2.4 * u }]}>
+          <QrCode value={view.url} size={24 * u} label={view.title} />
+          <View style={{ flex: 1, gap: 1.6 * u }}>
+            {view.steps.map((step, i) => (
+              <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 1.2 * u }}>
+                <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 1.8 * u, backgroundColor: C.correct, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#fff", fontWeight: "900", fontSize: 1.9 * u }}>{i + 1}</Text>
+                </View>
+                <Text style={{ flex: 1, fontSize: 2.4 * u, lineHeight: 3 * u, fontWeight: "700", color: C.ink }}>{step}</Text>
+              </View>
+            ))}
+          </View>
+        </Enter>
+        {!!view.note && <Text style={{ fontSize: 2.2 * u, fontWeight: "700", color: C.muted }}>{view.note}</Text>}
+      </View>
+    );
 
   // outro
   return (

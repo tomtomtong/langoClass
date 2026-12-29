@@ -642,6 +642,7 @@ select {
 /* Hands up: how many students have a question waiting for Uncle Tommy. */
 .hands-chip {
   position: absolute;
+  z-index: 2; /* above the live stage (z-index 1), or the people and pictures on it cover the name */
   left: 7.8cqw;
   bottom: 8.4cqw;
   height: 4.2cqw;
