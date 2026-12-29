@@ -63,6 +63,19 @@ const LEVEL_KEY: Record<SayVerdict, string> = { great: "report.levelGreat", almo
 const LEVEL_FILL: Record<SayVerdict, number> = { great: 100, almost: 66, tried: 33 };
 const LABELS = "ABCDEFGH";
 
+// How the report's language joins a list, quotes someone and counts. Chinese and Japanese use their own marks;
+// English says "1 question" and "2 questions", written [question|questions] in its messages (messages/en.ts).
+export function wording(t: T) {
+  const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(t("report.kicker"));
+  return {
+    cjk,
+    list: (items: string[]) => items.join(cjk ? "、" : ", "),
+    quote: (text: string) => (cjk ? `「${text}」` : `“${text}”`),
+    count: (key: string, n: number, vars: Record<string, string | number> = {}) =>
+      t(key, { n, ...vars }).replace(/\[([^|\]]*)\|([^\]]*)\]/g, (_, one, many) => (n === 1 ? one : many)),
+  };
+}
+
 function round(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   const k = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -181,7 +194,8 @@ function hero(sheet: Sheet, info: ReportInfo) {
   [C.primary, C.teal, C.yellow].forEach((color, i) => {
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(x + CW - 52 * MM + i * 5.2 * MM + 1.6 * MM, y + 9.6 * MM, 1.6 * MM, 0, Math.PI * 2);
+    // The adult Tommy is drawn wider than the cartoon one, so the dots start further from him.
+    ctx.arc(x + CW - (info.adult ? 66 : 52) * MM + i * 5.2 * MM + 1.6 * MM, y + 9.6 * MM, 1.6 * MM, 0, Math.PI * 2);
     ctx.fill();
   });
   let cy = y + 7 * MM;
@@ -284,6 +298,9 @@ function table(sheet: Sheet, columns: Column[], rows: Cell[][]) {
   const pad = 2.4 * MM;
   const widths = columns.map((c) => c.share * CW);
   const headH = 24 + 2 * 1.8 * MM + 6;
+  // Every column name stays on one line: they all get smaller together when one is too long.
+  let headSize = 22;
+  while (headSize > 14 && columns.some((c, i) => sheet.lines(c.head, headSize, "800", widths[i] - 2 * pad).length > 1)) headSize--;
   const rowH = (row: Cell[]) =>
     Math.max(...row.map((cell, i) => sheet.height(cell.text, 23, cell.weight || "500", widths[i] - 2 * pad))) + 2 * 1.6 * MM;
   // A table with no column names (the lesson recap) has no header bar.
@@ -297,7 +314,7 @@ function table(sheet: Sheet, columns: Column[], rows: Cell[][]) {
     let x = M;
     columns.forEach((c, i) => {
       const align = c.align || "left";
-      sheet.put(c.head, align === "right" ? x + widths[i] - pad : align === "center" ? x + widths[i] / 2 : x + pad, sheet.y + 1.8 * MM, { size: 22, weight: "800", color: C.surface, width: widths[i] - 2 * pad, align });
+      sheet.put(c.head, align === "right" ? x + widths[i] - pad : align === "center" ? x + widths[i] / 2 : x + pad, sheet.y + 1.8 * MM + (22 - headSize) * 0.75, { size: headSize, weight: "800", color: C.surface, width: widths[i] - 2 * pad, align });
       x += widths[i];
     });
     sheet.y += headH;
@@ -345,7 +362,8 @@ function dimensionBars(sheet: Sheet, items: { label: string; value: number }[], 
   ctx.lineWidth = 2;
   ctx.strokeStyle = C.line;
   ctx.stroke();
-  const labelW = 46 * MM;
+  sheet.font(24, "700");
+  const labelW = Math.min(70 * MM, Math.max(46 * MM, ...items.map((item) => ctx.measureText(item.label).width + 4 * MM)));
   const valueW = 16 * MM;
   const barX = x + pad + labelW;
   const barW = CW - 2 * pad - labelW - valueW;
@@ -368,6 +386,7 @@ function dimensionBars(sheet: Sheet, items: { label: string; value: number }[], 
 export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasElement[] {
   C = info.adult ? WORKPLACE : STANDARD;
   const { t } = info;
+  const { cjk, list, quote, count } = wording(t);
   const sheet = new Sheet();
   hero(sheet, info);
 
@@ -375,7 +394,7 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
   const p = data.pronunciation;
   const cards: Kpi[] = [];
   if (tally.total) cards.push({ value: `${tally.right} / ${tally.total}`, label: t("report.kpiQuiz"), color: C.primary });
-  if (p) cards.push({ value: String(p.progress), label: t("report.kpiPron", { n: p.goes, level: t(LEVEL_KEY[p.level]) }), color: levelColor(p.level) });
+  if (p) cards.push({ value: String(p.progress), label: count("report.kpiPron", p.goes, { level: t(LEVEL_KEY[p.level]) }), color: levelColor(p.level) });
   const spellWords = data.spells.flatMap((race) => race.words);
   const spelled = spellWords.filter((w) => w.solved).length;
   if (spellWords.length) cards.push({ value: `${spelled} / ${spellWords.length}`, label: t("report.kpiSpell"), color: C.teal });
@@ -409,30 +428,30 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
 
   // Highlights are always something kind; "next steps" always ends with a way to keep going (appTipKey).
   const goodPoints: string[] = [];
-  if (tally.right > 0) goodPoints.push(t("report.goodQuiz", { right: tally.right }));
+  if (tally.right > 0) goodPoints.push(count("report.goodQuiz", tally.right, { right: tally.right }));
   const greats = data.say.filter((s) => s.verdict === "great").length;
-  if (greats > 0) goodPoints.push(t("report.goodSay", { n: greats }));
+  if (greats > 0) goodPoints.push(count("report.goodSay", greats));
   if (p?.beatPercent != null) goodPoints.push(t("report.pronBeat", { n: p.beatPercent }));
-  if (data.asks.length) goodPoints.push(t("report.goodAsk", { n: data.asks.length }));
-  if (spelled > 0) goodPoints.push(t("report.goodSpell", { n: spelled }));
-  if (data.opens.length) goodPoints.push(t("report.goodOpen", { n: data.opens.length }));
-  if (data.roleplays.length) goodPoints.push(t("report.goodRoleplay", { n: data.roleplays.length }));
+  if (data.asks.length) goodPoints.push(count("report.goodAsk", data.asks.length));
+  if (spelled > 0) goodPoints.push(count("report.goodSpell", spelled));
+  if (data.opens.length) goodPoints.push(count("report.goodOpen", data.opens.length));
+  if (data.roleplays.length) goodPoints.push(count("report.goodRoleplay", data.roleplays.length));
   const finished = data.machines.filter((m) => m.done >= m.steps.length).length;
-  if (finished) goodPoints.push(t("report.goodMachine", { n: finished }));
-  if (data.polls.length) goodPoints.push(t("report.goodPoll", { n: data.polls.length }));
+  if (finished) goodPoints.push(count("report.goodMachine", finished));
+  if (data.polls.length) goodPoints.push(count("report.goodPoll", data.polls.length));
   if (info.corn > 0) goodPoints.push(t("report.goodCorn", { n: info.corn }));
   if (!goodPoints.length) goodPoints.push(t("report.goodAny"));
   const nextPoints: string[] = [];
   const review = data.quiz.filter((q) => !q.correct).length;
-  if (review > 0) nextPoints.push(t("report.nextQuiz", { n: review }));
+  if (review > 0) nextPoints.push(count("report.nextQuiz", review));
   const more = data.say.filter((s) => s.verdict !== "great").length;
-  if (more > 0) nextPoints.push(t("report.nextSay", { n: more }));
+  if (more > 0) nextPoints.push(count("report.nextSay", more));
   const weakWords = [...new Set(data.say.flatMap((item) => item.detail?.weak || []))].slice(0, 8);
-  if (weakWords.length) nextPoints.push(t("report.nextWords", { words: weakWords.join("、") }));
+  if (weakWords.length) nextPoints.push(t("report.nextWords", { words: list(weakWords) }));
   // The weakest sounds and tones across the class (each once), lowest first.
   const soundText = (s: ReportSound) => t(s.tone ? "report.toneOf" : "report.soundOf", { word: s.word, sound: s.sound });
   const allSounds = [...new Map(data.say.flatMap((item) => item.detail?.sounds || []).sort((a, b) => a.score - b.score).map((s) => [soundText(s), s])).values()].slice(0, 4);
-  if (allSounds.length) nextPoints.push(t("report.nextSounds", { sounds: allSounds.map(soundText).join("、") }));
+  if (allSounds.length) nextPoints.push(t("report.nextSounds", { sounds: list(allSounds.map(soundText)) }));
   // The host app sends no lesson language: an adult lesson is English, so not the beginner Cantonese lessons.
   nextPoints.push(info.practice ? t("report.nextPractice", { title: info.practice }) : t(info.adult ? "report.nextAppOther" : appTipKey(data)));
   twoCards(sheet, { title: t("report.goodTitle"), points: goodPoints }, { title: t("report.nextTitle"), points: nextPoints });
@@ -449,18 +468,21 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
     heading(sheet, t("report.pronTitle"));
     // A column for each dimension Suntone returned for at least one of the goes.
     const present: DimensionKey[] = DIMENSION_KEYS.filter((key) => data.say.some((item) => item.detail?.[key] != null));
-    const rest = 0.6 - 0.14;
+    // Latin column names ("Accuracy") are wider than Chinese ones, so they get some of the sentence's room.
+    const scoreShare = cjk ? 0.14 : 0.11;
+    const sentenceShare = cjk ? 0.4 : 0.39;
+    const rest = 1 - sentenceShare - scoreShare;
     const share = present.length ? rest / present.length : 0;
     table(
       sheet,
       [
-        { head: t("report.colSentence"), share: present.length ? 0.4 : 0.66 },
-        { head: t("report.colScore"), share: present.length ? 0.14 : 0.34, align: "right" as CanvasTextAlign },
+        { head: t("report.colSentence"), share: present.length ? sentenceShare : 0.66 },
+        { head: t("report.colScore"), share: present.length ? scoreShare : 0.34, align: "right" as CanvasTextAlign },
         ...present.map((key) => ({ head: t(`report.dimShort.${key}`), share, align: "right" as CanvasTextAlign })),
       ],
       data.say.map((item) => [
         // The go's weakest sounds go under the sentence.
-        { text: item.detail?.sounds?.length ? `${item.sentence}\n${t("report.sayHint", { sounds: item.detail.sounds.map(soundText).join("、") })}` : item.sentence, weight: "700" },
+        { text: item.detail?.sounds?.length ? `${item.sentence}\n${t("report.sayHint", { sounds: list(item.detail.sounds.map(soundText)) })}` : item.sentence, weight: "700" },
         { text: item.score == null ? "—" : String(item.score), color: levelColor(item.verdict), weight: "800" },
         ...present.map((key) => ({ text: item.detail?.[key] == null ? "—" : String(item.detail[key]), color: C.ink, weight: "600" })),
       ])
@@ -499,7 +521,7 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
       ],
       data.opens.map((item, i) => [
         { text: `${i + 1}. ${item.question}`, weight: "700" },
-        { text: `「${item.text}」`, color: C.primaryDeep, weight: "600" },
+        { text: quote(item.text), color: C.primaryDeep, weight: "600" },
         { text: [item.verdict ? t(`report.verdict.${item.verdict}`) : "", item.feedback].filter(Boolean).join(" · ") || "—", color: item.verdict ? verdictColor[item.verdict] : C.ink },
       ])
     );
@@ -531,7 +553,7 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
       ],
       data.roleplays.map((item) => [
         { text: item.cue || "—", weight: "600", color: C.muted },
-        { text: `「${item.said}」`, weight: "700", color: C.primaryDeep },
+        { text: quote(item.said), weight: "700", color: C.primaryDeep },
         { text: item.reply, weight: "500" },
       ])
     );
@@ -607,7 +629,7 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
         { head: t("report.colTommy"), share: 0.66 },
       ],
       data.asks.map((item) => [
-        { text: `「${item.question}」`, weight: "700", color: C.primaryDeep },
+        { text: quote(item.question), weight: "700", color: C.primaryDeep },
         { text: item.answer, weight: "500" },
       ])
     );

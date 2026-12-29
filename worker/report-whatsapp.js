@@ -40,9 +40,9 @@ async function signingKey(env) {
   return crypto.subtle.importKey("raw", enc.encode(`report-ticket|${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 
-export async function makeReportTicket(env, { roomId, playerId, title = "", now = Date.now() }) {
+export async function makeReportTicket(env, { roomId, playerId, title = "", locale = "", now = Date.now() }) {
   const id = hex(crypto.getRandomValues(new Uint8Array(16)));
-  const payload = b64url(enc.encode(JSON.stringify({ v: 1, id, r: String(roomId), p: String(playerId), t: String(title).slice(0, 80), exp: now + TICKET_DAYS * DAY_MS })));
+  const payload = b64url(enc.encode(JSON.stringify({ v: 1, id, r: String(roomId), p: String(playerId), t: String(title).slice(0, 80), ...(/^en/i.test(locale) ? { l: "en" } : {}), exp: now + TICKET_DAYS * DAY_MS })));
   const sig = new Uint8Array(await crypto.subtle.sign("HMAC", await signingKey(env), enc.encode(payload)));
   return `${payload}.${b64url(sig)}`;
 }
@@ -70,7 +70,7 @@ export async function reportTicketFrames(env, state, now = Date.now()) {
     players.map(async (playerId) => ({
       event: "report_ticket",
       toPlayer: playerId,
-      data: { ticket: await makeReportTicket(env, { roomId: session.roomId, playerId, title: session.lessonTitle || "", now }) },
+      data: { ticket: await makeReportTicket(env, { roomId: session.roomId, playerId, title: session.lessonTitle || "", locale: session.uiLocale || "", now }) },
     }))
   );
 }
@@ -104,8 +104,13 @@ export function reportCallLine(language) {
 }
 
 // WhatsApp keeps links from a number the student has never written to unclickable until they reply, so the
-// message asks for a one-character reply first (checked on a phone 2026-12-18).
-export function reportMessage(title, link) {
+// message asks for a one-character reply first (checked on a phone 2026-12-18). It is in English when the class's
+// phones were (the ticket's `l`), as the report is; else in Cantonese.
+export function reportMessage(title, link, language = "") {
+  if (language === "en") {
+    const lesson = title ? `“${title}”` : "today's class";
+    return `Thank you for joining ${lesson} with Lango! 🎉\n\n👉 Please reply with any letter first (for example “1”), then the link below will open.\n\nYour class report:\n${link}\n\n(The link works for ${REPORT_KEEP_DAYS} days.)`;
+  }
   const what = title ? `「${title}」` : "今日嘅課堂";
   return `多謝你今日嚟 Lango 上${what}！🎉\n\n👉 請先回覆任何一個字（例如「1」），下面條連結先㩒得。\n\n你嘅課堂報告喺度：\n${link}\n\n（連結 ${REPORT_KEEP_DAYS} 日內有效）`;
 }
@@ -151,7 +156,7 @@ export async function handleReportWhatsApp(request, env, url, { fetchImpl = fetc
     res = await fetchImpl(SEND_URL, {
       method: "POST",
       headers: { "content-type": "application/json; charset=utf-8", "x-api-key": apiKey },
-      body: JSON.stringify({ phone, message: reportMessage(ticket.t, link) }),
+      body: JSON.stringify({ phone, message: reportMessage(ticket.t, link, ticket.l) }),
     });
   } catch (error) {
     log("report_whatsapp_unreachable", { error: error instanceof Error ? error.message : String(error) });
