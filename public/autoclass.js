@@ -47,8 +47,9 @@
   }
   // Lessons anyone can run from a big screen with no login (worker/public-autoclass-room.js): the page opens
   // a room of its own, people scan its QR code to join, and the phones show the lesson's language.
-  const PUBLIC_LESSONS = { "christmas-japanese-english": { phoneLocale: "ja" }, "little-gita-1-courage-to-try": { phoneLocale: "en" } };
-  const PUBLIC = PUBLIC_LESSONS[LESSON] || null;
+  const PUBLIC_LESSONS = { "christmas-japanese-english": { phoneLocale: "ja" }, "little-gita-1-courage-to-try": { phoneLocale: "en" }, "ielts-adults-01": { phoneLocale: "en", byLink: true } };
+  // byLink: teachers run it with their own classes too, so it needs no login only with ?public=1.
+  const PUBLIC = PUBLIC_LESSONS[LESSON]?.byLink && params.get("public") !== "1" ? null : PUBLIC_LESSONS[LESSON] || null;
   const PUBLIC_ROOM_URL = "/api/autoclass/public-room";
   // Lessons play from their script (the live JSON player); rendered videos are no longer made.
   // `?live=0` still plays an old rendered video, if the lesson has one.
@@ -711,7 +712,7 @@
   // into the same room instead of being left on the setup page with a class of students stuck on the
   // phones. The room itself lives on the server; the page only has to join it again. ----
 
-  const HOST_KEY = `lango_autoclass_host:${LESSON}`;
+  const HOST_KEY = `lango_autoclass_host:${LESSON}${PUBLIC?.byLink ? ":public" : ""}`;
   const HOST_KEEP_MS = 3 * 60 * 60 * 1000;
 
   function saveHost(extra = {}) {
