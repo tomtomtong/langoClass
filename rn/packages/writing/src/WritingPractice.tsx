@@ -9,7 +9,8 @@ import { useTokens, type Tokens } from "@lango/ui";
 import { WritingCanvas, type StrokeInk } from "./WritingCanvas.tsx";
 import { bundledCharacters, lookupCharacter, resolveTarget, type CharacterLookup } from "./dataset.ts";
 import type { Point } from "./geometry.ts";
-import { gradeTrace, type StrokeProblem, type WritingGrade } from "./gradeTrace.ts";
+import { gradeFree } from "./gradeFree.ts";
+import { gradeTrace, type ReferenceStroke, type StrokeProblem, type WritingGrade } from "./gradeTrace.ts";
 import { isChineseLocale, writingT, type WritingT } from "./messages.ts";
 import { svgAvailable } from "./svg.ts";
 import { useStrokeDemo } from "./useStrokeDemo.ts";
@@ -47,7 +48,8 @@ export type WritingPracticeProps = {
   showTitle?: boolean;
   // A class activity (an autoclass `write` scene): `initialWord` is the whole job. No word list, no
   // back arrow, the characters come in the order given (one that cannot be drawn is skipped with a
-  // note, not dropped), and every character is reported once the learner has checked it.
+  // note, not dropped). Each character has two steps, "write along" (trace the guide) and then "on my
+  // own" (an empty square); it is reported once the learner has checked the one written on their own.
   fixed?: boolean;
   // Where a fixed word starts, for a phone that comes back part way.
   startIndex?: number;
@@ -132,6 +134,9 @@ function WordList({ t, s, locale, onPick, onExit, showTitle }: { t: WritingT; s:
   );
 }
 
+// The two steps of a character in a class.
+type Step = "trace" | "own";
+
 type PracticeProps = {
   word: string;
   t: WritingT;
@@ -156,6 +161,10 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
   const [strokes, setStrokes] = useState<StrokeInk[]>([]);
   const [active, setActive] = useState<Point[] | null>(null);
   const [grade, setGrade] = useState<WritingGrade | null>(null);
+  const [step, setStep] = useState<Step>("trace");
+  // Written on their own and checked: the right character, laid where the learner wrote theirs.
+  const [answer, setAnswer] = useState<ReferenceStroke[] | null>(null);
+  const own = fixed && step === "own";
   const demo = useStrokeDemo(current?.strokes ?? []);
   // The demonstration runs first, so a learner sees the stroke order before being asked to write it;
   // touching the canvas unlocks it, and it stays unlocked so a re-watch never traps them. In a class
@@ -170,7 +179,18 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
     setActive(null);
     setStrokes([]);
     setGrade(null);
+    setAnswer(null);
   }, []);
+  // The two steps can be pressed in any order: a slow learner can go back to the guide.
+  const goTo = useCallback(
+    (to: Step) => {
+      demo.stop();
+      reset();
+      setWriting(true);
+      setStep(to);
+    },
+    [demo, reset]
+  );
   const playDemo = useCallback(() => {
     setWriting(false);
     demo.play();
@@ -197,6 +217,7 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
   // canvas and the buttons side by side; upright, the canvas takes what is left of the height once
   // the rest of the panel (measured, `chrome`) and the page around it are counted.
   const wide = fixed && width >= 560 && width > height * 1.15;
+  const compact = wide || (fixed && height < 700);
   const [chrome, setChrome] = useState(0);
   // The page's own padding, plus the "n of total" count above the panel when there are several characters.
   const outside = tokens.space.md * 2 + (slots.length > 1 ? 72 : 0);
@@ -245,11 +266,10 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
 
   const check = useCallback(() => {
     if (!current || strokes.length === 0) return;
-    const result = gradeTrace(
-      current.strokes,
-      strokes.map((stroke) => stroke.points),
-      { canvasSize, slack: TRACE_SLACK }
-    );
+    const ink = strokes.map((stroke) => stroke.points);
+    const free = own ? gradeFree(current.strokes, ink, canvasSize) : null;
+    const result = free ? free.grade : gradeTrace(current.strokes, ink, { canvasSize, slack: TRACE_SLACK });
+    setAnswer(free ? free.template : null);
     setStrokes((previous) =>
       previous.map((stroke, i) => {
         const entry = result.strokes[i];
@@ -257,12 +277,14 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
       })
     );
     setGrade(result);
-    onGraded?.({ index, character: current.character, score: result.overall });
-  }, [canvasSize, current, index, onGraded, strokes]);
+    // In a class the character is done when it has been written without the guide.
+    if (!fixed || own) onGraded?.({ index, character: current.character, score: result.overall });
+  }, [canvasSize, current, fixed, index, onGraded, own, strokes]);
 
   const next = useCallback(() => {
     if (index + 1 < slots.length) {
       setIndex((value) => value + 1);
+      setStep("trace");
       reset();
     } else onDone();
   }, [index, onDone, reset, slots.length]);
@@ -290,7 +312,11 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
   const actions = grade ? (
     <View style={s.row}>
       <Btn s={s} label={t("tryAgain")} onPress={reset} quiet flex />
-      <Btn s={s} label={isLast ? t("finish") : t("nextCharacter")} onPress={next} flex testID="write-next" />
+      {fixed && !own ? (
+        <Btn s={s} label={`🌟 ${t("stepOwn")}`} onPress={() => goTo("own")} flex testID="write-to-own" />
+      ) : (
+        <Btn s={s} label={isLast ? t("finish") : t("nextCharacter")} onPress={next} flex testID="write-next" />
+      )}
     </View>
   ) : !writing ? (
     <View style={s.row}>
@@ -316,13 +342,13 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
       </View>
     </>
   );
-  const result = grade ? <ResultCard grade={grade} t={t} s={s} tokens={tokens} onRetry={reset} /> : null;
+  const result = grade ? <ResultCard grade={grade} own={own} t={t} s={s} tokens={tokens} onRetry={reset} /> : null;
 
-  // In a class the header is one short line (the character and which one it is), and nothing at all
-  // when the screen is held sideways: the count above the pad already says where they are, and
-  // every point of height goes to the canvas and the buttons.
+  // In a class the header is one short line (the character and which one it is). On a short phone, or
+  // one held sideways, every point of height goes to the canvas and the buttons: the character moves
+  // to the stroke count's line (on their own there is no guide, so it must always be on the screen).
   const header = fixed ? (
-    wide ? null : (
+    compact ? null : (
       <View style={s.headerInline}>
         <Text style={[s.character, height < 760 && s.characterSmall]} accessibilityRole="header">
           {current.character}
@@ -344,11 +370,18 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
       {slots.length > 1 && <Text style={s.muted}>{t("characterOf", { index: index + 1, total: slots.length })}</Text>}
     </>
   );
+  const steps = fixed ? (
+    <View style={s.row} accessibilityRole="tablist">
+      <StepTab s={s} label={`☝️ ${t("stepTrace")}`} selected={!own} onPress={() => goTo("trace")} testID="write-step-trace" />
+      <StepTab s={s} label={`🌟 ${t("stepOwn")}`} selected={own} onPress={() => goTo("own")} testID="write-step-own" />
+    </View>
+  ) : null;
   const canvas = (
     <View style={s.canvasBox} onLayout={(event) => setRoom(Math.floor(event.nativeEvent.layout.width))}>
       <WritingCanvas
         size={canvasSize}
-        template={current.strokes}
+        // On their own the square stays empty until it is checked; "Show me" still plays the strokes.
+        template={own && writing ? answer ?? NO_GUIDE : current.strokes}
         strokes={strokes}
         onStrokeStart={handleStart}
         onStrokeMove={handleMove}
@@ -356,7 +389,7 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
         grade={grade}
         activeStroke={active}
         interactive={writing && !grade}
-        highlight={!writing || grade ? null : { strokeIndex: strokes.length, ringAtStart: true }}
+        highlight={!writing || grade || own ? null : { strokeIndex: strokes.length, ringAtStart: true }}
         demo={!writing && !grade ? { revealed: demo.state.revealed, active: demo.state.active } : null}
       />
     </View>
@@ -365,6 +398,7 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
     <>
       {writing ? (
         <Text style={s.status} accessibilityLiveRegion="polite">
+          {compact && <Text style={s.statusCharacter}>{`${current.character}  `}</Text>}
           {t("strokeProgress", { current: grade ? strokes.length : strokeNo, total: grade ? grade.strokeCount : total })}
         </Text>
       ) : (
@@ -394,6 +428,7 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
         {canvas}
         <View style={s.side}>
           {header}
+          {steps}
           {controls}
         </View>
       </View>
@@ -413,14 +448,35 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
       }
     >
       {header}
+      {steps}
       {canvas}
       {controls}
     </View>
   );
 }
 
-function ResultCard({ grade, t, s, tokens, onRetry }: { grade: WritingGrade; t: WritingT; s: Styles; tokens: Tokens; onRetry: () => void }) {
-  const lines = describeProblems(grade, t);
+// Nothing to trace. One array for all, so the canvas is not handed a new one on every draw.
+const NO_GUIDE: ReferenceStroke[] = [];
+
+function StepTab({ s, label, selected, onPress, testID }: { s: Styles; label: string; selected: boolean; onPress: () => void; testID: string }) {
+  return (
+    <Pressable
+      // Pressing the step they are on must not wipe what they have written.
+      onPress={() => !selected && onPress()}
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      testID={testID}
+      style={({ pressed }) => [s.step, selected && s.stepOn, pressed && !selected && s.pressed]}
+    >
+      <Text style={[s.stepText, selected && s.stepTextOn]} numberOfLines={2}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function ResultCard({ grade, own, t, s, tokens, onRetry }: { grade: WritingGrade; own: boolean; t: WritingT; s: Styles; tokens: Tokens; onRetry: () => void }) {
+  const lines = describeProblems(grade, own, t);
   const tone = grade.overall >= 90 ? tokens.color.correct : grade.overall >= PASS_SCORE ? "#8A5A00" : tokens.color.wrong;
   return (
     <View style={s.result} accessibilityLiveRegion="polite">
@@ -442,7 +498,7 @@ function headline(score: number, t: WritingT): string {
 }
 
 // At most two complaints: a learner facing six learns nothing.
-function describeProblems(grade: WritingGrade, t: WritingT): string[] {
+function describeProblems(grade: WritingGrade, own: boolean, t: WritingT): string[] {
   const lines: string[] = [];
   const seen = new Set<StrokeProblem>();
   for (const problem of grade.problems) {
@@ -462,7 +518,7 @@ function describeProblems(grade: WritingGrade, t: WritingT): string[] {
         lines.push(t("problemOrder"));
         break;
       case "shape":
-        lines.push(t("problemShape"));
+        lines.push(t(own ? "problemShapeOwn" : "problemShape"));
         break;
       case "too_small":
         lines.push(t("problemSmall"));
@@ -519,7 +575,7 @@ function makeStyles(tokens: Tokens) {
     tileMeaning: { fontSize: 12, color: color.muted },
     input: { minHeight: minTouch, borderRadius: radius.md, borderWidth: 2, borderColor: color.line, paddingHorizontal: space.md, fontSize: big ? 32 : 22, color: color.ink, backgroundColor: "#FFFFFF" },
     panelWide: { alignSelf: "stretch", backgroundColor: color.surface, borderRadius: radius.lg, padding: space.md, gap: space.md, flexDirection: "row", alignItems: "center" },
-    side: { flex: 1, minWidth: 200, gap: space.sm + 4, alignItems: "stretch" },
+    side: { flex: 1, minWidth: 200, gap: space.sm, alignItems: "stretch" },
     canvasBox: { alignSelf: "stretch", alignItems: "center" },
     headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     headerInline: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: space.md },
@@ -528,6 +584,7 @@ function makeStyles(tokens: Tokens) {
     backArrow: { fontSize: 40, lineHeight: 44, color: color.ink },
     character: { fontSize: big ? 64 : 44, fontWeight: "900", color: color.primary },
     status: { fontSize: font.body, fontWeight: "700", color: color.muted, textAlign: "center" },
+    statusCharacter: { fontSize: big ? 34 : 28, lineHeight: big ? 38 : 32, fontWeight: "900", color: color.primary },
     banner: { minHeight: minTouch, borderRadius: radius.md, backgroundColor: color.page, paddingVertical: space.sm, paddingHorizontal: space.md, alignItems: "center", justifyContent: "center" },
     bannerText: { fontSize: font.body, fontWeight: "700", color: color.primary, textAlign: "center" },
     result: { backgroundColor: color.page, borderRadius: radius.md, padding: space.md, gap: space.xs + 2, alignItems: "center" },
@@ -537,6 +594,10 @@ function makeStyles(tokens: Tokens) {
     hint: { fontSize: font.body - 1, color: color.muted, textAlign: "center" },
     row: { flexDirection: "row", gap: space.sm },
     flex: { flex: 1 },
+    step: { flex: 1, minHeight: minTouch, borderRadius: radius.md, borderWidth: 2, borderColor: color.line, backgroundColor: color.surface, paddingHorizontal: space.sm, paddingVertical: space.xs, alignItems: "center", justifyContent: "center" },
+    stepOn: { backgroundColor: color.primary, borderColor: color.primary },
+    stepText: { fontSize: font.body, fontWeight: "800", color: color.ink, textAlign: "center" },
+    stepTextOn: { color: color.onPrimary },
     btn: { minHeight: minTouch, borderRadius: 999, backgroundColor: color.primary, paddingHorizontal: space.md, paddingVertical: space.sm, alignItems: "center", justifyContent: "center" },
     btnQuiet: { backgroundColor: color.surface, borderWidth: 2, borderColor: color.primary },
     btnText: { fontSize: font.body, fontWeight: "800", color: color.onPrimary, textAlign: "center" },

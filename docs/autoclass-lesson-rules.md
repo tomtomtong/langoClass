@@ -303,6 +303,9 @@ in `job.mjs`):
 - Every answer shows its letter A to D in the colour it has on the big screen, in every look: Tommy says the letters.
 - The one thing to press is the biggest thing on the screen: the Buzz In button and the record button
   sit in the middle, and the voice meter is above the finger.
+- **A writing scene has two steps for each character**: 跟住寫 (trace over the guide), then 自己寫 (an empty square,
+  graded for the character, not for where or how big it is written). The character counts, on the phone and on the big
+  screen, once the 自己寫 one is submitted, so give the scene time to write every character twice.
 - On a short phone (under 720px) the question and answers come before the picture; a round ▼ shows when an answer is below the edge.
 - The waiting card shows the student's own name and coloured face, the same as on the big screen (`studentHue` in `@lango/core`).
 - The QR code of a class in elderly mode carries `theme=elderly`, so the join form is already large.

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bundledCharacters, resolveTarget } from "../src/dataset.ts";
+import { gradeFree } from "../src/gradeFree.ts";
 import { gradeTrace } from "../src/gradeTrace.ts";
 import { writingT } from "../src/messages.ts";
 
@@ -89,4 +90,38 @@ test("strokes really drawn in another order are still caught", () => {
     assert.ok(grade.orderViolations > 0, char);
     assert.ok(grade.problems.includes("out_of_order"), char);
   }
+});
+
+// "On my own" (gradeFree.ts): no guide, so where and how big it is written costs nothing.
+const place = (strokes: { x: number; y: number }[][], scale: number, dx: number, dy: number) => strokes.map((stroke) => stroke.map((p) => ({ x: p.x * scale + dx, y: p.y * scale + dy })));
+
+test("a character written on its own passes wherever it sits in the square", () => {
+  for (const c of "人大天你日月明早水汁家十") {
+    const { strokes } = resolveTarget(c).characters[0];
+    for (const [scale, dx, dy] of [[1, 0, 0], [0.7, 10, 90], [0.6, 120, 20], [1, 25, -15]]) {
+      const { grade } = gradeFree(strokes, place(draw(strokes, 3), scale, dx, dy), SIZE);
+      assert.ok(grade.overall >= 80, `${c} at ${scale},${dx},${dy}: ${grade.overall}`);
+    }
+  }
+});
+
+test("on its own, a missing, a reversed and a wrong character are still caught", () => {
+  const { strokes } = resolveTarget("明").characters[0];
+  assert.equal(gradeFree(strokes, draw(strokes).slice(0, -1), SIZE).grade.missingStrokes, 1);
+  const reversed = draw(strokes);
+  reversed[0] = [...reversed[0]].reverse();
+  assert.ok(gradeFree(strokes, reversed, SIZE).grade.problems.includes("reversed"));
+  for (const [asked, wrote] of ["人十", "日月", "月日", "大天", "天大", "水人", "明早"]) {
+    const { grade } = gradeFree(resolveTarget(asked).characters[0].strokes, draw(resolveTarget(wrote).characters[0].strokes), SIZE);
+    assert.ok(grade.overall < 70, `${wrote} for ${asked}: ${grade.overall}`);
+  }
+  assert.equal(gradeFree(strokes, [[{ x: 5, y: 5 }]], SIZE).grade.overall, 0);
+});
+
+test("the right character is shown where the learner wrote", () => {
+  const { strokes } = resolveTarget("月").characters[0];
+  const { template } = gradeFree(strokes, place(draw(strokes), 0.7, 100, 5), SIZE);
+  const first = template[0][0];
+  const wrote = { x: (strokes[0][0].x * 0.7) + (100 * 1024) / SIZE, y: (strokes[0][0].y * 0.7) + (5 * 1024) / SIZE };
+  assert.ok(Math.hypot(first.x - wrote.x, first.y - wrote.y) < 5, `${first.x},${first.y} vs ${wrote.x},${wrote.y}`);
 });

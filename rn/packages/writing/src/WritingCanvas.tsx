@@ -56,6 +56,9 @@ export interface WritingCanvasProps {
 
 /** Grid colour that reads on white without competing with the template. */
 const GRID = '#D8E4F2';
+/** The square's edge: with no template in it, the learner still has to see where to write. */
+const EDGE = '#B4C6DB';
+const CORNER = 24;
 const TEMPLATE = '#C6D6E8';
 const HIGHLIGHT = '#5AA9F0';
 /** Strokes already finished in a demonstration: solid, but calm. */
@@ -160,6 +163,8 @@ export function WritingCanvas({
           </G>
         ) : null}
 
+        {showGrid ? <Path d={edgePath(size)} fill="none" stroke={EDGE} strokeWidth={2} /> : null}
+
         {/* Template: each median drawn as a thick round-capped line, which is
             exactly the shape a tracing guide should have.
             During a demonstration the finished template is withheld — showing
@@ -243,6 +248,13 @@ export function WritingCanvas({
   );
 }
 
+// Just inside the frame, so its rounded corners do not clip the line.
+function edgePath(size: number): string {
+  const r = CORNER - 1;
+  const side = size - 2 - r * 2;
+  return `M ${1 + r} 1 h ${side} a ${r} ${r} 0 0 1 ${r} ${r} v ${side} a ${r} ${r} 0 0 1 ${-r} ${r} h ${-side} a ${r} ${r} 0 0 1 ${-r} ${-r} v ${-side} a ${r} ${r} 0 0 1 ${r} ${-r} Z`;
+}
+
 function ringPath(cx: number, cy: number, radius: number): string {
   // A ring drawn as two arcs; a Circle would be simpler but the highlight is
   // sometimes shown over the template and needs its own stroke weight.
@@ -257,7 +269,7 @@ function ringPath(cx: number, cy: number, radius: number): string {
 const styles = StyleSheet.create({
   frame: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
+    borderRadius: CORNER,
     overflow: 'hidden',
     // On the web a finger drawing on the page must not scroll or select it.
     ...(Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none' } as object) : null),
