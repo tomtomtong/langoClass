@@ -534,7 +534,7 @@
       "kind": "qa",
       "seconds": 90,
       "title": "最後問答",
-      "say": "今日十個字，有冇邊個想再問？用電話撳「問 Tommy」。",
+      "say": "今日十個字，有冇邊個想再問？用電話撳「問 Uncle Tommy」。",
       "close": "多謝同學嘅問題！",
       "tommy": "full",
       "bgm": "silent"
