@@ -41,7 +41,11 @@ export const BGM_MOODS: Record<string, { src: string; trim: number }> = {
 
 // What music a scene wants: a track to play, "silent", or null for the screen's usual track (a lesson that brings
 // its own `lobby` track makes that the usual one). `audio` is the script's `audio`; unknown names are the usual track.
-export type BgmChoice = { src: string; trim: number } | "silent" | null;
+// `soft`: a quiet bed that never swells (BGM_SOFT_VOLUME).
+export type BgmChoice = { src: string; trim: number; soft?: boolean } | "silent" | null;
+// What a scene marked "silent" plays: the room is never left bare, so it is the track the scene would have without
+// that word, kept low, clear of Tommy and the phones' microphones. "soft:" cannot start a lesson's own track name.
+export const BGM_SOFT = "soft:";
 export function bgmChoice(audio: any, name?: string | null): BgmChoice {
   const custom = audio?.bgm && typeof audio.bgm === "object" ? audio.bgm : {};
   const track = (key: string): BgmChoice => {
@@ -49,6 +53,10 @@ export function bgmChoice(audio: any, name?: string | null): BgmChoice {
     return t && typeof t.src === "string" && t.src ? { src: t.src, trim: Number(t.trim) > 0 ? Number(t.trim) : 0.85 } : null;
   };
   if (name === "silent") return "silent";
+  if (name?.startsWith(BGM_SOFT)) {
+    const bed = bgmChoice(audio, name.slice(BGM_SOFT.length));
+    return { ...(bed && bed !== "silent" ? bed : BGM_MOODS.warm), soft: true };
+  }
   if (name && name !== "lobby") {
     const own = track(name);
     if (own) return own;
@@ -60,6 +68,7 @@ export function bgmChoice(audio: any, name?: string | null): BgmChoice {
 // The music a scene plays when it names none, by what the class does in it (moodForScene in public/autoclass-live.js).
 // A lesson that brings its own `lobby` track keeps that one: "" is the lesson's usual track.
 export function sceneMood(audio: any, scene: any): string {
+  if (scene?.bgm === "silent") return BGM_SOFT + sceneMood(audio, { ...scene, bgm: "" }); // only a listening clip has no music at all (live.ts)
   if (scene?.bgm) return String(scene.bgm);
   if (bgmChoice(audio)) return "";
   const kind = scene?.kind;
@@ -71,6 +80,7 @@ export function sceneMood(audio: any, scene: any): string {
 }
 
 export const BGM_VOLUME = 0.5;
+export const BGM_SOFT_VOLUME = 0.15; // the most a soft bed plays at, below the 0.2 kept under Tommy's voice
 const BGM_STEP = 0.04; // per 100 ms tick: about a second from silence to full
 
 // How loud the music should be now.

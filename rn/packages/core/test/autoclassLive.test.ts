@@ -196,12 +196,12 @@ test("a scene that names no music or shot gets its kind's music and the corner b
   const { beats } = Autoclass.liveLesson({ id: raw.id, script: raw, voices: {} });
   const starts = beats.filter((b) => b.tommy !== undefined);
   assert.equal(starts.length, raw.scenes.length);
-  const usual: Record<string, string> = { fact: "playful", poll: "playful", quiz: "energy", ask: "warm", qa: "warm" };
+  const usual: Record<string, string> = { speak: "soft:energy", fact: "playful", poll: "playful", quiz: "energy", ask: "warm", qa: "warm" };
   raw.scenes.forEach((s: any, i: number) => {
-    assert.equal(starts[i].bgm, s.bgm || usual[s.kind], `music of scene ${i + 1}`);
+    assert.equal(starts[i].bgm, usual[s.kind], `music of scene ${i + 1}`);
     assert.equal(starts[i].tommy, s.tommy || "", `Tommy in scene ${i + 1}`);
   });
-  assert.equal(raw.scenes[2].bgm, "silent", "this lesson has a silent scene with a playful one after it");
+  assert.equal(raw.scenes[2].bgm, "silent", "a scene marked silent still has its music, very soft");
   assert.equal(starts[3].bgm, "playful");
   // The opening and the ending.
   assert.equal(beats.find((b) => (b.view as any)?.kind === "intro")?.bgm, "warm");
@@ -220,6 +220,9 @@ test("bgmChoice: own track, mood, silent, lobby as the usual track, unknown name
   assert.deepEqual(Autoclass.bgmChoice(audio, "tram-main"), { src: "/m/t.mp3", trim: 0.7 });
   assert.deepEqual(Autoclass.bgmChoice(audio, "energy"), Autoclass.BGM_MOODS.energy);
   assert.equal(Autoclass.bgmChoice(audio, "silent"), "silent");
+  assert.deepEqual(Autoclass.bgmChoice(audio, "soft:"), { src: "/m/l.mp3", trim: 0.85, soft: true }, "a soft bed is the lesson's own usual track");
+  assert.deepEqual(Autoclass.bgmChoice(undefined, "soft:energy"), { ...Autoclass.BGM_MOODS.energy, soft: true });
+  assert.deepEqual(Autoclass.bgmChoice(undefined, "soft:"), { ...Autoclass.BGM_MOODS.warm, soft: true });
   assert.deepEqual(Autoclass.bgmChoice(audio, ""), { src: "/m/l.mp3", trim: 0.85 }, "the lesson's lobby track is the usual one");
   assert.deepEqual(Autoclass.bgmChoice(audio, "nope"), { src: "/m/l.mp3", trim: 0.85 });
   assert.deepEqual(Autoclass.bgmChoice(audio, "broken"), Autoclass.bgmChoice(audio, ""));
@@ -401,4 +404,14 @@ test("liveLesson ends on the practice page when the lesson has one, after the re
   const plain = Autoclass.liveLesson({ id: "h", script: lessons.find((l) => l.id === "animal-homes"), voices: {} });
   assert.equal(plain.lesson.practice, undefined);
   assert.ok(!plain.beats.some((b) => b.view?.kind === "practice"));
+});
+
+test("no lesson leaves a scene without music", () => {
+  for (const raw of lessons) {
+    const { beats } = Autoclass.liveLesson({ id: raw.id, script: raw, voices: {} });
+    for (const b of beats) {
+      if (b.bgm === undefined || b.clip) continue;
+      assert.notEqual(Autoclass.bgmChoice(raw.audio, b.bgm), "silent", `${raw.id} at ${b.t}`);
+    }
+  }
 });

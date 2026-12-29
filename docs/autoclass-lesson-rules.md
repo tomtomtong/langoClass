@@ -26,8 +26,9 @@ Use the plan below as a generation and review requirement for new courses.
   topic. Plan where it plays in the lobby, transitions and ending, and where learners need silence.
   Choose a track or arrangement that distinguishes the course from recent courses. Keep the same
   motif across lessons in that course, with variations when the activity calls for them.
-  Keep voice, listening clips and student speech clear. Fade or duck under speech as appropriate, stay
-  silent during listening clips and microphone activities, and respect the host's Music toggle.
+  Keep voice, listening clips and student speech clear. Duck under speech, keep it
+  very soft (`"silent"`) during microphone activities, and stop it only for listening clips. A class with no music
+  at all feels dull, so never leave another scene bare. Respect the host's Music toggle.
 - **Sound effects.** Give each course a small, coordinated set of short sounds tied to its topic.
   Map them to a few moments learners can recognize, such as entering a new activity, revealing a
   clue or celebrating completion. Leave quiet beats between cues. Use gentle, positive feedback and
@@ -85,7 +86,8 @@ Use supported script fields to turn the plan into playable scenes (both the web 
 
 - `audio.bgm`: the course's own looping tracks, `{ "<name>": { src, trim } }`, at most 6. A track named
   `lobby` is the waiting-room and default music. `scene.bgm` names one of these tracks, a shared mood
-  (`warm`, `playful`, `energy`, `boss`, `stand`) or `"silent"`. A scene that names none plays the course's `lobby` track, or with none the mood of its kind
+  (`warm`, `playful`, `energy`, `boss`, `stand`) or `"silent"`, which is not
+  no music but a very soft bed (the track the scene would have if it named none), lower than under Tommy's voice. A scene that names none plays the course's `lobby` track, or with none the mood of its kind
   (`sceneMood` in core, `moodForScene` on the web page); it never keeps the music or Tommy's shot of the scene before.
 - `audio.sfx`: the course's three cues, `enter` (a new activity opens), `reveal` (a clue or answer appears)
   and `done` (the class finishes). A cue the lesson leaves out keeps the shared sound.
@@ -111,8 +113,8 @@ Use supported script fields to turn the plan into playable scenes (both the web 
   mark or guessing countdown. If the guide is already drawn in the picture, set `tommy: "off"` on that scene.
 - When more than one person is in a picture, each has their name beside them the whole time, not only when they speak.
 - Audio files live in the shared media folder (`/uploads/autoclass/_media/<name>.mp3` or `.m4a`, upload with
-  `PUT /api/autoclass/media/:name`), so a new course needs no deploy. The players stay silent for listening
-  clips and recording turns by themselves, and respect the Music button.
+  `PUT /api/autoclass/media/:name`), so a new course needs no deploy. The players stop the music for listening
+  clips by themselves, and respect the Music button.
 - Images and layouts (`teach.layout: "build"` and others) and button styles still come from the players.
 
 `lessonWarnings()` flags a course that has no credit for a file, shows Tommy the same way for more than three
@@ -331,9 +333,8 @@ in `job.mjs`):
 
 - The background is switchable (colours, or a photo that is blurred so it never competes); the
   default blur is light and there is a blur slider.
-- Background music plays only while the lesson is not talking or playing a clip: in the waiting room from the moment
-  the room opens, then silent while Tommy and the song clips play, lower while Tommy talks on a
-  results page. The Music button is on the waiting-room card too, so it can be muted before class.
+- Background music plays from the moment the room opens until the lesson ends: lower while Tommy talks, very soft
+  while students record, and stopped only while a listening or song clip plays. The Music button is on the waiting-room card too, so it can be muted before class.
 
 ## Several places at once
 
