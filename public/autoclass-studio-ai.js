@@ -91,7 +91,7 @@
     "studio.mood.energy": "Energetic",
     "studio.mood.boss": "Big moment",
     "studio.mood.stand": "Steady",
-    "studio.mood.silent": "Silent",
+    "studio.mood.silent": "Very soft",
     "studio.mood.track": "this lesson's own music",
   };
   const YUE = {
@@ -182,7 +182,7 @@
     "studio.mood.energy": "有勁",
     "studio.mood.boss": "大時刻",
     "studio.mood.stand": "平穩",
-    "studio.mood.silent": "靜音",
+    "studio.mood.silent": "好細聲",
     "studio.mood.track": "呢堂自己嘅音樂",
   };
   const ZH_TW = {

@@ -1079,13 +1079,15 @@
   };
   const BGM_DEFAULT_VOLUME = 0.48; // lively music between lines and while waiting
   const BGM_TALK_VOLUME = 0.24; // warm, clearly audible background bed underneath Uncle Tommy's voice
+  const BGM_SOFT_VOLUME = 0.15; // a scene marked "silent": a quiet bed, clear of his voice and the phones' microphones
   const BGM_MUTE_KEY = "lango_autoclass_bgm_muted";
   const BGM_HOLD_MS = 1400; // how long it stays ducked after he stops
-  const bgm = { mood: "lobby", audio: null, trim: BGM_MOODS.lobby.trim, level: 0, pool: {}, fading: [], timer: null, muted: false, talkUntil: 0, unlock: null };
+  const bgm = { mood: "lobby", audio: null, trim: BGM_MOODS.lobby.trim, soft: false, level: 0, pool: {}, fading: [], timer: null, muted: false, talkUntil: 0, unlock: null };
 
   // A lesson can bring its own tracks (`script.audio.bgm`, files in the shared media folder). Their names can
   // never be a built-in mood, except "lobby", which replaces the waiting-room track. A scene can also say
-  // "silent". A track that fails to load falls back to the warm morning one, so the room is never left bare.
+  // "silent": the track it would have without that word, kept low, so the room is never left bare. A
+  // track that fails to load falls back to the warm morning one.
   function useLessonAudio(audio) {
     for (const [name, track] of Object.entries(audio?.bgm || {})) {
       if (!track?.src || ["warm", "playful", "energy", "boss", "stand", "silent"].includes(name)) continue;
@@ -1101,7 +1103,7 @@
     delete bgm.pool[key];
     if (bgm.mood === key) {
       bgm.mood = "";
-      setBgmMood(key);
+      setBgmMood(key, bgm.soft);
     }
   }
 
@@ -1117,15 +1119,8 @@
     return bgm.pool[key];
   }
 
-  function setBgmMood(nextMood) {
-    if (nextMood === "silent") {
-      // Fade the current track out and play nothing until a scene asks for a track again.
-      if (bgm.audio && !bgm.fading.some((f) => f.audio === bgm.audio)) bgm.fading.push({ audio: bgm.audio, level: bgm.level });
-      bgm.audio = null;
-      bgm.mood = "silent";
-      bgm.level = 0;
-      return;
-    }
+  function setBgmMood(nextMood, soft = false) {
+    bgm.soft = soft;
     const key = BGM_MOODS[nextMood] ? nextMood : "warm";
     if (bgm.mood === key && bgm.audio) return;
     if (bgm.audio && !bgm.fading.some((f) => f.audio === bgm.audio)) {
@@ -1176,7 +1171,7 @@
     const voice = state.quiz?.audio && !state.quiz.audio.paused && !state.quiz.audio.ended;
     if (tutorBusy || resultBusy || voice) bgm.talkUntil = Date.now() + BGM_HOLD_MS;
     const talking = Date.now() < bgm.talkUntil;
-    const level = talking ? BGM_TALK_VOLUME : BGM_DEFAULT_VOLUME;
+    const level = bgm.soft ? BGM_SOFT_VOLUME : talking ? BGM_TALK_VOLUME : BGM_DEFAULT_VOLUME;
     return level * bgm.trim;
   }
 
@@ -1208,7 +1203,6 @@
 
   function startBgm() {
     unlockSfx();
-    if (bgm.timer && bgm.mood === "silent") return; // the scene on screen asked for no music
     if (bgm.audio && bgm.timer) {
       // A click may be the first moment the browser allows sound. Calling play() here, before any
       // await, is what starts the music; the later ticks are not a click, so they cannot.
@@ -1310,7 +1304,7 @@
           onPlayState: (playing) => {
             el("btn-pause").textContent = playing ? acT("Pause") : acT("Play");
           },
-          onMood: (mood) => setBgmMood(mood),
+          onMood: (mood, soft) => setBgmMood(mood, soft),
           onPreviewQuiz: (cue) => {
             if (isMcCue(cue)) startPreview(cue);
           },

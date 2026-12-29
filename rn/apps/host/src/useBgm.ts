@@ -42,10 +42,11 @@ export function useBgm({ origin, active, level, choice = null }: { origin: strin
       const c = want.current.choice;
       const wanted = c === "silent" ? null : c && !failed.has(c.src) ? c : usual;
       const base = want.current.muted || !wanted ? 0 : Math.max(0, want.current.level());
+      const soft = !!c && c !== "silent" && !!c.soft;
       if (wanted) slotFor(wanted.src, wanted.trim);
       for (const [src, slot] of slots) {
         const isWanted = src === wanted?.src;
-        const target = isWanted ? base * slot.trim : 0;
+        const target = isWanted ? (soft ? Math.min(base, Autoclass.BGM_SOFT_VOLUME) : base) * slot.trim : 0;
         const next = Autoclass.bgmStep(slot.now, target);
         if (next !== slot.now || target === 0 || next > 0) slot.loop.setVolume(next);
         slot.now = next;

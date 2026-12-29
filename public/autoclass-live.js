@@ -2273,7 +2273,7 @@
     // Picks a BGM mood for each scene: explicit `scene.bgm` wins, otherwise each scene kind gets a
     // fitting feel (warm morning, playful comedy/trivia, full-throttle game energy, or boss hype).
     function moodForScene(scene) {
-      if (scene?.bgm) return scene.bgm;
+      if (scene?.bgm && scene.bgm !== "silent") return scene.bgm; // "silent": its usual track, kept very soft
       if (script.audio?.bgm?.lobby) return "lobby"; // a course with its own music keeps its motif where no scene names a track
       const kind = scene?.kind;
       if (kind === "fact" || kind === "poll" || kind === "appliance") return "playful";
@@ -2340,7 +2340,7 @@
           if (scene.kind === "fact" && !scene.story) facts += 1;
           continue;
         }
-        hooks.onMood?.(moodForScene(scene));
+        hooks.onMood?.(moodForScene(scene), scene?.bgm === "silent");
         tommyShot = bigQuiz(scene) ? "off" : scene.tommy || null;
         if (lessonSfx.enter?.src) {
           popQuietUntil = Date.now() + 900;
