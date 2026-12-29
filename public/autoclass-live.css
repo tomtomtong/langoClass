@@ -3193,6 +3193,91 @@
   }
 }
 
+/* The last page: the matching lesson in the Lango app (playPractice). One QR code to scan, so the room's steps aside. */
+.frame:has(.ls-practice:not(.ls-ghost)) .roomcard { visibility: hidden; }
+
+.ls-practice {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4.6cqw 32cqw 0 0;
+}
+
+.ls-practice-sheet {
+  padding: 2cqw 2.8cqw;
+  border-radius: 2.4cqw;
+  background: var(--cream);
+  box-shadow: 0 1cqw 3cqw rgba(80, 40, 120, 0.14);
+}
+
+.ls-practice-tag {
+  margin: 0 0 0.6cqw;
+  font-size: 1.9cqw;
+  font-weight: 800;
+  color: var(--purple-deep);
+}
+
+.ls-practice-title {
+  margin: 0 0 1.8cqw;
+  font-size: 3.4cqw;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.ls-practice-body {
+  display: grid;
+  grid-template-columns: 22cqw 1fr;
+  align-items: center;
+  gap: 2.6cqw;
+}
+
+.ls-practice-qr {
+  width: 22cqw;
+  height: 22cqw;
+  border-radius: 1cqw;
+  background: #fff;
+}
+
+.ls-practice-steps {
+  display: grid;
+  gap: 1.4cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 2.3cqw;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.ls-practice-steps li {
+  display: grid;
+  grid-template-columns: 3.4cqw 1fr;
+  align-items: center;
+  gap: 1cqw;
+}
+
+.ls-practice-steps span {
+  display: grid;
+  place-items: center;
+  width: 3.4cqw;
+  height: 3.4cqw;
+  border-radius: 50%;
+  background: var(--purple-deep);
+  color: #fff;
+  font-size: 1.8cqw;
+  font-weight: 900;
+}
+
+.ls-practice-note {
+  margin: 1.6cqw 0 0;
+  font-size: 2cqw;
+  font-weight: 700;
+  color: var(--ink);
+}
+
 /* The demo page's last scene: a big phone with the WhatsApp report, and the three steps (playReportCall). */
 .ls-report-call {
   display: grid;

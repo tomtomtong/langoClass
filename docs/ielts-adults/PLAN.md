@@ -45,6 +45,8 @@ Each session pairs one listening decision with a spoken response. Alternate who 
 
 [Listening format](https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening) uses four parts, 40 questions and varied accents. In timed practice, show questions before playback, play each recording once, then collect answers. Demonstrations and review may replay a short section after submission. In ordinary AutoClass sound quizzes the audio precedes the question. Use those for coaching or provide a separate question sheet before the clip. Do not label that flow a full simulation.
 
+Each class ends on the matching lesson in the Lango app (`practice` in the script), and teaches that lesson's five key phrases before the learner meets them there.
+
 ## Second series · Choose one route
 
 | Class | Academic | General Training |

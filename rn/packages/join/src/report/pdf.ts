@@ -9,8 +9,8 @@ import { Autoclass, appTipKey, cornKind, DIMENSION_KEYS, quizTally, type Dimensi
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 export type ReportImages = { wordmark?: HTMLImageElement | null; tommy?: HTMLImageElement | null };
-// `adult`: the look of the lessons for adult learners (Lango IELTS).
-export type ReportInfo = { name: string; dateText: string; corn: number; t: T; images?: ReportImages; adult?: boolean };
+// `adult`: the look of the lessons for adult learners (Lango IELTS). `practice`: the lesson's name in the Lango app.
+export type ReportInfo = { name: string; dateText: string; corn: number; t: T; images?: ReportImages; adult?: boolean; practice?: string };
 
 const MM = 5.906; // A4 at 150 dpi
 const W = 1240;
@@ -434,7 +434,7 @@ export function drawReport(data: ClassReportData, info: ReportInfo): HTMLCanvasE
   const allSounds = [...new Map(data.say.flatMap((item) => item.detail?.sounds || []).sort((a, b) => a.score - b.score).map((s) => [soundText(s), s])).values()].slice(0, 4);
   if (allSounds.length) nextPoints.push(t("report.nextSounds", { sounds: allSounds.map(soundText).join("、") }));
   // The host app sends no lesson language: an adult lesson is English, so not the beginner Cantonese lessons.
-  nextPoints.push(t(info.adult ? "report.nextAppOther" : appTipKey(data)));
+  nextPoints.push(info.practice ? t("report.nextPractice", { title: info.practice }) : t(info.adult ? "report.nextAppOther" : appTipKey(data)));
   twoCards(sheet, { title: t("report.goodTitle"), points: goodPoints }, { title: t("report.nextTitle"), points: nextPoints });
 
   const dims = p?.dimensions;

@@ -1,7 +1,7 @@
 // Screens that only say what is happening: joining, waiting, watching, ended,
 // and the guests' "get the app" card.
 import { Image, Linking, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { formatRoomCode, type PlayerScreen } from "@lango/core";
+import { formatRoomCode, type PlayerScreen, type RoomPractice } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import type { TutorRoom } from "../activities/useOverlays.ts";
 import { AdultTommy, Avatar, Body, Button, Card, ClassCard, MINT, NAVY, Pop, Title, css, useStyles } from "./kit.tsx";
@@ -95,6 +95,19 @@ export function GetAppCard({ url }: { url: string }) {
       <Body>{t("join.getAppBody")}</Body>
       <Button label={`📲 ${t("join.getAppButton")}`} onPress={() => Linking.openURL(url).catch(() => {})} testID="get-app" />
     </Card>
+  );
+}
+
+// The lesson's own practice in the Lango app: from the moment the big screen shows it, and after the class.
+export function PracticeCard({ practice }: { practice: RoomPractice }) {
+  const { t } = useI18n();
+  return (
+    <ClassCard>
+      <Body tone="muted">{t("join.practiceTitle")}</Body>
+      <Title>{practice.title}</Title>
+      {!!practice.note && <Body>{practice.note}</Body>}
+      <Button prominent label={t("join.practiceButton")} onPress={() => Linking.openURL(practice.url).catch(() => {})} testID="practice" />
+    </ClassCard>
   );
 }
 

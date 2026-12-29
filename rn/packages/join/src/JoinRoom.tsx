@@ -35,7 +35,7 @@ import { UpNextCard } from "./screens/UpNextCard.tsx";
 import { RewardPop, RewardTotalCard } from "./screens/RewardPop.tsx";
 import { Button, Card, HintBar, Page } from "./screens/kit.tsx";
 import { JoinForm } from "./screens/JoinForm.tsx";
-import { ClassStatus, GetAppCard, SignUpCard, StatusScreen } from "./screens/StatusScreen.tsx";
+import { ClassStatus, GetAppCard, PracticeCard, SignUpCard, StatusScreen } from "./screens/StatusScreen.tsx";
 import { QuestionScreen } from "./screens/QuestionScreen.tsx";
 import { ResultScreen } from "./screens/ResultScreen.tsx";
 import { FastResultsScreen, FinishedScreen } from "./screens/FinishedScreen.tsx";
@@ -310,13 +310,23 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
       body = (
         <>
           <StatusScreen titleKey="join.endedTitle" statusKey={screen.statusKey} action={{ labelKey: "join.rejoin", onPress: () => { room.leave(); if (findsRoom) findAgain(true); } }} />
+          {!!look.practice && <PracticeCard practice={look.practice} />}
           <RewardTotalCard room={reward} />
-          <ReportCard data={classReport} name={state.seat?.displayName || ""} corn={reward.total} ticket={reportTicket} origin={origin} />
+          <ReportCard data={classReport} name={state.seat?.displayName || ""} corn={reward.total} ticket={reportTicket} origin={origin} practice={look.practice?.title} />
           {!studentId && !!look.signUp && <SignUpCard url={look.signUp} />}
-          {!studentId && !!appDownloadUrl && <GetAppCard url={appDownloadUrl} />}
+          {/* The practice button already opens the app. */}
+          {!studentId && !look.practice && !!appDownloadUrl && <GetAppCard url={appDownloadUrl} />}
         </>
       );
       break;
+  }
+
+  // On the big screen now: the phones have the button at once, with no need to scan.
+  const practiceNow = !!look.practice?.open && (screen.name === "watch" || screen.name === "waiting" || screen.name === "finished");
+  if (practiceNow) {
+    const card = <PracticeCard practice={look.practice!} />;
+    // Alone on the page, so the round Ask Tommy button never sits on it; under the class's board when there is one.
+    body = screen.name === "finished" && screen.exerciseLeaderboard.length ? <>{body}{card}</> : card;
   }
 
   return (

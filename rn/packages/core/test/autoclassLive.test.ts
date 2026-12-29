@@ -376,3 +376,16 @@ test("the IELTS lesson: two voices in each clip, and Jessica asks her own questi
   const [jessica] = beats.filter((b) => b.view?.kind === "ask" && b.view.interviewer);
   assert.equal((jessica.view as any).badge, "Jessica · Speaking Part 1");
 });
+
+test("liveLesson ends on the practice page when the lesson has one, after the recap", () => {
+  const ielts = Autoclass.liveLesson({ id: "i", script: lessons.find((l) => l.id === "ielts-adults-01"), voices: {} });
+  const kinds = ielts.beats.map((b) => b.view?.kind).filter(Boolean);
+  assert.deepEqual(kinds.slice(-2), ["outro", "practice"]);
+  const page = ielts.beats.find((b) => b.view?.kind === "practice")!.view as any;
+  assert.equal(page.steps.length, 3);
+  assert.equal(ielts.lesson.practice?.url, page.url);
+  assert.ok(ielts.beats.some((b) => b.wait === Autoclass.PRACTICE_HOLD_MS));
+  const plain = Autoclass.liveLesson({ id: "h", script: lessons.find((l) => l.id === "animal-homes"), voices: {} });
+  assert.equal(plain.lesson.practice, undefined);
+  assert.ok(!plain.beats.some((b) => b.view?.kind === "practice"));
+});

@@ -63,7 +63,9 @@ export type PlayerScreen =
     }
   | { name: "ended"; statusKey: string };
 
-export type RoomLook = { theme: "" | "elderly" | "mist" | "workplace"; uiLocale: string; signUp: string };
+export type RoomLook = { theme: "" | "elderly" | "mist" | "workplace"; uiLocale: string; signUp: string; practice: RoomPractice | null };
+// The lesson's practice in the Lango app. `open` once the big screen shows it; before that it waits for the end of the class.
+export type RoomPractice = { url: string; title: string; note: string; open: boolean };
 const LOOKS = ["elderly", "mist", "workplace"] as const;
 
 export type PlayerState = {
@@ -110,7 +112,7 @@ export function initialPlayerState(): PlayerState {
     fastMode: false,
     fastQuizCompleted: false,
     quizWanted: false,
-    look: { theme: "", uiLocale: "", signUp: "" },
+    look: { theme: "", uiLocale: "", signUp: "", practice: null },
     connected: false,
     exerciseEpoch: 0,
     lastQuestion: null,
@@ -137,6 +139,8 @@ function applyLook(look: RoomLook, data: any): RoomLook {
   if (typeof data.uiLocale === "string" && data.uiLocale) next.uiLocale = data.uiLocale;
   // The lesson's own sign-up link for guests (the room only passes on an https lango.ai link).
   if (typeof data.signUp === "string") next.signUp = data.signUp;
+  // The room has already checked the link (lib/signup-link.mjs).
+  if (data.practice !== undefined) next.practice = data.practice?.url ? data.practice : null;
   return next;
 }
 
@@ -186,7 +190,8 @@ function onEvent(state: PlayerState, event: string, data: any): PlayerState {
     case "session_started": {
       if (!seatedOnly(state)) return state;
       const exercise = exerciseFromSessionRecord(data?.exercise);
-      const next: PlayerState = { ...state, exerciseEpoch: state.exerciseEpoch + 1, fastQuizCompleted: false, quizWanted: false };
+      const look = state.look.practice?.open ? { ...state.look, practice: { ...state.look.practice, open: false } } : state.look;
+      const next: PlayerState = { ...state, look, exerciseEpoch: state.exerciseEpoch + 1, fastQuizCompleted: false, quizWanted: false };
       if (!exercise) return waiting(next, "join.classStarting");
       const kind = exerciseKind(exercise);
       if (kind === "mc" || kind === "fastMc") {

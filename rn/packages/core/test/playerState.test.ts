@@ -179,3 +179,15 @@ test("a Buzz In or open answer round opens its screen with the topic", () => {
   state = playerReducer(state, { type: "event", event: "openanswer_round_started", data: { topic: "Say hello" } });
   assert.deepEqual(state.screen, { name: "activity", kind: "openAnswer", title: "Say hello" });
 });
+
+test("the lesson's practice reaches the phone, and another exercise puts it away until the class ends", () => {
+  const practice = { url: "https://app.lango.ai/", title: "Lesson 1", note: "", open: true };
+  let state = run([joined, ev("session_lobby_update", { practice })]);
+  assert.deepEqual(state.look.practice, practice);
+  state = run([ev("session_lobby_update", { theme: "workplace" })], state);
+  assert.equal(state.look.practice?.open, true, "an update that says nothing keeps it");
+  state = run([ev("session_started", mcExercise)], state);
+  assert.equal(state.look.practice?.open, false);
+  assert.equal(run([ev("session_ended")], state).look.practice?.title, "Lesson 1");
+  assert.equal(run([ev("session_lobby_update", { practice: null })], state).look.practice, null);
+});

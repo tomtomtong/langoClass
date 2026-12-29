@@ -27,6 +27,8 @@ export type Lesson = {
   lessonId: string;
   theme?: string;
   visualStyle?: string;
+  // The matching lesson in the Lango app, for the phones (live.ts practice page).
+  practice?: { url: string; title: string; note: string };
   video: string;
   // The same video with a see-through background (WebM), when the lesson was rendered with one.
   videoAlpha?: string;

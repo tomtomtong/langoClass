@@ -13,14 +13,14 @@ import { useI18n } from "@lango/ui";
 import { Body, Button, Card, Field, Title, useStyles } from "./kit.tsx";
 import { canMakeReportPdf, downloadReportPdf, makeReportPdf } from "../report/pdf.ts";
 
-type ReportProps = { data: ClassReportData; name: string; corn: number; ticket?: string; origin?: string };
+type ReportProps = { data: ClassReportData; name: string; corn: number; ticket?: string; origin?: string; practice?: string };
 
-export function ReportCard({ data, name, corn, ticket = "", origin = "" }: ReportProps) {
+export function ReportCard({ data, name, corn, ticket = "", origin = "", practice = "" }: ReportProps) {
   const { t } = useI18n();
   const { adult } = useStyles();
   const [failed, setFailed] = useState(false);
   if (Platform.OS !== "web" || !canMakeReportPdf() || !hasReport(data)) return null;
-  const info = () => ({ t, name: name || "", corn, adult, dateText: new Date().toLocaleDateString() });
+  const info = () => ({ t, name: name || "", corn, adult, practice, dateText: new Date().toLocaleDateString() });
   const make = async () => {
     try {
       setFailed(false);
