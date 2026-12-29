@@ -181,7 +181,7 @@ test("a lesson with its own audio and shots tells the stage at the start of each
   raw.scenes[0].bgm = "tram-main";
   raw.scenes[0].tommy = "side";
   const { beats } = Autoclass.liveLesson({ id: raw.id, script: raw, voices: {} });
-  const starts = beats.filter((b) => b.bgm !== undefined);
+  const starts = beats.filter((b) => b.tommy !== undefined);
   assert.equal(starts.length, raw.scenes.length, "one start beat per scene");
   assert.deepEqual({ bgm: starts[0].bgm, tommy: starts[0].tommy, cue: starts[0].cue, t: starts[0].t }, { bgm: "tram-main", tommy: "side", cue: "enter", t: Autoclass.SCENE });
   assert.equal(starts[1].bgm, "", "a scene that names none goes back to the usual track");
@@ -191,15 +191,28 @@ test("a lesson with its own audio and shots tells the stage at the start of each
   assert.equal(beats.find((b) => b.sfx?.endsWith("applause-mid.mp3"))?.cue, "done");
 });
 
-test("a lesson with no audio or shots gets no scene-start beats", () => {
-  const raw = structuredClone(lessons[0]);
-  delete raw.audio;
-  for (const scene of raw.scenes) {
-    delete scene.bgm;
-    delete scene.tommy;
-  }
+test("a scene that names no music or shot gets its kind's music and the corner bust, never what the scene before had", () => {
+  const raw = lessons.find((l) => l.id === "kids-trivia-1-animals");
   const { beats } = Autoclass.liveLesson({ id: raw.id, script: raw, voices: {} });
-  assert.equal(beats.filter((b) => b.bgm !== undefined).length, 0);
+  const starts = beats.filter((b) => b.tommy !== undefined);
+  assert.equal(starts.length, raw.scenes.length);
+  const usual: Record<string, string> = { fact: "playful", poll: "playful", quiz: "energy", ask: "warm", qa: "warm" };
+  raw.scenes.forEach((s: any, i: number) => {
+    assert.equal(starts[i].bgm, s.bgm || usual[s.kind], `music of scene ${i + 1}`);
+    assert.equal(starts[i].tommy, s.tommy || "", `Tommy in scene ${i + 1}`);
+  });
+  assert.equal(raw.scenes[2].bgm, "silent", "this lesson has a silent scene with a playful one after it");
+  assert.equal(starts[3].bgm, "playful");
+  // The opening and the ending.
+  assert.equal(beats.find((b) => (b.view as any)?.kind === "intro")?.bgm, "warm");
+  assert.equal(beats.find((b) => (b.view as any)?.kind === "outro")?.bgm, "warm");
+});
+
+test("Q&A time has its clock on the page until it closes", () => {
+  const { beats } = Autoclass.liveLesson({ id: "x", script: { voice: { language: "yue-HK" }, scenes: [{ kind: "qa", say: "問我", close: "拜拜", seconds: 60 }] }, voices: {} });
+  const views = beats.map((b) => b.view as any).filter((v) => v?.kind === "qa");
+  assert.deepEqual(views.map((v) => [v.seconds, v.closed]), [[60, false], [60, true]]);
+  assert.ok(views[0].last.startsWith("夠鐘"));
 });
 
 test("bgmChoice: own track, mood, silent, lobby as the usual track, unknown names", () => {

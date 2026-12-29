@@ -85,7 +85,8 @@ Use supported script fields to turn the plan into playable scenes (both the web 
 
 - `audio.bgm`: the course's own looping tracks, `{ "<name>": { src, trim } }`, at most 6. A track named
   `lobby` is the waiting-room and default music. `scene.bgm` names one of these tracks, a shared mood
-  (`warm`, `playful`, `energy`, `boss`, `stand`) or `"silent"`. A scene that names none plays the default.
+  (`warm`, `playful`, `energy`, `boss`, `stand`) or `"silent"`. A scene that names none plays the course's `lobby` track, or with none the mood of its kind
+  (`sceneMood` in core, `moodForScene` on the web page); it never keeps the music or Tommy's shot of the scene before.
 - `audio.sfx`: the course's three cues, `enter` (a new activity opens), `reveal` (a clue or answer appears)
   and `done` (the class finishes). A cue the lesson leaves out keeps the shared sound.
 - `audio.credit`: one entry per file (`file`, `source`, `creator`, `license`, `downloaded`). Every file in
@@ -156,18 +157,19 @@ See [Pixabay's license summary](https://pixabay.com/service/license-summary/),
   iframe (web only; a plain card on native) and tells it the step, so the drawing lives in one file,
   `public/autoclass-city.js`.
 - **Reveal videos** (the original ad) are big with room around them, never full frame.
-- **A student's question to Tommy** is answered right away, and Tommy says the question aloud first.
+- **A student's question to Tommy** is answered as soon as the scene on screen is over, never in the middle of
+  one (in Q&A time, right away), and Tommy says the question aloud first.
   There is no "I don't get it" button.
 - **The ask-Tommy hand is on the phones the whole lesson**, because students ask any time (it is the
   round button at the bottom left while they watch, and has a row of its own under the answers of a
   question, never over them; on a screen where the student speaks an answer the big record button in the
   middle takes its place, and the hand comes back after). A question asked mid-lesson is answered at the next
-  scene change; `tutor.maxAnswers` (default 3) is the allowance, and it starts again when a Q&A scene
+  scene change, after a question's results pages; `tutor.maxAnswers` (default 3) is the allowance, and it starts again when a Q&A scene
   opens and when it closes. A `qa` scene (`say`, optional `close` and `title`, `seconds` 30 to 300,
   default 90) is the time set aside for questions: Tommy opens it, answers each question as it comes,
   and closes it when the time is up and nothing is waiting (or the class has used its questions); a lost
   question cannot hold the class past 45 s.
-  Put one after each group that taught a different topic (a part, a round, a station), 60 s is enough there, and one at the end (90 s). The big screen shows a countdown (m:ss, red for the last 10 s, silent) so the class knows when it ends; at zero it says Tommy is finishing the last questions. Add one to every new lesson.
+  Put one after each group that taught a different topic (a part, a round, a station), 60 s is enough there, and one at the end (90 s). The big screen shows a countdown in the middle of the stage (m:ss, red for the last 10 s, silent) so the class knows when it ends; at zero it says Tommy is finishing the last questions. Add one to every new lesson.
 - **Open questions** give older learners at least 20 seconds.
 - **A question with no right answer** (a memory, an opinion: "which ad do you remember?") is a
   sharing question: an `ask` scene with `open: true` and no `answer`. Nobody is marked or scored;

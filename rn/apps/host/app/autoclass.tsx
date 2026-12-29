@@ -141,7 +141,7 @@ function Stage({
     // A live lesson has no soundtrack in a video, so the music stays on and ducks while it plays.
     // A rendered video would pass videoPlaying and go quiet, because that file already has music.
     videoPlaying: false,
-    talking: isPlaying || ac.status === "result" || ac.status === "tutor",
+    talking: isPlaying || ac.reading || ac.status === "result" || ac.status === "tutor",
     bgm: lessonBgm,
   });
 
@@ -217,6 +217,11 @@ function Stage({
   const canSkip = ac.status === "question" || ac.status === "result" || ac.status === "tutor";
   const paused = ac.paused && !isPlaying;
 
+  // Q&A time has its clock in the middle of the stage (LiveScene), so the strip shows one only under an answer.
+  const qaHeld = ac.status === "question" || ac.status === "tutor";
+  const qaLeft = !qaHeld ? null : ac.live?.phase === "qa" ? left : ac.live?.phase === "timeUp" ? 0 : null;
+  const stripLeft = ac.live?.phase === "qa" && ac.status === "question" ? null : left;
+
   // After a question the count stays up a moment, but Tommy's words on the answer take its place.
   // A character's words are already on the story's own strip (LiveScene).
   const subtitle = ac.status === "playing" && look.subtitles && !speaker ? caption : "";
@@ -270,7 +275,7 @@ function Stage({
         {ac.status === "playing" && (
           <LessonButton icon={paused ? "play" : "pause"} label={paused ? t("host.autoclassResume") : t("host.autoclassPause")} onPress={ac.togglePause} main={paused} testID="lesson-pause" />
         )}
-        {ac.live && ac.status !== "result" && !subtitle ? <LiveStrip live={ac.live} left={left} /> : <LessonCaption text={subtitle} />}
+        {ac.live && ac.status !== "result" && !subtitle ? <LiveStrip live={ac.live} left={stripLeft} /> : <LessonCaption text={subtitle} />}
         {ac.live?.phase === "talk" ? (
           <LessonButton icon="play" label={t("host.autoclassGoOn")} onPress={ac.skip} main preferred testID="lesson-go-on" />
         ) : (
@@ -308,7 +313,7 @@ function Stage({
         </>
       ) : (
         <>
-          <LiveScene player={player} origin={lessonOrigin} />
+          <LiveScene player={player} origin={lessonOrigin} qaLeft={qaLeft} />
           {ac.poll && <PollBoard poll={ac.poll} onPick={ac.pickHands} />}
           {ac.result && <ResultPage view={ac.result} />}
           {ac.tutor && <TutorCard view={ac.tutor} />}

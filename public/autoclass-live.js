@@ -680,9 +680,6 @@
       if (!clean || stopped) return;
       await waitIfPaused();
       if (stopped) return;
-      // A student's question is answered between two of Tommy's lines, not only when a scene or a card ends.
-      await hooks.onTutorBreak?.();
-      if (stopped) return;
       const chunks = chunksOf(clean);
       warmLine(clean); // every chunk at once, so the next is ready while this one plays
       prefetchAhead(clean);
@@ -920,7 +917,8 @@
     };
     // A fact card's hand-drawn scenes (and Animal Homes' pair.stage.scene) play in a little page of their own
     // (autoclass-scene-frame.html, the way the city does).
-    const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
+    // Chris and Jessica guess along on a trivia card (four square poses in a strip: thinking, then cheering).
+    const DETECTIVES = ["/assets/autoclass/story-poses/chris.webp", "/assets/autoclass/story-poses/jessica.webp"];
 
     // "Say it with me" after a teaching pair: the word (or the chant) on screen, Tommy says it, and a beat
     // for the class to say it back.
@@ -1114,8 +1112,6 @@
         if (stopped) return;
         await sayWithMe(pair);
         if (stopped) return;
-        await hooks.onTutorCheck?.();
-        if (stopped) return;
         await delay(1200 * PACE); // a quiet moment before the next step
       }
       stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => {
@@ -1194,8 +1190,6 @@
         await speak(pairs[i].say);
         if (stopped) return;
         await sayWithMe(pairs[i]);
-        if (stopped) return;
-        await hooks.onTutorCheck?.();
         if (stopped) return;
         await delay(1200 * PACE); // a quiet moment before the next card
       }
@@ -1743,8 +1737,6 @@
       await speak(scene.ask);
       for (const [i, turn] of turns.entries()) {
         if (stopped) return;
-        await hooks.onTutorCheck?.();
-        if (stopped) return;
         scn.classList.remove("is-done", "is-lit", "is-picked", "is-settled");
         pickEl.classList.remove("is-on");
         const free = turn.ai === true && Boolean(scene.npc);
@@ -1985,8 +1977,6 @@
         await delay(1800); // time to do it
         if (stopped) return;
       }
-      await hooks.onTutorCheck?.();
-      if (stopped) return;
       show("card", L.storyCardTag, scene.card);
       playTone([[784, 0], [1047, 0.07]], { decay: 0.5, level: 0.95 });
       await delay(2600);
@@ -2001,7 +1991,7 @@
         : art.scene
           ? sceneFrame(art.scene, true)
           : `<span class="ls-fact-emoji">🔍</span>`;
-      const kids = scene.detectives === false ? "" : DETECTIVES.map((src, i) => `<img class="ls-fact-kid is-k${i + 1}" src="${src}" alt="" />`).join("");
+      const kids = scene.detectives === false ? "" : DETECTIVES.map((src, i) => `<span class="ls-fact-kid is-k${i + 1}" style="background-image:url(${src})" aria-hidden="true"></span>`).join("");
       setSceneHtml(`
         <div class="ls-scene ls-fact${art.image ? " is-scene is-photo" : art.scene ? " is-scene" : ""}">
           <div class="ls-fact-head">
@@ -2100,8 +2090,6 @@
         await delay(1800); // time to do it
         if (stopped) return;
       }
-      await hooks.onTutorCheck?.();
-      if (stopped) return;
       on("is-card");
       playTone([[784, 0], [1047, 0.07]], { decay: 0.5, level: 0.95 });
       await delay(2600);
@@ -2339,6 +2327,7 @@
       let facts = 0;
       for (const [index, scene] of scenes.entries()) {
         if (stopped) return;
+        // A student's question is answered between two scenes, never in the middle of one.
         if (index + 1 >= playFrom) await hooks.onTutorCheck?.();
         if (stopped) return;
         const play = await gate(index + 1);
@@ -2393,6 +2382,8 @@
         }
         if (!stopped) await delay(1500 * PACE); // a breath before the next scene
       }
+      if (stopped) return;
+      await hooks.onTutorCheck?.();
       if (stopped) return;
       await gate(scenes.length + 1);
       if (stopped) return;

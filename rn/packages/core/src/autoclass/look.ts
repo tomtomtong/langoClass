@@ -57,6 +57,19 @@ export function bgmChoice(audio: any, name?: string | null): BgmChoice {
   return track("lobby");
 }
 
+// The music a scene plays when it names none, by what the class does in it (moodForScene in public/autoclass-live.js).
+// A lesson that brings its own `lobby` track keeps that one: "" is the lesson's usual track.
+export function sceneMood(audio: any, scene: any): string {
+  if (scene?.bgm) return String(scene.bgm);
+  if (bgmChoice(audio)) return "";
+  const kind = scene?.kind;
+  if (kind === "fact" || kind === "poll" || kind === "appliance") return "playful";
+  if (kind === "quiz" || kind === "spell") return "energy";
+  if (kind === "speak") return /boss|終極|终极/i.test(`${scene.role || ""} ${scene.ask || ""}`) ? "boss" : "energy";
+  if (kind === "city") return ({ tenement: "warm", "wet-market": "playful", "cha-chaan-teng": "stand" } as Record<string, string>)[scene.spot] || "energy";
+  return "warm";
+}
+
 export const BGM_VOLUME = 0.5;
 const BGM_STEP = 0.04; // per 100 ms tick: about a second from silence to full
 

@@ -109,20 +109,14 @@ test("polls grow as a share of the class; a race counts who spelled them all and
   assert.deepEqual(topSpellers(results), [{ name: "May", solved: 4 }, { name: "Sam", solved: 1 }]);
 });
 
-test("Ask Tommy: hands while there is room, answers only at a quiet moment, words light up", () => {
-  const { wantAsking, takeBreak, answerPieces, litCount, tutorOf, audioSource } = Autoclass;
-  const tutor = { enabled: true, maxAnswers: 3, breaks: [57.4, 66] };
+test("Ask Tommy: hands while there is room, words light up", () => {
+  const { wantAsking, answerPieces, litCount, tutorOf, audioSource } = Autoclass;
+  const tutor = { enabled: true, maxAnswers: 3 };
   assert.equal(tutorOf({ title: "", lessonId: "x", video: "", cues: [], tutor } as any), tutor);
   assert.equal(tutorOf({ title: "", lessonId: "x", video: "", cues: [], tutor: { enabled: false } } as any), null);
   assert.equal(wantAsking(tutor, 1, 1), true);
   assert.equal(wantAsking(tutor, 2, 1), false);
   assert.equal(wantAsking(null, 0, 0), false);
-  const used = new Set<number>();
-  assert.equal(takeBreak(tutor.breaks, used, 57.0), null);
-  assert.equal(takeBreak(tutor.breaks, used, 57.6), 0);
-  used.add(0);
-  assert.equal(takeBreak(tutor.breaks, used, 57.6), null);
-  assert.equal(takeBreak(tutor.breaks, used, 66.9), null);
   assert.deepEqual(answerPieces("A bee lives"), ["A", " ", "bee", " ", "lives"]);
   assert.deepEqual(answerPieces("蜜蜂住喺蜂巢度"), ["蜜蜂住", "喺蜂巢", "度"]);
   assert.equal(litCount(0, 3), 0);

@@ -14,8 +14,7 @@
 // its bars grow as the phones vote; a spelling race counts words as the phones spell them, then the
 // results page shows who spelled them all and the hardest word.
 //   Ask Tommy: a student raises a hand on the phone and asks a question; the room makes the answer,
-// and it plays at the next quiet moment (a break in a teaching scene, the pause before a question,
-// or the end of a results page): lead-in, the question read out, the answer lighting up, lead-out.
+// and it plays when the scene on screen is over (never in the middle of one), or at once in Q&A time: lead-in, the question read out, the answer lighting up, lead-out.
 //   Several places at once: rooms on the same lesson link up by a group code (by themselves, on the
 // same lesson and day); a place with no answer of its own now and then plays another place's.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -178,6 +177,7 @@ export function useAutoclass({
   const [hands, setHands] = useState<HandsView | null>(null);
   const [group, setGroup] = useState<GroupView | null>(null);
   const [lecture, setLecture] = useState(false);
+  const [reading, setReading] = useState(false); // Tommy is saying one of a poll's lines
   const payload = useRef<Autoclass.LivePayload | null>(null);
   const clock = useRef(createServerClock()).current;
 
@@ -195,14 +195,13 @@ export function useAutoclass({
     picker: Autoclass.makePicker(),
     cheer: null as null | { ready: Promise<void>; resolve: () => void; data: any },
     highlights: null as null | { cue: Autoclass.Cue; picks: Pick[] | null; ready: Promise<void>; resolve: () => void },
-    // Ask Tommy: hands up, answers ready to play, answers played, and the breaks already used.
+    // Ask Tommy: hands up, answers ready to play, and answers played.
     hands: new Map<string, { name: string }>(),
     answers: [] as Autoclass.TutorAnswer[],
     answered: 0,
     asking: false,
     qaOpen: false, // a Q&A scene is on
     qaBase: 0, // how many answers were played before the allowance last started again (a Q&A scene opening or closing)
-    usedBreaks: new Set<number>(),
     tutor: null as null | Run,
     // Several places: the group this room is in, another place's answer picked for a quiet moment,
     // how many of those were played, when the group was last asked, and the ones already seen.
@@ -426,6 +425,16 @@ export function useAutoclass({
   );
 
   // ---- Polls ----
+  // One of the poll's own lines. A new one, or stopSpeech, ends the one before, so two never talk at once.
+  const readings = useRef(0);
+  const readPollLine = useCallback(async (url: string) => {
+    if (!url) return;
+    const mine = ++readings.current;
+    setReading(true);
+    await playUrl(url);
+    if (mine === readings.current) setReading(false);
+  }, []);
+
   const finishPoll = useCallback(
     (cue: Autoclass.Cue) => {
       const run = s.quiz;
@@ -456,6 +465,7 @@ export function useAutoclass({
       if (!run || run.kind !== "poll" || run.cue !== cue || run.closing) return;
       run.closing = true;
       if (run.timer) clearInterval(run.timer);
+      stopSpeech(); // a quick class has voted while he is still reading the question
       run.summaryReady = new Promise<void>((resolve) => {
         run.resolveSummary = resolve;
       });
@@ -506,7 +516,7 @@ export function useAutoclass({
         const tie = picks.length > 1;
         const line = tie ? { text: p.tieText, audio: p.tieAudio } : { text: p.explain![picks[0]].winText, audio: p.explain![picks[0]].winAudio };
         if (line.text) setPoll((prev) => (prev ? { ...prev, summary: line.text } : prev));
-        if (line.audio) await playUrl(media(line.audio));
+        if (line.audio) await readPollLine(media(line.audio));
         if (run.aborted || s.quiz !== run) return;
         await hold(700);
         if (run.aborted || s.quiz !== run) return;
@@ -541,7 +551,7 @@ export function useAutoclass({
         if (summary?.say) {
           setPoll((prev) => (prev ? { ...prev, summary: summary.say } : prev));
           const started = Date.now();
-          if (summary.audioContent) await playUrl(`data:audio/mpeg;base64,${summary.audioContent}`);
+          if (summary.audioContent) await readPollLine(`data:audio/mpeg;base64,${summary.audioContent}`);
           if (run.aborted || s.quiz !== run) return;
           const left = Math.max(3000, summary.say.length * 90) - (Date.now() - started);
           if (!summary.audioContent && left > 0) await hold(left);
@@ -553,12 +563,12 @@ export function useAutoclass({
       }
       // Fallback: Tommy's recorded thank-you line (or a short pause if none).
       const done = p.doneAudio;
-      if (done) await playUrl(media(done));
+      if (done) await readPollLine(media(done));
       if (run.aborted || s.quiz !== run) return;
       await hold(done ? 800 : Autoclass.POLL_HOLD_MS);
       finishPoll(cue);
     },
-    [emit, lesson, media, finishPoll]
+    [emit, lesson, media, finishPoll, readPollLine]
   );
 
   const runPoll = useCallback(
@@ -591,14 +601,14 @@ export function useAutoclass({
         return;
       }
       setLive({ answered: 0, total: online(), endsAt: run.endsAt, everyone: false, phase: "poll", names: [] });
-      if (p.askAudio) playEffect(media(p.askAudio), 1);
+      if (p.askAudio) void readPollLine(media(p.askAudio));
       emit("start_poll", { id: p.id, question: p.question, options: p.options }).catch(() => setTimeout(() => finishPoll(cue), 2500));
       run.timer = setInterval(() => {
         if (Date.now() >= run.endsAt) closePoll(cue);
       }, 250);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [emit, media, finishPoll, closePoll, lecture, player]
+    [emit, media, finishPoll, closePoll, readPollLine, lecture, player]
   );
 
   // The option most hands went up for: Tommy talks about that one.
@@ -1099,8 +1109,8 @@ export function useAutoclass({
     setHands(s.hands.size ? { count: s.hands.size, first: first?.name || "" } : null);
   };
 
-  // The hand is on the phones the whole lesson (students ask any time); an answer plays at the next
-  // quiet moment, and a Q&A scene is the time set aside for them. In a lesson with Q&A scenes the
+  // The hand is on the phones the whole lesson (students ask any time); an answer plays when the scene
+  // is over, and a Q&A scene is the time set aside for them. In a lesson with Q&A scenes the
   // allowance (`maxAnswers`) starts again when one opens and when it closes.
   // Answers played so far against the allowance.
   const answeredNow = (tutor: Autoclass.Tutor | null) => s.answered - (tutor?.qa ? s.qaBase : 0);
@@ -1507,16 +1517,16 @@ export function useAutoclass({
   }, [lesson, player, askCheer, sayLine, sayHighlights, media, watch, runTutor]);
 
   // ---- The video loop (watchForCue) ----
-  // A student's question is answered between two of Tommy's lines, not only at the few quiet moments of a scene.
+  // A student's question is answered between two scenes, never in the middle of one.
   useEffect(() => {
     if (!lesson) return;
-    player.onLineDone = () => {
-      if (!s.started || s.ended || s.quiz || s.result || s.preview || s.tutor || !answerWaiting()) return false;
+    player.onSceneDone = () => {
+      if (!s.started || s.ended || s.quiz || s.result || s.pendingResult || s.preview || s.tutor || !answerWaiting()) return false;
       void runTutor(); // pauses the player at once, so the lesson does not run on
       return !player.playing;
     };
     return () => {
-      player.onLineDone = null;
+      player.onSceneDone = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lesson, player, runTutor]);
@@ -1540,17 +1550,7 @@ export function useAutoclass({
       else if (step.kind === "pause") {
         player.pause();
         player.currentTime = step.cue.at;
-        // Tommy has just asked: a student's question can be answered first, then the question
-        // opens (the loop finds this cue again). Not when the phones already see the question.
-        if (answerWaiting() && !s.preview) void runTutor();
-        else void runCue(step.cue);
-      } else if (step.kind === "none" && player.playing && !s.quiz && !s.result && !s.tutor && answerWaiting()) {
-        // A quiet moment in a teaching scene: Tommy has just finished a line.
-        const index = Autoclass.takeBreak(Autoclass.tutorOf(lesson)?.breaks, s.usedBreaks, player.currentTime);
-        if (index !== null) {
-          s.usedBreaks.add(index);
-          void runTutor();
-        }
+        void runCue(step.cue);
       }
     }, TICK_MS);
     const sub = player.addListener("playToEnd", () => {
@@ -1566,7 +1566,7 @@ export function useAutoclass({
       sub.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lesson, player, startPreview, runResult, runCue, runTutor, syncAsking, emit]);
+  }, [lesson, player, startPreview, runResult, runCue, syncAsking, emit]);
 
   const start = useCallback(async () => {
     if (!lesson || s.started) return;
@@ -1680,5 +1680,5 @@ export function useAutoclass({
     if (s.started) await emit("end_room_exercise", { exerciseId: Autoclass.watchExercise(lesson).id, exerciseType: "video" }).catch(() => {});
   }, [player, emit, lesson, syncAsking]);
 
-  return { lesson, error, status, prepare, live, result, totals, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, lecture, chooseLecture, pickHands, start, skip, togglePause, stop };
+  return { lesson, error, status, prepare, reading, live, result, totals, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, lecture, chooseLecture, pickHands, start, skip, togglePause, stop };
 }
