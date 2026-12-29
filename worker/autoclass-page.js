@@ -4,6 +4,7 @@
 // Turn it on with `wrangler dev --var AUTOCLASS:1`, or add "AUTOCLASS": "1" to the vars.
 
 import { hostPageIsLegacy } from "./host-page.js";
+import { PUBLIC_BY_LINK, isPublicLesson } from "./public-autoclass-room.js";
 
 export function isAutoclassPath(pathname) {
   return /^\/autoclass(?:[.-].*|\/.*)$/.test(String(pathname || ""));
@@ -16,14 +17,15 @@ export function autoclassEnabled(env) {
 // A lesson's own link opens the lesson in the React host (rn/apps/host), so a class started from it has
 // the same buttons and settings as one started there. What only this page does stays on it: the demo
 // page and booths (autostart, lobby, whatsapp), the studio's and admin's trial play (group), linked
-// places (sync), a rendered video (live) and ?legacy=1. So does a site whose host page is the old one.
-const OLD_PAGE_ONLY = ["autostart", "lobby", "whatsapp", "group", "sync", "live", "legacy"];
+// places (sync), a rendered video (live), a lesson run with no login (public) and ?legacy=1. So does a site whose host page is the old one.
+const OLD_PAGE_ONLY = ["autostart", "lobby", "whatsapp", "group", "sync", "live", "legacy", "public"];
 
 async function hostLink(request, env) {
   const url = new URL(request.url);
   const lesson = url.searchParams.get("lesson");
   if (url.pathname !== "/autoclass.html" || !lesson || !/^(GET|HEAD)$/i.test(request.method)) return null;
   if (hostPageIsLegacy(env) || OLD_PAGE_ONLY.some((key) => url.searchParams.has(key))) return null;
+  if (isPublicLesson(lesson) && !PUBLIC_BY_LINK.has(lesson)) return null; // no login: the host app would ask for one
   const app = await env.ASSETS.fetch(new Request(new URL("/host-next/index.html", url), { method: "HEAD" }));
   if (!app.ok) return null; // a deploy without the React build
   const link = new URLSearchParams({ open: lesson });

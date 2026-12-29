@@ -31,9 +31,13 @@ test("a lesson's own link opens it in the React host; the old page keeps what on
   };
   assert.equal(await open("/autoclass.html?lesson=hanzi-p1-01-ren"), "/host-next/?open=hanzi-p1-01-ren");
   assert.equal(await open("/autoclass.html?lesson=hanzi-p1-01-ren&class=62&fbclid=x"), "/host-next/?open=hanzi-p1-01-ren&class=62");
-  for (const extra of ["autostart=1&lobby=30", "group=off", "group=1234", "whatsapp=1", "sync=1", "live=0", "legacy=1"]) {
+  for (const extra of ["autostart=1&lobby=30", "group=off", "group=1234", "whatsapp=1", "sync=1", "live=0", "legacy=1", "public=1"]) {
     assert.equal(await open(`/autoclass.html?lesson=hanzi-p1-01-ren&${extra}`), 200, extra);
   }
+  // A lesson anyone may run stays off the host app, which asks for a login. The IELTS one is also a teacher's lesson.
+  assert.equal(await open("/autoclass.html?lesson=christmas-japanese-english"), 200);
+  assert.equal(await open("/autoclass.html?lesson=ielts-adults-01"), "/host-next/?open=ielts-adults-01");
+  assert.equal(await open("/autoclass.html?lesson=ielts-adults-01&public=1"), 200);
   assert.equal(await open("/autoclass.html"), 200);
   assert.equal(await open("/autoclass.html?lesson=x", { ...built, HOST_PAGE: "legacy" }), 200);
   assert.equal(await open("/autoclass.html?lesson=x", { AUTOCLASS: "1", ASSETS: site(["/autoclass.html"]) }), 200);

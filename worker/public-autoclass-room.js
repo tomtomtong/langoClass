@@ -11,7 +11,9 @@
 import { readLesson } from "./autoclass-lessons.js";
 import { claimRoomId, removeRoom } from "./room-index.js";
 
-export const PUBLIC_AUTOCLASS_LESSONS = new Set(["christmas-japanese-english", "little-gita-1-courage-to-try"]);
+export const PUBLIC_AUTOCLASS_LESSONS = new Set(["christmas-japanese-english", "little-gita-1-courage-to-try", "ielts-adults-01"]);
+// Of these, the ones teachers also run with their own classes: only the link with `&public=1` needs no login.
+export const PUBLIC_BY_LINK = new Set(["ielts-adults-01"]);
 export const PUBLIC_ROOM_PATH = "/api/autoclass/public-room";
 // Marks the room in the open_rooms index (no teacher owns it).
 export const PUBLIC_ROOM_OWNER = "public";
