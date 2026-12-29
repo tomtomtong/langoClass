@@ -38,7 +38,9 @@ function ApplianceFrame({ view }: { view: Extract<Autoclass.LiveView, { kind: "a
 const STANDARD = { cream: "#FFFDF8", ink: "#1F1A24", purple: "#A1268E", deep: "#743C9B", muted: "#526579", gold: "#F9B545", correct: "#007F78", dim: "rgba(31,26,36,0.35)" };
 const TONES: Record<string, string> = { pink: "#E84C8A", purple: "#743C9B", teal: "#0F8C8C", gold: "#C98A12" };
 const isUrl = (s: string) => /^(\/|https?:)/.test(s);
-const DETECTIVES = ["/uploads/autoclass/_media/kp-kid1.png", "/uploads/autoclass/_media/kp-kid2.png"];
+// Chris and Jessica guess along on a trivia card: a strip of four square poses each (public/autoclass-scenes/story-poses.js),
+// thinking until the answer is out, then cheering.
+const DETECTIVES = ["chris", "jessica"].map((name, i) => ({ src: `/assets/autoclass/story-poses/${name}.webp`, think: i ? 2 : 0, cheer: 3 }));
 // The corner loop (public/autoclass-live.js ensureTommy). Intro and outro use the full-length clip.
 const TOMMY_CORNER = require("../assets/tommy/tommy-happy.webp");
 const FULL_TOMMY = "/assets/tommy/tommy-full-talking.webm";
@@ -138,7 +140,8 @@ function Tommy({ view, u, origin, shot, words }: { view: Autoclass.LiveView; u: 
 // until the change, or its picture would jump to a new size just before it goes.
 type SceneLayer = { id: number; kind: string; view: Autoclass.LiveView; shot: string; leaving: boolean };
 
-export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin: string }) {
+// `qaLeft`: the seconds left in Q&A time, 0 once it is up, null while it has not opened.
+export function LiveScene({ player, origin, qaLeft = null }: { player: LiveLessonPlayer; origin: string; qaLeft?: number | null }) {
   const view = useLiveView(player);
   const shot = useLiveTommy(player);
   const speaker = useLiveSpeaker(player);
@@ -167,7 +170,7 @@ export function LiveScene({ player, origin }: { player: LiveLessonPlayer; origin
         <>
           {layers.map((l) => (
             <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
-              <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={isHero(l.view) ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} />
+              <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={isHero(l.view) ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} qaLeft={qaLeft} />
             </Swap>
           ))}
           <Tommy view={view} u={u} origin={origin} shot={cur?.shot ?? shot} words={speaker ? "" : caption} />
@@ -308,7 +311,7 @@ const STORY_ART = (100 * 520) / 1100;
 const BIG_TEACH_AREA = "30,0,1067,600";
 const BIG_QUIZ_AREA = "0,-57,1269,714";
 
-function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoclass.LiveView; u: number; origin: string; running: boolean; shot: string; speaker: string; words: string }) {
+function Scene({ view, u, origin, running, shot, speaker, words, qaLeft }: { view: Autoclass.LiveView; u: number; origin: string; running: boolean; shot: string; speaker: string; words: string; qaLeft: number | null }) {
   const side = shot === "side";
   const off = shot === "off";
   const tokens = useTokens();
@@ -655,13 +658,24 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
     );
   }
 
-  if (view.kind === "qa")
+  if (view.kind === "qa") {
+    // The clock is in the middle of the screen, so the room beside Tommy is kept on both sides.
+    const beside = (side ? 28 : 20) * u;
+    const secs = qaLeft ?? view.seconds;
     return (
-      <View style={[pad, { alignItems: "center", gap: 2.6 * u }]}>
+      <View style={[pad, { alignItems: "center", gap: 2.6 * u, paddingLeft: beside, paddingRight: beside }]}>
         <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, tagTone)}</View>
         <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.deep, textAlign: "center", maxWidth: 60 * u }}>{hintParts(view.hint)}</Text>
+        {!view.closed && (
+          <View style={{ borderRadius: 8 * u, paddingHorizontal: 3.4 * u, paddingVertical: 1 * u, backgroundColor: secs <= 0 ? C.gold : secs <= 10 ? "#C0392B" : C.deep }} testID="live-qa-clock">
+            <Text style={{ fontSize: (secs > 0 ? 6 : 2.8) * u, lineHeight: (secs > 0 ? 6.8 : 3.8) * u, fontWeight: "900", color: secs > 0 || adult ? "#fff" : C.ink, textAlign: "center", fontVariant: ["tabular-nums"] }}>
+              {secs > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : view.last}
+            </Text>
+          </View>
+        )}
       </View>
     );
+  }
 
   if (view.kind === "city") return <CityScene view={view} u={u} origin={origin} />;
 
@@ -735,9 +749,11 @@ function Scene({ view, u, origin, running, shot, speaker, words }: { view: Autoc
         {view.story && <StoryStrip view={view} u={u} C={C} speaker={speaker} words={words} right={off ? 3 * u : (side ? 27 : 20) * u} />}
         {!view.story && <View style={{ position: "absolute", top: 5.4 * u, left: 6.4 * u }}>{eyebrow(view.badge, C.gold)}</View>}
         {view.kids &&
-          DETECTIVES.map((src, i) => (
-            <Pop key={src} delay={300 + i * 150} from={0.7} style={{ position: "absolute", bottom: 16 * u, left: (6 + i * 10) * u, width: 11 * u, height: 14 * u }}>
-              <Image source={{ uri: Autoclass.lessonMediaUrl(origin, src) }} style={{ width: "100%", height: "100%" }} resizeMode="contain" />
+          DETECTIVES.map(({ src, think, cheer }, i) => (
+            <Pop key={src} delay={300 + i * 150} from={0.7} style={{ position: "absolute", bottom: 16 * u, left: (3.5 + i * 9.5) * u, width: 16 * u, height: 16 * u }}>
+              <View style={{ width: 16 * u, height: 16 * u, overflow: "hidden" }} testID={`live-kid-${i + 1}`}>
+                <Image source={{ uri: Autoclass.lessonMediaUrl(origin, src) }} style={{ position: "absolute", top: 0, left: -(view.step >= 1 ? cheer : think) * 16 * u, width: 64 * u, height: 16 * u }} resizeMode="stretch" />
+              </View>
             </Pop>
           ))}
         {!view.story && view.step >= 1 && (

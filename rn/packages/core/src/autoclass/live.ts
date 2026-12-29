@@ -8,6 +8,7 @@
 // (speak) and spelling races (spell) pause at their cue like a question, fun facts (fact) just play.
 import type { Cue, Lesson } from "./lesson.ts";
 import type { Line } from "./analysis.ts";
+import { sceneMood } from "./look.ts";
 import { clipCast, interviewAudio, type CastShot } from "./adult.ts";
 import { LECTURE_QA_ANSWERS, lectureScenes } from "./lecture.ts";
 
@@ -61,8 +62,9 @@ export type LiveView =
   // The little street (public/autoclass-city.js): `step` 0 the whole street with a pin, 1 the camera dives onto
   // `spot`, 2 it has landed (the name of the place shows).
   | { kind: "city"; spot: string; title: string; step: number }
-  // Q&A time: a bare screen, so nothing competes with the ask button on the phones.
-  | { kind: "qa"; tag: string; hint: string }
+  // Q&A time: a bare screen, so nothing competes with the ask button on the phones, with the time left in the middle
+  // (`seconds` until the questions open, `last` once the time is up; no clock when `closed`).
+  | { kind: "qa"; tag: string; hint: string; seconds: number; last: string; closed: boolean }
   | { kind: "explain"; eyebrow: string; option: string; media: string; scene?: string; lines: string[]; shown: number }
   | { kind: "outro"; badge: string; rows: { media: string; word: string; rest: string; scene?: string }[]; bye: string }
   // The matching lesson in the Lango app: a QR code here, a button on the phones.
@@ -163,10 +165,10 @@ function shareOf(line: string, phrase: unknown, fallback: number): number {
 
 // The words the stage writes itself, in the lesson's language (as video-container/autoclass/lesson.mjs).
 const LABELS = {
-  en: { practiceTag: "Practise in the Lango app", sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", quizTag: "Quick quiz", listenHint: "🎧 Listen closely", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", pickedTag: "You picked", lookTag: "Let's look at", togetherHint: "🗣️ Everyone, say it together!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card", storyTag: "Story", storyCardTag: "Story card", qaTag: "Q&A time", qaHint: "✋ Got a question? Tap “Ask Tommy” on your phone" },
-  yue: { practiceTag: "用 Lango App 練習", sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", quizTag: "小測驗", listenHint: "🎧 專心聽下", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", pickedTag: "大家揀咗", lookTag: "一齊睇下", togetherHint: "🗣️ 全場一齊講！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡", storyTag: "故事", storyCardTag: "故事卡", qaTag: "問答時間", qaHint: "✋ 有問題？用手機㩒「問 Tommy」" },
-  ja: { practiceTag: "Lango アプリで練習", sayWith: ["いっしょに言おう：", "！"], speakTag: "言ってみよう", speakHint: "🎤 スマホで言ってみよう", wellDone: "よくできました！", takeawayTag: "ポイント", quizTag: "クイズ", listenHint: "🎧 よく聞いてね", warmTag: "ウォーミングアップ", shareTag: "あなたの考え", openTag: "自由に答えよう", doneBadge: "レッスン完了", pickedTag: "みんなが選んだのは", lookTag: "いっしょに見よう", togetherHint: "🗣️ みんなでいっしょに言おう！", spellTag: "スペル競争！", spellHint: "📱 スマホでつづろう", machineTag: "いっしょにやろう！", machineHint: "📱 スマホで一つずつ", writeTag: "いっしょに書こう！", writeHint: "📱 スマホでなぞろう", factTag: (n: number) => `豆知識 #${n}`, whyTag: "どうして？", doTag: "やってみよう", cardTag: "豆知識カード", storyTag: "おはなし", storyCardTag: "おはなしカード", qaTag: "質問タイム", qaHint: "✋ 質問は？スマホの ✋ ボタンをタップしてね" },
-  zh: { practiceTag: "用 Lango App 练习", sayWith: ["跟我说：", "！"], speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", quizTag: "小测验", listenHint: "🎧 请仔细听", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", pickedTag: "大家选了", lookTag: "一起看看", togetherHint: "🗣️ 全场一起说！", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n: number) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡", storyTag: "故事", storyCardTag: "故事卡", qaTag: "问答时间", qaHint: "✋ 有问题？用手机点「问 Tommy」" },
+  en: { practiceTag: "Practise in the Lango app", qaLast: "Time's up! We'll finish the last questions", sayWith: ["Say it with me: ", "!"], speakTag: "Your turn to speak", speakHint: "🎤 Say it on your phone", wellDone: "Well done!", takeawayTag: "Key takeaway", quizTag: "Quick quiz", listenHint: "🎧 Listen closely", warmTag: "Warm-up", shareTag: "Share your idea", openTag: "Open question", doneBadge: "Lesson complete", pickedTag: "You picked", lookTag: "Let's look at", togetherHint: "🗣️ Everyone, say it together!", spellTag: "Spelling race!", spellHint: "📱 Spell on your phone", machineTag: "Do it with me!", machineHint: "📱 Do the steps on your phone", writeTag: "Write it with me!", writeHint: "📱 Trace it on your phone", factTag: (n: number) => `Fun fact #${n}`, whyTag: "Why?", doTag: "Try it!", cardTag: "Trivia card", storyTag: "Story", storyCardTag: "Story card", qaTag: "Q&A time", qaHint: "✋ Got a question? Tap “Ask Tommy” on your phone" },
+  yue: { practiceTag: "用 Lango App 練習", qaLast: "夠鐘喇！答完最後嘅問題就收工", sayWith: ["跟我講：", "！"], speakTag: "到你講", speakHint: "🎤 用手機講出嚟", wellDone: "做得好！", takeawayTag: "重點", quizTag: "小測驗", listenHint: "🎧 專心聽下", warmTag: "熱身", shareTag: "講下你嘅諗法", openTag: "開放題", doneBadge: "今堂完成", pickedTag: "大家揀咗", lookTag: "一齊睇下", togetherHint: "🗣️ 全場一齊講！", spellTag: "串字比賽！", spellHint: "📱 用手機串字", machineTag: "跟住做！", machineHint: "📱 用手機一步步做", writeTag: "跟住寫！", writeHint: "📱 用手機描字", factTag: (n: number) => `冷知識 #${n}`, whyTag: "點解？", doTag: "做做睇", cardTag: "冷知識卡", storyTag: "故事", storyCardTag: "故事卡", qaTag: "問答時間", qaHint: "✋ 有問題？用手機㩒「問 Tommy」" },
+  ja: { practiceTag: "Lango アプリで練習", qaLast: "時間です！最後の質問に答えておわりにします", sayWith: ["いっしょに言おう：", "！"], speakTag: "言ってみよう", speakHint: "🎤 スマホで言ってみよう", wellDone: "よくできました！", takeawayTag: "ポイント", quizTag: "クイズ", listenHint: "🎧 よく聞いてね", warmTag: "ウォーミングアップ", shareTag: "あなたの考え", openTag: "自由に答えよう", doneBadge: "レッスン完了", pickedTag: "みんなが選んだのは", lookTag: "いっしょに見よう", togetherHint: "🗣️ みんなでいっしょに言おう！", spellTag: "スペル競争！", spellHint: "📱 スマホでつづろう", machineTag: "いっしょにやろう！", machineHint: "📱 スマホで一つずつ", writeTag: "いっしょに書こう！", writeHint: "📱 スマホでなぞろう", factTag: (n: number) => `豆知識 #${n}`, whyTag: "どうして？", doTag: "やってみよう", cardTag: "豆知識カード", storyTag: "おはなし", storyCardTag: "おはなしカード", qaTag: "質問タイム", qaHint: "✋ 質問は？スマホの ✋ ボタンをタップしてね" },
+  zh: { practiceTag: "用 Lango App 练习", qaLast: "时间到！答完最后的问题就结束", sayWith: ["跟我说：", "！"], speakTag: "轮到你说", speakHint: "🎤 用手机说出来", wellDone: "说得好！", takeawayTag: "重点", quizTag: "小测验", listenHint: "🎧 请仔细听", warmTag: "热身", shareTag: "说说你的想法", openTag: "开放题", doneBadge: "本课完成", pickedTag: "大家选了", lookTag: "一起看看", togetherHint: "🗣️ 全场一起说！", spellTag: "拼字比赛！", spellHint: "📱 用手机拼字", machineTag: "跟着做！", machineHint: "📱 用手机一步步做", writeTag: "跟着写！", writeHint: "📱 用手机描字", factTag: (n: number) => `冷知识 #${n}`, whyTag: "为什么？", doTag: "试一试", cardTag: "冷知识卡", storyTag: "故事", storyCardTag: "故事卡", qaTag: "问答时间", qaHint: "✋ 有问题？用手机点「问 Tommy」" },
 };
 // What stands in for a hand-drawn scene until its page has loaded (and on a screen that cannot show the page).
 const SCENE_EMOJI: Record<string, string> = { "elephant-jump": "🐘", "octopus-hearts": "🐙", "seahorse-dad": "🐠", "home-nest": "🪺", "home-hive": "🐝", "home-river": "🐟", "home-burrow": "🐇", "home-cave": "🐻", "home-pond": "🐸", "xmas-sleigh": "🛷", "xmas-rudolph-cold": "🤧", "xmas-snowman-melt": "⛄", "sci-otter-hands": "🦦", "sci-banana-berry": "🍌", "sci-lightning-hot": "⚡", "sci-venus-day": "🪐", "sci-morning-tall": "📏", "kt-heart-pump": "❤️", "kt-bones-join": "🦴", "kt-sound-vacuum": "🔇", "kt-lightning-heat": "⚡", "money-piggy": "🐷", "money-report-b": "📝", "money-shop-window": "🛍️", "scam-dan-call": "📞", "scam-voice-clone": "🎙️", "scam-call-back": "☎️", "scam-tommy-video": "🎬", "scam-deepfake-clues": "🔍", "scam-real-tommy": "🧙", "scam-cheap-ticket": "✈️", "scam-fake-url": "🌐", "scam-official-app": "📱", "scam-game-rank": "🎮", "scam-ai-master": "🤖", "scam-team-help": "🤝", "scam-principal-call": "💻", "scam-kids-rescue": "🦸", "scam-stop-check-ask": "✋", "hz-jessica-card": "💌", "hz-stroke-order": "✍️", "hz-ryan-race": "🏃", "hz-xiu-tree": "🌳", "hz-ming-sun-moon": "🌞", "hz-jia-home": "🏠", "hz-card-done": "🎉", "hz-t-heng-shu": "➕", "hz-t-pie-na": "🧍", "hz-t-top-down": "⬇️", "hz-t-left-right": "➡️", "hz-t-middle": "🔹", "hz-t-close": "🔲", "hz-t-ming": "☀️", "hz-t-xiu": "🌳", "hz-t-kan": "👁️", "hz-t-jia": "🏠", "hz-t-zi": "👶", "hz-t-xue": "🤲", "hz-e-peng": "🐚", "hz-e-you": "🤝", "hz-e-wo": "🙋", "hz-e-xin": "❤️", "hz-a-hello": "👋", "hz-a-name": "🖋️", "hz-q-heng": "❓", "hz-q-pie": "❓", "hz-q-close": "❓", "hz-q-xiu": "🔍", "hz-q-jia": "❓", "hz-q-hao": "❓", "gita-race-news": "🤖", "gita-bridge": "🌉", "gita-gate": "🔑", "gita-verse-light": "📜", "gita-effort": "💪", "gita-lamp": "🪔", "p1-welcome": "🏫", "p1-dan-shapes": "🙆", "p1-ren-slim": "🧍", "p1-wei-zhu": "🏠", "p1-board-done": "🎉", "p1-s-ren": "🧍", "p1-s-da": "🙆", "p1-s-tian": "☁️", "p1-s-tai": "🔴", "p1-j-ni": "👉", "p1-j-ta": "👦", "p1-j-men": "👨‍👩‍👧", "p1-j-ge": "🍎", "p1-j-wei": "🪑", "p1-j-zhu": "🏠", "p1-w-daren": "🧙", "p1-w-tiantian": "📅", "p1-w-taitai": "👩", "p1-w-nimen": "🧑‍🤝‍🧑", "p1-w-tamen": "👬", "p1-w-geren": "🔦", "p1-w-zuowei": "💺", "p1-w-juzhu": "🏡", "p1-q-da": "❓", "p1-q-men": "❓", "p1-q-zhu": "❓", "p1-q-tai": "❓", "p1-q-ta": "❓", "p1-a-hello": "👋", "p1-a-say": "💬" };
@@ -196,7 +198,6 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
   const cues: Cue[] = [];
   const beats: LiveBeat[] = [];
   const lines: string[] = [];
-  const breaks: number[] = [];
   const say = (t: number, text: unknown, extra: Partial<LiveBeat> = {}) => {
     const clean = String(text ?? "").trim();
     if (!clean) return;
@@ -205,12 +206,16 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
   };
   const words = (title: unknown) => (Array.isArray(title) ? title.map(String) : [String(title ?? "")]);
 
+  // The music of the opening and the ending.
+  const bookend = sceneMood(script.audio, null);
+
   // ---- Intro (scene 0) ----
   const intro = script.intro || {};
   beats.push({
     t: 1,
     view: { kind: "intro", eyebrow: String(script.eyebrow || ""), title: Array.isArray(intro.title) ? intro.title.map(String) : [String(script.title || "")], hl: Number(intro.hl) || 0, sub: String(intro.sub || ""), tiles: list(intro.emojis).slice(0, 4) },
     sfx: "/assets/soundeffect/Start.mp3",
+    bgm: bookend,
   });
   const greetings = list(intro.greetings);
   if (greetings.length === 3) {
@@ -228,8 +233,9 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
   let facts = 0;
   (script.scenes || []).forEach((scene: any, index: number) => {
     const base = (index + 1) * SCENE;
-    // A lesson with its own sound or shots tells the stage at the start of each scene (older lessons add no beat).
-    if (script.audio || scene.bgm || scene.tommy) beats.push({ t: base, bgm: String(scene.bgm || ""), tommy: bigPictures && scene.kind === "quiz" && scene.scene && !scene.clip?.src ? "off" : String(scene.tommy || ""), cue: "enter" });
+    // Every scene says its music and Tommy's shot, or it would keep those of the scene before (a silent one, say).
+    const bgm = sceneMood(script.audio, scene);
+    beats.push({ t: base, bgm, tommy: bigPictures && scene.kind === "quiz" && scene.scene && !scene.clip?.src ? "off" : String(scene.tommy || ""), cue: "enter" });
     if (scene.kind === "teach" && scene.layout === "build") {
       const title = words(scene.title);
       const hl = Number(scene.hl) || 0;
@@ -264,8 +270,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
           say(t + 4, pair.chant || pair.repeat);
           beats.push({ t: t + 5, view: view(i, [...shown]), wait: sayBackMs(pair.chant || pair.home || pair.repeat) }); // time for the class to say it back
         }
-        breaks.push(t + 6);
-        beats.push({ t: t + 6, wait: 1200 }); // a quiet moment before the next card: a student's question can be answered here
+        beats.push({ t: t + 6, wait: 1200 }); // a quiet moment before the next card
       });
       beats.push({ t: base + 90, view: view(-1, shown), wait: 1600 });
     } else if (scene.kind === "teach") {
@@ -288,8 +293,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
           say(t + 4, pair.chant || pair.repeat);
           beats.push({ t: t + 5, view: card(i), wait: sayBackMs(pair.chant || pair.home || pair.repeat) }); // time for the class to say it back
         }
-        breaks.push(t + 6);
-        beats.push({ t: t + 6, wait: 1200 }); // a quiet moment before the next card: a student's question can be answered here
+        beats.push({ t: t + 6, wait: 1200 }); // a quiet moment before the next card
       });
     } else if (scene.kind === "quiz") {
       q += 1;
@@ -320,7 +324,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
         say(base + 3, scene.intro);
         // No music under it, and people talking start at full voice (a song fades in).
         beats.push({ t: base + 4, view: quiz(false, "playing"), bgm: "silent", clip: { ...clip, fade: cast.length ? 0 : 0.4 } });
-        beats.push({ t: base + 5, view: quiz(false, "wait"), bgm: String(scene.bgm || ""), wait: 500 });
+        beats.push({ t: base + 5, view: quiz(false, "wait"), bgm, wait: 500 });
       }
       const shown = clip ? base + 9 : base + 2;
       beats.push({ t: shown, view: quiz(false), ...(clip ? {} : { sfx: "/assets/soundeffect/Page_nextbutton.mp3" }) });
@@ -452,10 +456,12 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
       // Tommy opens it, then the host holds the class at the stop while questions are taken and answered
       // (useAutoclass runQa); the closing line plays once it lets go.
       cues.push({ at: base + 50, resumeAt: base + 50, qa: { seconds: scene.seconds || 90 } });
-      beats.push({ t: base + 1, view: { kind: "qa", tag: String(scene.title || L.qaTag), hint: L.qaHint }, sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
+      const view = (closed: boolean): LiveView => ({ kind: "qa", tag: String(scene.title || L.qaTag), hint: L.qaHint, seconds: scene.seconds || 90, last: L.qaLast, closed });
+      beats.push({ t: base + 1, view: view(false), sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
       say(base + 2, scene.say);
       beats.push({ t: base + 49, wait: 600 });
       beats.push({ t: base + 50, stop: true });
+      beats.push({ t: base + 51, view: view(true) });
       say(base + 52, scene.close);
       beats.push({ t: base + 90, wait: 1500 }); // a breath before the next scene
     } else if (scene.kind === "city") {
@@ -466,7 +472,6 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
       beats.push({ t: base + 3, view: view(1), wait: 1200 }); // the rest of the dive
       beats.push({ t: base + 4, view: view(2), sfx: "/assets/soundeffect/user_correct_answer.mp3" });
       say(base + 5, scene.arrive);
-      breaks.push(base + 6);
       beats.push({ t: base + 6, wait: 1000 });
     } else if (scene.kind === "fact") {
       const story = scene.story === true;
@@ -499,7 +504,6 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
         say(base + 9, scene.doSay);
         beats.push({ t: base + 10, wait: 1800 }); // time to do it
       }
-      breaks.push(base + 11);
       beats.push({ t: base + 11, wait: 1000 });
       beats.push({ t: base + 12, view: view(4), wait: 2600, sfx: "/assets/soundeffect/login_success.mp3" });
     } else if (scene.kind === "poll") {
@@ -557,6 +561,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
       bye: String(outro.bye || ""),
     },
     sfx: "/assets/soundeffect/applause-mid.mp3",
+    bgm: bookend,
   });
   say(end + 2, outro.say, { prompt: true });
   const practice = script.practice;
@@ -588,7 +593,6 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
         tommyVideo: payload.tommyVideo || null,
         leadIns: list(script.tutor.leadIns).map(voiceUrl).filter(Boolean),
         leadOuts: list(script.tutor.leadOuts).map(voiceUrl).filter(Boolean),
-        breaks,
         qa: (script.scenes || []).some((scene: any) => scene.kind === "qa"),
         ...(lecture ? { qaMaxAnswers: LECTURE_QA_ANSWERS } : {}),
       }

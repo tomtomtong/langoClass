@@ -1,8 +1,7 @@
 // Ask Tommy (public/autoclass.js "Tutor"): a student raises a hand on the phone and asks Uncle
 // Tommy a question out loud. The room makes the answer (worker/room-tutor.js); the big screen only
-// decides WHEN to play it. It never cuts in: it waits for a quiet moment in the lesson (`breaks`:
-// Tommy has just finished a line in a teaching scene), the pause before a question, or the end of a
-// results page. Then Tommy says a short lead-in, reads the question out, plays the answer while its
+// decides WHEN to play it. It never cuts in: it waits until the scene on screen, with its results page,
+// is over (or plays at once in Q&A time). Then Tommy says a short lead-in, reads the question out, plays the answer while its
 // words light up, says a lead-out, and the lesson plays on.
 import type { Lesson } from "./lesson.ts";
 
@@ -17,7 +16,6 @@ export type Tutor = {
   audience?: string;
   leadIns?: string[];
   leadOuts?: string[];
-  breaks?: number[];
   // The allowance during Q&A time, when it is not the usual one (a lecture's).
   qaMaxAnswers?: number;
   // Several places at once: other places' answers this class plays, and the group's answers a minute.
@@ -37,7 +35,6 @@ export type TutorAnswer = {
   foreign?: boolean;
 };
 
-export const TUTOR_WINDOW_S = 0.6; // a break is used if the video is this close after it
 export const TUTOR_MAX_MS = 75_000; // an answer never holds the class longer than this
 export const QA_GRACE_MS = 45_000; // Q&A time ends this long after its time is up, even with a question still unanswered
 const DEFAULT_MAX_ANSWERS = 3;
@@ -56,12 +53,6 @@ export function wantAsking(tutor: Tutor | null, answered: number, waiting: numbe
 // The tutor with the allowance that holds now: Q&A time may have its own.
 export function tutorNow(tutor: Tutor | null, qaOpen: boolean): Tutor | null {
   return tutor && qaOpen && tutor.qaMaxAnswers ? { ...tutor, maxAnswers: tutor.qaMaxAnswers } : tutor;
-}
-
-// The quiet moment the video has just reached, if any not used yet (its index in `breaks`).
-export function takeBreak(breaks: number[] | undefined, used: Set<number>, now: number): number | null {
-  const index = (breaks || []).findIndex((at, i) => !used.has(i) && now >= at && now < at + TUTOR_WINDOW_S);
-  return index < 0 ? null : index;
 }
 
 // The answer in pieces that light up as Tommy says it: words, or for Cantonese (no spaces) short

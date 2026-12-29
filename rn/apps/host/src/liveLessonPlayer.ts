@@ -21,8 +21,9 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 export class LiveLessonPlayer {
   playing = false;
-  // Runs when Tommy has finished a line; true if the host took the moment (it paused the player).
-  onLineDone: (() => boolean) | null = null;
+  // Runs between two scenes; true if the host took the moment (it paused the player). It is asked again when the
+  // lesson plays on, so several answers can follow each other.
+  onSceneDone: (() => boolean) | null = null;
   view: Autoclass.LiveView | null = null;
   // The music the scene on screen wants (a track, "silent", or null for the usual one) and how Tommy shows
   // ("", "full", "side" or "off"); both come from the scene's own settings.
@@ -307,6 +308,8 @@ export class LiveLessonPlayer {
         if (!this.playing) return;
         const beat = this.beats.find((b) => b.t > this.time);
         if (!beat) return;
+        // A scene is over: students' questions are answered now, before the next one comes in.
+        if (Autoclass.sceneAt(beat.t, this.scenes) !== this.scene && this.onSceneDone?.()) return;
         // A beat with no line is at its time while it plays (a held results point, a quiet moment);
         // a line (or a listening clip) moves the time only once heard, so one cut off is played again.
         if (!beat.say && !beat.clip) this.setTime(beat.t);
@@ -314,9 +317,6 @@ export class LiveLessonPlayer {
         if (gen !== this.gen) continue; // seeked or paused meanwhile: look again
         if (!done) return;
         this.setTime(beat.t);
-        // A line has just been said: a student's answer can play now (the host pauses the player and plays it
-        // again afterwards, from the next beat), instead of waiting for the next quiet moment of the scene.
-        if (beat.say && this.onLineDone?.()) return;
         if (beat.end || beat.stop) this.setCaption("");
         if (beat.end) {
           this.playing = false;
