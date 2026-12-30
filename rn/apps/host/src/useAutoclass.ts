@@ -1032,18 +1032,18 @@ export function useAutoclass({
       if (run.aborted) throw ABORT;
     });
 
-  const sayLine = useCallback(async (run: Run, line: { text: string; url?: string }, mood: ResultView["mood"]) => {
+  const sayLine = useCallback(async (run: Run, line: Autoclass.Line, mood: ResultView["mood"]) => {
     setResult((prev) => (prev ? { ...prev, caption: line.text, mood } : prev));
     const started = Date.now();
     run.wake = () => stopSpeech();
-    await playUrl(line.url || "");
+    for (const url of line.urls || []) if (!run.aborted) await playUrl(media(url));
     setResult((prev) => (prev ? { ...prev, mood: "neutral" } : prev));
     if (run.aborted) throw ABORT;
     // A missing recording still leaves the words up long enough to read.
     const left = Math.max(1800, line.text.length * 55) - (Date.now() - started);
     if (left > 0) await wait(run, left);
     await wait(run, 250);
-  }, []);
+  }, [media]);
 
   // A few of the class's answers, by name: the answer on screen, Tommy's line about it in his voice.
   const sayHighlights = useCallback(
@@ -1491,7 +1491,7 @@ export function useAutoclass({
         s.cheer = null;
         if (c) {
           await Promise.race([c.ready, wait(run, CHEER_WAIT_MS)]);
-          if (c.data) await sayLine(run, { text: c.data.say, url: c.data.audioContent ? `data:audio/mpeg;base64,${c.data.audioContent}` : "" }, mood);
+          if (c.data) await sayLine(run, { text: c.data.say, urls: c.data.audioContent ? [`data:audio/mpeg;base64,${c.data.audioContent}`] : [] }, mood);
         }
         if (ask) await sayHighlights(run, cue, mood);
         if (!cheer) await wait(run, 3500);

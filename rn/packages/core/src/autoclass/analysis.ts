@@ -5,7 +5,8 @@
 // Situations: noAnswers, singleRight, singleWrong, allRight, noneRight,
 // mostRight (>= 70% right), mixed (40% up to 70%), mostWrong (some right, under 40%).
 
-export type Line = { text: string; url?: string };
+// `urls`: the recordings of the line in order, several when it is said in more than one voice.
+export type Line = { text: string; urls?: string[] };
 export type PlannedLine = Line & { kind: string };
 export type Situation = "noAnswers" | "singleRight" | "singleWrong" | "allRight" | "noneRight" | "mostRight" | "mixed" | "mostWrong";
 export type Summary = {
