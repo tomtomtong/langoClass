@@ -5,6 +5,7 @@ export const COVERS = new Set([
   "ai-scam-story-1-voice",
   "ai-scam-story-2-deepfake",
   "animal-homes",
+  "christmas-japanese-english",
   "dont-get-fooled-by-ai",
   "hanzi-p1-01-ren",
   "hanzi-story-writing",

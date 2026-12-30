@@ -9,6 +9,7 @@ import zhTW from "@lango/core/i18n/zh-TW";
 import ja from "@lango/core/i18n/ja";
 import zhCN from "@lango/core/i18n/zh-CN";
 import elderly from "@lango/core/i18n/hk-elderly";
+import familyPhone from "@lango/core/i18n/family-phone";
 import { View, useWindowDimensions } from "react-native";
 import { I18nProvider, ThemeProvider, defaultOrigin, type Variant } from "@lango/ui";
 import { WritingPractice, writingAvailable, writingT } from "@lango/writing";
@@ -102,8 +103,8 @@ export function JoinRoom({ initialPin = "", initialName = "", studentId = "", va
   const roomHasLanguage = !!look.uiLocale || look.theme === "elderly";
   const activeLocale = roomHasLanguage ? lookLocale(look) : locale || (elderlyLook ? "yue" : "en");
   const i18n = useMemo(
-    () => createI18n({ locale: activeLocale, messages: MESSAGES, overlays: elderlyLook ? [elderly[activeLocale]] : [] }),
-    [activeLocale, elderlyLook]
+    () => createI18n({ locale: activeLocale, messages: MESSAGES, overlays: [elderlyLook ? elderly[activeLocale] : undefined, look.family ? familyPhone[activeLocale] : undefined] }),
+    [activeLocale, elderlyLook, look.family]
   );
 
   // Straight in when the link already says who the student is (join.js initRoomJoin),

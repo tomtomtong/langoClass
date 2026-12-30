@@ -44,7 +44,9 @@ export default function Waiting() {
   const wide = width >= 900;
   const roomy = width >= 1200;
   // The room code must stay on screen under the QR code on an iPad in landscape, and on a phone.
-  const qrSize = width < 600 ? 170 : Math.max(200, Math.min(wide ? 460 : 300, width - 110, height - 510));
+  // On a wide but short screen its heading goes (the line under the code says the same), so all of it fits.
+  const headed = !wide || height >= 740;
+  const qrSize = width < 600 ? 170 : Math.max(200, Math.min(wide ? 460 : 300, width - 110, height - (!wide ? 510 : headed ? 540 : 486)));
   const shortUrl = joinUrl.replace(/^https?:\/\//, "").replace(/\?.*$/, "");
 
   const end = async () => {
@@ -105,6 +107,34 @@ export default function Waiting() {
   const status = room.error || (room.connected ? "" : t("join.reconnecting"));
   // Who is in first, so they are on the screen without scrolling.
   const rows = [...lobby.rows].sort((a, b) => Number(b.joined) - Number(a.joined));
+  // At home the names of the few who play never go under the bottom bar: on a short screen they stand beside the
+  // preview, or above it where there is no room for both.
+  const beside = FAMILY && roomy && height < 900 && !!preview;
+  const above = FAMILY && wide && !roomy;
+  const players = (
+    <Panel style={beside ? { flex: 0.75 } : undefined}>
+      <H>{t("waiting.studentsTitle")}</H>
+      {!!lobby.rosterTotal && <Bar share={lobby.rosterJoined / lobby.rosterTotal} color={E.good} />}
+      <P live>
+        {lobby.rosterTotal
+          ? t("host.joined", { joined: lobby.rosterJoined, total: lobby.rosterTotal }) +
+            (lobby.guests ? ` ${t(lobby.guests === 1 ? "waiting.guestsOnline" : "waiting.guestsOnlinePlural", { n: lobby.guests })}` : "")
+          : lobby.online
+            ? `${t("waiting.onlinePrefix")} ${lobby.online}`
+            : t("waiting.forStudents")}
+      </P>
+      {!!noticeText && (
+        <T size={28} color={E.good} accessibilityLiveRegion="polite" testID="waiting-joined">
+          {noticeText}
+        </T>
+      )}
+      <Names>
+        {rows.map((row) => (
+          <Joining key={row.key} row={row} pop={fresh.has(row.key)} />
+        ))}
+      </Names>
+    </Panel>
+  );
   return (
     <ElderlyPage
       title={name ? `${t("waiting.title")} ${name}` : t("waiting.title")}
@@ -123,7 +153,7 @@ export default function Waiting() {
     >
       <View style={[{ gap: 16 }, wide && { flexDirection: "row", alignItems: "flex-start" }]}>
         <Panel style={{ alignItems: "center", gap: 10 }}>
-          <H>{t("waiting.scanToJoin")}</H>
+          {headed && <H>{t("waiting.scanToJoin")}</H>}
           {!!joinUrl && <QrCode value={joinUrl} size={qrSize} label={joinUrl} />}
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 16 }}>
             <P>{t("waiting.roomCode")}</P>
@@ -136,8 +166,9 @@ export default function Waiting() {
           </View>
         </Panel>
         <View style={[{ gap: 16 }, wide && { flex: 1 }]}>
-          {/* The clock stands beside the preview where there is room, so who has joined stays in view. */}
-          <View style={roomy ? { flexDirection: "row", gap: 16 } : { gap: 16 }}>
+          {above && players}
+          {/* The clock, or at home who has joined, stands beside the preview where there is room. */}
+          <View style={roomy ? { flexDirection: "row", gap: 16, ...(beside ? { alignItems: "flex-start" as const } : {}) } : { gap: 16 }}>
             {!roomy && !FAMILY && <WaitingClock />}
             {preview && (
               <Panel style={[{ paddingHorizontal: 12, paddingVertical: 12 }, roomy && { flex: 1 }]}>
@@ -146,29 +177,9 @@ export default function Waiting() {
               </Panel>
             )}
             {roomy && !FAMILY && <WaitingClock upright={!!preview} />}
+            {beside && players}
           </View>
-          <Panel>
-            <H>{t("waiting.studentsTitle")}</H>
-            {!!lobby.rosterTotal && <Bar share={lobby.rosterJoined / lobby.rosterTotal} color={E.good} />}
-            <P live>
-              {lobby.rosterTotal
-                ? t("host.joined", { joined: lobby.rosterJoined, total: lobby.rosterTotal }) +
-                  (lobby.guests ? ` ${t(lobby.guests === 1 ? "waiting.guestsOnline" : "waiting.guestsOnlinePlural", { n: lobby.guests })}` : "")
-                : lobby.online
-                  ? `${t("waiting.onlinePrefix")} ${lobby.online}`
-                  : t("waiting.forStudents")}
-            </P>
-            {!!noticeText && (
-              <T size={28} color={E.good} accessibilityLiveRegion="polite" testID="waiting-joined">
-                {noticeText}
-              </T>
-            )}
-            <Names>
-              {rows.map((row) => (
-                <Joining key={row.key} row={row} pop={fresh.has(row.key)} />
-              ))}
-            </Names>
-          </Panel>
+          {!beside && !above && players}
         </View>
       </View>
       {confirm}

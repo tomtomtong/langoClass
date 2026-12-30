@@ -63,7 +63,7 @@ export type PlayerScreen =
     }
   | { name: "ended"; statusKey: string };
 
-export type RoomLook = { theme: "" | "elderly" | "mist" | "workplace"; uiLocale: string; signUp: string; practice: RoomPractice | null };
+export type RoomLook = { theme: "" | "elderly" | "mist" | "workplace"; uiLocale: string; signUp: string; practice: RoomPractice | null; family: boolean };
 // The lesson's practice in the Lango app. `open` once the big screen shows it; before that it waits for the end of the class.
 export type RoomPractice = { url: string; title: string; note: string; open: boolean };
 const LOOKS = ["elderly", "mist", "workplace"] as const;
@@ -112,7 +112,7 @@ export function initialPlayerState(): PlayerState {
     fastMode: false,
     fastQuizCompleted: false,
     quizWanted: false,
-    look: { theme: "", uiLocale: "", signUp: "", practice: null },
+    look: { theme: "", uiLocale: "", signUp: "", practice: null, family: false },
     connected: false,
     exerciseEpoch: 0,
     lastQuestion: null,
@@ -141,6 +141,8 @@ function applyLook(look: RoomLook, data: any): RoomLook {
   if (typeof data.signUp === "string") next.signUp = data.signUp;
   // The room has already checked the link (lib/signup-link.mjs).
   if (data.practice !== undefined) next.practice = data.practice?.url ? data.practice : null;
+  // A room opened with no login (worker/public-autoclass-room.js): nobody there is a teacher.
+  if (typeof data.family === "boolean") next.family = data.family;
   return next;
 }
 
