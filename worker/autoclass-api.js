@@ -36,6 +36,7 @@ import { readAnswers } from "./answer-store.js";
 import { autoclassEnabled } from "./autoclass-page.js";
 import { json, readJson, requireAdmin, requireTeacher, sameId } from "./d1-store.js";
 import { VOICE_CACHE_PREFIX, listLessons, publishRender, readLesson, renderFolder, scriptHash, writeLesson } from "./autoclass-lessons.js";
+import { readyVoices } from "./autoclass-voice-ready.js";
 import { moreResultLineTexts, withMoreResultLines } from "../lib/autoclass-more-lines.mjs";
 import { MEDIA_FOLDER, MEDIA_NAME, isLessonId, lessonWarnings, spokenLines, validateLessonScript } from "../lib/autoclass-script.mjs";
 import { madeCover } from "./lesson-covers.js";
@@ -122,7 +123,7 @@ export async function handleAutoclassApi(request, env, url, ctx) {
   if (route.id != null && !isLessonId(route.id)) return json({ message: "Lesson ids are 1–60 lowercase letters, digits or dashes." }, 400);
 
   if (route.kind === "cues") return publishedCues(env, route.id);
-  if (route.kind === "live") return liveLessonPayload(env, route.id);
+  if (route.kind === "live") return liveLessonPayload(env, route.id, ctx);
   if (route.kind === "voice") return synthesizeLessonVoice(request, env, route.id);
 
   // An admin's own actions: every lesson, and taking one down (or putting it back). Lessons need no
@@ -462,7 +463,7 @@ function lessonSpeech(script) {
 // browser can play the lesson directly from JSON without rendering an MP4/WebM video. A line in
 // more than one voice has `parts` (each { key, url, cached }) instead of one `url`. `chunks` gives,
 // for a line said in chunks, each chunk's text (its recording is under `voices`) and the pause after it.
-async function liveLessonPayload(env, id) {
+async function liveLessonPayload(env, id, ctx) {
   const lesson = await readLesson(env, id);
   if (!lesson?.script) return json({ message: `Lesson "${id}" was not found.` }, 404);
   if (lesson.takenDown) return json({ message: `Lesson "${id}" was taken down.` }, 404);
@@ -473,21 +474,11 @@ async function liveLessonPayload(env, id) {
   const rate = script.voice?.speakingRate || 1;
   const { lines: ownLines, chunks, texts: lines, turns } = lessonSpeech(script);
   const voices = {};
-  const batchSize = 16;
-  for (let i = 0; i < lines.length; i += batchSize) {
-    const batch = lines.slice(i, i + batchSize);
-    await Promise.all(
-      batch.map(async (text) => {
-        const pieces = await Promise.all(
-          voicePieces(text, language, rate, script.voice, turns.get(text)).map(async (piece) => ({
-            key: piece.key,
-            url: piece.url,
-            cached: Boolean(env.UPLOADS ? await env.UPLOADS.head(piece.r2Key) : null),
-          }))
-        );
-        voices[text] = pieces.length === 1 ? pieces[0] : { parts: pieces, cached: pieces.every((p) => p.cached) };
-      })
-    );
+  const said = lines.map((text) => ({ text, pieces: voicePieces(text, language, rate, script.voice, turns.get(text)) }));
+  const ready = await readyVoices(env, id, said.flatMap((line) => line.pieces), { ctx });
+  for (const line of said) {
+    const pieces = line.pieces.map(({ key, url }) => ({ key, url, cached: ready.has(key) }));
+    voices[line.text] = pieces.length === 1 ? pieces[0] : { parts: pieces, cached: pieces.every((p) => p.cached) };
   }
   // An extra results line joins the class once its recording is there; until then Start does not wait for it.
   const own = new Set([...ownLines, ...Object.values(chunks).flatMap((cut) => cut.map((chunk) => chunk.text))]);

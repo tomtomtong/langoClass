@@ -27,7 +27,10 @@ import { playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
 import { speechLimit } from "./audio/speechRate.ts";
 import { playCountdownTick, playGoChime, playHandBell } from "./audio/sfx";
 import { doApplianceStep } from "./applianceFrame.ts";
+import { FAMILY } from "./family.ts";
 
+// At home a lesson starts once its opening and this many scenes are ready.
+const SOON_SCENES = 2;
 const RESULT_HOLD_MS = 1500;
 const CLOSE_WAIT_MS = 3000;
 const CHEER_WAIT_MS = 6000;
@@ -248,10 +251,11 @@ export function useAutoclass({
         setLecture(false);
         setLesson(live.lesson);
         setStatus("ready");
-        // Start waits for this; a failure never blocks it.
+        // Start waits for this; a failure never blocks it. A class gets the whole lesson first (a school's network
+        // may drop halfway), at home only its first scenes.
         setPrepare(0);
         void player
-          .prepare((done, total) => alive && setPrepare(Math.min(99, Math.floor((done / Math.max(1, total)) * 100))), () => !alive)
+          .prepare((done, total) => alive && setPrepare(Math.min(99, Math.floor((done / Math.max(1, total)) * 100))), () => !alive, FAMILY ? { scenes: SOON_SCENES, results: !solo } : undefined)
           .catch(() => {})
           .finally(() => alive && setPrepare(null));
       })

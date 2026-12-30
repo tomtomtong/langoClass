@@ -505,6 +505,46 @@ test("saving a lesson voices its lines in the background, first lines first", as
   }
 });
 
+test("opening a class asks R2 about its recordings once, then again only for new ones and once a day", async () => {
+  const { call, env } = await setup();
+  const tts = fakeTts();
+  try {
+    const pending = [];
+    const ctx = { waitUntil: (p) => pending.push(p) };
+    await call("/api/autoclass/lessons/animal-homes", { method: "PUT", json: { script }, ctx });
+    await Promise.all(pending);
+    const { head } = env.UPLOADS;
+    let heads = 0;
+    env.UPLOADS.head = (key) => ((heads += 1), head.call(env.UPLOADS, key));
+    const open = async () => {
+      heads = 0;
+      const { body } = await call("/api/autoclass/lessons/animal-homes/live", { auth: false, ctx });
+      return Object.values(body.voices);
+    };
+    const first = await open();
+    assert.ok(heads > 20);
+    assert.ok(first.every((v) => v.cached));
+    assert.deepEqual(await open(), first);
+    assert.equal(heads, 0, "the second class does not ask");
+
+    // One deleted by hand is noticed by the next day's check, in the background.
+    const key = "uploads/autoclass/_voice/ready-animal-homes.json";
+    const gone = first.find((v) => v.key);
+    await env.UPLOADS.delete(`uploads/autoclass/_voice/${gone.key}.mp3`);
+    const note = JSON.parse(await (await env.UPLOADS.get(key)).text());
+    await env.UPLOADS.put(key, JSON.stringify({ ...note, at: Date.now() - 25 * 60 * 60 * 1000 }));
+    pending.length = 0;
+    await open();
+    assert.equal(pending.length, 1);
+    await Promise.all(pending);
+    const after = await open();
+    assert.equal(after.find((v) => v.key === gone.key).cached, false);
+    assert.equal(heads, 1, "only the missing one is asked about");
+  } finally {
+    tts.restore();
+  }
+});
+
 test("a Cantonese class gets the shared results lines once they are voiced, and never waits for them", async () => {
   const { call, env } = await setup();
   const trivia = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/kids-trivia-1-animals.json", import.meta.url), "utf8"));

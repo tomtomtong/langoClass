@@ -341,6 +341,25 @@ test("isPhoneOnly drops the sentences about phones and microphones, and keeps ta
     assert.ok(!Autoclass.isPhoneOnly(line), line);
 });
 
+test("soundOrder lists what a lesson plays, in order and once, from the opening to the ending", () => {
+  for (const script of lessons) {
+    const live = Autoclass.liveLesson({ id: script.id, script }, { solo: true });
+    const line = live.beats.find((b) => b.say && !b.greetings)!.say!;
+    const chunks = { [line]: [{ text: "One.", pause: 450 }, { text: "Two.", pause: 0 }] };
+    const sounds = Autoclass.soundOrder(live, chunks, "Good evening!");
+    const texts = sounds.map((x) => x.text);
+    assert.equal(sounds.length, new Set(sounds.map((x) => x.text ?? x.src)).size, script.id);
+    assert.deepEqual(sounds.map((x) => x.scene), sounds.map((x) => x.scene).sort((a, b) => a - b), `${script.id}: in order`);
+    assert.ok(texts.includes("One.") && texts.includes("Two.") && !texts.includes(line), `${script.id}: a line in chunks is fetched by its chunks`);
+    for (const beat of live.beats) {
+      if (beat.greetings) assert.ok(texts.includes("Good evening!") && !beat.greetings.some((g) => texts.includes(g)), script.id);
+      else if (beat.say && beat.say !== line && !beat.recorded) assert.ok(texts.includes(beat.say.trim()), `${script.id}: ${beat.say}`);
+      if (beat.clip) assert.ok(sounds.some((x) => x.src === beat.clip!.src), script.id);
+      for (const part of (beat.readyPoll?.poll as any)?.explain || []) assert.ok(texts.includes(part.winLine.trim()), script.id);
+    }
+  }
+});
+
 test("isPraise finds the praise that a player who picked wrong does not hear, and nothing else", () => {
   for (const line of ["Yes, A!", "<en>Yes, B!</en>", "Correct!", "That's right!"]) assert.ok(Autoclass.isPraise(line), line);
   for (const line of ["正解はB、mittens！", "Yesterday tells us it is over!", "Yes, you can always control your effort.", "Try again!"]) assert.ok(!Autoclass.isPraise(line), line);

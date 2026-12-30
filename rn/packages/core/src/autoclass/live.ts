@@ -119,6 +119,41 @@ export function sceneAt(t: number, scenes: number): number {
   return n >= 1 && n <= scenes ? n : 0;
 }
 
+// The lesson's sound files in the order the class hears them, each with the scene it is for (0 is the opening, the
+// one after the last scene the ending): `text` is a line or one chunk of it, `src` a clip or a recording of its own.
+// `greeting` is the one of the three that is said. What only a results page may use (a whole line that is said in
+// chunks, the lines on how the class did) is not in it.
+export type LiveSound = { scene: number; text?: string; src?: string };
+export function soundOrder(live: Pick<LiveLesson, "beats">, chunks: Record<string, LiveChunk[]> = {}, greeting = ""): LiveSound[] {
+  const out: LiveSound[] = [];
+  const seen = new Set<string>();
+  const add = (scene: number, sound: { text?: string; src?: string }) => {
+    const id = sound.text ?? sound.src ?? "";
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    out.push({ scene, ...sound });
+  };
+  for (const beat of live.beats) {
+    const scene = Math.floor(beat.t / SCENE);
+    const line = (beat.greetings && greeting) || beat.say;
+    if (line) {
+      for (const chunk of chunks[line] || [{ text: line }]) {
+        const text = chunk.text.trim();
+        if (beat.recorded?.text === text) add(scene, { src: beat.recorded.url });
+        else add(scene, { text });
+      }
+    }
+    if (beat.clip) add(scene, { src: beat.clip.src });
+    // A poll's pages play each of its lines in one go.
+    const poll = beat.readyPoll?.poll as any;
+    if (poll) {
+      for (const src of [poll.askAudio, poll.doneAudio]) if (src) add(scene, { src });
+      for (const text of [poll.tieLine, ...(poll.explain || []).map((part: any) => part.winLine)]) if (text) add(scene, { text: String(text).trim() });
+    }
+  }
+  return out;
+}
+
 // How long the practice page stays after Tommy has finished talking.
 export const PRACTICE_HOLD_MS = 15000;
 
