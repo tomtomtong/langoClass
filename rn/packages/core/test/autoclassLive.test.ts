@@ -322,14 +322,14 @@ test("isPhoneTask finds the sentences that send the class to its phones, not the
 test("a solo player's lesson has only what one screen can do, and its questions stay questions", () => {
   for (const script of lessons) {
     const { lesson, beats, scenes } = Autoclass.liveLesson({ id: script.id, script }, { solo: true });
-    assert.equal(scenes, script.scenes.filter((x: any) => !["qa", "write", "appliance"].includes(x.kind)).length, script.id);
-    assert.ok(!lesson.cues.some((c) => c.qa || c.appliance), script.id);
+    assert.equal(scenes, script.scenes.filter((x: any) => !["qa", "appliance"].includes(x.kind)).length, script.id);
+    assert.ok(!lesson.cues.some((c) => c.qa || (c.appliance && (c.appliance as any).figure !== "write")), script.id);
     assert.equal(Autoclass.tutorOf(lesson), null, `${script.id}: nothing to ask Tommy with`);
     for (const cue of lesson.cues) {
       assert.ok(beats.some((b) => b.stop && b.t === cue.at), `${script.id}: stops at ${cue.at}`);
       if (Autoclass.cueKind(cue) === "mc") assert.ok(cue.previewAt, `${script.id}: the room has the question before it opens`);
     }
-    const hints = beats.map((b) => b.view).filter((v: any) => v?.kind === "spell" || v?.kind === "speak") as any[];
+    const hints = beats.map((b) => b.view).filter((v: any) => ["spell", "speak", "appliance"].includes(v?.kind)) as any[];
     for (const view of hints) assert.doesNotMatch(view.hint, /phone|手機|手机|スマホ|📱/i, script.id);
   }
 });
@@ -339,6 +339,16 @@ test("isPhoneOnly drops the sentences about phones and microphones, and keeps ta
     assert.ok(Autoclass.isPhoneOnly(line), line);
   for (const line of ["Tap your answer!", "Tap your choice!", "Now compare it with your first try.", "つづりレースです！", "What is on your phone?", "A，手機。", "The first gives your answer and your reason."])
     assert.ok(!Autoclass.isPhoneOnly(line), line);
+});
+
+test("with a microphone a solo player is still sent to one, never to a phone", () => {
+  for (const line of ["マイクを押して言ってね。", "Tap the microphone, say hello, and tell us your name.", "大家撳個咪高峰，同我講聲早晨！"]) assert.ok(!Autoclass.isPhoneOnly(line, true), line);
+  for (const line of ["スマホで答えてね！", "Read each one aloud on your phone.", "It shows what was clear, and what to work on next.", "Let me say hi to a few of you.", "用手機撳咪高峰！", "Tap the ask button and use the microphone."]) assert.ok(Autoclass.isPhoneOnly(line, true), line);
+});
+
+test("a solo player gets twice the class's time to speak or write, within what the room takes", () => {
+  assert.deepEqual([5, 15, 45, 100].map((n) => Autoclass.soloSeconds(n)), [20, 30, 90, 120]);
+  assert.equal(Autoclass.soloSeconds(180, 300), 300);
 });
 
 test("soundOrder lists what a lesson plays, in order and once, from the opening to the ending", () => {

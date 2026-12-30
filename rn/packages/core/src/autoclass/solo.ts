@@ -1,35 +1,41 @@
 // One player on one screen: an autoclass lesson with no phones. The player taps the answers on the lesson's own
-// screen, and says the spoken ones out loud (this screen does not record yet). What cannot be done that way is
-// left out, and so are the sentences that send the player to a phone or a microphone.
+// screen, records the spoken ones (or just says them out loud, without a microphone) and writes on it too. What
+// cannot be done that way is left out, and so are the sentences that send the player to a phone.
 
-// Questions to Tommy need a microphone; the writing pad and the play-along machines are on the phones.
-const LEFT_OUT = ["qa", "write", "appliance"];
+// Questions to Tommy are for a class; the play-along machines are on the phones.
+const LEFT_OUT = ["qa", "appliance"];
 export function soloScenes(scenes: any[] | undefined): any[] {
   return (scenes || []).filter((scene) => !LEFT_OUT.includes(scene?.kind));
 }
 
-// "Tap your answer!" stays: here it is true.
+// "Tap your answer!" stays: here it is true. So is "tap the microphone", when this screen has one (`mic`).
+const MICROPHONE = /咪高峰|麦克风|麥克風|マイク|\bmicrophone\b/iu;
 const NOT_HERE = [
-  /手[機机]|咪高峰|麦克风|麥克風/u,
-  /スマホ|マイク/u,
-  /\b(on|at|to|keep|with) your phone\b|\bmicrophone\b|\bask button\b/iu,
+  /手[機机]|スマホ/u,
+  /\b(on|at|to|keep|with) your phone\b|\bask button\b/iu,
   // Tommy reads out names and answers only when they were recorded.
   /名前を読んで|たくさん聞こえ|[讀读]幾?几?個?个?.{0,4}(名|答案)/u,
   /\b(say hi to|read) a few of you/iu,
   // After "Look at your phone."
   /^it shows what was clear\b/iu,
 ];
-export function isPhoneOnly(sentence: string): boolean {
+export function isPhoneOnly(sentence: string, mic = false): boolean {
   const text = String(sentence || "").replace(/<\/?(zh|yue|en)>|⏸/g, "").trim();
   // A question or an option may be about a phone.
   if (/[?？]$/u.test(text) || /^[A-DＡ-Ｄ]\s*[,，、.．:：]/u.test(text)) return false;
-  return NOT_HERE.some((task) => task.test(text));
+  return (!mic && MICROPHONE.test(text)) || NOT_HERE.some((task) => task.test(text));
 }
 
 // "Yes, B!" opens the explanation in many lessons. It is not said to a player who has just picked another one.
 export function isPraise(sentence: string): boolean {
   const text = String(sentence || "").replace(/<\/?(zh|yue|en)>|⏸/g, "").trim();
   return /^(yes|correct|that['’]s right)\b[^.?？]{0,14}[!！]$/iu.test(text);
+}
+
+// How long one player gets to answer out loud, in seconds: twice the class's time, as nobody else is waiting and the
+// round ends as soon as the answer is in. The room takes no more than two minutes.
+export function soloSeconds(seconds: number, most = 120): number {
+  return Math.min(most, Math.max(20, Math.round(seconds * 2)));
 }
 
 // What one player got right: each question is one, and so is each word of a spelling race.

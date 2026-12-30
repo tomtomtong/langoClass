@@ -141,8 +141,9 @@ function Tommy({ view, u, origin, shot, words }: { view: Autoclass.LiveView; u: 
 type SceneLayer = { id: number; kind: string; view: Autoclass.LiveView; shot: string; leaving: boolean };
 
 // One player answers on this screen: the question's options are the buttons while `open`, and the one picked stays
-// marked once the answer shows.
-export type OwnAnswer = { open: boolean; chosen: { q: string; index: number } | null; onPick(q: string, index: number): void };
+// marked once the answer shows. `talks`: a spoken answer is recorded here, so a speaking scene keeps its foot free for
+// the button from the moment it comes in.
+export type OwnAnswer = { talks: boolean; open: boolean; chosen: { q: string; index: number } | null; onPick(q: string, index: number): void };
 
 // `qaLeft`: the seconds left in Q&A time, 0 once it is up, null while it has not opened.
 export function LiveScene({ player, origin, qaLeft = null, own }: { player: LiveLessonPlayer; origin: string; qaLeft?: number | null; own?: OwnAnswer }) {
@@ -173,7 +174,7 @@ export function LiveScene({ player, origin, qaLeft = null, own }: { player: Live
       {!!view && u > 0 && (
         <>
           {layers.map((l) => (
-            <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
+            <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={own?.talks && (l.kind === "ask" || l.kind === "speak") ? { ...fill, bottom: 9 * u } : fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
               <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={isHero(l.view) ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} qaLeft={qaLeft} own={l.leaving ? undefined : own} />
             </Swap>
           ))}
