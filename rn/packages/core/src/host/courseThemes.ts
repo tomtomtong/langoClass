@@ -6,6 +6,8 @@ export type CourseTheme = "ai" | "school" | "japanese" | "science" | "chinese" |
 // How a row's cards look: "wide" a picture with the name under it, "small" the same but smaller,
 // "feature" big cards with the words inside, "tall" standing cards, numbered for a series.
 export type RowLook = "wide" | "small" | "feature" | "tall";
+// A row of the Courses tab: a theme, or one of the fixed ones around them.
+export type LibraryRow = { key: "recent" | CourseTheme | "mine" | "all"; look: RowLook; courses: CourseSummary[] };
 export type ThemeRow = { theme: CourseTheme; look: RowLook; courses: CourseSummary[] };
 
 // The first that fits wins, so the narrow ones come first ("廣東話學日文" is Japanese, not Chinese).
@@ -46,8 +48,9 @@ function inSeries(courses: CourseSummary[]): CourseSummary[] | null {
 }
 
 // Every course once, in a row with its theme. A theme with one course goes to "more". A series
-// stands up; the others take turns, so rows next to each other look different.
-export function themeRows(courses: CourseSummary[]): ThemeRow[] {
+// stands up, unless the row above does; the others take turns, so rows next to each other look
+// different. `above`: the look of the row right above these.
+export function themeRows(courses: CourseSummary[], above: RowLook | "" = ""): ThemeRow[] {
   const byTheme = new Map<CourseTheme, CourseSummary[]>();
   for (const course of courses) {
     const theme = courseTheme(course);
@@ -58,16 +61,30 @@ export function themeRows(courses: CourseSummary[]): ThemeRow[] {
     const theme = courseTheme(course);
     return theme === "more" || lone.has(theme);
   });
-  let last: RowLook | "" = "";
+  let last = above;
   const next = (look: RowLook): RowLook => (last = look);
   return ORDER.flatMap((theme): ThemeRow[] => {
     const list = theme === "more" ? more : lone.has(theme) ? [] : byTheme.get(theme) || [];
     if (!list.length) return [];
     const series = inSeries(list);
-    if (series) return [{ theme, look: next("tall"), courses: series }];
+    if (series && last !== "tall") return [{ theme, look: next("tall"), courses: series }];
     // Big cards are for pictures: those with one come first, and a row with too few stays wide or small.
-    const pictured = list.filter((course) => course.banner);
+    const inOrder = series || list;
+    const pictured = inOrder.filter((course) => course.banner);
     const big = last !== "feature" && pictured.length >= 2;
-    return [{ theme, look: next(big ? "feature" : last === "wide" ? "small" : "wide"), courses: big ? [...pictured, ...list.filter((course) => !course.banner)] : list }];
+    return [{ theme, look: next(big ? "feature" : last === "wide" ? "small" : "wide"), courses: big ? [...pictured, ...inOrder.filter((course) => !course.banner)] : inOrder }];
   });
+}
+
+// The whole Courses tab: what was used lately, each theme, the teacher's own, then everything. No
+// row looks like the one above it. When all the courses are the teacher's own, "mine" would only
+// repeat "all", so it is left out.
+export function libraryRows(courses: CourseSummary[], recent: CourseSummary[]): LibraryRow[] {
+  const rows: LibraryRow[] = recent.length ? [{ key: "recent", look: "wide", courses: recent }] : [];
+  const above = () => rows[rows.length - 1]?.look ?? "";
+  rows.push(...themeRows(courses, above()).map(({ theme, look, courses: list }) => ({ key: theme, look, courses: list })));
+  const mine = courses.filter((course) => !course.lessonId || course.mine);
+  if (mine.length && mine.length < courses.length) rows.push({ key: "mine", look: above() === "wide" ? "small" : "wide", courses: mine });
+  if (courses.length) rows.push({ key: "all", look: above() === "small" ? "wide" : "small", courses });
+  return rows;
 }

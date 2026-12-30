@@ -13,7 +13,7 @@ import { Field } from "../src/kit.tsx";
 import { PillButton, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
 import { prefersReducedMotion } from "../src/stage/Impact.tsx";
 import { web } from "../src/stage/css.ts";
-import { CourseRows, themedRows, type Box, type CourseRow } from "../src/stage/CourseRows.tsx";
+import { CourseRows, courseRows, type Box, type CourseRow } from "../src/stage/CourseRows.tsx";
 import { CourseDetail } from "../src/stage/CourseDetail.tsx";
 import { StageTabBar } from "../src/HomeTabs.tsx";
 import { doneLinkLesson, linkLesson, linkLessonClass } from "../src/oldHost.ts";
@@ -139,20 +139,21 @@ export default function Library() {
     return sub.text || (sub.key ? t(sub.key) : "");
   };
 
-  // The rows: what was used lately, each theme, the teacher's own, then everything. The elderly look
-  // lays its rows out in full, so there the autoclass lessons are one row and nothing comes twice.
+  // The rows: what was used lately, each theme, the teacher's own, then everything (libraryRows). The
+  // elderly look lays its rows out in full, so there the autoclass lessons are one row, with no "All".
   const byKey = new Map((courses || []).map((course) => [courseKey(course), course] as const));
   // Before the list of recent courses was kept, only the last course was.
   const recentKeys = last.recent?.length ? last.recent : last.course ? [courseKey(last.course)] : [];
   const recent = recentKeys.map((key) => byKey.get(key)).filter((course): course is CourseSummary => !!course);
-  const rows: CourseRow[] = courses
-    ? [
-        { key: "recent", title: t("library.recent"), courses: recent },
-        ...(prefs.elderly ? [{ key: "autoclass", title: t("host.autoclass"), courses: courses.filter((course) => !!course.lessonId) }] : themedRows(courses, t)),
-        { key: "mine", title: t("library.myCourses"), courses: courses.filter((course) => !course.lessonId || course.mine) },
-        { key: "all", title: t("library.all"), courses, look: "small" as const },
-      ].filter((row) => row.courses.length)
-    : [];
+  const rows: CourseRow[] = !courses
+    ? []
+    : !prefs.elderly
+      ? courseRows(courses, recent, t)
+      : [
+          { key: "recent", title: t("library.recent"), courses: recent },
+          { key: "autoclass", title: t("host.autoclass"), courses: courses.filter((course) => !!course.lessonId) },
+          { key: "mine", title: t("library.myCourses"), courses: courses.filter((course) => !course.lessonId || course.mine) },
+        ].filter((row) => row.courses.length);
 
   if (prefs.elderly) {
     if (picked) {
@@ -217,19 +218,17 @@ export default function Library() {
           </>
         )}
         {courses && !courses.length && <P>{t("library.none")}</P>}
-        {/* The same rows as the standard look, laid out in full: no sideways scrolling. "All" would only repeat them. */}
-        {rows
-          .filter((row) => row.key !== "all")
-          .map((row) => (
-            <View key={row.key} style={{ gap: 16 }}>
-              <H>{row.title}</H>
-              <Fit columns={row.key === "recent" ? recentColumns : cardColumns}>
-                {(row.key === "recent" ? row.courses.slice(0, 2) : row.courses).map((course) => (
-                  <CourseCard key={courseKey(course)} course={course} flat={row.key === "recent" && cardColumns > 1} note={countLine(course)} onPress={() => setPicked(course)} testID={`library-course-${row.key}-${courseKey(course)}`} />
-                ))}
-              </Fit>
-            </View>
-          ))}
+        {/* Each row laid out in full: no sideways scrolling. */}
+        {rows.map((row) => (
+          <View key={row.key} style={{ gap: 16 }}>
+            <H>{row.title}</H>
+            <Fit columns={row.key === "recent" ? recentColumns : cardColumns}>
+              {(row.key === "recent" ? row.courses.slice(0, 2) : row.courses).map((course) => (
+                <CourseCard key={courseKey(course)} course={course} flat={row.key === "recent" && cardColumns > 1} note={countLine(course)} onPress={() => setPicked(course)} testID={`library-course-${row.key}-${courseKey(course)}`} />
+              ))}
+            </Fit>
+          </View>
+        ))}
       </ElderlyTab>
     );
   }

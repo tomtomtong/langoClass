@@ -9,7 +9,7 @@
 import { useRef, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { courseKey, episodeOf, themeRows, type CourseSummary, type RowLook } from "@lango/core";
+import { courseKey, episodeOf, libraryRows, themeRows, type CourseSummary, type LibraryRow, type RowLook } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { Tick } from "./charts.tsx";
 import { C, PillButton, STAGE_H, T } from "./kit.tsx";
@@ -20,8 +20,12 @@ import { shrinkBar } from "../tabs/travel.tsx";
 
 export type CourseRow = { key: string; title: string; courses: CourseSummary[]; look?: RowLook };
 
-// The rows by theme, with their titles.
-export const themedRows = (courses: CourseSummary[], t: (key: string) => string): CourseRow[] => themeRows(courses).map(({ theme, look, courses: list }) => ({ key: theme, title: t(`library.theme.${theme}`), courses: list, look }));
+// The rows by theme, with their titles; `above` is the look of the row right above them.
+export const themedRows = (courses: CourseSummary[], t: (key: string) => string, above: RowLook | "" = ""): CourseRow[] => themeRows(courses, above).map(({ theme, look, courses: list }) => ({ key: theme, title: t(`library.theme.${theme}`), courses: list, look }));
+
+// The Courses tab's rows, with their titles.
+const FIXED: Partial<Record<LibraryRow["key"], string>> = { recent: "library.recent", mine: "library.myCourses", all: "library.all" };
+export const courseRows = (courses: CourseSummary[], recent: CourseSummary[], t: (key: string) => string): CourseRow[] => libraryRows(courses, recent).map((row) => ({ ...row, title: t(FIXED[row.key] || `library.theme.${row.key}`) }));
 
 // How much of a course the class did, 0 to 1, and in words.
 export type CourseShare = { share: number; line: string };
