@@ -227,6 +227,9 @@ See [Pixabay's license summary](https://pixabay.com/service/license-summary/),
 - Never blame, never mock, never name anyone for a mistake or for staying silent.
 - Banks of lines hold 3 to 5 variants per situation; more is better for a course taught over
   several weeks.
+  A Cantonese lesson also gets shared extra lines when it is played (`lib/autoclass-more-lines.mjs`),
+  so they must fit every age and topic; each joins once its recording exists. The thank-you by name
+  has 8 wordings per language, all used before one comes back (`worker/room-cheer.js`).
 - **Tommy pauses like a teacher.** The players say a line in chunks with a pause after each
   (`pauseChunks` in `video-container/autoclass/voice-segments.mjs`): a breath after a sentence
   (。！), time to think after a question (？), a held moment after "……", a beat before and after each
