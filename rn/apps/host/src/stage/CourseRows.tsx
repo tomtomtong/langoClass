@@ -1,6 +1,7 @@
 // The Courses tab's list in the standard look, like a streaming app: one course up top in a big
-// banner (today's pick of the lessons), then rows that scroll sideways: recently used, autoclass
-// lessons, the teacher's own and everything. On a TV the D-pad moves along a row and
+// banner (today's pick of the lessons), then rows that scroll sideways: recently used, one for each
+// theme (packages/core/src/host/courseThemes.ts), the teacher's own and everything. A row has its own
+// kind of card (RowLook), so the page is not the same row over and over. On a TV the D-pad moves along a row and
 // scrolls it; on the web the arrows beside each row's title scroll it too. The banner scrolls away
 // with the rows, shrinking and fading as it goes, so the rows get the whole screen.
 // The course picker of a class in progress (src/stage/CoursesStage.tsx) is the same list, with how
@@ -8,7 +9,7 @@
 import { useRef, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { courseKey, type CourseSummary } from "@lango/core";
+import { courseKey, episodeOf, themeRows, type CourseSummary, type RowLook } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { Tick } from "./charts.tsx";
 import { C, PillButton, STAGE_H, T } from "./kit.tsx";
@@ -17,7 +18,10 @@ import { Poster, PosterGlow } from "./Poster.tsx";
 import { web } from "./css.ts";
 import { shrinkBar } from "../tabs/travel.tsx";
 
-export type CourseRow = { key: string; title: string; courses: CourseSummary[] };
+export type CourseRow = { key: string; title: string; courses: CourseSummary[]; look?: RowLook };
+
+// The rows by theme, with their titles.
+export const themedRows = (courses: CourseSummary[], t: (key: string) => string): CourseRow[] => themeRows(courses).map(({ theme, look, courses: list }) => ({ key: theme, title: t(`library.theme.${theme}`), courses: list, look }));
 
 // How much of a course the class did, 0 to 1, and in words.
 export type CourseShare = { share: number; line: string };
@@ -29,9 +33,12 @@ function measure(view: View | null | undefined, then: (box: Box | null) => void)
   view.measureInWindow((x, y, width, height) => then(width > 0 ? { x, y, width, height } : null));
 }
 
-// The picture is the card: 16:9 like a lesson's cover, so the lettering on it is never cut off.
-const CARD = 400;
-const CARD_PICTURE = 225;
+// A card's width by its row's look. Its picture is as wide and always whole, 16:9 like a lesson's
+// cover, so the lettering on it is never cut off; a tall card fills the rest with the picture's colours.
+const CARD: Record<RowLook, number> = { wide: 400, small: 304, feature: 640, tall: 368 };
+const TALL_HEAD = 92;
+const TALL = 464;
+const FEATURE = 512;
 const GAP = 24;
 const SIDE = 100;
 const HERO = 430;
@@ -169,6 +176,8 @@ function ShareBar({ share, height }: { share: number; height: number }) {
 
 function Row({ row, index, metaLine, onOpen, shareOf, cardId }: { row: CourseRow; index: number; metaLine: (course: CourseSummary) => string; onOpen: (course: CourseSummary, from: Box | null) => void; shareOf: ShareOf; cardId: (row: string, key: string) => string }) {
   const pictures = useRef(new Map<string, View | null>());
+  const look = row.look ?? "wide";
+  const card = CARD[look];
   const { t } = useI18n();
   const list = useRef<ScrollView>(null);
   const [x, setX] = useState(0);
@@ -179,7 +188,7 @@ function Row({ row, index, metaLine, onOpen, shareOf, cardId }: { row: CourseRow
   const canLeft = overflows && x > 4;
   const canRight = overflows && x + width < content - 4;
   // A page is the cards that fit, less one, so the last card seen stays in sight.
-  const page = Math.max(CARD + GAP, width - (CARD + GAP));
+  const page = Math.max(card + GAP, width - (card + GAP));
   const scroll = (dir: 1 | -1) => list.current?.scrollTo({ x: Math.max(0, x + dir * page), animated: true });
   return (
     <Enter from={{ y: 18 }} delay={120 + index * 80} duration={500} ease="expo">
@@ -218,38 +227,87 @@ function Row({ row, index, metaLine, onOpen, shareOf, cardId }: { row: CourseRow
             accessibilityRole="button"
             accessibilityLabel={[course.name, course.lessonId ? t("host.autoclass") : "", share?.line].filter(Boolean).join(" · ")}
             testID={cardId(row.key, courseKey(course))}
-            style={({ pressed, focused, hovered }: any) => [s.card, LIFT, NO_OUTLINE, (pressed || focused || hovered) && s.cardLift]}
+            style={({ pressed, focused, hovered }: any) => [{ width: card }, LIFT, NO_OUTLINE, (pressed || focused || hovered) && s.cardLift]}
           >
             {({ pressed, focused }: any) => (
-              <>
-                <View ref={(view) => void pictures.current.set(courseKey(course), view)} collapsable={false} style={[s.picture, PICTURE_SHADOW, (pressed || focused) && s.pictureFocus]}>
-                  <Poster course={course} height={CARD_PICTURE} style={s.cardPoster} />
-                  {!!share && share.share > 0 && (
-                    <View style={s.cardShare}>
-                      <ShareBar share={share.share} height={10} />
-                    </View>
-                  )}
-                  {!!share && share.share >= 1 && (
-                    <View style={s.cardDone}>
-                      <Tick size={44} />
-                    </View>
-                  )}
-                </View>
-                <View style={{ gap: 2, paddingHorizontal: 4 }}>
-                  <T size={24} color="#FFFFFF" lines={2} style={[{ lineHeight: 31 }, s.glow]}>
-                    {course.name || t("common.course")}
-                  </T>
-                  <T w={800} size={18} color={SOFT} lines={1} style={s.glow}>
-                    {share?.line || metaLine(course)}
-                  </T>
-                </View>
-              </>
+              <Card course={course} look={look} meta={metaLine(course)} share={share} focused={pressed || focused} picture={(view) => void pictures.current.set(courseKey(course), view)} />
             )}
           </Pressable>
           );
         })}
       </ScrollView>
     </Enter>
+  );
+}
+
+// One card. `picture` gets the picture itself, for the detail page to fly it from.
+function Card({ course, look, meta, share, focused, picture }: { course: CourseSummary; look: RowLook; meta: string; share: CourseShare | null; focused: boolean; picture: (view: View | null) => void }) {
+  const { t } = useI18n();
+  const name = course.name || t("common.course");
+  const height = Math.round((CARD[look] * 9) / 16);
+  const line = share?.line || meta;
+  const marks = (
+    <>
+      {!!share && share.share > 0 && (
+        <View style={s.cardShare}>
+          <ShareBar share={share.share} height={10} />
+        </View>
+      )}
+      {!!share && share.share >= 1 && (
+        <View style={s.cardDone}>
+          <Tick size={44} />
+        </View>
+      )}
+    </>
+  );
+  if (look === "wide" || look === "small") {
+    const small = look === "small";
+    return (
+      <View style={{ gap: 12 }}>
+        <View ref={picture} collapsable={false} style={[s.picture, PICTURE_SHADOW, focused && s.pictureFocus]}>
+          <Poster course={course} height={height} style={s.cardPoster} />
+          {marks}
+        </View>
+        <View style={{ gap: 2, paddingHorizontal: 4 }}>
+          <T size={small ? 20 : 24} color="#FFFFFF" lines={2} style={[{ lineHeight: small ? 27 : 31 }, s.glow]}>
+            {name}
+          </T>
+          <T w={800} size={18} color={SOFT} lines={1} style={s.glow}>
+            {line}
+          </T>
+        </View>
+      </View>
+    );
+  }
+  const tall = look === "tall";
+  const number = tall ? episodeOf(course.name) : null;
+  return (
+    <View style={[s.picture, s.whole, PICTURE_SHADOW, focused && s.pictureFocus]}>
+      <View style={[s.inside, { height: tall ? TALL : FEATURE }]}>
+        <PosterGlow course={course} style={StyleSheet.absoluteFill} light />
+        {tall && (
+          <View style={s.tallHead}>
+            {number != null && (
+              <T size={76} color="#FFFFFF" style={[{ lineHeight: 88 }, s.glow]}>
+                {number}
+              </T>
+            )}
+          </View>
+        )}
+        <View ref={picture} collapsable={false} style={tall ? MELT_BOTH : MELT_FOOT}>
+          <Poster course={course} height={height} style={{ borderRadius: 0 }} />
+          {marks}
+        </View>
+        <View style={[s.words, tall && s.wordsTall]}>
+          <T size={tall ? 26 : 32} color="#FFFFFF" lines={tall ? 3 : 2} style={[{ lineHeight: tall ? 34 : 42 }, tall && s.centred, s.glow]}>
+            {name}
+          </T>
+          <T w={800} size={tall ? 18 : 21} color={SOFT} lines={1} style={[tall && s.centred, s.glow]}>
+            {line}
+          </T>
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -285,6 +343,9 @@ const FADE_Y_LOW = fade("to bottom", `transparent 0, #000 ${EDGE}px, #000 calc(1
 const FADE_X = fade("to right", `transparent 0, #000 ${SIDE - 40}px, #000 calc(100% - ${SIDE - 40}px), transparent 100%`);
 // The banner's picture melts into the glow at its left edge, before the lettering on a cover starts.
 const HERO_EDGE = fade("to right", "transparent 0, #000 56px");
+// A picture inside a card melts into the card's colour the same way.
+const MELT_FOOT = fade("to bottom", "#000 calc(100% - 28px), transparent 100%");
+const MELT_BOTH = fade("to bottom", "transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%");
 const HERO_SHADOW = web({ boxShadow: "0 22px 50px rgba(0,0,0,0.38)" });
 const PICTURE_SHADOW = web({ boxShadow: "0 10px 24px rgba(0,0,0,0.35)" });
 const LIFT = prefersReducedMotion() ? null : web({ transition: "transform 180ms ease-out" });
@@ -306,12 +367,17 @@ const s = StyleSheet.create({
   glow: { textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
   arrow: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.92)", borderWidth: 2, borderColor: "rgba(162,89,255,0.3)" },
   arrowFocus: { borderColor: "#2D73B5", borderWidth: 4 },
-  card: { width: CARD, gap: 12 },
   cardLift: { transform: [{ scale: 1.04 }] },
   // The ring sits outside the picture, so focusing a card on a TV never covers the cover.
   picture: { borderRadius: 18, borderWidth: 4, borderColor: "transparent", margin: -4 },
   pictureFocus: { borderColor: "#FFFFFF" },
   cardPoster: { borderRadius: 14 },
+  whole: { borderRadius: 28 },
+  inside: { borderRadius: 24, overflow: "hidden", backgroundColor: NIGHT },
+  tallHead: { height: TALL_HEAD, paddingLeft: 22, justifyContent: "center" },
+  words: { flex: 1, justifyContent: "center", gap: 8, paddingHorizontal: 30, paddingBottom: 12 },
+  wordsTall: { alignItems: "center", paddingHorizontal: 22 },
+  centred: { textAlign: "center" },
   cardShare: { position: "absolute", left: 14, right: 14, bottom: 14 },
   cardDone: { position: "absolute", right: 12, top: 12, borderRadius: 22, backgroundColor: "#FFFFFF" },
 });
