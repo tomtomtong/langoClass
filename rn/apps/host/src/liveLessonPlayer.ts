@@ -126,7 +126,10 @@ export class LiveLessonPlayer {
   // Tommy says that has no recording yet is made now (3 at a time), then (on the web, where the browser keeps
   // them) every recording is downloaded. Never throws: what fails is fetched when it is due, as before.
   // `onProgress(done, total)` runs as items finish.
-  async prepare(onProgress?: (done: number, total: number) => void, cancelled?: () => boolean): Promise<void> {
+  // `soon`: at home nobody is kept waiting for the whole lesson. It resolves once the opening and that many scenes
+  // are ready, and the rest comes in while they play; with `results`, last of all what the results pages may say.
+  async prepare(onProgress?: (done: number, total: number) => void, cancelled?: () => boolean, soon?: { scenes: number; results: boolean }): Promise<void> {
+    if (soon) return this.prepareSoon(soon, onProgress, cancelled);
     const texts = Object.keys(this.voices);
     const urlsOf = (v?: Autoclass.LiveVoice | null) => (v?.parts ? v.parts.map((p) => p.url) : v?.url ? [v.url] : []).filter(Boolean).map((u) => Autoclass.lessonMediaUrl(this.origin, u));
     const missing = texts.filter((t) => !(this.voices[t]?.cached && urlsOf(this.voices[t]).length));
@@ -157,6 +160,41 @@ export class LiveLessonPlayer {
       const res = await fetch(url);
       if (res.ok) await res.arrayBuffer(); // all of it, so the whole file lands in the cache
     }, 4);
+  }
+
+  private async prepareSoon({ scenes, results }: { scenes: number; results: boolean }, onProgress?: (done: number, total: number) => void, cancelled?: () => boolean): Promise<void> {
+    const sounds = Autoclass.soundOrder({ beats: this.beats }, this.chunks, this.getGreeting());
+    const get = async (sound: Autoclass.LiveSound) => {
+      const urls = sound.src ? [Autoclass.lessonMediaUrl(this.origin, sound.src)] : await this.voiceUrls(sound.text);
+      if (Platform.OS !== "web") return; // only a browser keeps what it fetched
+      for (const url of urls) {
+        const res = await fetch(url);
+        if (res.ok) await res.arrayBuffer(); // all of it, so the whole file lands in the cache
+      }
+    };
+    const run = (queue: Autoclass.LiveSound[], lanes: number, after?: () => void) =>
+      Promise.all(
+        Array.from({ length: lanes }, async () => {
+          while (queue.length && !cancelled?.()) {
+            // The scene on now or a later one first: some may have been skipped.
+            const next = queue.findIndex((sound) => sound.scene >= Math.floor(this.time / Autoclass.SCENE));
+            await get(queue.splice(Math.max(0, next), 1)[0]!).catch(() => {});
+            after?.();
+          }
+        }),
+      );
+    const first = sounds.filter((sound) => sound.scene <= scenes);
+    const total = first.length;
+    let done = 0;
+    onProgress?.(0, total);
+    await run(first, 6, () => onProgress?.((done += 1), total));
+    // Few at a time: the line being said and its picture go before these.
+    const later = sounds.filter((sound) => sound.scene > scenes);
+    if (results) {
+      const played = new Set(sounds.map((sound) => sound.text));
+      for (const [text, voice] of Object.entries(this.voices)) if (voice.cached && !played.has(text)) later.push({ scene: Infinity, text });
+    }
+    void run(later, 3);
   }
 
   get currentTime() {
