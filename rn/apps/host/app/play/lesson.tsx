@@ -1,20 +1,25 @@
 // A lesson at home (app/autoclass.tsx LessonStage), and the page after it: play it again or go on to the next one
-// in the same room, so nobody has to scan again.
-import { useState } from "react";
+// in the same room, so nobody has to scan again. A solo player answers on this page and has no waiting room.
+import { useCallback, useState } from "react";
 import { Redirect } from "expo-router";
 import { Autoclass } from "@lango/core";
+import { useI18n } from "@lango/ui";
 import { AdultLook } from "../../src/AdultLesson.tsx";
 import { useHostSession } from "../../src/HostSession.tsx";
 import { nextLesson, useFamilyLessons, useStartFamily } from "../../src/familyLessons.ts";
 import { FamilyEnd } from "../../src/stage/FamilyEnd.tsx";
 import { nav } from "../../src/stage/Transition.tsx";
+import { useSoloSeat } from "../../src/useSoloSeat.ts";
 import { LessonStage } from "../autoclass.tsx";
 
 export default function FamilyLesson() {
-  const { room, course, origin, phoneLook, run, endRoom } = useHostSession();
+  const { t } = useI18n();
+  const { room, course, origin, phoneLook, run, endRoom, openSolo } = useHostSession();
   const { data: lessons } = useFamilyLessons();
   const { start, opening, error } = useStartFamily();
   const [round, setRound] = useState(0);
+  const seat = useSoloSeat({ origin, roomId: room.roomId, name: t("play.me"), on: openSolo && room.hosted });
+  const home = useCallback(() => void endRoom().then(() => nav.replace("/play")), [endRoom]);
   if (!room.roomId || !course?.lessonId) return <Redirect href="/play" />;
   const next = nextLesson(lessons, course);
   return (
@@ -29,19 +34,21 @@ export default function FamilyLesson() {
         socket={run.socket}
         roomId={room.roomId}
         participants={room.participants}
-        onLeave={() => nav.replace("/play/waiting")}
-        onDone={() => nav.replace("/play/waiting")}
-        end={({ totals, practice, stop }) => (
+        onLeave={openSolo ? home : () => nav.replace("/play/waiting")}
+        onDone={openSolo ? home : () => nav.replace("/play/waiting")}
+        solo={openSolo ? seat : undefined}
+        end={({ totals, tally, practice, stop }) => (
           <FamilyEnd
             course={course}
             totals={totals}
+            solo={openSolo ? tally : undefined}
             practice={practice}
             next={next}
             busy={opening}
             error={error}
             onAgain={() => void stop().then(() => setRound((n) => n + 1))}
             onNext={() => next && void stop().then(() => start(next))}
-            onHome={() => void stop().then(endRoom).then(() => nav.replace("/play"))}
+            onHome={() => void stop().then(home)}
           />
         )}
       />

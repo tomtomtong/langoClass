@@ -43,6 +43,7 @@ const ICONS = {
   settings: "M4 8h7M17 8h3M4 16h3M13 16h7",
   phone: "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2",
   talk: "M4 5h16v11h-9l-5 4v-4H4z",
+  tap: "M9 12V5.5a1.8 1.8 0 0 1 3.6 0V11l5 1.2a2 2 0 0 1 1.5 2.3L18.4 19a2.5 2.5 0 0 1-2.4 2h-4.2a3 3 0 0 1-2.3-1.1L5.6 15a1.6 1.6 0 0 1 2.3-2.2L9 13.8z",
 };
 export type LessonIconName = keyof typeof ICONS;
 
@@ -100,6 +101,7 @@ export function LessonShell({
   origin,
   paper,
   onStop,
+  stopBody,
   settings,
   bottom,
   scroll,
@@ -115,6 +117,8 @@ export function LessonShell({
   paper?: boolean;
   // Asks first, then ends the lesson; left out once it has ended.
   onStop?(): void;
+  // What happens then, when it is not the waiting room again.
+  stopBody?: string;
   settings?: ReactNode;
   bottom: ReactNode;
   // The end page: a list on the background, not the 16:9 stage.
@@ -193,7 +197,7 @@ export function LessonShell({
       <Confirm
         open={confirm}
         title={t("host.autoclassEndTitle")}
-        body={t("host.stopBody")}
+        body={stopBody || t("host.stopBody")}
         confirmLabel={t("host.autoclassEnd")}
         cancelLabel={t("host.stay")}
         onConfirm={() => {
@@ -330,7 +334,8 @@ const RATE_NAMES: Record<number, string> = { 0.8: "host.autoclassSpeedSlow", 1: 
 
 // Subtitles, how fast Tommy talks, music, how the students' phones look (the lesson's own, standard, light blue, or big type for older
 // learners), the background, and the places this class is linked to.
-export function LessonSettings({ look, origin, phones, onPhones, places }: { look: Look; origin: string; phones: string; onPhones(value: string): void; places?: ReactNode }) {
+// With no `onPhones` nobody answers on a phone.
+export function LessonSettings({ look, origin, phones, onPhones, places }: { look: Look; origin: string; phones: string; onPhones?(value: string): void; places?: ReactNode }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const adult = useAdultLook();
@@ -350,11 +355,11 @@ export function LessonSettings({ look, origin, phones, onPhones, places }: { loo
         <Chip label={t("settings.on")} active={!look.muted} onPress={() => look.muted && look.toggleMusic()} testID="lesson-music-on" />
         <Chip label={t("settings.off")} active={look.muted} onPress={() => !look.muted && look.toggleMusic()} testID="lesson-music-off" />
       </Setting>
-      <Setting label={t("host.autoclassPhones")}>
+      {onPhones && <Setting label={t("host.autoclassPhones")}>
         {Autoclass.PHONE_LOOKS.map((id) => (
           <Chip key={id || "lesson"} label={t(PHONE_NAMES[id])} active={phones === id} onPress={() => onPhones(id)} testID={`phones-${id || "lesson"}`} />
         ))}
-      </Setting>
+      </Setting>}
       <Setting label={t("host.autoclassBackground")}>
         {Autoclass.BACKGROUNDS.map((b) => {
           const own = adult && !b.id; // the lesson's own cream page

@@ -52,6 +52,8 @@ export type CourseSummary = {
   mine?: boolean;
   // The phones' language, for a lesson anyone can play with no login (publicLessons).
   phones?: string;
+  // One player can play it on one screen, with no phone (publicLessons).
+  solo?: boolean;
 };
 
 export type AutoclassSummary = {
@@ -273,6 +275,7 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
           emoji: typeof lesson.emoji === "string" ? lesson.emoji : "",
         }),
         phones: lesson.phones || "en",
+        solo: lesson.solo === true,
       }));
     },
     async openPublicRoom(lessonId: string): Promise<{ roomId: string; hostKey: string }> {

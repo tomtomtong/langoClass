@@ -1,4 +1,5 @@
-// The lessons a family can play with no login, and starting one: its room, then the waiting room.
+// The lessons a family can play with no login, and starting one: its room, then the waiting room. A solo player has
+// nobody to wait for, so their lesson opens at once.
 import { useCallback, useState } from "react";
 import { courseKey, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
@@ -26,9 +27,14 @@ export function nextLesson(lessons: CourseSummary[] | null, now: CourseSummary |
   return now && courseKey(next) === courseKey(now) ? null : next;
 }
 
+// Whether this lesson would be played alone: the player's choice, where the lesson can be.
+export function usePlaysSolo(course: CourseSummary | null | undefined): boolean {
+  return useHostSession().prefs.solo && !!course?.solo;
+}
+
 export function useStartFamily() {
   const { t } = useI18n();
-  const { openFamily } = useHostSession();
+  const { openFamily, prefs } = useHostSession();
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const start = useCallback(
@@ -37,15 +43,16 @@ export function useStartFamily() {
       setError("");
       setOpening(true);
       try {
-        await openFamily(course);
-        nav.replace("/play/waiting");
+        const solo = prefs.solo && !!course.solo;
+        await openFamily(course, solo);
+        nav.replace(solo ? "/play/lesson" : "/play/waiting");
       } catch (err: any) {
         setError(t(err?.status === 429 ? "play.busy" : "play.openFailed"));
       } finally {
         setOpening(false);
       }
     },
-    [opening, openFamily, t]
+    [opening, openFamily, prefs.solo, t]
   );
   return { start, opening, error };
 }

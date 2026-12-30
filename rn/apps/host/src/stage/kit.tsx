@@ -355,7 +355,9 @@ export function Dock({ children, left = 36 }: { children: ReactNode; left?: numb
 
 // The room bar on the exercise screens: room code, who is online, Settings and Sound.
 export function RoomBar({ withClass }: { withClass?: boolean }) {
-  const { room, classItem } = useHostSession();
+  const { room, classItem, openSolo } = useHostSession();
+  // Nobody joins the room of a player on their own.
+  if (FAMILY && openSolo) return <UtilityBar onSettings />;
   if (!room.roomId || FAMILY) return <UtilityBar roomCode={FAMILY ? room.roomId : undefined} />;
   const lobby = lobbyRows(classItem?.studentList || [], room.participants);
   return <UtilityBar className={withClass ? classItem?.name : undefined} roomCode={room.roomId} online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }} />;

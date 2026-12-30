@@ -34,8 +34,8 @@ const PREFS_KEY = `${KEYS}_prefs`;
 const AUTH_KEY = "lango_host_next_auth";
 // The open room, so a reload (or the app coming back) returns to it.
 const ROOM_KEY = `${KEYS}_room`;
-// hostKey, openedAt: a family room's (openFamily).
-type OpenRoom = { roomId: string; classItem: ClassItem | null; course: CourseSummary | null; hostKey?: string; openedAt?: number };
+// hostKey, openedAt, solo: a family room's (openFamily).
+type OpenRoom = { roomId: string; classItem: ClassItem | null; course: CourseSummary | null; hostKey?: string; openedAt?: number; solo?: boolean };
 // A room with no login closes by itself after three hours (worker/public-autoclass-room.js); one older than
 // this gets a new room for its next lesson, so it does not close in the middle of it.
 const FAMILY_ROOM_MAX_MS = 100 * 60 * 1000;
@@ -48,8 +48,9 @@ export type Last = { tab: HomeTab; classItem: ClassItem | null; course: CourseSu
 const RECENT_MAX = 12;
 
 // audioIsolation: the music goes quiet under videos and speech; upNextCards: the "Up next" card
-// between exercises (the old settings screen's two switches, both on at first).
-type Prefs = { locale: string; elderly: boolean; username: string; schoolCode: string; audioIsolation: boolean; upNextCards: boolean };
+// between exercises (the old settings screen's two switches, both on at first). solo: how the family host plays,
+// alone on this screen or together with phones.
+type Prefs = { locale: string; elderly: boolean; username: string; schoolCode: string; audioIsolation: boolean; upNextCards: boolean; solo: boolean };
 
 function deviceLocale(): string {
   try {
@@ -86,7 +87,10 @@ type HostSessionValue = {
   // Opens a room for the class; the room socket connects on its own.
   openRoom(classItem: ClassItem): Promise<void>;
   // The family host: a room for this lesson, with no login. A room that is already open takes it, so nobody scans again.
-  openFamily(course: CourseSummary): Promise<void>;
+  // One for a solo player (nobody scans in) is never shared with phones, nor the other way round.
+  openFamily(course: CourseSummary, solo?: boolean): Promise<void>;
+  // The open family room is a solo player's.
+  openSolo: boolean;
   endRoom(): Promise<void>;
   room: HostRoom;
   run: ExerciseRun;
@@ -116,6 +120,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
       schoolCode: saved.schoolCode || "",
       audioIsolation: saved.audioIsolation !== false,
       upNextCards: saved.upNextCards !== false,
+      solo: saved.solo === true,
     };
   });
   const [saved] = useState(() => loadJson<OpenRoom | null>(ROOM_KEY, null));
@@ -144,7 +149,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     [remember]
   );
   const [roomId, setRoomId] = useState((user || FAMILY) && saved?.roomId ? saved.roomId : "");
-  const [seat, setSeat] = useState({ hostKey: saved?.hostKey || "", openedAt: saved?.openedAt || 0 });
+  const [seat, setSeat] = useState({ hostKey: saved?.hostKey || "", openedAt: saved?.openedAt || 0, solo: saved?.solo === true });
   useEffect(() => {
     if (roomId) saveJson(ROOM_KEY, { roomId, classItem, course, ...(FAMILY ? seat : {}) });
     else removeKey(ROOM_KEY);
@@ -250,17 +255,17 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
   );
 
   const openFamily = useCallback(
-    async (next: CourseSummary) => {
+    async (next: CourseSummary, solo = false) => {
       if (!next.lessonId) return;
-      if (!roomId || Date.now() - seat.openedAt > FAMILY_ROOM_MAX_MS) {
+      if (!roomId || seat.solo !== solo || Date.now() - seat.openedAt > FAMILY_ROOM_MAX_MS) {
         const opened = await api.openPublicRoom(next.lessonId);
         if (roomId) await endRoom();
-        setSeat({ hostKey: opened.hostKey, openedAt: Date.now() });
+        setSeat({ hostKey: opened.hostKey, openedAt: Date.now(), solo });
         setRoomId(opened.roomId);
       }
       setCourse(next);
     },
-    [api, roomId, seat.openedAt, endRoom, setCourse]
+    [api, roomId, seat, endRoom, setCourse]
   );
 
   const signOut = useCallback(async () => {
@@ -291,7 +296,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     return createI18n({ locale, messages: MESSAGES, overlays: [prefs.elderly ? elderlyMessages[locale] : undefined, FAMILY ? familyMessages[locale] : undefined] });
   }, [prefs.locale, prefs.elderly]);
 
-  const value: HostSessionValue = { origin, api, user, prefs, phoneLook, setPrefs, signIn, signOut, classItem, course, setCourse, last, setLastTab, openRoom, openFamily, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
+  const value: HostSessionValue = { origin, api, user, prefs, phoneLook, setPrefs, signIn, signOut, classItem, course, setCourse, last, setLastTab, openRoom, openFamily, openSolo: seat.solo, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
   return (
     <HostSessionContext.Provider value={value}>
       <ThemeProvider variant={prefs.elderly ? "hk-elderly" : "default"}>

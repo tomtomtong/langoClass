@@ -17,6 +17,9 @@
 // and it plays when the scene on screen is over (never in the middle of one), or at once in Q&A time: lead-in, the question read out, the answer lighting up, lead-out.
 //   Several places at once: rooms on the same lesson link up by a group code (by themselves, on the
 // same lesson and day); a place with no answer of its own now and then plays another place's.
+//   Solo: one player, who answers on this screen (useSoloSeat.ts sends the answers, as a phone would). The room
+// marks them as usual, but there are no results pages: the lesson goes straight on to Tommy's answer. What a phone
+// would record is said out loud.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { Autoclass, createServerClock, quizFromExercise, type LeaderboardRow, type Participant, type RoomSocket } from "@lango/core";
@@ -51,6 +54,8 @@ export type Live = {
   // A play-along machine: how far the class has got (the big machine follows), of how many steps.
   lead?: number;
   steps?: number;
+  // Solo: how the player's answer went.
+  mine?: "right" | "wrong";
 };
 // A poll on screen: the bars are each option's share of the class.
 export type PollView = { question: string; options: string[]; counts: number[]; shares: number[]; voters: number; phase?: "vote" | "result" | "hands"; summary?: string; picked?: number };
@@ -150,6 +155,7 @@ export function useAutoclass({
   player,
   participants,
   groupCode = "",
+  solo = false,
 }: {
   socket: RoomSocket;
   roomId: string;
@@ -159,6 +165,8 @@ export function useAutoclass({
   participants: Participant[];
   // Typed by the teacher: four digits, "off", or nothing to link up with the same lesson today.
   groupCode?: string;
+  // One player, on this screen. It stays the same while the lesson is open.
+  solo?: boolean;
 }) {
   const people = useRef(participants);
   people.current = participants;
@@ -171,6 +179,7 @@ export function useAutoclass({
   const [live, setLive] = useState<Live | null>(null);
   const [result, setResult] = useState<ResultView | null>(null);
   const [totals, setTotals] = useState<LeaderboardRow[]>([]);
+  const [tally, setTally] = useState<Autoclass.SoloTally>({ right: 0, total: 0 });
   const [paused, setPaused] = useState(false);
   const [poll, setPoll] = useState<PollView | null>(null);
   const [tutorCard, setTutorCard] = useState<TutorView | null>(null);
@@ -232,8 +241,9 @@ export function useAutoclass({
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data?.message || `No lesson "${lessonId}".`);
         if (!alive) return;
-        const live = Autoclass.liveLesson(data);
+        const live = Autoclass.liveLesson(data, { solo });
         player.load(lessonOrigin, data, live);
+        if (solo) player.setTimeline(live, Autoclass.isPhoneOnly);
         payload.current = data;
         setLecture(false);
         setLesson(live.lesson);
@@ -253,14 +263,14 @@ export function useAutoclass({
     return () => {
       alive = false;
     };
-  }, [lessonOrigin, lessonId, player]);
+  }, [lessonOrigin, lessonId, player, solo]);
 
   // Interactive, or a lecture: chosen before Start, for this class only.
   const chooseLecture = useCallback(
     (on: boolean) => {
       if (s.started || !payload.current) return;
       const live = Autoclass.liveLesson(payload.current, { lecture: on });
-      player.setTimeline(live, on);
+      player.setTimeline(live, on ? Autoclass.isPhoneTask : null);
       setLesson(live.lesson);
       setLecture(on);
     },
@@ -316,12 +326,12 @@ export function useAutoclass({
       s.quiz = null;
       s.cueIndex += 1;
       const results = payload?.results || [];
-      s.pendingResult = cue.result && results.length ? { cue, payload } : null;
+      s.pendingResult = cue.result && results.length && !solo ? { cue, payload } : null;
       void watch();
       setLive((prev) => (prev ? { ...prev, endsAt: null } : prev));
       resume(cue);
     },
-    [watch, resume]
+    [watch, resume, solo]
   );
 
   // ---- Open questions (cue.ask) ----
@@ -475,7 +485,7 @@ export function useAutoclass({
       const teaches = !!p.explain?.length;
       const ended = run.hands ? null : await emit(
         "end_poll",
-        teaches
+        teaches || solo
           ? {}
           : {
               lesson: {
@@ -491,7 +501,8 @@ export function useAutoclass({
         run.voters = Number(ended.voters) || run.voters;
         run.counts = ended.counts;
       }
-      setPoll({
+      // Solo: no results page and no line about what most people chose, only the teaching scene of the pick.
+      if (!solo) setPoll({
         question: p.question,
         options: p.options,
         counts: run.counts,
@@ -514,11 +525,11 @@ export function useAutoclass({
         // The results page with Tommy's line on the top choice (or the tie), then each pick's
         // teaching scene in the video; finishPoll jumps past the others.
         const tie = picks.length > 1;
-        const line = tie ? { text: p.tieText, audio: p.tieAudio } : { text: p.explain![picks[0]].winText, audio: p.explain![picks[0]].winAudio };
+        const line = solo ? {} as { text?: string; audio?: string } : tie ? { text: p.tieText, audio: p.tieAudio } : { text: p.explain![picks[0]].winText, audio: p.explain![picks[0]].winAudio };
         if (line.text) setPoll((prev) => (prev ? { ...prev, summary: line.text } : prev));
         if (line.audio) await readPollLine(media(line.audio));
         if (run.aborted || s.quiz !== run) return;
-        await hold(700);
+        if (!solo) await hold(700);
         if (run.aborted || s.quiz !== run) return;
         setPoll(null);
         setStatus("playing");
@@ -541,6 +552,10 @@ export function useAutoclass({
           if (run.aborted || s.quiz !== run) return;
         }
         player.pause();
+        finishPoll(cue);
+        return;
+      }
+      if (solo) {
         finishPoll(cue);
         return;
       }
@@ -568,7 +583,7 @@ export function useAutoclass({
       await hold(done ? 800 : Autoclass.POLL_HOLD_MS);
       finishPoll(cue);
     },
-    [emit, lesson, media, finishPoll, readPollLine]
+    [emit, lesson, media, finishPoll, readPollLine, solo]
   );
 
   const runPoll = useCallback(
@@ -679,11 +694,17 @@ export function useAutoclass({
       setTotals([...s.totals.entries()].map(([id, e]) => ({ id, name: e.name, score: e.score })).sort((a, b) => b.score - a.score));
       const here = new Set(people.current.filter((p) => p.online !== false).map((p) => p.userId));
       const results = Autoclass.spellResults(players, Autoclass.spellOf(cue)!.words.length, here);
-      s.pendingResult = ended && results.length && cue.result ? { cue, payload: { results, correctIndex: 0, words: ended.words || [] } } : null;
+      if (solo && ended) {
+        const words = Autoclass.spellOf(cue)!.words.length;
+        const right = Math.max(0, ...players.map((p) => p.solved));
+        setTally((prev) => ({ right: prev.right + right, total: prev.total + words }));
+        setLive((prev) => (prev ? { ...prev, mine: right >= words ? "right" : undefined } : prev));
+      }
+      s.pendingResult = ended && results.length && cue.result && !solo ? { cue, payload: { results, correctIndex: 0, words: ended.words || [] } } : null;
       setLive((prev) => (prev ? { ...prev, endsAt: null, phase: "timeUp", answered: results.filter((r) => r.correct).length, total: results.length } : prev));
       resume(cue);
     },
-    [emit, resume]
+    [emit, resume, solo]
   );
 
   // Time is up, or everyone has spelled every word: end the race and keep its results.
@@ -821,6 +842,7 @@ export function useAutoclass({
       const kind = Autoclass.cueKind(cue);
       if (kind === "qa") return runQaRef.current(cue);
       if (lecture && kind !== "poll" && kind !== "other") return runLecture(cue);
+      if (solo && (kind === "ask" || kind === "speak")) return runLecture(cue);
       if (kind === "appliance") return runAppliance(cue);
       if (kind === "ask" || kind === "speak") return runAsk(cue);
       if (kind === "poll") return runPoll(cue);
@@ -847,7 +869,7 @@ export function useAutoclass({
         setTimeout(() => finishCue(null), 2500);
       }
     },
-    [player, socket, roomId, startGame, finishCue, runAsk, runPoll, runSpell, lecture, runLecture]
+    [player, socket, roomId, startGame, finishCue, runAsk, runPoll, runSpell, lecture, runLecture, solo]
   );
 
   useEffect(() => {
@@ -868,10 +890,10 @@ export function useAutoclass({
     const onCount = ({ answered = 0, total = 0 }: any = {}) => {
       const run = s.quiz;
       if (run?.kind !== "mc" || !total) return;
-      // A pop for each answer; a fanfare when the last one is in.
+      // A pop for each answer; a fanfare when the last one is in (not for one player, whose answer may be wrong).
       const everyone = answered >= total;
-      if (everyone && !run.everyone) for (const sound of Autoclass.resultSounds("everyoneIn")) playEffect(media(sound.src), sound.volume);
-      else if (!everyone && answered > run.answered) playEffect(media(POP_SOUND), 0.6);
+      if (everyone && !run.everyone && !solo) for (const sound of Autoclass.resultSounds("everyoneIn")) playEffect(media(sound.src), sound.volume);
+      else if ((!everyone || solo) && answered > run.answered) playEffect(media(POP_SOUND), 0.6);
       run.answered = answered;
       run.everyone = everyone;
       setLive((prev) => ({ answered, total, everyone, endsAt: prev?.endsAt ?? null, phase: "mc", names: [] }));
@@ -889,6 +911,12 @@ export function useAutoclass({
       setTotals([...s.totals.entries()].map(([id, e]) => ({ id, name: e.name, score: e.score })).sort((a, b) => b.score - a.score));
       const answered = (payload?.results || []).filter((r: any) => r.answerIndex != null).length;
       setLive((prev) => (prev ? { ...prev, answered, total: (payload?.results || []).length, endsAt: null } : prev));
+      if (solo) {
+        const right = (payload?.results || []).some((r: any) => r.correct);
+        player.missed = !right;
+        setTally((prev) => ({ right: prev.right + (right ? 1 : 0), total: prev.total + 1 }));
+        setLive((prev) => (prev ? { ...prev, mine: right ? "right" : answered ? "wrong" : undefined } : prev));
+      }
       // Close the one-question game so its scores are saved, then back to "watch"; never wait long.
       const closed = new Promise((resolve) => socket.once("game_finished", resolve));
       emit("next_question").catch(() => {});
@@ -1018,7 +1046,7 @@ export function useAutoclass({
       socket.off("result_cheer", onCheer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [socket, roomId, emit, clock, finishCue, finishAsk, closePoll, closeSpell, closeAppliance, media]);
+  }, [socket, roomId, emit, clock, finishCue, finishAsk, closePoll, closeSpell, closeAppliance, media, solo]);
 
   // ---- Results ----
   const wait = (run: Run, ms: number) =>
@@ -1680,5 +1708,5 @@ export function useAutoclass({
     if (s.started) await emit("end_room_exercise", { exerciseId: Autoclass.watchExercise(lesson).id, exerciseType: "video" }).catch(() => {});
   }, [player, emit, lesson, syncAsking]);
 
-  return { lesson, error, status, prepare, reading, live, result, totals, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, lecture, chooseLecture, pickHands, start, skip, togglePause, stop };
+  return { lesson, error, status, prepare, reading, live, result, totals, tally, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, lecture, chooseLecture, pickHands, start, skip, togglePause, stop };
 }

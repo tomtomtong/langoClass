@@ -36,7 +36,8 @@ export class LiveLessonPlayer {
   speaker = "";
   scene = 0;
   scenes = 0;
-  private lecture = false; // sentences about answering on the phones are left out
+  private skips: ((sentence: string) => boolean) | null = null; // which sentences are left out: those about answering on the phones
+  missed = false; // a solo player got the question just closed wrong: no cheer over the right answer
   private lessonAudio: any = null; // script.audio: the lesson's own sound cues and tracks
   private quietUntil = 0; // the lesson's own "enter" sound has just played: no shared page turn over it
   private time = 0;
@@ -73,11 +74,11 @@ export class LiveLessonPlayer {
     this.setTimeline(live);
   }
 
-  // The lesson as it will play, from its start: also when the teacher picks lecture mode before Start. The voices
+  // The lesson as it will play, from its start: also when the teacher picks lecture mode before Start, or one player plays alone. The voices
   // got ready so far stay.
-  setTimeline(live: Autoclass.LiveLesson, lecture = false) {
+  setTimeline(live: Autoclass.LiveLesson, skips: ((sentence: string) => boolean) | null = null) {
     this.gen += 1;
-    this.lecture = lecture;
+    this.skips = skips;
     this.prefetchPictures(live.beats);
     this.beats = live.beats;
     this.lines = live.lines;
@@ -244,6 +245,7 @@ export class LiveLessonPlayer {
     const scene = Autoclass.sceneAt(t, this.scenes);
     if (scene === this.scene) return;
     this.scene = scene;
+    this.missed = false;
     this.setCaption("");
     this.emit("scene", scene);
   }
@@ -267,6 +269,7 @@ export class LiveLessonPlayer {
 
   // A moment's sound: the lesson's own if it gave one, else the shared file the beat names (if any).
   private playCue(beat: Autoclass.LiveBeat) {
+    if (this.missed && beat.cue === "reveal") return;
     const own = beat.cue ? this.lessonAudio?.sfx?.[beat.cue] : null;
     if (own && typeof own.src === "string" && own.src) {
       if (beat.cue === "enter") this.quietUntil = Date.now() + 900;
@@ -367,10 +370,10 @@ export class LiveLessonPlayer {
     if (text) await this.say(text, [], () => gen === this.gen, true);
   }
 
-  // `prompt`: a line that may tell the class to use the phones, which a lecture does not.
+  // `prompt`: a line that may tell the class to use the phones, which a lecture and a solo player do not.
   private async say(text: string, marks: { at: number; view: Autoclass.LiveView }[], live: () => boolean, prompt = false, recorded?: Autoclass.LiveBeat["recorded"]): Promise<boolean> {
     const all = this.chunksOf(text);
-    const chunks = prompt && this.lecture ? all.filter((c) => !Autoclass.isPhoneTask(c.text)) : all;
+    const chunks = prompt && this.skips ? all.filter((c) => !this.skips!(c.text) && !(this.missed && Autoclass.isPraise(c.text))) : all;
     if (!chunks.length) return live();
     this.warm(text); // every chunk at once, so the next is ready while this one plays
     this.prefetch(text);

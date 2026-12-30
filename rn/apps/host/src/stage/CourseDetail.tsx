@@ -1,6 +1,7 @@
 // A course opened from the Courses tab, in the standard look: the picture pressed in the rows flies
 // up and becomes the big one here, and flies back on Back. Beside it: what is inside the course,
 // which class takes it, and Start.
+import type { ReactNode } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import { exerciseSubtitleKey, sectionExercises, type ClassItem, type CmsSection, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
@@ -25,6 +26,7 @@ export function CourseDetail({
   onClass = () => {},
   group = NO_GROUP,
   steps,
+  mode,
   startLabel,
   opening,
   canStart,
@@ -45,6 +47,8 @@ export function CourseDetail({
   group?: { code: string; ok: boolean; shown: boolean; onCode: (code: string) => void; onToggle: () => void };
   // How to play, in place of the class and the group (the family host has neither).
   steps?: string[];
+  // The choice above the steps: together or alone (PlayMode.tsx).
+  mode?: ReactNode;
   startLabel?: string;
   opening: boolean;
   canStart: boolean;
@@ -122,7 +126,7 @@ export function CourseDetail({
           </>
         )}
         {steps ? (
-          <HowTo steps={steps} />
+          <HowTo steps={steps} mode={mode} />
         ) : (
           <>
             <T size={30} color={C.title} accessibilityRole="header">
@@ -218,13 +222,14 @@ export function CourseDetail({
 }
 
 // The steps of "How to play", numbered.
-export function HowTo({ steps }: { steps: string[] }) {
+export function HowTo({ steps, mode }: { steps: string[]; mode?: ReactNode }) {
   const { t } = useI18n();
   return (
     <>
       <T size={34} color={C.title} style={{ lineHeight: 46 }} accessibilityRole="header">
         {t("play.howTitle")}
       </T>
+      {mode}
       <View style={{ flex: 1, gap: 14 }}>
         {steps.map((step, index) => (
           <View key={step} style={[s.unit, { flexGrow: 1, alignItems: "center" }]}>
