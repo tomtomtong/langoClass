@@ -348,7 +348,7 @@ export class LiveLessonPlayer {
     if (beat.say) {
       const line = (beat.greetings && this.getGreeting()) || beat.say;
       if (!(await this.say(line, beat.marks || [], live, beat.prompt, beat.recorded))) return false;
-      await sleep(BEAT_GAP_MS * this.pace);
+      await sleep(beat.gap ?? BEAT_GAP_MS * this.pace);
     }
     if (beat.clip) {
       // Cut off by a pause, it plays from its start again, as a line does.

@@ -4,6 +4,9 @@
   "title": "Before the First Call",
   "theme": "mist",
   "visualStyle": "editorial-news",
+  "pace": {
+    "point": 0.5
+  },
   "eyebrow": "Lango IELTS · Life & Work · Lesson 01",
   "voice": {
     "language": "en-US",
@@ -246,9 +249,9 @@
         {
           "emoji": "02",
           "home": "What they listen for",
-          "sentence": "Can you keep going? Is it clear? Is the grammar right?",
+          "sentence": "What do you say? Can you keep going? Is it clear and correct?",
           "chip": "MARKS",
-          "say": "The examiner listens to how easily you keep going, your vocabulary, your grammar, and your pronunciation. Nobody checks if your story is exciting."
+          "say": "What you say matters. Answer the question and add real details. The examiner also listens to how easily you keep going, your vocabulary, your grammar, and your pronunciation."
         },
         {
           "emoji": "03",
