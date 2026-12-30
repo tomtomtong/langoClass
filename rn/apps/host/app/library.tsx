@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Redirect } from "expo-router";
 import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
-import { Autoclass, autoclassCourse, courseKey, exerciseSubtitleKey, sectionExercises, type ClassItem, type CmsExercise, type CmsSection, type CourseSummary } from "@lango/core";
+import { Autoclass, autoclassCourse, courseKey, exerciseSubtitleKey, sectionExercises, tagFilters, type ClassItem, type CmsExercise, type CmsSection, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Field } from "../src/kit.tsx";
@@ -251,7 +251,7 @@ export default function Library() {
               </T>
             </View>
           )}
-          {!!courses?.length && <CourseRows hero={hero} heroLabel={pick ? t("library.pick") : recent[0] ? t("home.continue") : ""} rows={rows} countLine={countLine} onOpen={openCourse} />}
+          {!!courses?.length && <CourseRows hero={hero} heroLabel={pick ? t("library.pick") : recent[0] ? t("home.continue") : ""} rows={rows} filter={{ courses, tags: tagFilters(courses) }} countLine={countLine} onOpen={openCourse} />}
           {!!loadError && !courses && (
             <View style={{ position: "absolute", top: 320, left: 0, right: 0, alignItems: "center", gap: 16 }}>
               <Toast text={loadError} tone="wrong" />
