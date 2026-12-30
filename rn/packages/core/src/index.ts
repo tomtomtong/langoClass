@@ -21,4 +21,6 @@ export * from "./host/oldHost.ts";
 export * from "./host/progress.ts";
 export * from "./host/preview.ts";
 export * from "./host/courseThemes.ts";
+export * from "./host/courseTags.ts";
+export * from "./host/knownCourses.ts";
 export * as Autoclass from "./autoclass/index.ts";

@@ -6,11 +6,12 @@
 // with the rows, shrinking and fading as it goes, so the rows get the whole screen.
 // The course picker of a class in progress (src/stage/CoursesStage.tsx) is the same list, with how
 // far the class got in each course.
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { courseKey, episodeOf, libraryRows, themeRows, type CourseSummary, type LibraryRow, type RowLook } from "@lango/core";
+import { courseKey, courseTags, episodeOf, libraryRows, themeRows, type CourseSummary, type CourseTag, type LibraryRow, type RowLook } from "@lango/core";
 import { useI18n } from "@lango/ui";
+import { FocusPressable } from "../FocusPressable.tsx";
 import { Tick } from "./charts.tsx";
 import { C, PillButton, STAGE_H, T } from "./kit.tsx";
 import { Enter, prefersReducedMotion } from "./Impact.tsx";
@@ -55,6 +56,7 @@ export function CourseRows({
   hero,
   heroLabel,
   rows,
+  filter,
   countLine,
   onOpen,
   shareOf = () => null,
@@ -68,6 +70,8 @@ export function CourseRows({
   // What the banner is: "Today's pick", or nothing for the first course.
   heroLabel: string;
   rows: CourseRow[];
+  // The courses to filter and the tags to do it with (tagFilters); no filter without it.
+  filter?: { courses: CourseSummary[]; tags: CourseTag[] };
   countLine: (course: CourseSummary) => string;
   // `from`: the pressed picture's place in the window, for it to fly from (src/stage/CourseDetail.tsx).
   onOpen: (course: CourseSummary, from: Box | null) => void;
@@ -99,8 +103,25 @@ export function CourseRows({
   const y = useRef(new Animated.Value(0)).current;
   // What is inside, and that it is an autoclass lesson: the card has no badge over its picture.
   const metaLine = (course: CourseSummary) => (course.lessonId ? `${t("host.autoclass")} · ${countLine(course)}` : countLine(course));
-  // As the banner scrolls out it lags behind the rows (they slide over it), shrinks and fades.
+  // On a card: its first three tags, all that a small one has room for, and what is inside when there
+  // is nothing to say but how it is taught.
+  const tagLine = (course: CourseSummary) => {
+    const tags = courseTags(course).slice(0, 3).map((tag) => t(`library.tag.${tag}`));
+    return tags.length > 1 ? tags.join(" · ") : metaLine(course);
+  };
+  const [picked, setPicked] = useState<CourseTag | null>(null);
+  // The tag can go when the list is loaded again.
+  const tag = picked && filter?.tags.includes(picked) ? picked : null;
+  const found = tag ? filter!.courses.filter((course) => courseTags(course).includes(tag)) : [];
   const still = prefersReducedMotion();
+  // A tag brings the filter to the top, out from under the banner, so the courses get the screen.
+  const page = useRef<ScrollView>(null);
+  const under = hero ? high + (tabBar ? 28 : 20) : 0;
+  const pick = (next: CourseTag | null) => {
+    setPicked(next);
+    if (next) page.current?.scrollTo({ y: under, animated: !still });
+  };
+  // As the banner scrolls out it lags behind the rows (they slide over it), shrinks and fades.
   const away = still
     ? undefined
     : {
@@ -112,6 +133,7 @@ export function CourseRows({
       };
   return (
     <Animated.ScrollView
+      ref={page}
       style={[s.scroller, { top: top - EDGE, height: (tabBar ? STAGE_H - 104 : FOOT) - top + EDGE }, tabBar ? FADE_Y : FADE_Y_LOW]}
       contentContainerStyle={{ paddingTop: EDGE, paddingBottom: bottom }}
       onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: false, listener: onScrolled })}
@@ -160,11 +182,23 @@ export function CourseRows({
           </Enter>
         </Animated.View>
       )}
-      <View style={{ gap: 26 }}>
-        {rows.map((row, index) => (
-          <Row key={row.key} row={row} index={index} metaLine={metaLine} onOpen={onOpen} shareOf={shareOf} cardId={cardId} />
-        ))}
-      </View>
+      {!!filter?.tags.length && <Filter tags={filter.tags} on={tag} onPick={pick} />}
+      {tag ? (
+        <Enter key={tag} style={s.found} from={{ y: 18 }} duration={400} ease="expo">
+          <RowHead title={t(`library.tag.${tag}`)} count={found.length} />
+          <View style={s.grid}>
+            {found.map((course) => (
+              <CardButton key={courseKey(course)} course={course} look="wide" meta={tagLine(course)} share={shareOf(course)} onOpen={onOpen} testID={cardId("filter", courseKey(course))} />
+            ))}
+          </View>
+        </Enter>
+      ) : (
+        <View style={{ gap: 26 }}>
+          {rows.map((row, index) => (
+            <Row key={row.key} row={row} index={index} metaLine={tagLine} onOpen={onOpen} shareOf={shareOf} cardId={cardId} />
+          ))}
+        </View>
+      )}
     </Animated.ScrollView>
   );
 }
@@ -178,8 +212,22 @@ function ShareBar({ share, height }: { share: number; height: number }) {
   );
 }
 
+function RowHead({ title, count, children }: { title: string; count: number; children?: ReactNode }) {
+  return (
+    <View style={s.rowHead}>
+      <T size={34} color="#FFFFFF" style={s.glow} accessibilityRole="header">
+        {title}
+      </T>
+      <T w={800} size={22} color="rgba(255,255,255,0.8)" style={s.glow}>
+        {count}
+      </T>
+      <View style={{ flex: 1 }} />
+      {children}
+    </View>
+  );
+}
+
 function Row({ row, index, metaLine, onOpen, shareOf, cardId }: { row: CourseRow; index: number; metaLine: (course: CourseSummary) => string; onOpen: (course: CourseSummary, from: Box | null) => void; shareOf: ShareOf; cardId: (row: string, key: string) => string }) {
-  const pictures = useRef(new Map<string, View | null>());
   const look = row.look ?? "wide";
   const card = CARD[look];
   const { t } = useI18n();
@@ -196,21 +244,14 @@ function Row({ row, index, metaLine, onOpen, shareOf, cardId }: { row: CourseRow
   const scroll = (dir: 1 | -1) => list.current?.scrollTo({ x: Math.max(0, x + dir * page), animated: true });
   return (
     <Enter from={{ y: 18 }} delay={120 + index * 80} duration={500} ease="expo">
-      <View style={s.rowHead}>
-        <T size={34} color="#FFFFFF" style={s.glow} accessibilityRole="header">
-          {row.title}
-        </T>
-        <T w={800} size={22} color="rgba(255,255,255,0.8)" style={s.glow}>
-          {row.courses.length}
-        </T>
-        <View style={{ flex: 1 }} />
+      <RowHead title={row.title} count={row.courses.length}>
         {overflows && (
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Arrow dir={-1} on={canLeft} label={t("common.back")} onPress={() => scroll(-1)} testID={`row-${row.key}-left`} />
             <Arrow dir={1} on={canRight} label={t("common.next")} onPress={() => scroll(1)} testID={`row-${row.key}-right`} />
           </View>
         )}
-      </View>
+      </RowHead>
       <ScrollView
         ref={list}
         horizontal
@@ -222,25 +263,53 @@ function Row({ row, index, metaLine, onOpen, shareOf, cardId }: { row: CourseRow
         scrollEventThrottle={32}
         contentContainerStyle={{ gap: GAP, paddingHorizontal: SIDE, paddingVertical: 16 }}
       >
-        {row.courses.map((course) => {
-          const share = shareOf(course);
-          return (
-          <Pressable
-            key={courseKey(course)}
-            onPress={() => measure(pictures.current.get(courseKey(course)), (from) => onOpen(course, from))}
-            accessibilityRole="button"
-            accessibilityLabel={[course.name, course.lessonId ? t("host.autoclass") : "", share?.line].filter(Boolean).join(" · ")}
-            testID={cardId(row.key, courseKey(course))}
-            style={({ pressed, focused, hovered }: any) => [{ width: card }, LIFT, NO_OUTLINE, (pressed || focused || hovered) && s.cardLift]}
-          >
-            {({ pressed, focused }: any) => (
-              <Card course={course} look={look} meta={metaLine(course)} share={share} focused={pressed || focused} picture={(view) => void pictures.current.set(courseKey(course), view)} />
-            )}
-          </Pressable>
-          );
-        })}
+        {row.courses.map((course) => (
+          <CardButton key={courseKey(course)} course={course} look={look} meta={metaLine(course)} share={shareOf(course)} onOpen={onOpen} testID={cardId(row.key, courseKey(course))} />
+        ))}
       </ScrollView>
     </Enter>
+  );
+}
+
+// A card to press; it opens the course from its own picture.
+function CardButton({ course, look, meta, share, onOpen, testID }: { course: CourseSummary; look: RowLook; meta: string; share: CourseShare | null; onOpen: (course: CourseSummary, from: Box | null) => void; testID: string }) {
+  const { t } = useI18n();
+  const picture = useRef<View | null>(null);
+  return (
+    <Pressable
+      onPress={() => measure(picture.current, (from) => onOpen(course, from))}
+      accessibilityRole="button"
+      accessibilityLabel={[course.name, course.lessonId ? t("host.autoclass") : "", share?.line].filter(Boolean).join(" · ")}
+      testID={testID}
+      style={({ pressed, focused, hovered }: any) => [{ width: CARD[look] }, LIFT, NO_OUTLINE, (pressed || focused || hovered) && s.cardLift]}
+    >
+      {({ pressed, focused }: any) => <Card course={course} look={look} meta={meta} share={share} focused={pressed || focused} picture={(view) => void (picture.current = view)} />}
+    </Pressable>
+  );
+}
+
+// The filter: one button for each tag worth having, in a line that scrolls sideways. One is on at a
+// time; pressing it again, or "All", brings the rows back.
+function Filter({ tags, on, onPick }: { tags: CourseTag[]; on: CourseTag | null; onPick: (tag: CourseTag | null) => void }) {
+  const { t } = useI18n();
+  return (
+    <ScrollView horizontal style={[FADE_X, s.filter]} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: SIDE, paddingVertical: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t("library.filter")}>
+      {[null, ...tags].map((tag) => (
+        <FocusPressable
+          key={tag ?? "all"}
+          onPress={() => onPick(tag === on ? null : tag)}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: tag === on }}
+          aria-checked={tag === on}
+          testID={`library-filter-${tag ?? "all"}`}
+          style={({ pressed, focused, hovered }: any) => [s.chip, NO_OUTLINE, hovered && s.chipHover, tag === on && s.chipOn, (pressed || focused) && s.chipFocus]}
+        >
+          <T w={800} size={24} color={tag === on ? C.primaryDeep : "#FFFFFF"} style={{ lineHeight: 32 }}>
+            {t(tag ? `library.tag.${tag}` : "library.all")}
+          </T>
+        </FocusPressable>
+      ))}
+    </ScrollView>
   );
 }
 
@@ -366,6 +435,16 @@ const s = StyleSheet.create({
   heroGlow: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   heroPoster: { position: "absolute", top: 0, right: 0 },
   heroText: { justifyContent: "center", paddingLeft: 56, paddingRight: 32 },
+  // It ends before the sound button, which is beside it once the banner is scrolled away.
+  filter: { marginBottom: 14, marginRight: 90 },
+  chip: { height: 56, borderRadius: 28, paddingHorizontal: 21, justifyContent: "center", borderWidth: 3, borderColor: "transparent", backgroundColor: "rgba(255,255,255,0.14)" },
+  chipHover: { backgroundColor: "rgba(255,255,255,0.24)" },
+  chipOn: { backgroundColor: "#FFFFFF" },
+  chipFocus: { borderColor: C.yellow },
+  // High enough to scroll the banner away, however few courses there are.
+  found: { minHeight: 780 },
+  // Four wide cards to a line.
+  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 34, paddingHorizontal: SIDE, paddingTop: 16 },
   rowHead: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: SIDE, marginBottom: 4 },
   // Row titles sit on the dimmed picture (app/library.tsx), so they are white with a dark shadow.
   glow: { textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
