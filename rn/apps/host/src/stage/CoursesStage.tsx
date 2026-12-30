@@ -4,7 +4,7 @@
 import { StyleSheet, View } from "react-native";
 import { courseKey, courseToContinue, type CourseProgress, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
-import { CourseRows, type CourseRow, type CourseShare } from "./CourseRows.tsx";
+import { CourseRows, themedRows, type CourseRow, type CourseShare } from "./CourseRows.tsx";
 import { C, PillButton, RoomBar, Stage, T, Toast } from "./kit.tsx";
 import { Enter } from "./Impact.tsx";
 import { Night } from "./Night.tsx";
@@ -48,8 +48,7 @@ export function CoursesStage({
   const others = recent.filter((course) => course !== hero);
   const rows: CourseRow[] = [
     { key: "recent", title: t("library.recent"), courses: others },
-    { key: "mine", title: t("library.myCourses"), courses: list.filter((course) => !course.lessonId) },
-    { key: "autoclass", title: t("host.autoclass"), courses: list.filter((course) => !!course.lessonId) },
+    ...themedRows(list, t),
   ].filter((row) => row.courses.length);
   // A course can be in two rows; its first card has the plain id.
   const firstRow = new Map<string, string>();

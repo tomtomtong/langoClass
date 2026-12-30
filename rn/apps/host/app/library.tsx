@@ -13,7 +13,7 @@ import { Field } from "../src/kit.tsx";
 import { PillButton, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
 import { prefersReducedMotion } from "../src/stage/Impact.tsx";
 import { web } from "../src/stage/css.ts";
-import { CourseRows, type Box, type CourseRow } from "../src/stage/CourseRows.tsx";
+import { CourseRows, themedRows, type Box, type CourseRow } from "../src/stage/CourseRows.tsx";
 import { CourseDetail } from "../src/stage/CourseDetail.tsx";
 import { StageTabBar } from "../src/HomeTabs.tsx";
 import { doneLinkLesson, linkLesson, linkLessonClass } from "../src/oldHost.ts";
@@ -139,7 +139,8 @@ export default function Library() {
     return sub.text || (sub.key ? t(sub.key) : "");
   };
 
-  // The rows: what was used lately, the autoclass lessons, the teacher's own, then everything.
+  // The rows: what was used lately, each theme, the teacher's own, then everything. The elderly look
+  // lays its rows out in full, so there the autoclass lessons are one row and nothing comes twice.
   const byKey = new Map((courses || []).map((course) => [courseKey(course), course] as const));
   // Before the list of recent courses was kept, only the last course was.
   const recentKeys = last.recent?.length ? last.recent : last.course ? [courseKey(last.course)] : [];
@@ -147,9 +148,9 @@ export default function Library() {
   const rows: CourseRow[] = courses
     ? [
         { key: "recent", title: t("library.recent"), courses: recent },
-        { key: "autoclass", title: t("host.autoclass"), courses: courses.filter((course) => !!course.lessonId) },
+        ...(prefs.elderly ? [{ key: "autoclass", title: t("host.autoclass"), courses: courses.filter((course) => !!course.lessonId) }] : themedRows(courses, t)),
         { key: "mine", title: t("library.myCourses"), courses: courses.filter((course) => !course.lessonId || course.mine) },
-        { key: "all", title: t("library.all"), courses },
+        { key: "all", title: t("library.all"), courses, look: "small" as const },
       ].filter((row) => row.courses.length)
     : [];
 

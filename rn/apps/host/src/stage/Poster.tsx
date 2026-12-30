@@ -17,6 +17,7 @@ const COLOURS = [
   ["#1D4ED8", "#6D28D9"],
 ] as const;
 const WAITING = ["#26304F", "#1A2140"] as const;
+const LIGHT_SHADE = ["rgba(10,14,34,0.08)", "rgba(10,14,34,0.12)", "rgba(10,14,34,0.58)", "rgba(10,14,34,0.7)"] as const;
 export const colourOf = (name: string) => COLOURS[[...name].reduce((sum, letter) => sum + (letter.codePointAt(0) || 0), 0) % COLOURS.length]!;
 
 export function Poster({ course, height, style }: { course: CourseSummary; height: number; style?: StyleProp<ViewStyle> }) {
@@ -51,13 +52,16 @@ export function Poster({ course, height, style }: { course: CourseSummary; heigh
 }
 
 // The colours of a course's poster as a backdrop: its picture blurred and darkened, for white text.
-export function PosterGlow({ course, style }: { course: CourseSummary; style?: StyleProp<ViewStyle> }) {
+// light: inside a card, where the picture runs on into it: clear at the top, dark under the words.
+// With no picture it is the poster's own colour.
+export function PosterGlow({ course, style, light = false }: { course: CourseSummary; style?: StyleProp<ViewStyle>; light?: boolean }) {
   const { origin } = useHostSession();
   const picture = mediaUrl(origin, course.banner);
   return (
     <View style={[{ overflow: "hidden" }, style]} accessible={false}>
+      {light && !picture && <LinearGradient colors={colourOf(course.name || "")} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
       {!!picture && <Image source={{ uri: picture }} style={s.glow} contentFit="cover" blurRadius={40} accessible={false} />}
-      <View style={[StyleSheet.absoluteFill, s.shade]} />
+      {light ? <LinearGradient colors={LIGHT_SHADE} locations={[0, 0.5, 0.74, 1]} style={[StyleSheet.absoluteFill, { zIndex: 1 }]} /> : <View style={[StyleSheet.absoluteFill, s.shade]} />}
     </View>
   );
 }
