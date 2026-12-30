@@ -6,12 +6,14 @@ import { Animated, Easing, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { teacherDisplayName } from "@lango/core";
 import { FAMILY } from "./family.ts";
+import { usePhoneScreen } from "./phone.ts";
 import { FocusPressable } from "./FocusPressable.tsx";
 import { router } from "expo-router";
 import { useI18n } from "@lango/ui";
 import { HOST_LOCALES, useHostSession } from "./HostSession.tsx";
 import { nav } from "./stage/Transition.tsx";
 import { C, Dock, PillButton, Stage, T, UtilityBar } from "./stage/kit.tsx";
+import { PhoneSettings } from "./stage/PhonePages.tsx";
 import { prefersReducedMotion } from "./stage/Impact.tsx";
 import { web } from "./stage/css.ts";
 import { StageTabBar } from "./HomeTabs.tsx";
@@ -25,8 +27,10 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
   const { t } = useI18n();
   const { prefs, setPrefs, classItem, room, signOut, user } = useHostSession();
   const columns = useFit(460, 2);
+  const phone = usePhoneScreen();
   // Back to where Settings was opened; after a reload, to the room or the classes.
   const back = () => (router.canGoBack() ? nav.back() : nav.replace(FAMILY ? (room.roomId ? "/play/waiting" : "/play") : room.roomId ? "/waiting" : "/home"));
+  if (phone) return <PhoneSettings onBack={tab ? undefined : back} />;
   if (prefs.elderly) {
     const cards = [
       { key: "audio-isolation", on: prefs.audioIsolation, title: t("settings.audioIsolation.title"), desc: t(prefs.audioIsolation ? "settings.audioIsolation.descOn" : "settings.audioIsolation.descOff"), press: () => setPrefs({ audioIsolation: !prefs.audioIsolation }) },

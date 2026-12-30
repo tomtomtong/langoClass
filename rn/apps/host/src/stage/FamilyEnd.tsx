@@ -6,9 +6,11 @@ import Svg, { Path } from "react-native-svg";
 import { Autoclass, type CourseSummary, type LeaderboardRow } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../HostSession.tsx";
+import { usePhoneScreen } from "../phone.ts";
 import { ScoreBoard } from "../elderlyRoom.tsx";
 import { Big, E, ElderlyPage, H, P, Panel, Wrong } from "../tabs/elderly.tsx";
 import { Enter } from "./Impact.tsx";
+import { PhoneEnd } from "./PhonePages.tsx";
 import { Arena, toPodiumRows } from "./Podium.tsx";
 import { C, PillButton, T, Toast, TommySprite } from "./kit.tsx";
 import { Board, CountUp, Face, SHOW, ShowStage } from "./show.tsx";
@@ -35,7 +37,25 @@ export function FamilyEnd({ course, totals, solo, practice, next, busy, error, o
   const only = rows.length === 1 ? rows[0]! : null;
   const stars = solo && solo.total > 0 ? Autoclass.soloStars(solo) : 0;
   const starsLine = solo ? t("play.soloRight", { right: solo.right, total: solo.total }) : "";
+  const phone = usePhoneScreen();
   const goPractice = () => void Linking.openURL(practice);
+
+  // On a phone a solo player has a page of its own; a room with other phones in it is on a big screen.
+  if (phone && solo)
+    return (
+      <PhoneEnd
+        stars={stars ? <Stars count={stars} size={72} /> : <TommySprite width={92} />}
+        line={stars ? starsLine : t("play.soloThanks")}
+        points={!prefs.elderly && only?.score ? t("leaderboard.pts", { n: only.score }) : ""}
+        practice={practice}
+        next={!!next}
+        busy={busy}
+        error={error}
+        onAgain={onAgain}
+        onNext={onNext}
+        onHome={onHome}
+      />
+    );
 
   if (prefs.elderly) {
     return (

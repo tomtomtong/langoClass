@@ -8,9 +8,11 @@
 import { createElement, Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Image, Platform, Pressable, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Image as ExpoImage } from "expo-image";
-import { Autoclass } from "@lango/core";
+import { Autoclass, fitWords, widestStage } from "@lango/core";
 import { QrCode, TOKENS, useI18n, useTokens } from "@lango/ui";
 import { CastActor, CastPair, SERIF, useAdultLook, useCoachPose } from "./AdultLesson.tsx";
+import { usePhoneRoom } from "./LessonShell.tsx";
+import { PhoneAsk, PhoneChoices, quizChoices, usePhoneColumns } from "./SoloPhone.tsx";
 import { useLiveCaption, useLiveRunning, useLiveSpeaker, useLiveTommy, useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
 import { Bob, Drift, Enter, Pop, Reveal, Swap } from "./motion.tsx";
@@ -152,8 +154,12 @@ export function LiveScene({ player, origin, qaLeft = null, own }: { player: Live
   const speaker = useLiveSpeaker(player);
   const caption = useLiveCaption(player);
   const running = useLiveRunning(player);
-  const [w, setW] = useState(0);
+  // On a phone the scene has the whole room between the buttons, and is drawn in the 16:9 middle of it.
+  const phone = usePhoneRoom();
+  const [measured, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
+  const stage = phone && widestStage(phone);
+  const w = stage ? stage.width : measured;
   const u = w / 100;
   // A change of scene fades the old one out over the new one coming in, as the web page does. The old one is
   // kept as it was (the same layer, never remounted), so its picture and cards do not start their entrance again.
@@ -168,22 +174,31 @@ export function LiveScene({ player, origin, qaLeft = null, own }: { player: Live
   } else if (cur.view !== view) {
     setLayers(layers.map((l) => (l === cur ? { ...l, view, shot } : l)));
   }
-  const fill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
+  const whole: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
+  const fill: ViewStyle = phone && stage ? { position: "absolute", ...stage, left: (phone.width - stage.width) / 2, top: (phone.height - stage.height) / 2, overflow: "hidden", borderRadius: 14 } : whole;
+  const asks = !!phone && !!own && !!view && fillsPhone(view);
   return (
-    <View onLayout={onLayout} pointerEvents={own?.open ? "box-none" : "none"} style={fill} testID="live-scene">
+    <View onLayout={onLayout} pointerEvents={own?.open ? "box-none" : "none"} style={whole} testID="live-scene">
       {!!view && u > 0 && (
         <>
           {layers.map((l) => (
-            <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={own?.talks && (l.kind === "ask" || l.kind === "speak") ? { ...fill, bottom: 9 * u } : fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
+            <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={phone && own && fillsPhone(l.view) ? whole : own?.talks && !phone && (l.kind === "ask" || l.kind === "speak") ? { ...fill, bottom: 9 * u } : fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
               <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={isHero(l.view) ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} qaLeft={qaLeft} own={l.leaving ? undefined : own} />
             </Swap>
           ))}
-          <Tommy view={view} u={u} origin={origin} shot={cur?.shot ?? shot} words={speaker ? "" : caption} />
+          {!asks && (
+            <View style={fill} pointerEvents="none">
+              <Tommy view={view} u={u} origin={origin} shot={cur?.shot ?? shot} words={speaker ? "" : caption} />
+            </View>
+          )}
         </>
       )}
     </View>
   );
 }
+
+// A question with its options is laid out for a phone's room, not drawn on the stage; a song is listened to first.
+const fillsPhone = (view: Autoclass.LiveView) => view.kind === "quiz" && (!view.clip || view.clip.step === "done");
 
 // The little street (public/autoclass-city-frame.html in an iframe, as the play-along machines are): the page draws the
 // street and moves the camera; this tells it which step the lesson is on (0 the street, 1 dive, 2 landed).
@@ -263,6 +278,7 @@ function SceneArt({ scene, hold, go, origin, fallback, revealed = false, speaker
 // Under a story scene, so nothing covers the characters: a name or label, then the words. One thing at a time: who
 // question, who is talking and what they say, then why, then try it, then the card to remember.
 function StoryStrip({ view, u, C, speaker, words, right }: { view: Extract<Autoclass.LiveView, { kind: "fact" }>; u: number; C: typeof STANDARD; speaker: string; words: string; right: number }) {
+  const phone = usePhoneRoom();
   const talking = view.step === 1 && !!speaker;
   const now = talking
     ? { tag: speaker, text: words, tone: C.purple }
@@ -273,12 +289,16 @@ function StoryStrip({ view, u, C, speaker, words, right }: { view: Extract<Autoc
         : view.step === 4
           ? { ...view.card, tone: C.gold }
           : { tag: view.badge, text: (view.step === 1 && view.bubble) || view.hook, tone: C.gold };
+  // On a phone as large as its two lines allow.
+  const tagSize = phone ? 14 : 2.2 * u;
+  const room = 100 * u - 3 * u - right - now.tag.length * tagSize * (now.tag > "\u2e80" ? 1 : 0.6) - 6 * u;
+  const size = phone ? fitWords(now.text, room, { lines: 2, most: 17, least: 12 }) : (now.text.length > 60 ? 2.2 : 2.9) * u;
   return (
     <View testID="live-story-strip" style={{ position: "absolute", top: STORY_ART * u, left: 0, right: 0, bottom: 0, backgroundColor: C.cream, flexDirection: "row", alignItems: "center", gap: 1.8 * u, paddingLeft: 3 * u, paddingRight: right }}>
       <View style={{ backgroundColor: now.tone, borderRadius: 99, paddingHorizontal: 1.8 * u, paddingVertical: 0.6 * u }}>
-        <Text style={{ color: now.tone === STANDARD.gold ? C.ink : "#fff", fontWeight: "900", fontSize: 2.2 * u }}>{now.tag}</Text>
+        <Text style={{ color: now.tone === STANDARD.gold ? C.ink : "#fff", fontWeight: "900", fontSize: tagSize }}>{now.tag}</Text>
       </View>
-      <Text style={{ flex: 1, fontSize: (now.text.length > 60 ? 2.2 : 2.9) * u, lineHeight: (now.text.length > 60 ? 2.8 : 3.6) * u, fontWeight: "800", color: C.ink }} numberOfLines={2}>
+      <Text style={{ flex: 1, fontSize: size, lineHeight: phone ? size * 1.22 : (now.text.length > 60 ? 2.8 : 3.6) * u, fontWeight: "800", color: C.ink }} numberOfLines={2}>
         {now.text}
       </Text>
     </View>
@@ -321,6 +341,12 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
   const side = shot === "side";
   const off = shot === "off";
   const tokens = useTokens();
+  // On a phone the small words of a scene are drawn larger than the stage's scale gives them.
+  const phone = usePhoneRoom();
+  const twoColumns = usePhoneColumns(view.kind === "quiz" ? view.options.length : 0) > 1;
+  const least = !phone ? 0 : tokens.minTouch >= 64 ? 17 : 14;
+  const fs = (n: number) => Math.max(n * u, least);
+  const lh = (n: number) => Math.max(n * u, least * 1.22);
   const paper = tokens === TOKENS["paper-collage"];
   const adult = useAdultLook();
   const C = adult ? { ...STANDARD, cream: tokens.color.surface, ink: tokens.color.ink, muted: tokens.color.muted, deep: tokens.color.ink, purple: tokens.color.primary, correct: tokens.color.primary, gold: "#8A5A1E" }
@@ -342,7 +368,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
   const eyebrow = (text: string, tone = adult ? C.correct : C.deep) =>
     text ? (
       <View style={{ alignSelf: "flex-start", backgroundColor: tone, borderRadius: 99, paddingHorizontal: 1.4 * u, paddingVertical: 0.45 * u }}>
-        <Text style={{ color: "#fff", fontWeight: "800", fontSize: 1.5 * u }}>{text}</Text>
+        <Text style={{ color: "#fff", fontWeight: "800", fontSize: fs(1.5) }}>{text}</Text>
       </View>
     ) : null;
   const heading = (words: string[], hl: number, size: number) => (
@@ -361,7 +387,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
     w ? (
       <Pop key={w.word} from={0.85} style={{ alignSelf: "flex-start" }}>
         <View style={{ alignSelf: "flex-start", backgroundColor: C.deep, borderRadius: 1.6 * u, paddingHorizontal: 2.2 * u, paddingVertical: 1.1 * u }} testID="live-say-with">
-          <Text style={{ color: "#fff", fontSize: 2.8 * u, fontWeight: "800" }}>
+          <Text style={{ color: "#fff", fontSize: fs(2.8), fontWeight: "800" }}>
             {w.lead}
             {!!w.word && <Text style={{ color: adult ? "#F9C688" : C.gold }}>{w.word}</Text>}
             {w.end}
@@ -380,7 +406,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
     ) : null;
   const hintPill = (text: string, shown: boolean) => (
     <Reveal shown={shown} rise={u} style={{ alignSelf: "center", backgroundColor: C.deep, borderRadius: 99, paddingHorizontal: 2.2 * u, paddingVertical: 0.9 * u }}>
-      <Text style={{ color: "#fff", fontSize: 2.2 * u, fontWeight: "900" }}>{hintParts(text)}</Text>
+      <Text style={{ color: "#fff", fontSize: fs(2.2), fontWeight: "900" }}>{hintParts(text)}</Text>
     </Reveal>
   );
 
@@ -389,7 +415,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
       <View style={[pad, { paddingRight: 36 * u }]}>
         {eyebrow(view.eyebrow)}
         {heading(view.title, view.hl, 6 * u)}
-        {!!view.sub && <Text style={{ fontSize: 2.4 * u, color: C.muted, fontWeight: "700" }}>{view.sub}</Text>}
+        {!!view.sub && <Text style={{ fontSize: fs(2.4), color: C.muted, fontWeight: "700" }}>{view.sub}</Text>}
         <View style={{ flexDirection: "row", gap: 1.4 * u, marginTop: 1.4 * u }}>
           {view.tiles.map((tile, i) => (
             <Pop key={i} delay={250 + i * 90} style={[card, { width: 9 * u, height: 9 * u, alignItems: "center", justifyContent: "center" }]}>
@@ -412,11 +438,11 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} testID="live-big-teach">
         {paperPage(view.pair.scene, BIG_TEACH_AREA, <View style={{ width: 75 * u, flex: 1, alignItems: "center", justifyContent: "center" }}>{media(view.pair.media, 30 * u)}</View>)}
         <Enter key={view.active} rise={u} style={{ position: "absolute", top: 16 * u, bottom: 1.5 * u, left: 76.3 * u, right: 4.6 * u, justifyContent: "center", gap: u }}>
-          <Text style={{ fontSize: 1.8 * u, lineHeight: 2.4 * u, fontWeight: "800", color: C.muted }} accessibilityRole="header">
+          <Text style={{ fontSize: fs(1.8), lineHeight: lh(2.4), fontWeight: "800", color: C.muted }} accessibilityRole="header">
             {view.title.join(" ")}
           </Text>
-          <Text style={{ fontSize: (view.pair.home.length > 1 ? 7 : 9) * u, lineHeight: (view.pair.home.length > 1 ? 7.8 : 10) * u, fontWeight: "900", color: C.deep }}>{view.pair.home}</Text>
-          <Text style={{ fontSize: 2.5 * u, lineHeight: 3.5 * u, fontWeight: "800", color: C.ink }}>{view.pair.sentence}</Text>
+          <Text style={{ fontSize: fs(view.pair.home.length > 1 ? 7 : 9), lineHeight: (view.pair.home.length > 1 ? 7.8 : 10) * u, fontWeight: "900", color: C.deep }}>{view.pair.home}</Text>
+          <Text style={{ fontSize: fs(2.5), lineHeight: lh(3.5), fontWeight: "800", color: C.ink }}>{view.pair.sentence}</Text>
           {dots(view.dots, view.active)}
         </Enter>
         {!!view.sayWith && <View style={{ position: "absolute", left: 3 * u, bottom: 2.6 * u }}>{sayWith(view.sayWith)}</View>}
@@ -444,8 +470,8 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
               </View>
             )}
             <View style={{ flex: 1, gap: 0.6 * u }}>
-              <Text style={{ fontSize: (drawn && off ? 5 : 3.6) * u, fontWeight: "900", color: C.deep }}>{view.pair.big || view.pair.home}</Text>
-              <Text style={{ fontSize: (drawn && off ? 3 : 2.6) * u, fontWeight: "700", color: C.ink }}>{view.pair.sentence}</Text>
+              <Text style={{ fontSize: fs(drawn && off ? 5 : 3.6), fontWeight: "900", color: C.deep }}>{view.pair.big || view.pair.home}</Text>
+              <Text style={{ fontSize: fs(drawn && off ? 3 : 2.6), fontWeight: "700", color: C.ink }}>{view.pair.sentence}</Text>
               {drawn && sayWith(view.sayWith)}
             </View>
           </Enter>
@@ -465,25 +491,25 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
               <Enter key={i} rise={1.6 * u}>
                 <Reveal shown={view.now < 0 || view.now === i} dim={0.7} rise={0} style={[card, { flexDirection: "row", gap: 1.6 * u, padding: 1.3 * u, alignItems: "flex-start" }]}>
                   <Pop delay={120} style={{ minWidth: (adult && view.steps.some((x) => x.chip.length > 3) ? 10 : 5) * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: adult ? (i % 2 ? C.correct : C.deep) : TONES[step.tone] || C.deep, alignItems: "center", justifyContent: "center", paddingHorizontal: 0.8 * u }}>
-                    <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2 * u }}>{step.chip}</Text>
+                    <Text style={{ color: "#fff", fontWeight: "900", fontSize: fs(2) }}>{step.chip}</Text>
                   </Pop>
                   <View style={{ flex: 1, gap: 0.4 * u }}>
-                    <Text style={{ fontSize: (adult ? 2.2 : 2.4) * u, fontWeight: "900", color: adult ? C.correct : C.ink }}>
+                    <Text style={{ fontSize: fs(adult ? 2.2 : 2.4), fontWeight: "900", color: adult ? C.correct : C.ink }}>
                       {step.name} {adult ? "" : step.emoji}
                     </Text>
                     {step.shown === 1 && !!step.think && (
                       <Enter rise={u}>
-                        <Text style={{ fontSize: 1.9 * u, color: C.muted, fontWeight: "700" }}>🤔 {step.think}</Text>
+                        <Text style={{ fontSize: fs(1.9), color: C.muted, fontWeight: "700" }}>🤔 {step.think}</Text>
                       </Enter>
                     )}
                     {step.shown >= 2 && (
                       <Enter rise={u}>
-                        <Text style={adult ? [{ fontSize: 3 * u, lineHeight: 3.9 * u, color: C.ink }, SERIF] : { fontSize: 1.9 * u, color: C.ink, fontWeight: "600" }}>{step.def}</Text>
+                        <Text style={adult ? [{ fontSize: fs(3), lineHeight: lh(3.9), color: C.ink }, SERIF] : { fontSize: fs(1.9), color: C.ink, fontWeight: "600" }}>{step.def}</Text>
                       </Enter>
                     )}
                     {step.shown >= 3 && !!step.quote && (
                       <Enter rise={u}>
-                        <Text style={{ fontSize: 1.8 * u, color: C.deep, fontStyle: "italic", fontWeight: "700" }}>“{step.quote}”</Text>
+                        <Text style={{ fontSize: fs(1.8), color: C.deep, fontStyle: "italic", fontWeight: "700" }}>“{step.quote}”</Text>
                       </Enter>
                     )}
                   </View>
@@ -502,7 +528,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
       <View style={[pad, { alignItems: "center", paddingHorizontal: 17 * u, paddingVertical: 3 * u }]} testID="live-listen">
         <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, tagTone)}</View>
         {adult && (
-          <Text style={[{ fontSize: 3.8 * u, lineHeight: 4.5 * u, color: C.ink, textAlign: "center" }, SERIF]} accessibilityRole="header">
+          <Text style={[{ fontSize: fs(3.8), lineHeight: lh(4.5), color: C.ink, textAlign: "center" }, SERIF]} accessibilityRole="header">
             {view.q}
           </Text>
         )}
@@ -510,6 +536,36 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
         {hintPill(view.clip.hint, true)}
       </View>
     );
+
+  if (view.kind === "quiz" && phone && own) {
+    const wide = Math.round(Math.min(190, phone.width * 0.27));
+    // Two options in a row need the width: then only a picture that belongs to the question stays.
+    const picture = twoColumns && !view.scene && !view.media ? null : view.clip ? (
+      view.clip.cast.length ? <CastPair cast={view.clip.cast} width={wide} origin={origin} /> : <Record size={wide * 0.75} />
+    ) : view.scene ? (
+      <View style={[card, { width: wide, height: wide * 0.75, borderRadius: 14, overflow: "hidden" }]}>
+        <SceneArt scene={view.scene} hold={false} go origin={origin} fallback={<></>} answer={view.revealed ? view.options[view.correct]?.text : ""} />
+      </View>
+    ) : view.media ? (
+      media(view.media, wide * 0.8)
+    ) : adult ? null : (
+      <ExpoImage source={TOMMY_CORNER} style={{ width: wide * 0.72, height: wide * 0.72 * (360 / 336) }} contentFit="contain" autoplay accessible={false} testID="live-tommy" />
+    );
+    const right = view.revealed && own.chosen?.q === view.q && own.chosen.index === view.correct;
+    return (
+      <>
+        {/* Once it is answered, what Tommy says about the answer takes the question's place. */}
+        <PhoneAsk question={view.revealed && view.line ? `✓ ${view.line}` : view.q} tone={view.revealed && view.line ? C.correct : undefined} picture={picture} testID="phone-quiz">
+          <PhoneChoices choices={quizChoices(view, own.chosen, t("play.yourPick"))} open={own.open} onPick={(i) => own.onPick(view.q, i)} />
+        </PhoneAsk>
+        {right && !adult && (
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 6 }}>
+            <SceneArt scene="fx-confetti" hold={false} go origin={origin} fallback={<></>} />
+          </View>
+        )}
+      </>
+    );
+  }
 
   if (view.kind === "quiz") {
     const big = !!view.big && !!view.scene;
@@ -523,7 +579,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
           </View>
         )}
         {big ? <View style={{ position: "absolute", left: 3 * u, top: 2.6 * u }}>{eyebrow(view.tag, tagTone)}</View> : eyebrow(view.tag, tagTone)}
-        <Text style={[{ fontSize: (big ? 2.8 : 3.8) * u, fontWeight: "900", color: C.ink }, display]} accessibilityRole="header">
+        <Text style={[{ fontSize: fs(big ? 2.8 : 3.8), fontWeight: "900", color: C.ink }, display]} accessibilityRole="header">
           {view.q}
         </Text>
         <View style={{ flexDirection: "row", gap: 2.4 * u, alignItems: "center" }}>
@@ -547,11 +603,11 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
               const row = (
                 <Reveal shown={!dim} dim={0.45} rise={0} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: (big ? 0.8 : 1.1) * u, borderWidth: right || own ? 0.3 * u : 0, borderColor: edge }, own && { minHeight: tokens.minTouch }, waiting && { backgroundColor: C.deep }]}>
                   <Pop key={right ? "right" : "letter"} from={right ? 0.4 : 1} style={{ width: 4 * u, height: 4 * u, borderRadius: 2 * u, backgroundColor: right ? C.correct : waiting ? "#fff" : C.deep, alignItems: "center", justifyContent: "center" }}>
-                    <Text style={{ color: waiting ? C.deep : "#fff", fontWeight: "900", fontSize: 2 * u }}>{right || waiting ? "✓" : option.letter}</Text>
+                    <Text style={{ color: waiting ? C.deep : "#fff", fontWeight: "900", fontSize: fs(2) }}>{right || waiting ? "✓" : option.letter}</Text>
                   </Pop>
-                  <Text style={{ flex: 1, fontSize: (big ? 3.4 : 2.5) * u, fontWeight: "800", color: waiting ? "#fff" : C.ink }}>{option.text}</Text>
+                  <Text style={{ flex: 1, fontSize: fs(big ? 3.4 : 2.5), fontWeight: "800", color: waiting ? "#fff" : C.ink }}>{option.text}</Text>
                   {picked && view.revealed && (
-                    <Text style={{ fontSize: 1.8 * u, fontWeight: "900", color: right ? C.correct : C.muted }} testID="own-pick">
+                    <Text style={{ fontSize: fs(1.8), fontWeight: "900", color: right ? C.correct : C.muted }} testID="own-pick">
                       {t("play.yourPick")}
                     </Text>
                   )}
@@ -579,7 +635,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
             })}
             {!!view.line && (
               <Enter rise={u}>
-                <Text style={{ fontSize: 2.2 * u, fontWeight: "800", color: C.correct }}>✓ {view.line}</Text>
+                <Text style={{ fontSize: fs(2.2), fontWeight: "800", color: C.correct }}>✓ {view.line}</Text>
               </Enter>
             )}
           </View>
@@ -596,14 +652,14 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
           {eyebrow(view.badge, C.correct)}
           {view.scene ? (
             <View style={{ width: 34 * u, height: 19.5 * u, borderRadius: 1.6 * u, overflow: "hidden" }}>
-              <SceneArt scene={view.scene} hold={false} go origin={origin} fallback={<Text style={{ fontSize: 5.4 * u }}>{view.emoji}</Text>} />
+              <SceneArt scene={view.scene} hold={false} go origin={origin} fallback={<Text style={{ fontSize: fs(5.4) }}>{view.emoji}</Text>} />
             </View>
           ) : !!view.emoji && (
             <Bob height={0.8 * u}>
-              <Text style={{ fontSize: 5.4 * u }}>{view.emoji}</Text>
+              <Text style={{ fontSize: fs(5.4) }}>{view.emoji}</Text>
             </Bob>
           )}
-          <Text style={[{ fontSize: 3.4 * u, fontWeight: "900", color: C.ink, textAlign: "center" }, adult && [SERIF, { fontSize: 4.2 * u, lineHeight: 5 * u, textAlign: "left" }]]} accessibilityRole="header">
+          <Text style={[{ fontSize: fs(3.4), fontWeight: "900", color: C.ink, textAlign: "center" }, adult && [SERIF, { fontSize: fs(4.2), lineHeight: lh(5), textAlign: "left" }]]} accessibilityRole="header">
             {view.q}
           </Text>
         </View>
@@ -614,7 +670,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
     return (
       <View style={pad}>
         {eyebrow(view.eyebrow)}
-        <Text style={{ fontSize: 4.6 * u, fontWeight: "900", color: C.deep }} accessibilityRole="header">
+        <Text style={{ fontSize: fs(4.6), fontWeight: "900", color: C.deep }} accessibilityRole="header">
           {view.option}
         </Text>
         <View style={{ flexDirection: "row", gap: 3 * u, alignItems: "center" }}>
@@ -622,9 +678,10 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
             {view.scene ? <SceneArt scene={view.scene} hold={false} go origin={origin} fallback={media(view.media, 19 * u)} /> : media(view.media, 19 * u)}
           </Pop>
           <View style={{ flex: 1, gap: 1.4 * u }}>
-            {view.lines.map((line, i) => (
+            {/* A phone shows the line being said, not all of them. */}
+            {view.lines.map((line, i) => phone && i !== Math.max(0, view.shown - 1) ? null : (
               <Reveal key={i} shown={i < view.shown} rise={1.6 * u} style={[card, { padding: 1.6 * u }]}>
-                <Text style={{ fontSize: 2.4 * u, fontWeight: "800", color: C.ink, lineHeight: 3.1 * u }}>{line}</Text>
+                <Text style={{ fontSize: fs(2.4), fontWeight: "800", color: C.ink, lineHeight: lh(3.1) }}>{line}</Text>
               </Reveal>
             ))}
           </View>
@@ -640,15 +697,15 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
         <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, C.correct)}</View>
         {!drawing && (
           <Bob height={u}>
-            <Text style={{ fontSize: 9 * u, lineHeight: 10.5 * u }}>{view.emoji}</Text>
+            <Text style={{ fontSize: fs(9), lineHeight: lh(10.5) }}>{view.emoji}</Text>
           </Bob>
         )}
-        <Text style={{ fontSize: 5.4 * u, fontWeight: "900", color: view.lit ? C.deep : C.ink, textAlign: "center" }} accessibilityRole="header">
+        <Text style={{ fontSize: fs(5.4), fontWeight: "900", color: view.lit ? C.deep : C.ink, textAlign: "center" }} accessibilityRole="header">
           {view.words.join(" ")}
         </Text>
         {hintPill(view.hint, view.answering)}
         <Reveal shown={!!view.done} rise={u}>
-          <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.correct }}>{view.done || " "}</Text>
+          <Text style={{ fontSize: fs(2.8), fontWeight: "900", color: C.correct }}>{view.done || " "}</Text>
         </Reveal>
       </>
     );
@@ -678,7 +735,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
             <Pop key={i} delay={150 + i * 90} from={0.8} style={[card, { width: many ? 17 * u : 20 * u, alignItems: "center", gap: 0.8 * u, paddingVertical: 1.4 * u }]}>
               {media(w.emoji, many ? 9 * u : 13 * u)}
               <Pop key={view.revealed ? "word" : "blank"} from={view.revealed ? 0.6 : 1} delay={view.revealed ? i * 120 : 0}>
-                <Text style={{ fontSize: (many ? 2.6 : 3.2) * u, fontWeight: "900", letterSpacing: 0.2 * u, color: view.revealed ? C.deep : C.ink }}>
+                <Text style={{ fontSize: fs(many ? 2.6 : 3.2), fontWeight: "900", letterSpacing: 0.2 * u, color: view.revealed ? C.deep : C.ink }}>
                   {view.revealed ? w.word : "_".repeat(w.word.length).split("").join(" ")}
                 </Text>
               </Pop>
@@ -697,10 +754,10 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
     return (
       <View style={[pad, { alignItems: "center", gap: 2.6 * u, paddingLeft: beside, paddingRight: beside }]}>
         <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, tagTone)}</View>
-        <Text style={{ fontSize: 2.8 * u, fontWeight: "900", color: C.deep, textAlign: "center", maxWidth: 60 * u }}>{hintParts(view.hint)}</Text>
+        <Text style={{ fontSize: fs(2.8), fontWeight: "900", color: C.deep, textAlign: "center", maxWidth: 60 * u }}>{hintParts(view.hint)}</Text>
         {!view.closed && (
           <View style={{ borderRadius: 8 * u, paddingHorizontal: 3.4 * u, paddingVertical: 1 * u, backgroundColor: secs <= 0 ? C.gold : secs <= 10 ? "#C0392B" : C.deep }} testID="live-qa-clock">
-            <Text style={{ fontSize: (secs > 0 ? 6 : 2.8) * u, lineHeight: (secs > 0 ? 6.8 : 3.8) * u, fontWeight: "900", color: secs > 0 || adult ? "#fff" : C.ink, textAlign: "center", fontVariant: ["tabular-nums"] }}>
+            <Text style={{ fontSize: fs(secs > 0 ? 6 : 2.8), lineHeight: (secs > 0 ? 6.8 : 3.8) * u, fontWeight: "900", color: secs > 0 || adult ? "#fff" : C.ink, textAlign: "center", fontVariant: ["tabular-nums"] }}>
               {secs > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : view.last}
             </Text>
           </View>
@@ -736,7 +793,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
       : { position: "absolute", top: 4 * u, left: 5 * u, right: 22 * u, bottom: 16 * u, borderRadius: 2.4 * u, overflow: "hidden" };
     const bar = (b: { tag: string; text: string }, tone: string) => (
       <View style={[card, { paddingHorizontal: 1.8 * u, paddingVertical: 1 * u }]}>
-        <Text style={{ fontSize: 2.3 * u, fontWeight: "800", color: C.ink }}>
+        <Text style={{ fontSize: fs(2.3), fontWeight: "800", color: C.ink }}>
           <Text style={{ color: tone }}>{b.tag} </Text>
           {b.text}
         </Text>
@@ -757,13 +814,13 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
               </Pop>
             )
           ) : view.scene ? (
-            <SceneArt scene={view.scene} hold go={view.step >= 1} origin={origin} speaker={view.step === 1 ? speaker : ""} fallback={<Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>} />
+            <SceneArt scene={view.scene} hold go={view.step >= 1} origin={origin} speaker={view.step === 1 ? speaker : ""} fallback={<Text style={{ fontSize: fs(18), lineHeight: lh(21) }}>{view.media}</Text>} />
           ) : (
           <Drift style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
             {isUrl(view.media) ? (
               <Image source={{ uri: Autoclass.lessonMediaUrl(origin, view.media) }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
             ) : (
-              <Text style={{ fontSize: 18 * u, lineHeight: 21 * u }}>{view.media}</Text>
+              <Text style={{ fontSize: fs(18), lineHeight: lh(21) }}>{view.media}</Text>
             )}
           </Drift>
           )}
@@ -771,9 +828,9 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
         {!view.story && view.step === 0 && (
           <View style={[box, { backgroundColor: "rgba(43,29,58,0.75)", alignItems: "center", justifyContent: "center", gap: 1.2 * u }]}>
             <Bob height={u}>
-              <Text style={{ fontSize: 12 * u, lineHeight: 13 * u, fontWeight: "900", color: C.gold }}>?</Text>
+              <Text style={{ fontSize: fs(12), lineHeight: lh(13), fontWeight: "900", color: C.gold }}>?</Text>
             </Bob>
-            <Text style={{ fontSize: 4.2 * u, fontWeight: "900", color: "#fff", textAlign: "center", paddingHorizontal: 3 * u }} accessibilityRole="header">
+            <Text style={{ fontSize: fs(4.2), fontWeight: "900", color: "#fff", textAlign: "center", paddingHorizontal: 3 * u }} accessibilityRole="header">
               {view.hook}
             </Text>
           </View>
@@ -791,7 +848,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
         {!view.story && view.step >= 1 && (
           <Pop from={0.7} style={{ position: "absolute", top: 6 * u, right: 24 * u, maxWidth: 34 * u }}>
             <Reveal shown={view.step !== 4} dim={0.4} rise={0} style={{ backgroundColor: "#fff", borderRadius: 2.4 * u, paddingHorizontal: 2.2 * u, paddingVertical: 1.4 * u }}>
-              <Text style={{ fontSize: 3.2 * u, fontWeight: "900", color: C.deep }}>{view.bubble}</Text>
+              <Text style={{ fontSize: fs(3.2), fontWeight: "900", color: C.deep }}>{view.bubble}</Text>
             </Reveal>
           </Pop>
         )}
@@ -803,8 +860,8 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
           <View style={{ position: "absolute", top: 0, left: 0, right: 17 * u, bottom: 12 * u, alignItems: "center", justifyContent: "center" }}>
             <Pop from={0.5}>
               <View style={{ backgroundColor: C.gold, borderRadius: 2 * u, paddingHorizontal: 3.4 * u, paddingVertical: 2 * u, alignItems: "center", gap: 0.6 * u, transform: [{ rotate: "-3deg" }] }}>
-                <Text style={{ fontSize: 1.6 * u, fontWeight: "900", color: C.deep, letterSpacing: 0.1 * u }}>{view.card.tag}</Text>
-                <Text style={{ fontSize: 3.6 * u, fontWeight: "900", color: C.ink }}>{view.card.text}</Text>
+                <Text style={{ fontSize: fs(1.6), fontWeight: "900", color: C.deep, letterSpacing: 0.1 * u }}>{view.card.tag}</Text>
+                <Text style={{ fontSize: fs(3.6), fontWeight: "900", color: C.ink }}>{view.card.text}</Text>
               </View>
             </Pop>
           </View>
@@ -824,14 +881,14 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
             {view.steps.map((step, i) => (
               <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 1.2 * u }}>
                 <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 1.8 * u, backgroundColor: C.correct, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#fff", fontWeight: "900", fontSize: 1.9 * u }}>{i + 1}</Text>
+                  <Text style={{ color: "#fff", fontWeight: "900", fontSize: fs(1.9) }}>{i + 1}</Text>
                 </View>
-                <Text style={{ flex: 1, fontSize: 2.4 * u, lineHeight: 3 * u, fontWeight: "700", color: C.ink }}>{step}</Text>
+                <Text style={{ flex: 1, fontSize: fs(2.4), lineHeight: lh(3), fontWeight: "700", color: C.ink }}>{step}</Text>
               </View>
             ))}
           </View>
         </Enter>
-        {!!view.note && <Text style={{ fontSize: 2.2 * u, fontWeight: "700", color: C.muted }}>{view.note}</Text>}
+        {!!view.note && <Text style={{ fontSize: fs(2.2), fontWeight: "700", color: C.muted }}>{view.note}</Text>}
       </View>
     );
 
@@ -845,7 +902,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
             <View style={{ width: 6 * u, height: 6 * u, alignItems: "center", justifyContent: "center" }}>
               {row.scene ? <SceneArt scene={row.scene} hold={false} go origin={origin} fallback={media(row.media, 5.4 * u)} /> : media(row.media, 5.4 * u)}
             </View>
-            <Text style={{ fontSize: 2.4 * u, color: C.ink }}>
+            <Text style={{ fontSize: fs(2.4), color: C.ink }}>
               <Text style={{ fontWeight: "900" }}>{row.word}</Text> {row.rest}
             </Text>
           </Enter>
@@ -853,7 +910,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
       </View>
       {!!view.bye && (
         <Enter delay={300 + view.rows.length * 110}>
-          <Text style={[{ fontSize: 3 * u, fontWeight: "900", color: C.purple }, display]}>{view.bye}</Text>
+          <Text style={[{ fontSize: fs(3), fontWeight: "900", color: C.purple }, display]}>{view.bye}</Text>
         </Enter>
       )}
     </View>

@@ -16,7 +16,9 @@ import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { useJoinUrl } from "../src/useJoinUrl.ts";
 import { Body, Button, Card, Field, Screen, useStyles } from "../src/kit.tsx";
 import { Board, exerciseStyles, useSecondsLeft } from "../src/exerciseKit.tsx";
-import { LessonButton, LessonCaption, LessonIcon, LessonSettings, LessonShell, LessonSwitch, shellStyles, useBarStyles, useStageTokens } from "../src/LessonShell.tsx";
+import { LessonButton, LessonCaption, LessonIcon, LessonSettings, LessonShell, LessonSwitch, shellStyles, useBarStyles, usePhoneRoom, useStageTokens, type LessonIconName } from "../src/LessonShell.tsx";
+import { PhoneAsk, PhoneChoices, PhoneLine, RailButton, RailClock, RailRecord, talkVerdict } from "../src/SoloPhone.tsx";
+import { usePhoneScreen } from "../src/phone.ts";
 import { useAutoclass, type GroupView, type Live, type PollView, type ResultView, type TutorView } from "../src/useAutoclass.ts";
 import { useLessonLook } from "../src/useLessonLook.ts";
 import { useLiveBgm, useLiveCaption, useLiveLessonPlayer, useLiveSceneNumber, useLiveSpeaker } from "../src/liveLessonPlayer.ts";
@@ -133,6 +135,8 @@ export function LessonStage({
   const { tokens: hostTokens } = useStyles();
   // An upright iPad: no room beside Start for the linked places (they are in Settings too).
   const narrow = useWindowDimensions().width < 1000;
+  // One player on a phone on its side: the buttons go left and right of the stage (src/SoloPhone.tsx).
+  const phone = usePhoneScreen() && !!solo;
   const player = useLiveLessonPlayer();
   const [isPlaying, setIsPlaying] = useState(false);
   useEffect(() => {
@@ -327,6 +331,31 @@ export function LessonStage({
       </>
     );
 
+  // The same, on a phone: a line of words under the stage, and the buttons beside it.
+  let rails = null;
+  if (phone && solo && !ended) {
+    const live = ac.status !== "result" && !subtitle ? ac.live : null;
+    const goesOn = ac.live?.phase === "talk" || ac.live?.phase === "heard" || ac.live?.phase === "together";
+    const talks = ac.status === "question" && !!ac.live && ["ask", "speak", "marking", "spoken"].includes(ac.live.phase);
+    bottom = ac.status === "ready" ? null : live ? <PhoneLine text={talkVerdict(solo.talk, t) || soloText(live, solo, t)} icon={stripIcon(live, true)} testID="lesson-live" /> : <PhoneLine text={subtitle} testID="lesson-caption" />;
+    rails = {
+      left: ac.status === "playing" && <RailButton icon={paused ? "play" : "pause"} label={paused ? t("host.autoclassResume") : t("host.autoclassPause")} onPress={ac.togglePause} main={paused} testID="lesson-pause" />,
+      right: (
+        <>
+          {live && stripLeft != null && !live.everyone ? <RailClock left={stripLeft} /> : <View />}
+          {talks && <RailRecord talk={solo.talk} />}
+          {ac.status === "ready" ? (
+            <RailButton icon="play" label={ac.prepare == null ? t("host.autoclassStart") : `${ac.prepare}%`} onPress={ac.start} disabled={ac.prepare != null || !seated || asksMic} main testID="lesson-start" />
+          ) : goesOn ? (
+            <RailButton icon="play" label={t("host.autoclassGoOn")} onPress={ac.skip} main testID="lesson-go-on" />
+          ) : (
+            canSkip && <RailButton icon="skip" label={t("host.autoclassSkip")} onPress={ac.skip} testID="lesson-skip" />
+          )}
+        </>
+      ),
+    };
+  }
+
   // Before Start how many questions there are, then how far the class has got.
   let detail = "";
   if (ac.status === "ready" && ac.lecture) detail = narrow ? "" : t("host.autoclassLectureHint");
@@ -346,6 +375,7 @@ export function LessonStage({
       settings={ended ? undefined : <LessonSettings look={look} origin={lessonOrigin} phones={phones} onPhones={solo ? undefined : choosePhones} places={ac.group && <GroupStatus group={ac.group} onRetry={ac.retryGroup} />} />}
       bottom={bottom}
       scroll={ended}
+      phone={rails}
     >
       {ended ? (
         <>
@@ -366,7 +396,7 @@ export function LessonStage({
           {ac.poll && (solo ? <HandsBoard poll={{ ...ac.poll, picked: solo.poll.myVote ?? undefined }} onPick={solo.poll.vote} waiting={!solo.poll.poll} /> : <PollBoard poll={ac.poll} onPick={ac.pickHands} />)}
           {solo && ac.status === "question" && ac.live?.phase === "spell" && <SoloSpell room={solo.spell} origin={lessonOrigin} />}
           {solo && ac.status === "question" && ac.live?.phase === "machine" && <SoloWrite room={solo.pad} onFinish={ac.finishWriting} />}
-          {solo && ac.status === "question" && !!ac.live && ["ask", "speak", "marking", "spoken"].includes(ac.live.phase) && <SoloTalk talk={solo.talk} />}
+          {solo && ac.status === "question" && !!ac.live && !phone && ["ask", "speak", "marking", "spoken"].includes(ac.live.phase) && <SoloTalk talk={solo.talk} />}
           {solo && ac.status === "question" && ac.live?.phase === "heard" && <SoloHeard talk={solo.talk} />}
           {asksMic && ac.status === "ready" && solo.mic !== "checking" && <SoloMicCard solo={solo} />}
           {ac.result && <ResultPage view={ac.result} />}
@@ -451,6 +481,9 @@ function Donut({ rows, total, label, size = 200 }: { rows: { count: number; colo
   );
 }
 
+const stripIcon = (live: Live, solo: boolean): LessonIconName =>
+  ["think", "talk", "together", "hands"].includes(live.phase) ? "talk" : solo && ["ask", "speak", "marking", "spoken"].includes(live.phase) ? "mic" : solo ? "tap" : "phone";
+
 // While the class answers: what to do, how many are in, and the clock.
 // One player reads what to do and how it went: there is nobody to count.
 function LiveStrip({ live, left, solo }: { live: Live; left: number | null; solo?: SoloSeat }) {
@@ -513,7 +546,7 @@ function LiveStrip({ live, left, solo }: { live: Live; left: number | null; solo
   const counting = !solo && live.total > 0 && ["mc", "ask", "speak", "poll"].includes(live.phase);
   return (
     <View style={s.strip} testID="lesson-live">
-      <LessonIcon name={["think", "talk", "together", "hands"].includes(live.phase) ? "talk" : solo && ["ask", "speak", "marking", "spoken"].includes(live.phase) ? "mic" : solo ? "tap" : "phone"} size={26} color={tokens.color.primary} />
+      <LessonIcon name={stripIcon(live, !!solo)} size={26} color={tokens.color.primary} />
       <Text style={s.stripText} numberOfLines={2} accessibilityLiveRegion="polite">
         {text}
       </Text>
@@ -695,7 +728,20 @@ function PollBoard({ poll, onPick }: { poll: PollView; onPick(index: number): vo
 function HandsBoard({ poll, onPick, waiting = false }: { poll: PollView; onPick(index: number): void; waiting?: boolean }) {
   const { t } = useI18n();
   const { tokens, u } = useStageTokens();
+  const phone = usePhoneRoom();
   const done = poll.picked != null;
+  if (phone)
+    return (
+      <View style={{ position: "absolute", inset: 0, borderRadius: 16, backgroundColor: tokens.color.surface }} testID="poll-hands">
+        <PhoneAsk question={poll.question}>
+          <PhoneChoices
+            choices={poll.options.map((text, i) => ({ text, mark: String.fromCharCode(65 + i), look: poll.picked == null ? "idle" : poll.picked === i ? "picked" : "dim", testID: `hands-option-${i}` }))}
+            open={!done && !waiting}
+            onPick={onPick}
+          />
+        </PhoneAsk>
+      </View>
+    );
   const height = (poll.options.length > 4 ? 5 : 6) * u;
   return (
     <View style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, padding: 2.5 * u, paddingRight: 17 * u, gap: 1.2 * u, justifyContent: "center" }} testID="poll-hands">

@@ -3,6 +3,7 @@
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../HostSession.tsx";
+import { phoneSizes, usePhoneScreen } from "../phone.ts";
 import { Press } from "../tabs/elderly.tsx";
 import { C, T } from "./kit.tsx";
 
@@ -10,6 +11,8 @@ export function PlayMode() {
   const { t } = useI18n();
   const { prefs, setPrefs } = useHostSession();
   const big = prefs.elderly;
+  const phone = usePhoneScreen();
+  const z = phoneSizes(big);
   return (
     <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel={t("play.howTitle")}>
       {[false, true].map((solo) => {
@@ -21,9 +24,9 @@ export function PlayMode() {
             accessibilityRole="radio"
             aria-checked={on}
             testID={solo ? "mode-solo" : "mode-together"}
-            style={[s.pick, big && s.big, on && s.on]}
+            style={[s.pick, big && s.big, phone && { minHeight: z.touch, borderRadius: 16, borderWidth: 2.5, paddingHorizontal: 4 }, on && s.on]}
           >
-            <T size={big ? 28 : 27} color={on ? "#FFFFFF" : C.title} lines={1}>
+            <T size={phone ? z.text : big ? 28 : 27} color={on ? "#FFFFFF" : C.title} lines={1}>
               {`${on ? "✓ " : ""}${t(solo ? "play.modeSolo" : "play.modeTogether")}`}
             </T>
           </Press>

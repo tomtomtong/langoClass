@@ -8,8 +8,10 @@ import { StageTabBar } from "../../src/HomeTabs.tsx";
 import { useHostSession } from "../../src/HostSession.tsx";
 import { todaysLesson, useFamilyLessons, usePlaysSolo, useStartFamily } from "../../src/familyLessons.ts";
 import { doneLinkLesson, linkLessonId } from "../../src/oldHost.ts";
+import { usePhoneScreen } from "../../src/phone.ts";
 import { CourseDetail } from "../../src/stage/CourseDetail.tsx";
 import { CourseRows } from "../../src/stage/CourseRows.tsx";
+import { PhoneCourses, PhoneLesson, PhoneNote, PhonePage } from "../../src/stage/PhonePages.tsx";
 import { PlayMode } from "../../src/stage/PlayMode.tsx";
 import { PillButton, T, Toast, UtilityBar } from "../../src/stage/kit.tsx";
 import { HIDDEN, useOpenCourse } from "../../src/stage/useOpenCourse.ts";
@@ -25,6 +27,7 @@ export default function FamilyCourses() {
   const solo = usePlaysSolo(picked);
   const cardColumns = useFit(320, 3);
   const wide = useFit(420, 2) > 1;
+  const phone = usePhoneScreen();
 
   useEffect(() => {
     const linked = lessons?.find((item) => item.lessonId === linkLessonId());
@@ -38,6 +41,24 @@ export default function FamilyCourses() {
   const steps = solo ? [t("play.solo2"), t("play.solo3")] : [t("play.how2"), t("play.how3")];
   const mode = picked?.solo && <PlayMode />;
   const countLine = (course: CourseSummary) => t("library.scenes", { n: course.sceneCount || 0 });
+
+  if (phone) {
+    if (picked)
+      return (
+        <PhonePage key="course" tab="courses" onBack={() => { doneLinkLesson(); setPicked(null); }}>
+          <PhoneLesson course={picked} label={countLine(picked)} start={opening ? t("class.creating") : t("play.start")} opening={opening} onStart={() => go(picked)} error={startError} />
+        </PhonePage>
+      );
+    return (
+      <PhonePage key="courses" tab="courses" title={t("library.title")} scroll={false}>
+        {lessons?.length ? (
+          <PhoneCourses lessons={lessons} note={countLine} onOpen={setPicked} />
+        ) : (
+          <PhoneNote text={lessons ? t("library.none") : loadError ? t("play.openFailed") : t("course.loading")} retry={loadError && !lessons ? reload : undefined} />
+        )}
+      </PhonePage>
+    );
+  }
 
   if (prefs.elderly) {
     if (picked)
