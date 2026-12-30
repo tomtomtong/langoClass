@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isAutoclassPath, serveAutoclassPage } from "./autoclass-page.js";
+import { memoryD1 } from "./test-env.js";
 
 const assets = { fetch: async (request) => new Response(`asset ${new URL(request.url).pathname}`) };
 const get = (path) => new Request(`https://class.lango.ai${path}`);
@@ -24,7 +25,7 @@ test("autoclass is a 404 unless AUTOCLASS is on", async () => {
 
 test("a lesson's own link opens it in the React host; the old page keeps what only it does", async () => {
   const site = (names) => ({ fetch: async (request) => (names.includes(new URL(request.url).pathname) ? new Response("asset") : new Response("missing", { status: 404 })) });
-  const built = { AUTOCLASS: "1", ASSETS: site(["/autoclass.html", "/host-next/index.html"]) };
+  const built = { DB: memoryD1(), AUTOCLASS: "1", ASSETS: site(["/autoclass.html", "/host-next/index.html"]) };
   const open = async (path, env = built) => {
     const res = await serveAutoclassPage(get(path), env, new URL(path, "https://x").pathname);
     return res.headers.get("location") || res.status;
@@ -41,6 +42,9 @@ test("a lesson's own link opens it in the React host; the old page keeps what on
   assert.equal(await open("/autoclass.html?lesson=christmas-japanese-english", { AUTOCLASS: "1", ASSETS: site(["/autoclass.html"]) }), 200);
   assert.equal(await open("/autoclass.html?lesson=ielts-adults-01"), "/host-next/?open=ielts-adults-01");
   assert.equal(await open("/autoclass.html?lesson=ielts-adults-01&public=1"), "/host-next/play?open=ielts-adults-01");
+  // Off the shelf, the link is the teachers' again.
+  built.DB.raw.exec("UPDATE family_shelf SET shown = 0 WHERE lesson_id = 'ielts-adults-01'");
+  assert.equal(await open("/autoclass.html?lesson=ielts-adults-01&public=1"), 200);
   assert.equal(await open("/autoclass.html"), 200);
   assert.equal(await open("/autoclass.html?lesson=x", { ...built, HOST_PAGE: "legacy" }), 200);
   assert.equal(await open("/autoclass.html?lesson=x", { AUTOCLASS: "1", ASSETS: site(["/autoclass.html"]) }), 200);

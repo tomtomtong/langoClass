@@ -1,4 +1,5 @@
-// The family host's Courses tab: the lessons anyone can play. One opens on its own page, where Start opens the room
+// The family host's Courses tab: the lessons anyone can play and the ones that are free at times, for a family that
+// signs in. One opens on its own page, where Start opens the room
 // at once (no class to pick). A lesson's own link (/autoclass.html?lesson=…) lands here with it opened.
 import { useEffect } from "react";
 import { Animated, StyleSheet, View } from "react-native";
@@ -6,7 +7,7 @@ import { courseKey, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { StageTabBar } from "../../src/HomeTabs.tsx";
 import { useHostSession } from "../../src/HostSession.tsx";
-import { todaysLesson, useFamilyLessons, usePlaysSolo, useStartFamily } from "../../src/familyLessons.ts";
+import { todaysLesson, useFamilyLessons, useLessonInfo, usePlaysSolo, useStartFamily } from "../../src/familyLessons.ts";
 import { doneLinkLesson, linkLessonId } from "../../src/oldHost.ts";
 import { usePhoneScreen } from "../../src/phone.ts";
 import { CourseDetail } from "../../src/stage/CourseDetail.tsx";
@@ -34,25 +35,31 @@ export default function FamilyCourses() {
     if (linked) showCourse(linked);
   }, [lessons, showCourse]);
 
-  const go = (course: CourseSummary) => {
+  const { info } = useLessonInfo();
+  const go = (course: CourseSummary, fromStart = false) => {
     doneLinkLesson();
-    void start(course);
+    void start(course, fromStart);
   };
+  const about = picked && info(picked);
+  const startLabel = opening ? t("class.creating") : about?.start || t("play.start");
+  const cannot = opening || !about?.can;
+  const restart = picked && about?.resume && about.gate === "yes" ? () => go(picked, true) : undefined;
   const steps = solo ? [t("play.solo2"), t("play.solo3")] : [t("play.how2"), t("play.how3")];
   const mode = picked?.solo && <PlayMode />;
-  const countLine = (course: CourseSummary) => t("library.scenes", { n: course.sceneCount || 0 });
+  const countLine = (course: CourseSummary) => info(course).line;
+  const fullLine = (course: CourseSummary) => [info(course).badge, countLine(course)].filter(Boolean).join(" · ");
 
   if (phone) {
     if (picked)
       return (
         <PhonePage key="course" tab="courses" onBack={() => { doneLinkLesson(); setPicked(null); }}>
-          <PhoneLesson course={picked} label={countLine(picked)} start={opening ? t("class.creating") : t("play.start")} opening={opening} onStart={() => go(picked)} error={startError} />
+          <PhoneLesson course={picked} label={fullLine(picked)} start={startLabel} opening={cannot} onStart={() => go(picked)} onRestart={restart} error={startError} />
         </PhonePage>
       );
     return (
       <PhonePage key="courses" tab="courses" title={t("library.title")} scroll={false}>
         {lessons?.length ? (
-          <PhoneCourses lessons={lessons} note={countLine} onOpen={setPicked} />
+          <PhoneCourses lessons={lessons} note={countLine} badge={(course) => info(course).badge} onOpen={setPicked} />
         ) : (
           <PhoneNote text={lessons ? t("library.none") : loadError ? t("play.openFailed") : t("course.loading")} retry={loadError && !lessons ? reload : undefined} />
         )}
@@ -70,6 +77,7 @@ export default function FamilyCourses() {
               <T size={42} color={E.ink} style={{ lineHeight: 56 }} accessibilityRole="header">
                 {picked.name}
               </T>
+              <P>{fullLine(picked)}</P>
             </View>
             <Panel style={wide && { flex: 1 }}>
               <H>{t("play.howTitle")}</H>
@@ -82,7 +90,8 @@ export default function FamilyCourses() {
                   {startError}
                 </P>
               )}
-              <Big label={opening ? t("class.creating") : t("play.start")} onPress={() => go(picked)} disabled={opening} preferred testID="play-start" />
+              <Big label={startLabel} onPress={() => go(picked)} disabled={cannot} preferred testID="play-start" />
+              {restart && <Big label={t("play.fromStart")} onPress={restart} disabled={opening} quiet testID="play-restart" />}
             </Panel>
           </View>
         </ElderlyTab>
@@ -99,7 +108,7 @@ export default function FamilyCourses() {
         {lessons && !lessons.length && <P>{t("library.none")}</P>}
         <Fit columns={cardColumns}>
           {(lessons || []).map((course) => (
-            <CourseCard key={courseKey(course)} course={course} note={countLine(course)} onPress={() => setPicked(course)} testID={`play-course-${course.lessonId}`} />
+            <CourseCard key={courseKey(course)} course={course} note={fullLine(course)} onPress={() => setPicked(course)} testID={`play-course-${course.lessonId}`} />
           ))}
         </Fit>
       </ElderlyTab>
@@ -114,11 +123,13 @@ export default function FamilyCourses() {
         <Slide style={StyleSheet.absoluteFill} pointerEvents="box-none">
           {!!lessons?.length && (
             <CourseRows
-              hero={todaysLesson(lessons)}
+              hero={todaysLesson(lessons.filter((course) => info(course).can))}
               heroLabel={t("library.pick")}
               rows={[{ key: "all", title: t("library.all"), courses: lessons }]}
               countLine={countLine}
               onOpen={openCourse}
+              shareOf={(course) => (info(course).share ? { share: info(course).share, line: countLine(course) } : null)}
+              badgeOf={(course) => info(course).badge}
               cardId={(_, key) => `play-course-${key.replace("autoclass:", "")}`}
             />
           )}
@@ -141,14 +152,15 @@ export default function FamilyCourses() {
       {picked && (
         <CourseDetail
           course={picked}
-          meta={`${t("host.autoclass")} · ${countLine(picked)}`}
+          meta={`${t("host.autoclass")} · ${fullLine(picked)}`}
           from={from}
           open={open}
           steps={steps}
           mode={mode}
-          startLabel={t("play.start")}
+          startLabel={startLabel}
           opening={opening}
-          canStart
+          canStart={!cannot}
+          onRestart={restart}
           onStart={() => go(picked)}
           onBack={closeCourse}
         />

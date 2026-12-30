@@ -51,6 +51,7 @@
         <button class="nav-link cms-link-nav" type="button" data-nav="assignments">Course assignment</button>
         <button class="nav-link cms-link-nav" type="button" data-nav="lessons">Autoclass lessons</button>
         <button class="nav-link cms-link-nav" type="button" data-nav="tokens">Autoclass tokens</button>
+        <button class="nav-link cms-link-nav" type="button" data-nav="family">Play at home</button>
         <p class="kicker sidebar-kicker">System</p>
         <button class="nav-link cms-link-nav" type="button" data-nav="settings">Settings</button>
         <button class="nav-link cms-link-nav" type="button" data-nav="logs">System logs</button>
@@ -139,6 +140,27 @@
           <div class="paper admin-filters"><input id="tokens-search" type="search" placeholder="Search teacher or school" /></div>
           <p class="error" id="tokens-error"></p>
           <div class="paper"><table class="admin-table"><thead><tr><th>Teacher</th><th>Monthly allowance</th><th>Left this month</th><th>Extra</th><th>Balance</th><th></th></tr></thead><tbody id="tokens-body"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+        </section>
+
+        <section id="screen-family" class="screen">
+          <div class="screen-head"><div><h2>Play at home</h2><p class="hint">The lessons families see at <a href="/host-next/play" target="_blank" rel="noopener">class.lango.ai/host-next/play</a>, and when each one is free. All times are Hong Kong time.</p></div></div>
+          <p class="error" id="family-error" role="alert"></p>
+          <p class="status-msg" id="family-status" role="status"></p>
+          <h3 class="admin-subhead">Lessons</h3>
+          <div class="paper"><table class="admin-table family-table"><thead><tr><th>Lesson</th><th>Who can play</th><th>One player</th><th>Shown</th><th>Now</th><th></th></tr></thead><tbody id="family-lessons"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+          <form class="paper admin-filters" id="family-add" style="margin-top:1rem">
+            <label class="field"><span>Add a lesson</span><select id="family-add-lesson" required><option value="">Choose a lesson</option></select></label>
+            <button type="submit" class="btn primary small">Add</button>
+          </form>
+          <p class="hint">Anyone: no sign-in needed. Free times only: a family signs in with its Lango parent account, and can start the lesson during the times below. Turn on “One player” only after playing the lesson alone from start to end.</p>
+          <h3 class="admin-subhead">Free times</h3>
+          <form class="paper admin-filters" id="family-time">
+            <label class="field" style="flex:1 1 100%"><span>Lesson</span><select id="family-time-lesson" required><option value="">Choose a lesson</option></select></label>
+            <label class="field"><span>Starts</span><input id="family-time-start" type="datetime-local" required /></label>
+            <label class="field"><span>Ends</span><input id="family-time-end" type="datetime-local" required /></label>
+            <button type="submit" class="btn primary small">Schedule</button>
+          </form>
+          <div class="paper"><table class="admin-table"><thead><tr><th>Lesson</th><th>Starts</th><th>Ends</th><th>Status</th><th></th></tr></thead><tbody id="family-times"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
         </section>
 
         <section id="screen-settings" class="screen">

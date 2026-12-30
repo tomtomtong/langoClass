@@ -109,6 +109,8 @@ export function LessonStage({
   onFinished,
   end,
   solo,
+  from,
+  onPlace,
 }: {
   lessonId: string;
   // The phones' language while the lesson is open.
@@ -127,6 +129,10 @@ export function LessonStage({
   onFinished?(): void;
   // The page after the lesson, in place of the class's board. `stop` ends the lesson in the room first.
   end?(done: { totals: LeaderboardRow[]; tally: Autoclass.SoloTally; practice: string; stop(): Promise<void> }): ReactNode;
+  // The scene of its script it goes on from, read when it opens, and each one that comes on; at the end, what was got
+  // right (nothing when it was not played from its beginning).
+  from?: number;
+  onPlace?(step: { scene: number } | { tally: Autoclass.SoloTally | null }): void;
   // One player, who answers on this screen (src/useSoloSeat.ts): no QR code and no phones.
   solo?: SoloSeat;
 }) {
@@ -145,7 +151,7 @@ export function LessonStage({
       sub.remove();
     };
   }, [player]);
-  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, groupCode, solo: !!solo, voice: solo?.mic === "on" });
+  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, groupCode, solo: !!solo, voice: solo?.mic === "on", from });
   const left = useSecondsLeft(ac.live?.endsAt ?? null);
   const lessonBgm = useLiveBgm(player);
   const caption = useLiveCaption(player);
@@ -239,6 +245,12 @@ export function LessonStage({
     onLeave();
   };
   useEffect(() => {
+    const at = ac.placeAt(scene);
+    if (at >= 0 && ac.status !== "ready") onPlace?.({ scene: at });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene]);
+  useEffect(() => {
+    if (ac.status === "ended") onPlace?.({ tally: ac.fromStart() ? ac.tally : null });
     if (ac.status === "ended") onFinished?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ac.status]);

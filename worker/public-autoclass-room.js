@@ -1,36 +1,34 @@
-// A no-login class room for the autoclass lessons listed below: anyone who opens
-// such a lesson's page on a big screen gets a waiting room with a QR code, people scan in with their phones, and
-// the big screen starts the class. There is no teacher or class, so nothing is saved (scores, answers,
-// practice) and the room is never linked to other places.
+// A class room with no teacher, for the lessons of playing at home (family-shelf.js): anyone who opens an open
+// one, or a signed-in family (family.js) that opens one in its free time, gets a waiting room with a QR code, people
+// scan in with their phones, and the big screen starts the class. There is no teacher or class, so nothing is
+// saved (scores, answers, practice) and the room is never linked to other places.
 //
-// POST   /api/autoclass/public-room            → 201 { roomId, hostKey }
+// POST   /api/autoclass/public-room { lessonId }  → 201 { roomId, hostKey }
+//        { lessonId, roomId, hostKey }: the room that is open plays this one next → 200. A lesson that may not
+//        start now is refused: 401 { code: "signIn" } or 403 { code: "shut" }.
 // DELETE /api/autoclass/public-room { roomId, hostKey }  → ends the room
 //
 // The host key is a secret only the big screen that opened the room has: the room takes `host_session`
 // only with it (room.js), so nobody who knows the 6-digit code can take the big screen over.
 import { readLesson } from "./autoclass-lessons.js";
+import { familyOf } from "./family.js";
+import { mayStart } from "./family-shelf.js";
 import { claimRoomId, removeRoom } from "./room-index.js";
 
-export const PUBLIC_AUTOCLASS_LESSONS = new Set(["christmas-japanese-english", "little-gita-1-courage-to-try", "ielts-adults-01"]);
-// Of these, the ones teachers also run with their own classes: only the link with `&public=1` needs no login.
-export const PUBLIC_BY_LINK = new Set(["ielts-adults-01"]);
-// The ones tried from start to end by one player on one screen (rn/packages/core/src/autoclass/solo.ts).
-export const SOLO_AUTOCLASS_LESSONS = new Set(["christmas-japanese-english", "little-gita-1-courage-to-try", "ielts-adults-01"]);
 export const PUBLIC_ROOM_PATH = "/api/autoclass/public-room";
 // Marks the room in the open_rooms index (no teacher owns it).
 export const PUBLIC_ROOM_OWNER = "public";
+export const FAMILY_ROOM_OWNER = "family";
 // How many public rooms may be opened across the site in an hour, so a script cannot open rooms forever.
 export const PUBLIC_ROOMS_PER_HOUR = 30;
+// How many lessons one signed-in family may start in a day.
+export const FAMILY_PLAYS_PER_DAY = 30;
 // A public room refuses events after this long (a big screen left open over night).
 export const PUBLIC_ROOM_LIFETIME_MS = 3 * 60 * 60 * 1000;
 // Phones that may join one public room.
 export const PUBLIC_ROOM_MAX_PLAYERS = 40;
 // Linking rooms into a group shares questions and costs across places: not for rooms without a teacher.
 const BLOCKED_EVENTS = new Set(["join_group", "leave_group", "group_pull"]);
-
-export function isPublicLesson(id) {
-  return PUBLIC_AUTOCLASS_LESSONS.has(String(id || ""));
-}
 
 export async function handlePublicRoom(request, env, url) {
   if (url.pathname.replace(/\/+$/, "") !== PUBLIC_ROOM_PATH) return null;
@@ -53,21 +51,34 @@ export async function handlePublicRoom(request, env, url) {
   }
   if (request.method !== "POST") return reply({ message: "Method not allowed." }, 405);
 
+  const now = Date.now();
   const lessonId = String(body.lessonId || "");
-  if (!isPublicLesson(lessonId)) return reply({ message: "This lesson needs a teacher login." }, 403);
+  const family = await familyOf(request, env, now);
+  const allowed = await mayStart(env, lessonId, family, now);
+  if (allowed === "signIn") return reply({ code: "signIn", message: "Sign in to play this lesson." }, 401);
+  if (allowed !== "yes") return reply({ code: "shut", message: "This lesson is not open now." }, 403);
   const lesson = await readLesson(env, lessonId);
   if (!lesson?.script || lesson.takenDown) return reply({ message: "Lesson unavailable." }, 404);
 
-  const now = Date.now();
-  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM open_rooms WHERE teacher_id = ? AND created_at > ?")
-    .bind(PUBLIC_ROOM_OWNER, now - 60 * 60 * 1000)
-    .first();
-  if (Number(recent?.n) >= PUBLIC_ROOMS_PER_HOUR) {
-    return reply({ message: "Lots of classes are open just now. Please try again in a few minutes." }, 429);
+  const again = /^\d{6}$/.test(String(body.roomId || "")) && typeof body.hostKey === "string";
+  if (family) {
+    const today = await env.DB.prepare("SELECT COUNT(*) AS n FROM family_plays WHERE family_id = ? AND started_at > ?")
+      .bind(family.familyId, now - 24 * 60 * 60 * 1000)
+      .first();
+    if (Number(today?.n) >= FAMILY_PLAYS_PER_DAY) return reply({ code: "limit", message: "That is all for today." }, 429);
+    await env.DB.prepare("INSERT INTO family_plays (family_id, lesson_id, started_at) VALUES (?, ?, ?)").bind(family.familyId, lessonId, now).run();
+  } else if (!again) {
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM open_rooms WHERE teacher_id = ? AND created_at > ?")
+      .bind(PUBLIC_ROOM_OWNER, now - 60 * 60 * 1000)
+      .first();
+    if (Number(recent?.n) >= PUBLIC_ROOMS_PER_HOUR) {
+      return reply({ message: "Lots of classes are open just now. Please try again in a few minutes." }, 429);
+    }
   }
+  if (again) return reply({ roomId: String(body.roomId), hostKey: body.hostKey });
 
   const title = String(lesson.script.title || lesson.title || "");
-  const roomId = await claimRoomId(env, { teacherId: PUBLIC_ROOM_OWNER, classId: null, className: title, now });
+  const roomId = await claimRoomId(env, { teacherId: family ? FAMILY_ROOM_OWNER : PUBLIC_ROOM_OWNER, classId: null, className: title, now });
   const hostKey = crypto.randomUUID();
   try {
     await env.ROOM.getByName(roomId).openPublic({ roomId, hostKey, lessonId, title, uiLocale: publicRoomLocale(lesson.script) });

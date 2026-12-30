@@ -16,6 +16,7 @@ import { setSound, useSound } from "../sound.ts";
 import { E, Press, SHADOW } from "../tabs/elderly.tsx";
 import { TAB_ORDER, TAB_PATHS } from "../tabs/travel.tsx";
 import { useBackButton } from "../tv.ts";
+import { useAccountCard } from "../accountCard.ts";
 import { PlayMode } from "./PlayMode.tsx";
 import { Poster } from "./Poster.tsx";
 import { BACKGROUNDS, C, T } from "./kit.tsx";
@@ -110,7 +111,7 @@ export function PhoneButton({ label, onPress, quiet, disabled, testID, style }: 
 }
 
 // One lesson, ready to start: Home, and a lesson opened from the list.
-export function PhoneLesson({ course, label, start, opening, onStart, error }: { course: CourseSummary; label: string; start: string; opening: boolean; onStart: () => void; error: string }) {
+export function PhoneLesson({ course, label, start, opening, onStart, onRestart, error }: { course: CourseSummary; label: string; start: string; opening: boolean; onStart: () => void; onRestart?: () => void; error: string }) {
   const { t } = useI18n();
   const { big, z, ink, main } = usePhoneLook();
   const solo = useHostSession().prefs.solo && !!course.solo;
@@ -131,14 +132,17 @@ export function PhoneLesson({ course, label, start, opening, onStart, error }: {
             {error || t(solo ? "play.solo1" : "play.how1")}
           </T>
         )}
-        <PhoneButton label={start} onPress={onStart} disabled={opening} testID="play-start" />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <PhoneButton label={start} onPress={onStart} disabled={opening} testID="play-start" style={{ flex: 1.3 }} />
+          {onRestart && <PhoneButton label={t("play.fromStart")} onPress={onRestart} disabled={opening} quiet testID="play-restart" style={{ flex: 1, paddingHorizontal: 8 }} />}
+        </View>
       </View>
     </View>
   );
 }
 
 // Every lesson in one row to swipe along: a cover is always whole on the page.
-export function PhoneCourses({ lessons, note, onOpen }: { lessons: CourseSummary[]; note: (course: CourseSummary) => string; onOpen: (course: CourseSummary) => void }) {
+export function PhoneCourses({ lessons, note, badge, onOpen }: { lessons: CourseSummary[]; note: (course: CourseSummary) => string; badge: (course: CourseSummary) => string; onOpen: (course: CourseSummary) => void }) {
   const { z, ink } = usePhoneLook();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={s.row}>
@@ -151,6 +155,13 @@ export function PhoneCourses({ lessons, note, onOpen }: { lessons: CourseSummary
           <T w={700} size={z.note} color={C.ink} lines={1}>
             {note(course)}
           </T>
+          {!!badge(course) && (
+            <View style={s.badge}>
+              <T w={800} size={14} color="#2A1238" lines={1}>
+                {badge(course)}
+              </T>
+            </View>
+          )}
         </Press>
       ))}
     </ScrollView>
@@ -196,8 +207,22 @@ export function PhoneSettings({ onBack }: { onBack?: () => void }) {
       </Press>
     </View>
   );
+  const account = useAccountCard();
   return (
     <PhonePage tab="account" title={t("settings.title")} onBack={onBack}>
+      {account && (
+        <View style={[s.panel, SHADOW, s.setting]}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T size={z.text + 1} color={ink} lines={1}>
+              {account.title}
+            </T>
+            <T w={700} size={z.note} color={ink} lines={2}>
+              {account.line}
+            </T>
+          </View>
+          <PhoneButton label={account.button} onPress={account.press} quiet testID="account" />
+        </View>
+      )}
       <View style={[s.panel, SHADOW]}>
         <T size={z.text + 1} color={ink}>
           {t("settings.language.title")}
@@ -264,6 +289,7 @@ const s = StyleSheet.create({
   words: { flex: 1, gap: 8, minWidth: 0 },
   row: { gap: 12, paddingRight: 12, paddingBottom: 6, alignItems: "flex-start" },
   card: { width: 236, padding: 8, paddingBottom: 10, gap: 5, borderRadius: 20, backgroundColor: "#FFFDF8" },
+  badge: { position: "absolute", left: 14, top: 14, maxWidth: 208, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: C.yellow },
   panel: { gap: 10, padding: 14, borderRadius: 20, backgroundColor: "#FFFDF8" },
   setting: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
