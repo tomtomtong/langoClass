@@ -319,6 +319,39 @@ test("isPhoneTask finds the sentences that send the class to its phones, not the
     assert.ok(!Autoclass.isPhoneTask(own), own);
 });
 
+test("a solo player's lesson has only what one screen can do, and its questions stay questions", () => {
+  for (const script of lessons) {
+    const { lesson, beats, scenes } = Autoclass.liveLesson({ id: script.id, script }, { solo: true });
+    assert.equal(scenes, script.scenes.filter((x: any) => !["qa", "write", "appliance"].includes(x.kind)).length, script.id);
+    assert.ok(!lesson.cues.some((c) => c.qa || c.appliance), script.id);
+    assert.equal(Autoclass.tutorOf(lesson), null, `${script.id}: nothing to ask Tommy with`);
+    for (const cue of lesson.cues) {
+      assert.ok(beats.some((b) => b.stop && b.t === cue.at), `${script.id}: stops at ${cue.at}`);
+      if (Autoclass.cueKind(cue) === "mc") assert.ok(cue.previewAt, `${script.id}: the room has the question before it opens`);
+    }
+    const hints = beats.map((b) => b.view).filter((v: any) => v?.kind === "spell" || v?.kind === "speak") as any[];
+    for (const view of hints) assert.doesNotMatch(view.hint, /phone|手機|手机|スマホ|📱/i, script.id);
+  }
+});
+
+test("isPhoneOnly drops the sentences about phones and microphones, and keeps tapping an answer", () => {
+  for (const line of ["スマホで答えてね！", "スマホの文字をタップして、英語の単語をつくってね。", "マイクを押して言ってね。", "何人かの名前を読んでみるね！", "Keep your phone ready.", "Tap the microphone, say hello, and tell us your name.", "Read each one aloud on your phone.", "Look at your phone.", "It shows what was clear, and what to work on next.", "Let me say hi to a few of you.", "Let me read a few of your answers.", "大家撳個咪高峰，同我講聲早晨！"])
+    assert.ok(Autoclass.isPhoneOnly(line), line);
+  for (const line of ["Tap your answer!", "Tap your choice!", "Now compare it with your first try.", "つづりレースです！", "What is on your phone?", "A，手機。", "The first gives your answer and your reason."])
+    assert.ok(!Autoclass.isPhoneOnly(line), line);
+});
+
+test("isPraise finds the praise that a player who picked wrong does not hear, and nothing else", () => {
+  for (const line of ["Yes, A!", "<en>Yes, B!</en>", "Correct!", "That's right!"]) assert.ok(Autoclass.isPraise(line), line);
+  for (const line of ["正解はB、mittens！", "Yesterday tells us it is over!", "Yes, you can always control your effort.", "Try again!"]) assert.ok(!Autoclass.isPraise(line), line);
+  // Every question's explanation still has something to say without it.
+  for (const script of lessons) for (const scene of script.scenes) if (scene.kind === "quiz") assert.ok(String(scene.reveal).split(/(?<=[.!?。！？])\s*/u).filter(Boolean).some((x) => !Autoclass.isPraise(x)), String(scene.reveal));
+});
+
+test("stars for a solo player: always one, three for nearly all of it", () => {
+  assert.deepEqual([[0, 0], [0, 5], [2, 4], [4, 5], [5, 5]].map(([right, total]) => Autoclass.soloStars({ right: right!, total: total! })), [1, 1, 2, 3, 3]);
+});
+
 test("a lecture's Q&A time takes six questions", () => {
   const tutor = { enabled: true, language: "yue", maxAnswers: 3, qaMaxAnswers: 6 } as unknown as Autoclass.Tutor;
   assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, false), 2, 1), false);

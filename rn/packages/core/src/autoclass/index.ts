@@ -6,5 +6,6 @@ export * from "./tutor.ts";
 export * from "./look.ts";
 export * from "./group.ts";
 export * from "./lecture.ts";
+export * from "./solo.ts";
 export * from "./live.ts";
 export * from "./adult.ts";

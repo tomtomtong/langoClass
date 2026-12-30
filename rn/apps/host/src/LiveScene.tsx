@@ -6,10 +6,10 @@
 // older learners (docs/autoclass-lesson-rules.md). Things come in as on the web page, gently
 // (src/motion.tsx).
 import { createElement, Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, Image, Platform, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import { Animated, Easing, Image, Platform, Pressable, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Autoclass } from "@lango/core";
-import { QrCode, TOKENS, useTokens } from "@lango/ui";
+import { QrCode, TOKENS, useI18n, useTokens } from "@lango/ui";
 import { CastActor, CastPair, SERIF, useAdultLook, useCoachPose } from "./AdultLesson.tsx";
 import { useLiveCaption, useLiveRunning, useLiveSpeaker, useLiveTommy, useLiveView, type LiveLessonPlayer } from "./liveLessonPlayer.ts";
 import { setApplianceFrame } from "./applianceFrame.ts";
@@ -140,8 +140,12 @@ function Tommy({ view, u, origin, shot, words }: { view: Autoclass.LiveView; u: 
 // until the change, or its picture would jump to a new size just before it goes.
 type SceneLayer = { id: number; kind: string; view: Autoclass.LiveView; shot: string; leaving: boolean };
 
+// One player answers on this screen: the question's options are the buttons while `open`, and the one picked stays
+// marked once the answer shows.
+export type OwnAnswer = { open: boolean; chosen: { q: string; index: number } | null; onPick(q: string, index: number): void };
+
 // `qaLeft`: the seconds left in Q&A time, 0 once it is up, null while it has not opened.
-export function LiveScene({ player, origin, qaLeft = null }: { player: LiveLessonPlayer; origin: string; qaLeft?: number | null }) {
+export function LiveScene({ player, origin, qaLeft = null, own }: { player: LiveLessonPlayer; origin: string; qaLeft?: number | null; own?: OwnAnswer }) {
   const view = useLiveView(player);
   const shot = useLiveTommy(player);
   const speaker = useLiveSpeaker(player);
@@ -165,12 +169,12 @@ export function LiveScene({ player, origin, qaLeft = null }: { player: LiveLesso
   }
   const fill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
   return (
-    <View onLayout={onLayout} pointerEvents="none" style={fill} testID="live-scene">
+    <View onLayout={onLayout} pointerEvents={own?.open ? "box-none" : "none"} style={fill} testID="live-scene">
       {!!view && u > 0 && (
         <>
           {layers.map((l) => (
             <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
-              <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={isHero(l.view) ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} qaLeft={qaLeft} />
+              <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={isHero(l.view) ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} qaLeft={qaLeft} own={l.leaving ? undefined : own} />
             </Swap>
           ))}
           <Tommy view={view} u={u} origin={origin} shot={cur?.shot ?? shot} words={speaker ? "" : caption} />
@@ -311,7 +315,8 @@ const STORY_ART = (100 * 520) / 1100;
 const BIG_TEACH_AREA = "30,0,1067,600";
 const BIG_QUIZ_AREA = "0,-57,1269,714";
 
-function Scene({ view, u, origin, running, shot, speaker, words, qaLeft }: { view: Autoclass.LiveView; u: number; origin: string; running: boolean; shot: string; speaker: string; words: string; qaLeft: number | null }) {
+function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: { view: Autoclass.LiveView; u: number; origin: string; running: boolean; shot: string; speaker: string; words: string; qaLeft: number | null; own?: OwnAnswer }) {
+  const { t } = useI18n();
   const side = shot === "side";
   const off = shot === "off";
   const tokens = useTokens();
@@ -510,8 +515,8 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft }: { vie
     return (
       <View style={[pad, big && { paddingLeft: 64.5 * u, paddingRight: 9.5 * u, paddingTop: 16 * u, paddingBottom: 1.5 * u, gap: 1.2 * u }]} testID={big ? "live-big-quiz" : undefined}>
         {big && paperPage(view.scene!, BIG_QUIZ_AREA, <></>, view.revealed ? view.options[view.correct]?.text : "")}
-        {view.revealed && !adult && (
-          // a gentle fall of confetti over the whole screen when the answer shows
+        {view.revealed && !adult && (!own || (own.chosen?.q === view.q && own.chosen.index === view.correct)) && (
+          // a gentle fall of confetti over the whole screen when the answer shows (a solo player's own right one)
           <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 6 }}>
             <SceneArt scene="fx-confetti" hold={false} go origin={origin} fallback={<></>} />
           </View>
@@ -533,15 +538,41 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft }: { vie
           <View style={{ flex: 1, gap: 1 * u }}>
             {view.options.map((option, i) => {
               const right = view.revealed && i === view.correct;
-              const dim = view.revealed && !right;
+              // The player's own pick: filled in while they wait, and named beside the right answer afterwards.
+              const picked = !!own?.chosen && own.chosen.q === view.q && own.chosen.index === i;
+              const waiting = picked && !view.revealed;
+              const dim = (view.revealed && !right && !picked) || (!view.revealed && !!own?.chosen && own.chosen.q === view.q && !picked);
+              const edge = right ? C.correct : picked || own?.open ? C.deep : "transparent";
+              const row = (
+                <Reveal shown={!dim} dim={0.45} rise={0} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: (big ? 0.8 : 1.1) * u, borderWidth: right || own ? 0.3 * u : 0, borderColor: edge }, own && { minHeight: tokens.minTouch }, waiting && { backgroundColor: C.deep }]}>
+                  <Pop key={right ? "right" : "letter"} from={right ? 0.4 : 1} style={{ width: 4 * u, height: 4 * u, borderRadius: 2 * u, backgroundColor: right ? C.correct : waiting ? "#fff" : C.deep, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ color: waiting ? C.deep : "#fff", fontWeight: "900", fontSize: 2 * u }}>{right || waiting ? "✓" : option.letter}</Text>
+                  </Pop>
+                  <Text style={{ flex: 1, fontSize: (big ? 3.4 : 2.5) * u, fontWeight: "800", color: waiting ? "#fff" : C.ink }}>{option.text}</Text>
+                  {picked && view.revealed && (
+                    <Text style={{ fontSize: 1.8 * u, fontWeight: "900", color: right ? C.correct : C.muted }} testID="own-pick">
+                      {t("play.yourPick")}
+                    </Text>
+                  )}
+                </Reveal>
+              );
               return (
                 <Enter key={i} delay={200 + i * 80} rise={1.4 * u}>
-                  <Reveal shown={!dim} dim={0.45} rise={0} style={[card, { flexDirection: "row", alignItems: "center", gap: 1.4 * u, padding: (big ? 0.8 : 1.1) * u, borderWidth: right ? 0.3 * u : 0, borderColor: C.correct }]}>
-                    <Pop key={right ? "right" : "letter"} from={right ? 0.4 : 1} style={{ width: 4 * u, height: 4 * u, borderRadius: 2 * u, backgroundColor: right ? C.correct : C.deep, alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ color: "#fff", fontWeight: "900", fontSize: 2 * u }}>{right ? "✓" : option.letter}</Text>
-                    </Pop>
-                    <Text style={{ flex: 1, fontSize: (big ? 3.4 : 2.5) * u, fontWeight: "800", color: C.ink }}>{option.text}</Text>
-                  </Reveal>
+                  {own ? (
+                    <Pressable
+                      onPress={() => own.onPick(view.q, i)}
+                      disabled={!own.open}
+                      accessibilityRole="button"
+                      aria-pressed={picked}
+                      accessibilityLabel={`${option.letter}. ${option.text}`}
+                      testID={`own-option-${i}`}
+                      style={({ pressed, focused, hovered }: any) => [{ borderRadius: 1.6 * u }, own.open && (hovered || focused || pressed) && { outlineWidth: 0.4 * u, outlineStyle: "solid", outlineColor: C.gold }, pressed && own.open && { transform: [{ scale: 0.985 }] }] as any}
+                    >
+                      {row}
+                    </Pressable>
+                  ) : (
+                    row
+                  )}
                 </Enter>
               );
             })}

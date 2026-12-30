@@ -23,6 +23,8 @@ import { useLiveBgm, useLiveCaption, useLiveLessonPlayer, useLiveSceneNumber, us
 import { LiveScene } from "../src/LiveScene.tsx";
 import { AdultLook, CastActor, CastPhoto, SERIF, useAdultLook, useCoachPose } from "../src/AdultLesson.tsx";
 import { Enter, Pop } from "../src/motion.tsx";
+import { SoloSpell } from "../src/SoloSpell.tsx";
+import type { SoloSeat } from "../src/useSoloSeat.ts";
 import { loadJson, saveJson } from "../src/storage";
 
 const TOMMY = {
@@ -102,6 +104,7 @@ export function LessonStage({
   onDone,
   onFinished,
   end,
+  solo,
 }: {
   lessonId: string;
   // The phones' language while the lesson is open.
@@ -119,7 +122,9 @@ export function LessonStage({
   // The lesson has played to its end (not when the teacher stops it).
   onFinished?(): void;
   // The page after the lesson, in place of the class's board. `stop` ends the lesson in the room first.
-  end?(done: { totals: LeaderboardRow[]; practice: boolean; stop(): Promise<void> }): ReactNode;
+  end?(done: { totals: LeaderboardRow[]; tally: Autoclass.SoloTally; practice: string; stop(): Promise<void> }): ReactNode;
+  // One player, who answers on this screen (src/useSoloSeat.ts): no QR code and no phones.
+  solo?: SoloSeat;
 }) {
   useKeepAwake();
   const { t } = useI18n();
@@ -134,7 +139,7 @@ export function LessonStage({
       sub.remove();
     };
   }, [player]);
-  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, groupCode });
+  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, groupCode, solo: !!solo });
   const left = useSecondsLeft(ac.live?.endsAt ?? null);
   const lessonBgm = useLiveBgm(player);
   const caption = useLiveCaption(player);
@@ -212,6 +217,15 @@ export function LessonStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [upright, ac.status, isPlaying]);
 
+  // One player has pressed Play already, so the lesson starts by itself once it is ready. After a reload nothing has
+  // been pressed yet and a browser would play no sound: then Start stays.
+  const seated = !solo || (solo.ready && participants.length > 0);
+  const startsAlone = !!solo && seated && !upright && ac.status === "ready" && ac.prepare == null;
+  useEffect(() => {
+    if (startsAlone && (globalThis as any).navigator?.userActivation?.hasBeenActive) void ac.start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startsAlone]);
+
   const leave = async () => {
     await ac.stop();
     onLeave();
@@ -232,7 +246,7 @@ export function LessonStage({
   }
 
   const lesson = ac.lesson!;
-  if (end && ac.status === "ended") return <>{end({ totals: ac.totals, practice: !!practice, stop: ac.stop })}</>;
+  if (end && ac.status === "ended") return <>{end({ totals: ac.totals, tally: ac.tally, practice: practice?.url || "", stop: ac.stop })}</>;
   const counts = Autoclass.lessonCounts(lesson);
   const ended = ac.status === "ended";
   const sh = shellStyles(tokens);
@@ -266,7 +280,7 @@ export function LessonStage({
           icon="play"
           label={ac.prepare == null ? t("host.autoclassStart") : t("host.autoclassPreparing", { pct: ac.prepare })}
           onPress={ac.start}
-          disabled={ac.prepare != null}
+          disabled={ac.prepare != null || !seated}
           main
           wide={!narrow}
           preferred
@@ -300,8 +314,8 @@ export function LessonStage({
         {ac.status === "playing" && (
           <LessonButton icon={paused ? "play" : "pause"} label={paused ? t("host.autoclassResume") : t("host.autoclassPause")} onPress={ac.togglePause} main={paused} testID="lesson-pause" />
         )}
-        {ac.live && ac.status !== "result" && !subtitle ? <LiveStrip live={ac.live} left={stripLeft} /> : <LessonCaption text={subtitle} />}
-        {ac.live?.phase === "talk" ? (
+        {ac.live && ac.status !== "result" && !subtitle ? <LiveStrip live={ac.live} left={stripLeft} solo={solo} /> : <LessonCaption text={subtitle} />}
+        {ac.live?.phase === "talk" || (solo && ac.live?.phase === "together") ? (
           <LessonButton icon="play" label={t("host.autoclassGoOn")} onPress={ac.skip} main preferred testID="lesson-go-on" />
         ) : (
           canSkip && <LessonButton icon="skip" label={t("host.autoclassSkip")} onPress={ac.skip} testID="lesson-skip" />
@@ -324,7 +338,8 @@ export function LessonStage({
       origin={lessonOrigin}
       paper={paper}
       onStop={ended ? undefined : leave}
-      settings={ended ? undefined : <LessonSettings look={look} origin={lessonOrigin} phones={phones} onPhones={choosePhones} places={ac.group && <GroupStatus group={ac.group} onRetry={ac.retryGroup} />} />}
+      stopBody={solo ? t("play.soloStopBody") : undefined}
+      settings={ended ? undefined : <LessonSettings look={look} origin={lessonOrigin} phones={phones} onPhones={solo ? undefined : choosePhones} places={ac.group && <GroupStatus group={ac.group} onRetry={ac.retryGroup} />} />}
       bottom={bottom}
       scroll={ended}
     >
@@ -338,8 +353,14 @@ export function LessonStage({
         </>
       ) : (
         <>
-          <LiveScene player={player} origin={lessonOrigin} qaLeft={qaLeft} />
-          {ac.poll && <PollBoard poll={ac.poll} onPick={ac.pickHands} />}
+          <LiveScene
+            player={player}
+            origin={lessonOrigin}
+            qaLeft={qaLeft}
+            own={solo && { open: solo.open && ac.status === "question" && ac.live?.phase === "mc", chosen: solo.chosen, onPick: solo.answer }}
+          />
+          {ac.poll && (solo ? <HandsBoard poll={{ ...ac.poll, picked: solo.poll.myVote ?? undefined }} onPick={solo.poll.vote} waiting={!solo.poll.poll} /> : <PollBoard poll={ac.poll} onPick={ac.pickHands} />)}
+          {solo && ac.status === "question" && ac.live?.phase === "spell" && <SoloSpell room={solo.spell} origin={lessonOrigin} />}
           {ac.result && <ResultPage view={ac.result} />}
           {ac.tutor && <TutorCard view={ac.tutor} />}
           {!!ac.live?.names.length && (
@@ -352,7 +373,7 @@ export function LessonStage({
             </View>
           )}
           {/* The practice page has a QR code of its own: only one to scan. */}
-          {!practiceOpen && <JoinCorner roomId={roomId} locale={lessonLocale} note={ac.lecture ? t("host.autoclassScanToAsk") : ""} />}
+          {!practiceOpen && !solo && <JoinCorner roomId={roomId} locale={lessonLocale} note={ac.lecture ? t("host.autoclassScanToAsk") : ""} />}
         </>
       )}
     </LessonShell>
@@ -423,7 +444,8 @@ function Donut({ rows, total, label, size = 200 }: { rows: { count: number; colo
 }
 
 // While the class answers: what to do, how many are in, and the clock.
-function LiveStrip({ live, left }: { live: Live; left: number | null }) {
+// One player reads what to do and how it went: there is nobody to count.
+function LiveStrip({ live, left, solo }: { live: Live; left: number | null; solo?: SoloSeat }) {
   const { t } = useI18n();
   const { tokens } = useStyles();
   const s = useBarStyles();
@@ -478,11 +500,12 @@ function LiveStrip({ live, left }: { live: Live; left: number | null }) {
     default:
       text = live.everyone ? t("host.autoclassEveryone") : count;
   }
+  if (solo) text = soloText(live, solo, t);
   // Spelling and machines count words and steps, not answers, so they have no bar.
-  const counting = live.total > 0 && ["mc", "ask", "speak", "poll"].includes(live.phase);
+  const counting = !solo && live.total > 0 && ["mc", "ask", "speak", "poll"].includes(live.phase);
   return (
     <View style={s.strip} testID="lesson-live">
-      <LessonIcon name={["think", "talk", "together", "hands"].includes(live.phase) ? "talk" : "phone"} size={26} color={tokens.color.primary} />
+      <LessonIcon name={["think", "talk", "together", "hands"].includes(live.phase) ? "talk" : solo ? "tap" : "phone"} size={26} color={tokens.color.primary} />
       <Text style={s.stripText} numberOfLines={2} accessibilityLiveRegion="polite">
         {text}
       </Text>
@@ -500,6 +523,28 @@ function LiveStrip({ live, left }: { live: Live; left: number | null }) {
       )}
     </View>
   );
+}
+
+function soloText(live: Live, solo: SoloSeat, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  if (live.mine === "right") return `✓ ${t("play.right")}`;
+  if (live.mine === "wrong") return t("play.notQuite");
+  switch (live.phase) {
+    case "talk":
+      return t("play.sayThenGo");
+    case "together":
+      return t("play.sayAloud");
+    case "spell":
+      return t("play.tapLetters");
+    case "poll":
+      return t(solo.poll.myVote == null ? "play.tapPoll" : "play.gotIt");
+    case "timeUp":
+      return t("host.autoclassTimeUp");
+    case "mc":
+      if (live.answered || (solo.chosen && !solo.open && live.endsAt)) return t("play.gotIt");
+      return live.endsAt == null && live.total > 0 ? t("host.autoclassTimeUp") : t("play.tapAnswer");
+    default:
+      return "";
+  }
 }
 
 // Tommy answering a student's question, over the whole stage: who asked, the question, and the
@@ -628,8 +673,8 @@ function PollBoard({ poll, onPick }: { poll: PollView; onPick(index: number): vo
 }
 
 // A lecture's poll: the options as big buttons. The hall puts hands up, the teacher taps the one with the most,
-// and Tommy talks about it. Sized from the stage, as the scenes are, so every option fits on any screen.
-function HandsBoard({ poll, onPick }: { poll: PollView; onPick(index: number): void }) {
+// and Tommy talks about it. One player taps their own (`waiting`: the room has not opened the vote yet). Sized from the stage, as the scenes are, so every option fits on any screen.
+function HandsBoard({ poll, onPick, waiting = false }: { poll: PollView; onPick(index: number): void; waiting?: boolean }) {
   const { t } = useI18n();
   const { tokens, u } = useStageTokens();
   const done = poll.picked != null;
@@ -646,12 +691,13 @@ function HandsBoard({ poll, onPick }: { poll: PollView; onPick(index: number): v
           <Enter key={index} delay={index * 90} rise={14}>
             <Pressable
               onPress={() => onPick(index)}
-              disabled={done}
+              disabled={done || waiting}
               accessibilityRole="button"
-              accessibilityState={{ selected: picked, disabled: done }}
+              aria-pressed={picked}
               testID={`hands-option-${index}`}
               style={({ pressed, focused }: any) => ({
                 height,
+                minHeight: tokens.minTouch,
                 justifyContent: "center",
                 borderRadius: 1.6 * u,
                 borderWidth: 3,

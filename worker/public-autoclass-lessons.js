@@ -1,12 +1,12 @@
 // The lessons anyone can play with no login, for the family host's home and courses
 // (rn/apps/host/app/play).
 //
-// GET /api/autoclass/public-lessons → { lessons: [{ id, title, language, phones, scenes, cover, emoji }] }
+// GET /api/autoclass/public-lessons → { lessons: [{ id, title, language, phones, solo, scenes, cover, emoji }] }
 //
-// `phones` is the language of the phones in that lesson's room. A lesson that is missing or taken down is left out.
+// `phones` is the language of the phones in that lesson's room; `solo`: one player can play it on one screen. A lesson that is missing or taken down is left out.
 import { lessonCover, lessonEmoji } from "./autoclass-api.js";
 import { readLesson } from "./autoclass-lessons.js";
-import { PUBLIC_AUTOCLASS_LESSONS, publicRoomLocale } from "./public-autoclass-room.js";
+import { PUBLIC_AUTOCLASS_LESSONS, SOLO_AUTOCLASS_LESSONS, publicRoomLocale } from "./public-autoclass-room.js";
 
 export const PUBLIC_LESSONS_PATH = "/api/autoclass/public-lessons";
 
@@ -22,6 +22,7 @@ export async function handlePublicLessons(request, env, url) {
       title: script.title || "",
       language: script.voice?.language || "en-US",
       phones: publicRoomLocale(script),
+      solo: SOLO_AUTOCLASS_LESSONS.has(id),
       scenes: (script.scenes || []).length,
       cover: lessonCover(script),
       emoji: lessonEmoji(script),

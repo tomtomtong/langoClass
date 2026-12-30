@@ -6,10 +6,11 @@ import { courseKey, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { StageTabBar } from "../../src/HomeTabs.tsx";
 import { useHostSession } from "../../src/HostSession.tsx";
-import { todaysLesson, useFamilyLessons, useStartFamily } from "../../src/familyLessons.ts";
+import { todaysLesson, useFamilyLessons, usePlaysSolo, useStartFamily } from "../../src/familyLessons.ts";
 import { doneLinkLesson, linkLessonId } from "../../src/oldHost.ts";
 import { CourseDetail } from "../../src/stage/CourseDetail.tsx";
 import { CourseRows } from "../../src/stage/CourseRows.tsx";
+import { PlayMode } from "../../src/stage/PlayMode.tsx";
 import { PillButton, T, Toast, UtilityBar } from "../../src/stage/kit.tsx";
 import { HIDDEN, useOpenCourse } from "../../src/stage/useOpenCourse.ts";
 import { Big, CourseCard, Cover, E, ElderlyTab, Fit, H, P, Panel, Wrong, useFit } from "../../src/tabs/elderly.tsx";
@@ -21,6 +22,7 @@ export default function FamilyCourses() {
   const { data: lessons, error: loadError, reload } = useFamilyLessons();
   const { start, opening, error: startError } = useStartFamily();
   const { picked, setPicked, open, from, away, openCourse, showCourse, closeCourse } = useOpenCourse(doneLinkLesson);
+  const solo = usePlaysSolo(picked);
   const cardColumns = useFit(320, 3);
   const wide = useFit(420, 2) > 1;
 
@@ -33,7 +35,8 @@ export default function FamilyCourses() {
     doneLinkLesson();
     void start(course);
   };
-  const steps = [t("play.how2"), t("play.how3")];
+  const steps = solo ? [t("play.solo2"), t("play.solo3")] : [t("play.how2"), t("play.how3")];
+  const mode = picked?.solo && <PlayMode />;
   const countLine = (course: CourseSummary) => t("library.scenes", { n: course.sceneCount || 0 });
 
   if (prefs.elderly) {
@@ -49,6 +52,7 @@ export default function FamilyCourses() {
             </View>
             <Panel style={wide && { flex: 1 }}>
               <H>{t("play.howTitle")}</H>
+              {mode}
               {steps.map((step, index) => (
                 <P key={step}>{`${index + 1}. ${step}`}</P>
               ))}
@@ -120,6 +124,7 @@ export default function FamilyCourses() {
           from={from}
           open={open}
           steps={steps}
+          mode={mode}
           startLabel={t("play.start")}
           opening={opening}
           canStart

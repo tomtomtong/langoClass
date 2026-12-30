@@ -7,9 +7,10 @@ import { formatRoomCode } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { StageTabBar } from "../../src/HomeTabs.tsx";
 import { useHostSession } from "../../src/HostSession.tsx";
-import { todaysLesson, useFamilyLessons, useStartFamily } from "../../src/familyLessons.ts";
+import { todaysLesson, useFamilyLessons, usePlaysSolo, useStartFamily } from "../../src/familyLessons.ts";
 import { hasLinkLesson } from "../../src/oldHost.ts";
 import { HowTo } from "../../src/stage/CourseDetail.tsx";
+import { PlayMode } from "../../src/stage/PlayMode.tsx";
 import { Poster } from "../../src/stage/Poster.tsx";
 import { nav } from "../../src/stage/Transition.tsx";
 import { PillButton, T, Toast, UtilityBar } from "../../src/stage/kit.tsx";
@@ -19,20 +20,23 @@ import { Slide, TabStage } from "../../src/tabs/travel.tsx";
 
 export default function FamilyHome() {
   const { t } = useI18n();
-  const { prefs, room, course, last } = useHostSession();
+  const { prefs, room, course, last, openSolo } = useHostSession();
   const { data: lessons, error: loadError, reload } = useFamilyLessons();
   const { start, opening, error: startError } = useStartFamily();
   const wide = useFit(420, 2) > 1;
-  if (hasLinkLesson()) return <Redirect href="/play/courses" />;
-
-  const openRoom = room.roomId && course ? room.roomId : "";
+  const openCourse = room.roomId ? course : null;
   // One that has gone off the list is not offered again.
   const again = lessons?.find((item) => item.lessonId === last.course?.lessonId) || null;
-  const hero = openRoom ? course : again || todaysLesson(lessons);
-  const steps = [t("play.how1"), t("play.how2"), t("play.how3")];
-  const label = openRoom ? t("waiting.roomCode") + " " + formatRoomCode(openRoom) : again ? t("home.continue") : t("library.pick");
-  const button = openRoom ? t("play.resume") : opening ? t("class.creating") : t("play.start");
-  const press = () => (openRoom ? nav.replace("/play/waiting") : hero && void start(hero));
+  const hero = openCourse || again || todaysLesson(lessons);
+  const solo = usePlaysSolo(hero);
+  if (hasLinkLesson()) return <Redirect href="/play/courses" />;
+
+  // A room left open is gone back to, unless the other way to play is chosen now.
+  const openRoom = openCourse && openSolo === solo ? room.roomId : "";
+  const steps = solo ? [t("play.solo1"), t("play.solo2"), t("play.solo3")] : [t("play.how1"), t("play.how2"), t("play.how3")];
+  const label = openRoom && !solo ? t("waiting.roomCode") + " " + formatRoomCode(openRoom) : openRoom || again ? t("home.continue") : t("library.pick");
+  const button = openRoom && !solo ? t("play.resume") : opening ? t("class.creating") : t("play.start");
+  const press = () => (openRoom ? nav.replace(solo ? "/play/lesson" : "/play/waiting") : hero && void start(hero));
   const problem = startError || (loadError && !lessons ? t("play.openFailed") : "");
   const none = lessons && !lessons.length ? t("library.none") : t("course.loading");
 
@@ -51,6 +55,8 @@ export default function FamilyHome() {
               <T size={44} color="#FFFFFF" lines={3} style={{ lineHeight: 58 }}>
                 {hero.name}
               </T>
+              {/* With the start button: below the card it is under the tab bar on a 720 px high screen. */}
+              {hero.solo && <PlayMode />}
               <Big label={button} onPress={press} disabled={opening} preferred testID="play-start" />
             </View>
           </View>
@@ -96,7 +102,7 @@ export default function FamilyHome() {
         )}
       </Slide>
       <Slide depth={1} style={[s.side, PANEL_SHADOW]}>
-        <HowTo steps={steps} />
+        <HowTo steps={steps} mode={hero?.solo && <PlayMode />} />
       </Slide>
       {!!startError && (
         <View style={{ position: "absolute", top: 20, left: 0, right: 0 }}>
