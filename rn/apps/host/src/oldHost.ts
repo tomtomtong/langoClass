@@ -109,6 +109,11 @@ export function linkLessonId(): string {
   return link.lessonId || "";
 }
 
+// Back from signing in (app/play/sign-in.tsx): the courses tab opens with the lesson it was for.
+export function setLinkLesson(id: string) {
+  link.lessonId = id || null;
+}
+
 // Whether the address carried a lesson, so the app opens on the courses tab with it picked.
 export function hasLinkLesson(): boolean {
   return !!link.lessonId;

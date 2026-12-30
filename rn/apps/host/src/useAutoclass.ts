@@ -165,6 +165,7 @@ export function useAutoclass({
   groupCode = "",
   solo = false,
   voice = false,
+  from = 0,
 }: {
   socket: RoomSocket;
   roomId: string;
@@ -178,7 +179,13 @@ export function useAutoclass({
   solo?: boolean;
   // Solo: this screen has a microphone to answer with. It can be lost while the lesson is open.
   voice?: boolean;
+  // The scene of its script a family goes on from (0: the beginning).
+  from?: number;
 }) {
+  // Where it starts, as the scene of its script: read when the lesson loads, since the place moves as it plays.
+  const place = useRef(from);
+  place.current = from;
+  const firstScene = useRef(0);
   const canSpeak = useRef(voice);
   canSpeak.current = voice;
   const people = useRef(participants);
@@ -258,6 +265,7 @@ export function useAutoclass({
         player.load(lessonOrigin, data, live);
         if (solo) player.setTimeline(live, (sentence) => Autoclass.isPhoneOnly(sentence, canSpeak.current));
         payload.current = data;
+        firstScene.current = Autoclass.playingScene(data.script?.scenes, place.current, solo);
         setLecture(false);
         setLesson(live.lesson);
         setStatus("ready");
@@ -265,7 +273,7 @@ export function useAutoclass({
         // may drop halfway), at home only its first scenes.
         setPrepare(0);
         void player
-          .prepare((done, total) => alive && setPrepare(Math.min(99, Math.floor((done / Math.max(1, total)) * 100))), () => !alive, FAMILY ? { scenes: SOON_SCENES, results: !solo } : undefined)
+          .prepare((done, total) => alive && setPrepare(Math.min(99, Math.floor((done / Math.max(1, total)) * 100))), () => !alive, FAMILY ? { from: firstScene.current, scenes: SOON_SCENES, results: !solo } : undefined)
           .catch(() => {})
           .finally(() => alive && setPrepare(null));
       })
@@ -1659,8 +1667,11 @@ export function useAutoclass({
       return;
     }
     s.started = true;
-    s.cueIndex = 0;
-    player.currentTime = 0;
+    // A lesson left halfway goes on from the start of that scene.
+    const time = firstScene.current ? firstScene.current * Autoclass.SCENE - 1 : 0;
+    const cue = lesson.cues.findIndex((item) => item.at >= time);
+    s.cueIndex = cue < 0 ? lesson.cues.length : cue;
+    player.currentTime = time;
     player.play();
     setStatus("playing");
     void syncAsking();
@@ -1765,5 +1776,8 @@ export function useAutoclass({
     if (s.started) await emit("end_room_exercise", { exerciseId: Autoclass.watchExercise(lesson).id, exerciseType: "video" }).catch(() => {});
   }, [player, emit, lesson, syncAsking]);
 
-  return { lesson, error, status, prepare, reading, live, result, totals, tally, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, lecture, chooseLecture, pickHands, finishWriting, start, skip, togglePause, stop };
+  // The scene of the script that is on, from how the player counts them.
+  const placeAt = useCallback((scene: number) => (scene < firstScene.current ? -1 : Autoclass.scriptScene(payload.current?.script?.scenes, scene, solo)), [solo]);
+
+  return { placeAt, fromStart: () => !firstScene.current, lesson, error, status, prepare, reading, live, result, totals, tally, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, lecture, chooseLecture, pickHands, finishWriting, start, skip, togglePause, stop };
 }

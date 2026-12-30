@@ -27,7 +27,7 @@ export default function Waiting() {
   useKeepAwake();
   const { t } = useI18n();
   const { width, height } = useWindowDimensions();
-  const { api, origin, user, room, classItem, course, endRoom, prefs, phoneLook } = useHostSession();
+  const { api, origin, user, room, classItem, course, endRoom, prefs, phoneLook, lessonFrom } = useHostSession();
   const preview = useLessonPreview();
   const adult = Autoclass.isAdultLesson(course?.lessonId);
   const joinUrl = useJoinUrl(api, origin, room.roomId, phoneLook.uiLocale, phoneLook.theme);
@@ -97,6 +97,7 @@ export default function Waiting() {
           statusWrong={!!room.error || !room.connected}
           onBack={() => setConfirmEnd(true)}
           onStart={start}
+          startLabel={FAMILY && lessonFrom ? t("play.goOn") : t("common.start")}
         />
         </AdultLook>
         {confirm}
@@ -147,7 +148,7 @@ export default function Waiting() {
             {status || (lobby.rosterTotal && lobby.rosterJoined ? t("host.joined", { joined: lobby.rosterJoined, total: lobby.rosterTotal }) : t("waiting.studentsSubtitle"))}
           </Foot>
           <Big label={music.muted ? t("host.autoclassMusicOff") : t("host.autoclassMusic")} onPress={music.toggleMusic} quiet testID="waiting-music" />
-          <Big label={t("common.start")} onPress={start} preferred testID="start" style={{ minWidth: 240 }} />
+          <Big label={FAMILY && lessonFrom ? t("play.goOn") : t("common.start")} onPress={start} preferred testID="start" style={{ minWidth: 240 }} />
         </>
       }
     >

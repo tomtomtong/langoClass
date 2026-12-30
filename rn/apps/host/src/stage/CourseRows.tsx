@@ -60,6 +60,7 @@ export function CourseRows({
   countLine,
   onOpen,
   shareOf = () => null,
+  badgeOf = () => "",
   action,
   top = 60,
   bottom = 72,
@@ -76,6 +77,8 @@ export function CourseRows({
   // `from`: the pressed picture's place in the window, for it to fly from (src/stage/CourseDetail.tsx).
   onOpen: (course: CourseSummary, from: Box | null) => void;
   shareOf?: ShareOf;
+  // A few words over a card's picture: that it is free for now, or when it opens.
+  badgeOf?: (course: CourseSummary) => string;
   // The banner's button; on the Courses tab it opens the course.
   action?: { label: string; testID: string };
   // Where the list starts on the stage, and the room under its last row.
@@ -157,6 +160,13 @@ export function CourseRows({
               <T size={tabBar ? 56 : 48} color="#FFFFFF" lines={tabBar ? 3 : 2} style={[{ lineHeight: tabBar ? 68 : 58 }, s.glow]} accessibilityRole="header">
                 {hero.name || t("common.course")}
               </T>
+              {!!badgeOf(hero) && (
+                <View style={[s.badge, { position: "relative", left: 0, top: 0, alignSelf: "flex-start" }]}>
+                  <T w={800} size={22} color={BADGE_INK}>
+                    {badgeOf(hero)}
+                  </T>
+                </View>
+              )}
               {(tabBar || !heroShare) && (
                 <T w={800} size={24} color={SOFT} lines={tabBar ? undefined : 1}>
                   {metaLine(hero)}
@@ -188,14 +198,14 @@ export function CourseRows({
           <RowHead title={t(`library.tag.${tag}`)} count={found.length} />
           <View style={s.grid}>
             {found.map((course) => (
-              <CardButton key={courseKey(course)} course={course} look="wide" meta={tagLine(course)} share={shareOf(course)} onOpen={onOpen} testID={cardId("filter", courseKey(course))} />
+              <CardButton key={courseKey(course)} course={course} look="wide" meta={tagLine(course)} share={shareOf(course)} badge={badgeOf(course)} onOpen={onOpen} testID={cardId("filter", courseKey(course))} />
             ))}
           </View>
         </Enter>
       ) : (
         <View style={{ gap: 26 }}>
           {rows.map((row, index) => (
-            <Row key={row.key} row={row} index={index} metaLine={tagLine} onOpen={onOpen} shareOf={shareOf} cardId={cardId} />
+            <Row key={row.key} row={row} index={index} metaLine={tagLine} onOpen={onOpen} shareOf={shareOf} badgeOf={badgeOf} cardId={cardId} />
           ))}
         </View>
       )}
@@ -227,7 +237,7 @@ function RowHead({ title, count, children }: { title: string; count: number; chi
   );
 }
 
-function Row({ row, index, metaLine, onOpen, shareOf, cardId }: { row: CourseRow; index: number; metaLine: (course: CourseSummary) => string; onOpen: (course: CourseSummary, from: Box | null) => void; shareOf: ShareOf; cardId: (row: string, key: string) => string }) {
+function Row({ row, index, metaLine, onOpen, shareOf, badgeOf, cardId }: { row: CourseRow; index: number; metaLine: (course: CourseSummary) => string; onOpen: (course: CourseSummary, from: Box | null) => void; shareOf: ShareOf; badgeOf: (course: CourseSummary) => string; cardId: (row: string, key: string) => string }) {
   const look = row.look ?? "wide";
   const card = CARD[look];
   const { t } = useI18n();
@@ -264,7 +274,7 @@ function Row({ row, index, metaLine, onOpen, shareOf, cardId }: { row: CourseRow
         contentContainerStyle={{ gap: GAP, paddingHorizontal: SIDE, paddingVertical: 16 }}
       >
         {row.courses.map((course) => (
-          <CardButton key={courseKey(course)} course={course} look={look} meta={metaLine(course)} share={shareOf(course)} onOpen={onOpen} testID={cardId(row.key, courseKey(course))} />
+          <CardButton key={courseKey(course)} course={course} look={look} meta={metaLine(course)} share={shareOf(course)} badge={badgeOf(course)} onOpen={onOpen} testID={cardId(row.key, courseKey(course))} />
         ))}
       </ScrollView>
     </Enter>
@@ -272,18 +282,18 @@ function Row({ row, index, metaLine, onOpen, shareOf, cardId }: { row: CourseRow
 }
 
 // A card to press; it opens the course from its own picture.
-function CardButton({ course, look, meta, share, onOpen, testID }: { course: CourseSummary; look: RowLook; meta: string; share: CourseShare | null; onOpen: (course: CourseSummary, from: Box | null) => void; testID: string }) {
+function CardButton({ course, look, meta, share, badge, onOpen, testID }: { course: CourseSummary; look: RowLook; meta: string; share: CourseShare | null; badge: string; onOpen: (course: CourseSummary, from: Box | null) => void; testID: string }) {
   const { t } = useI18n();
   const picture = useRef<View | null>(null);
   return (
     <Pressable
       onPress={() => measure(picture.current, (from) => onOpen(course, from))}
       accessibilityRole="button"
-      accessibilityLabel={[course.name, course.lessonId ? t("host.autoclass") : "", share?.line].filter(Boolean).join(" · ")}
+      accessibilityLabel={[course.name, course.lessonId ? t("host.autoclass") : "", badge, share?.line].filter(Boolean).join(" · ")}
       testID={testID}
       style={({ pressed, focused, hovered }: any) => [{ width: CARD[look] }, LIFT, NO_OUTLINE, (pressed || focused || hovered) && s.cardLift]}
     >
-      {({ pressed, focused }: any) => <Card course={course} look={look} meta={meta} share={share} focused={pressed || focused} picture={(view) => void (picture.current = view)} />}
+      {({ pressed, focused }: any) => <Card course={course} look={look} meta={meta} share={share} badge={badge} focused={pressed || focused} picture={(view) => void (picture.current = view)} />}
     </Pressable>
   );
 }
@@ -314,13 +324,20 @@ function Filter({ tags, on, onPick }: { tags: CourseTag[]; on: CourseTag | null;
 }
 
 // One card. `picture` gets the picture itself, for the detail page to fly it from.
-function Card({ course, look, meta, share, focused, picture }: { course: CourseSummary; look: RowLook; meta: string; share: CourseShare | null; focused: boolean; picture: (view: View | null) => void }) {
+function Card({ course, look, meta, share, badge, focused, picture }: { course: CourseSummary; look: RowLook; meta: string; share: CourseShare | null; badge: string; focused: boolean; picture: (view: View | null) => void }) {
   const { t } = useI18n();
   const name = course.name || t("common.course");
   const height = Math.round((CARD[look] * 9) / 16);
   const line = share?.line || meta;
   const marks = (
     <>
+      {!!badge && (
+        <View style={s.badge}>
+          <T w={800} size={18} color={BADGE_INK} lines={1}>
+            {badge}
+          </T>
+        </View>
+      )}
       {!!share && share.share > 0 && (
         <View style={s.cardShare}>
           <ShareBar share={share.share} height={10} />
@@ -427,6 +444,7 @@ const NO_OUTLINE = web({ outlineStyle: "none" });
 // The banner's own colour, and the quieter text on it and on the dimmed picture.
 const NIGHT = "#0E142C";
 const SOFT = "rgba(255,255,255,0.82)";
+const BADGE_INK = "#2A1238";
 
 const s = StyleSheet.create({
   // From under the top bar to above the tab bar; the banner sits at its top, the rows below.
@@ -462,5 +480,7 @@ const s = StyleSheet.create({
   wordsTall: { alignItems: "center", paddingHorizontal: 22 },
   centred: { textAlign: "center" },
   cardShare: { position: "absolute", left: 14, right: 14, bottom: 14 },
+  // Clear of the tick in the other corner.
+  badge: { position: "absolute", left: 12, top: 12, maxWidth: "80%", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5, backgroundColor: C.yellow },
   cardDone: { position: "absolute", right: 12, top: 12, borderRadius: 22, backgroundColor: "#FFFFFF" },
 });

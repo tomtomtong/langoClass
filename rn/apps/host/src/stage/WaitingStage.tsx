@@ -31,6 +31,7 @@ export function WaitingStage({
   statusWrong,
   onBack,
   onStart,
+  startLabel,
 }: {
   className: string;
   roomCode: string;
@@ -47,6 +48,7 @@ export function WaitingStage({
   statusWrong: boolean;
   onBack: () => void;
   onStart: () => void;
+  startLabel: string;
 }) {
   const { t } = useI18n();
   const [qr, setQr] = useState(false);
@@ -117,7 +119,7 @@ export function WaitingStage({
             </Enter>
           )}
         </View>
-        <PillButton label={t("common.start")} onPress={onStart} tone="gold" height={84} size={36} width={280} preferred testID="start" />
+        <PillButton label={startLabel} onPress={onStart} tone="gold" height={84} size={36} width={280} preferred testID="start" />
       </View>
       <UtilityBar />
       <QrSheet open={qr} roomCode={roomCode} onClose={() => setQr(false)} />

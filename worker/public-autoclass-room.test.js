@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { writeLesson } from "./autoclass-lessons.js";
-import { PUBLIC_ROOMS_PER_HOUR, PUBLIC_ROOM_LIFETIME_MS, handlePublicRoom, isPublicLesson, publicRoomLocale, publicRoomRefusal } from "./public-autoclass-room.js";
+import { PUBLIC_ROOMS_PER_HOUR, PUBLIC_ROOM_LIFETIME_MS, handlePublicRoom, publicRoomLocale, publicRoomRefusal } from "./public-autoclass-room.js";
 import { applyRoomEvent } from "./room-events.js";
 import { createRoomState } from "./room-state.js";
 import { memoryD1 } from "./test-env.js";
@@ -104,10 +104,6 @@ test("the phones' language follows the lesson's voice", () => {
   assert.equal(publicRoomLocale({ voice: { language: "ja-JP" } }), "ja");
   assert.equal(publicRoomLocale({ voice: { language: "yue-HK" } }), "yue");
   assert.equal(publicRoomLocale({}), "en");
-});
-
-test("Little Gita is a public lesson too", () => {
-  assert.equal(isPublicLesson("little-gita-1-courage-to-try"), true);
 });
 
 test("phones hear that a public room has no teacher, and only then", () => {

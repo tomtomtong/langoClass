@@ -34,8 +34,8 @@ const PREFS_KEY = `${KEYS}_prefs`;
 const AUTH_KEY = "lango_host_next_auth";
 // The open room, so a reload (or the app coming back) returns to it.
 const ROOM_KEY = `${KEYS}_room`;
-// hostKey, openedAt, solo: a family room's (openFamily).
-type OpenRoom = { roomId: string; classItem: ClassItem | null; course: CourseSummary | null; hostKey?: string; openedAt?: number; solo?: boolean };
+// hostKey, openedAt, solo, from: a family room's (openFamily).
+type OpenRoom = { roomId: string; classItem: ClassItem | null; course: CourseSummary | null; hostKey?: string; openedAt?: number; solo?: boolean; from?: number };
 // A room with no login closes by itself after three hours (worker/public-autoclass-room.js); one older than
 // this gets a new room for its next lesson, so it does not close in the middle of it.
 const FAMILY_ROOM_MAX_MS = 100 * 60 * 1000;
@@ -88,7 +88,11 @@ type HostSessionValue = {
   openRoom(classItem: ClassItem): Promise<void>;
   // The family host: a room for this lesson, with no login. A room that is already open takes it, so nobody scans again.
   // One for a solo player (nobody scans in) is never shared with phones, nor the other way round.
-  openFamily(course: CourseSummary, solo?: boolean): Promise<void>;
+  // The server says whether the lesson may start now; if not it throws. `from`: the scene to go on from.
+  openFamily(course: CourseSummary, solo?: boolean, from?: number): Promise<void>;
+  // Where the open family lesson goes on from, kept as it plays, so a reload does too.
+  lessonFrom: number;
+  setLessonFrom(scene: number): void;
   // The open family room is a solo player's.
   openSolo: boolean;
   endRoom(): Promise<void>;
@@ -150,7 +154,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     [remember]
   );
   const [roomId, setRoomId] = useState((user || FAMILY) && saved?.roomId ? saved.roomId : "");
-  const [seat, setSeat] = useState({ hostKey: saved?.hostKey || "", openedAt: saved?.openedAt || 0, solo: saved?.solo === true });
+  const [seat, setSeat] = useState({ hostKey: saved?.hostKey || "", openedAt: saved?.openedAt || 0, solo: saved?.solo === true, from: saved?.from || 0 });
   useEffect(() => {
     if (roomId) saveJson(ROOM_KEY, { roomId, classItem, course, ...(FAMILY ? seat : {}) });
     else removeKey(ROOM_KEY);
@@ -256,18 +260,23 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
   );
 
   const openFamily = useCallback(
-    async (next: CourseSummary, solo = false) => {
+    async (next: CourseSummary, solo = false, from = 0) => {
       if (!next.lessonId) return;
       if (!roomId || seat.solo !== solo || Date.now() - seat.openedAt > FAMILY_ROOM_MAX_MS) {
         const opened = await api.openPublicRoom(next.lessonId);
         if (roomId) await endRoom();
-        setSeat({ hostKey: opened.hostKey, openedAt: Date.now(), solo });
+        setSeat({ hostKey: opened.hostKey, openedAt: Date.now(), solo, from });
         setRoomId(opened.roomId);
+      } else {
+        await api.openPublicRoom(next.lessonId, { roomId, hostKey: seat.hostKey });
+        setSeat((prev) => ({ ...prev, from }));
       }
       setCourse(next);
     },
     [api, roomId, seat, endRoom, setCourse]
   );
+
+  const setLessonFrom = useCallback((from: number) => setSeat((prev) => ({ ...prev, from })), []);
 
   const signOut = useCallback(async () => {
     await endRoom();
@@ -297,7 +306,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     return createI18n({ locale, messages: MESSAGES, overlays: [prefs.elderly ? elderlyMessages[locale] : undefined, FAMILY ? familyMessages[locale] : undefined] });
   }, [prefs.locale, prefs.elderly]);
 
-  const value: HostSessionValue = { origin, api, user, prefs, phoneLook, setPrefs, signIn, signOut, classItem, course, setCourse, last, setLastTab, openRoom, openFamily, openSolo: seat.solo, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
+  const value: HostSessionValue = { origin, api, user, prefs, phoneLook, setPrefs, signIn, signOut, classItem, course, setCourse, last, setLastTab, openRoom, openFamily, openSolo: seat.solo, lessonFrom: seat.from, setLessonFrom, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
   return (
     <HostSessionContext.Provider value={value}>
       <ThemeProvider variant={prefs.elderly ? "hk-elderly" : "default"}>

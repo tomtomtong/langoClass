@@ -2,6 +2,7 @@
 // open and close a room, courses and the host's progress through a course.
 // Every call carries the token and the teacher id, like host.js api().
 import { presentCourseProgress, presentScoreRecord, type CourseProgress, type ScoreRecord } from "./progress.ts";
+import type { FamilyAccount } from "./family.ts";
 
 export type Teacher = {
   id: number | string;
@@ -54,6 +55,11 @@ export type CourseSummary = {
   phones?: string;
   // One player can play it on one screen, with no phone (publicLessons).
   solo?: boolean;
+  // Playing at home: false when it plays only in its free times, for a family that is signed in. The free time it is
+  // in or the next one, by this device's clock.
+  open?: boolean;
+  freeFrom?: number | null;
+  freeUntil?: number | null;
 };
 
 export type AutoclassSummary = {
@@ -264,6 +270,9 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
     // Only the screen with the room's host key can run it or end it.
     async publicLessons(): Promise<CourseSummary[]> {
       const data = await call("/api/autoclass/public-lessons");
+      // The server's clock may not be this device's.
+      const ahead = data?.now ? Date.now() - Number(data.now) : 0;
+      const here = (at: unknown) => (at ? Number(at) + ahead : null);
       return (data?.lessons || []).map((lesson: any) => ({
         ...autoclassCourse({
           id: String(lesson.id || ""),
@@ -276,15 +285,44 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
         }),
         phones: lesson.phones || "en",
         solo: lesson.solo === true,
+        open: lesson.open !== false,
+        freeFrom: here(lesson.freeFrom),
+        freeUntil: here(lesson.freeUntil),
       }));
     },
-    async openPublicRoom(lessonId: string): Promise<{ roomId: string; hostKey: string }> {
-      const data = await call("/api/autoclass/public-room", { method: "POST", body: { lessonId } });
+    // `room`: the open one, which plays this lesson next. Either way the server says whether the lesson may start now.
+    async openPublicRoom(lessonId: string, room?: { roomId: string; hostKey: string }): Promise<{ roomId: string; hostKey: string }> {
+      const data = await call("/api/autoclass/public-room", { method: "POST", body: { lessonId, ...room } });
       if (!data?.roomId || !data?.hostKey) throw new ApiError("The server did not open a room.", 200);
       return { roomId: String(data.roomId), hostKey: String(data.hostKey) };
     },
     async closePublicRoom(roomId: string, hostKey: string): Promise<void> {
       await call("/api/autoclass/public-room", { method: "DELETE", body: { roomId, hostKey } });
+    },
+    // A family's sign-in with the parent app, and how far they got (worker/family.js). The sign-in is a cookie this
+    // page cannot read.
+    async family(): Promise<FamilyAccount> {
+      const data = await call("/api/family/me");
+      return {
+        signedIn: data?.signedIn === true,
+        canSignIn: data?.canSignIn === true,
+        name: String(data?.name || ""),
+        progress: (data?.progress || []).map((item: any) => ({ lessonId: String(item.lessonId), scene: Number(item.scene), stars: Number(item.stars) || 0, finished: item.finished === true, at: Number(item.at) || 0 })),
+      };
+    },
+    async familySignInStart(): Promise<{ code: string; claimId: string; url: string; expiresIn: number }> {
+      const data = await call("/api/family/sign-in/start", { method: "POST", body: {} });
+      return { code: String(data?.code || ""), claimId: String(data?.claimId || ""), url: String(data?.url || ""), expiresIn: Number(data?.expiresIn) || 600 };
+    },
+    async familySignInClaim(claimId: string): Promise<"waiting" | "done" | "expired"> {
+      const status = (await call("/api/family/sign-in/claim", { method: "POST", body: { claimId } }))?.status;
+      return status === "done" || status === "expired" ? status : "waiting";
+    },
+    async familySignOut(): Promise<void> {
+      await call("/api/family/sign-out", { method: "POST", body: {} });
+    },
+    async saveFamilyPlace(lessonId: string, step: { scene: number } | { stars: number }): Promise<void> {
+      await call("/api/family/progress", { method: "PUT", body: { lessonId, ...("stars" in step ? { done: true, stars: step.stars } : step) } });
     },
     // A lesson's script as the big screen plays it: no login.
     async publicScript(lessonId: string): Promise<any> {

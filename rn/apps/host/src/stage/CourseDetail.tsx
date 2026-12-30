@@ -31,6 +31,7 @@ export function CourseDetail({
   opening,
   canStart,
   onStart,
+  onRestart,
   onBack,
 }: {
   course: CourseSummary;
@@ -53,6 +54,8 @@ export function CourseDetail({
   opening: boolean;
   canStart: boolean;
   onStart: () => void;
+  // Start goes on from where the family left it; this plays it from its beginning.
+  onRestart?: () => void;
   onBack: () => void;
 }) {
   const { t } = useI18n();
@@ -194,6 +197,7 @@ export function CourseDetail({
           </>
         )}
         <PillButton label={opening ? t("class.creating") : startLabel || t("class.start")} onPress={onStart} disabled={!canStart || opening} tone="orange" height={88} size={34} next preferred testID="library-start" />
+        {onRestart && <PillButton label={t("play.fromStart")} onPress={onRestart} disabled={opening} tone="ghost" height={60} size={25} testID="play-restart" />}
       </Animated.View>
 
       <Animated.View style={[s.words, { opacity: shown, transform: [{ translateY: run(60, 0) }] }]} pointerEvents="none">

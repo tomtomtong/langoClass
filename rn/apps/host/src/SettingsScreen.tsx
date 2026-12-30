@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { teacherDisplayName } from "@lango/core";
+import { useAccountCard } from "./accountCard.ts";
 import { FAMILY } from "./family.ts";
 import { usePhoneScreen } from "./phone.ts";
 import { FocusPressable } from "./FocusPressable.tsx";
@@ -28,6 +29,7 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
   const { prefs, setPrefs, classItem, room, signOut, user } = useHostSession();
   const columns = useFit(460, 2);
   const phone = usePhoneScreen();
+  const account = useAccountCard();
   // Back to where Settings was opened; after a reload, to the room or the classes.
   const back = () => (router.canGoBack() ? nav.back() : nav.replace(FAMILY ? (room.roomId ? "/play/waiting" : "/play") : room.roomId ? "/waiting" : "/home"));
   if (phone) return <PhoneSettings onBack={tab ? undefined : back} />;
@@ -49,6 +51,14 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
               ))}
             </View>
           </Panel>,
+          account && (
+            <Panel key="account" style={{ flexGrow: 1 }}>
+              <Head>{account.title}</Head>
+              <P>{account.line}</P>
+              <View style={{ flexGrow: 1 }} />
+              <Big label={account.button} onPress={account.press} quiet testID="account" style={{ alignSelf: "flex-start" }} />
+            </Panel>
+          ),
           ...cards.map((card) => (
             <Panel key={card.key} style={{ flexGrow: 1 }}>
               <Head>{card.title}</Head>
@@ -57,7 +67,7 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
               <OnOff on={card.on} label={card.title} onPress={card.press} testID={card.key} />
             </Panel>
           )),
-        ]}
+        ].filter(Boolean)}
       </Fit>
     );
     if (!tab)
@@ -112,7 +122,17 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
         </Words>
         <NextCard on={prefs.upNextCards} />
       </Slide>}
-      <Slide depth={0.9} style={[s.tile, s.tile4, FAMILY && s.tileWide, PANEL_SHADOW]}>
+      {account && (
+        <Slide depth={0.3} style={[s.tile, s.tile3, PANEL_SHADOW]}>
+          <Words title={account.title} desc={account.line}>
+            <PillButton label={account.button} onPress={account.press} tone={account.signedIn ? "ghost" : "purple"} height={66} size={26} width={200} testID="account" />
+          </Words>
+          <View style={s.picture} accessible={false}>
+            <Image source={TOMMY} style={{ width: 230, height: 246 }} contentFit="contain" />
+          </View>
+        </Slide>
+      )}
+      <Slide depth={0.9} style={[s.tile, s.tile4, FAMILY && !account && s.tileWide, PANEL_SHADOW]}>
         <Words title={t("settings.theme.title")} desc={t("settings.theme.desc")}>
           <Toggle on={prefs.elderly} label={t("settings.theme.title")} onPress={() => setPrefs({ elderly: !prefs.elderly })} testID="elderly" />
         </Words>

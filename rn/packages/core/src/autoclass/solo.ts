@@ -8,6 +8,20 @@ export function soloScenes(scenes: any[] | undefined): any[] {
   return (scenes || []).filter((scene) => !LEFT_OUT.includes(scene?.kind));
 }
 
+// A lesson's scenes are counted from 1 as they play; a place in it is kept as the scene of its script, from 0, so it
+// is the same place when the lesson goes on alone or together. One that is left out here gives way to the next.
+export function scriptScene(scenes: any[] | undefined, playing: number, solo: boolean): number {
+  const all = scenes || [];
+  return all.indexOf((solo ? soloScenes(all) : all)[playing - 1]);
+}
+export function playingScene(scenes: any[] | undefined, place: number, solo: boolean): number {
+  const all = scenes || [];
+  if (!(place > 0) || place >= all.length) return 0;
+  const played = solo ? soloScenes(all) : all;
+  const next = all.slice(place).find((scene) => played.includes(scene));
+  return next ? played.indexOf(next) + 1 : 0;
+}
+
 // "Tap your answer!" stays: here it is true. So is "tap the microphone", when this screen has one (`mic`).
 const MICROPHONE = /咪高峰|麦克风|麥克風|マイク|\bmicrophone\b/iu;
 const NOT_HERE = [

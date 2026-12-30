@@ -41,7 +41,7 @@
     $("#admin-label").textContent = name;
     $("#admin-name").textContent = `Hi, ${name}`;
     if (location.hash === "#settings" || /^#(openrouter|inworld|video)$/.test(location.hash)) openScreen("settings");
-    else if (/^#(logs|danger|people|assignments|lessons|tokens)$/.test(location.hash)) openScreen(location.hash.slice(1));
+    else if (/^#(logs|danger|people|assignments|lessons|tokens|family)$/.test(location.hash)) openScreen(location.hash.slice(1));
     $("#admin-school").textContent = "Lango admin · every school";
   }
 
@@ -668,6 +668,102 @@
     }
   });
 
+  // ── Play at home: the families' lessons and their free times (worker/family-shelf.js) ──
+  const family = { lessons: [], freeTimes: [], now: 0 };
+  const HK = { timeZone: "Asia/Hong_Kong" };
+  const hkTime = (ms) => new Date(ms).toLocaleString("en-GB", { ...HK, weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  // A datetime-local value is read as Hong Kong time, wherever the admin is (no summer time there).
+  const fromHkInput = (value) => Date.parse(`${value}:00+08:00`);
+  const familyTitle = (id) => (lessonList || []).find((l) => l.id === id)?.title || id;
+
+  function familySay(text = "", error = "") {
+    $("#family-status").textContent = text;
+    $("#family-error").textContent = error;
+  }
+
+  async function loadFamily() {
+    try {
+      const [shelf] = await Promise.all([api("/api/family-shelf"), lessonList ? null : loadLessons()]);
+      Object.assign(family, shelf);
+      renderFamily();
+    } catch (err) {
+      if (err.status === 401) return signOut();
+      familySay("", err.message);
+    }
+  }
+
+  function renderFamily() {
+    const onShelf = new Set(family.lessons.map((l) => l.lessonId));
+    const running = (id) => family.freeTimes.find((time) => time.lessonId === id && time.startsAt <= family.now && time.endsAt > family.now);
+    const tick = (l, key, label) => `<input type="checkbox" data-family="${esc(l.lessonId)}" data-key="${key}" ${l[key] ? "checked" : ""} aria-label="${esc(`${label}: ${familyTitle(l.lessonId)}`)}" />`;
+    $("#family-lessons").innerHTML = family.lessons.length
+      ? family.lessons
+          .map((l) => {
+            const now = !l.shown ? "Hidden" : l.open ? "Open to everyone" : running(l.lessonId) ? "<strong>Free now</strong>" : "Shut";
+            return `<tr><td><strong>${esc(familyTitle(l.lessonId))}</strong><br><span class="hint">${esc(l.lessonId)}</span></td><td><select data-family="${esc(l.lessonId)}" data-key="open" aria-label="${esc(`Who can play: ${familyTitle(l.lessonId)}`)}"><option value="1" ${l.open ? "selected" : ""}>Anyone</option><option value="0" ${l.open ? "" : "selected"}>Free times only</option></select></td><td>${tick(l, "solo", "One player")}</td><td>${tick(l, "shown", "Shown")}</td><td>${now}</td><td><button type="button" class="btn small cms-danger" data-family-remove="${esc(l.lessonId)}">Remove</button></td></tr>`;
+          })
+          .join("")
+      : '<tr><td colspan="6" class="empty">No lessons yet. Add one below.</td></tr>';
+    const options = (list) => '<option value="">Choose a lesson</option>' + list.map(([id, title]) => `<option value="${esc(id)}">${esc(title)}</option>`).join("");
+    $("#family-add-lesson").innerHTML = options((lessonList || []).filter((l) => !l.takenDown && !onShelf.has(l.id)).map((l) => [l.id, l.title || l.id]));
+    const picked = $("#family-time-lesson").value;
+    $("#family-time-lesson").innerHTML = options(family.lessons.filter((l) => !l.open).map((l) => [l.lessonId, familyTitle(l.lessonId)]));
+    $("#family-time-lesson").value = picked;
+    const status = (time) => (time.endsAt <= family.now ? "Ended" : time.startsAt <= family.now ? "<strong>Free now</strong>" : "Coming");
+    const times = [...family.freeTimes].sort((a, b) => (a.endsAt <= family.now) - (b.endsAt <= family.now) || a.startsAt - b.startsAt);
+    $("#family-times").innerHTML = times.length
+      ? times
+          .map((time) => {
+            const label = time.startsAt > family.now ? "Remove" : "End now";
+            const act = time.endsAt > family.now ? `<button type="button" class="btn small cms-danger" data-free-time="${time.id}" data-label="${label}">${label}</button>` : "";
+            return `<tr><td>${esc(familyTitle(time.lessonId))}</td><td>${esc(hkTime(time.startsAt))}</td><td>${esc(hkTime(time.endsAt))}</td><td>${status(time)}</td><td>${act}</td></tr>`;
+          })
+          .join("")
+      : '<tr><td colspan="5" class="empty">No free times yet.</td></tr>';
+  }
+
+  async function changeFamily(path, options, said) {
+    try {
+      const res = await api(`/api/family-shelf${path}`, options);
+      await loadFamily();
+      familySay(typeof said === "function" ? said(res) : said);
+      return true;
+    } catch (err) {
+      if (err.status === 401) return signOut();
+      await loadFamily();
+      familySay("", err.message);
+      return false;
+    }
+  }
+
+  $("#family-lessons").addEventListener("change", (e) => {
+    const { family: id, key } = e.target.dataset;
+    if (!id) return;
+    const value = e.target.type === "checkbox" ? e.target.checked : e.target.value === "1";
+    changeFamily(`/lessons/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ [key]: value }) }, "Saved.");
+  });
+  $("#family-lessons").addEventListener("click", (e) => {
+    const id = e.target.closest("[data-family-remove]")?.dataset.familyRemove;
+    if (!id || !window.confirm(`Take “${familyTitle(id)}” off Play at home? Its coming free times are removed too.`)) return;
+    changeFamily(`/lessons/${encodeURIComponent(id)}`, { method: "DELETE" }, "Removed.");
+  });
+  $("#family-add").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const id = $("#family-add-lesson").value;
+    if (id) changeFamily(`/lessons/${encodeURIComponent(id)}`, { method: "PUT", body: "{}" }, "Added. It stays shut until it has a free time or you open it to everyone.");
+  });
+  $("#family-time").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = { lessonId: $("#family-time-lesson").value, startsAt: fromHkInput($("#family-time-start").value), endsAt: fromHkInput($("#family-time-end").value) };
+    const done = await changeFamily("/free-times", { method: "POST", body: JSON.stringify(body) }, ({ overlaps }) => (overlaps?.length ? `Scheduled. Note: ${overlaps.map((time) => familyTitle(time.lessonId)).join(", ")} is also free during that time.` : "Scheduled."));
+    if (done) e.target.reset();
+  });
+  $("#family-times").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-free-time]");
+    if (!btn || !window.confirm(`${btn.dataset.label} this free time?`)) return;
+    changeFamily(`/free-times/${btn.dataset.freeTime}`, { method: "DELETE" }, "Done.");
+  });
+
   function openScreen(screen) {
     go(screen);
     if (screen === "assignments") loadAssignCourses();
@@ -675,6 +771,7 @@
     if (screen === "logs") loadLogs();
     if (screen === "lessons") loadLessons();
     if (screen === "tokens") loadTokens();
+    if (screen === "family") loadFamily();
   }
 
   let settingsLoaded = false;

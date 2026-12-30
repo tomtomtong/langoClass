@@ -13,6 +13,8 @@ import { handleMaterialApi } from "./material.js";
 import { handleModelRequest } from "./models.js";
 import { handleVideoRequest } from "./video.js";
 import { handleAutoclassApi, warmRecentLessonVoices } from "./autoclass-api.js";
+import { handleFamilyApi } from "./family.js";
+import { handleFamilyShelf } from "./family-shelf.js";
 import { handlePublicLessons } from "./public-autoclass-lessons.js";
 import { handlePublicRoom } from "./public-autoclass-room.js";
 import { handleReportWhatsApp } from "./report-whatsapp.js";
@@ -117,6 +119,13 @@ const app = {
     } catch (error) {
       console.error(JSON.stringify({ message: "public_room_failed", error: error instanceof Error ? error.message : String(error) }));
       return Response.json({ message: "Could not open the class. Please try again." }, { status: 502 });
+    }
+    try {
+      const family = (await handleFamilyApi(request, env, incoming)) || (await handleFamilyShelf(request, env, incoming));
+      if (family) return family;
+    } catch (error) {
+      console.error(JSON.stringify({ message: "family_request_failed", path: incoming.pathname, error: error instanceof Error ? error.message : String(error) }));
+      return Response.json({ message: "Not available just now. Please try again." }, { status: 502 });
     }
     try {
       const reportSend = await handleReportWhatsApp(request, env, incoming);
