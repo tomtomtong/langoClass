@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { handleStoreApi } from "./d1-api.js";
 import { developerToken, memoryD1, memoryR2 } from "./test-env.js";
+import { moreResultLineTexts } from "../lib/autoclass-more-lines.mjs";
 import { handleAutoclassApi, warmLessonVoices, warmRecentLessonVoices } from "./autoclass-api.js";
 import { saveTokenSettings } from "./autoclass-tokens.js";
 import { lessonDocName, publishRender, readLesson, scriptHash, writeLesson } from "./autoclass-lessons.js";
@@ -425,7 +426,7 @@ function fakeTts() {
   const origFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (u, init) => {
-    if (String(u).includes("/api/router/tts")) {
+    if (/\/api\/router\/|elevenlabs/.test(String(u)) && /tts|elevenlabs/.test(String(u))) {
       calls.push(JSON.parse(init.body).text);
       return new Response(JSON.stringify({ audio: "data:audio/mpeg;base64,SUQz" }));
     }
@@ -502,6 +503,30 @@ test("saving a lesson voices its lines in the background, first lines first", as
   } finally {
     tts.restore();
   }
+});
+
+test("a Cantonese class gets the shared results lines once they are voiced, and never waits for them", async () => {
+  const { call, env } = await setup();
+  const trivia = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/kids-trivia-1-animals.json", import.meta.url), "utf8"));
+  const path = "/api/autoclass/lessons/kids-trivia-1-animals";
+  await call(path, { method: "PUT", json: { script: trivia } });
+  const before = (await call(`${path}/live`, { auth: false })).body;
+  assert.equal(before.script.speakAnalysis.allRight.length, 1, "nothing is voiced yet: only the lesson's own line");
+  const extra = moreResultLineTexts(before.script);
+  assert.ok(extra.length > 60);
+  assert.ok(extra.every((line) => !(line in before.voices)), "Start is not asked to voice them");
+  const tts = fakeTts();
+  try {
+    assert.equal((await call(`${path}/voice`, { method: "POST", auth: false, json: { text: extra[0] } })).status, 200, "one can be voiced on its own");
+    assert.equal((await warmLessonVoices(env, "kids-trivia-1-animals", { budgetMs: 60_000, retryPauseMs: [0, 0] })).failed, 0);
+  } finally {
+    tts.restore();
+  }
+  const after = (await call(`${path}/live`, { auth: false })).body;
+  assert.equal(after.script.speakAnalysis.allRight.length, 5);
+  assert.ok(after.script.analysis.mostRight.every((line) => after.voices[line].cached));
+  const saved = (await call(path)).body;
+  assert.equal((saved.script || saved.lesson.script).speakAnalysis.allRight.length, 1, "the saved lesson stays as the teacher wrote it");
 });
 
 test("a failing line or an out-of-time warm-up leaves the rest for the next run", async () => {

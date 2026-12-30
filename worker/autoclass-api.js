@@ -36,6 +36,7 @@ import { readAnswers } from "./answer-store.js";
 import { autoclassEnabled } from "./autoclass-page.js";
 import { json, readJson, requireAdmin, requireTeacher, sameId } from "./d1-store.js";
 import { VOICE_CACHE_PREFIX, listLessons, publishRender, readLesson, renderFolder, scriptHash, writeLesson } from "./autoclass-lessons.js";
+import { moreResultLineTexts, withMoreResultLines } from "../lib/autoclass-more-lines.mjs";
 import { MEDIA_FOLDER, MEDIA_NAME, isLessonId, lessonWarnings, spokenLines, validateLessonScript } from "../lib/autoclass-script.mjs";
 import { madeCover } from "./lesson-covers.js";
 import { cleanLessonRenders } from "./autoclass-cleanup.js";
@@ -452,6 +453,8 @@ function lessonSpeech(script) {
     chunks[line] = cut;
     cut.forEach((chunk) => texts.add(chunk.text));
   }
+  // The shared extra lines for the results pages, said in one go. Last, so a lesson's own lines are voiced first.
+  moreResultLineTexts(script).forEach((text) => texts.add(text));
   return { lines, chunks, texts: [...texts], turns };
 }
 
@@ -468,7 +471,7 @@ async function liveLessonPayload(env, id) {
   const script = checked.script;
   const language = script.voice?.language || "en-US";
   const rate = script.voice?.speakingRate || 1;
-  const { chunks, texts: lines, turns } = lessonSpeech(script);
+  const { lines: ownLines, chunks, texts: lines, turns } = lessonSpeech(script);
   const voices = {};
   const batchSize = 16;
   for (let i = 0; i < lines.length; i += batchSize) {
@@ -486,10 +489,14 @@ async function liveLessonPayload(env, id) {
       })
     );
   }
+  // An extra results line joins the class once its recording is there; until then Start does not wait for it.
+  const own = new Set([...ownLines, ...Object.values(chunks).flatMap((cut) => cut.map((chunk) => chunk.text))]);
+  for (const text of moreResultLineTexts(script)) if (!voices[text]?.cached && !own.has(text)) delete voices[text];
+  const played = withMoreResultLines(script, (text) => Boolean(voices[text]?.cached));
   const renderId = lesson?.published?.renderId;
   const tommyVideo = renderId ? `${renderFolder(id, renderId).url}/tommy-talking.webm` : null;
   return new Response(
-    JSON.stringify({ ok: true, id, script, cover: lessonCover(script), voices, chunks, tommyVideo, reportCall: reportCallLine(language) }),
+    JSON.stringify({ ok: true, id, script: played, cover: lessonCover(script), voices, chunks, tommyVideo, reportCall: reportCallLine(language) }),
     { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" } }
   );
 }
