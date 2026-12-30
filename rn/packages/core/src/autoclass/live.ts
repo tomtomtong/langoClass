@@ -188,11 +188,19 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
   const L = /^(yue|zh-hk)/i.test(voiceLang) ? LABELS.yue : /^(zh|cmn)/i.test(voiceLang) ? LABELS.zh : /^ja/i.test(voiceLang) ? LABELS.ja : LABELS.en;
   const sayWithOf = (pair: any): LiveSayWith | undefined =>
     pair.chant ? { lead: untag(pair.chant), word: "", end: "" } : pair.repeat ? { lead: L.sayWith[0], word: String(pair.home || ""), end: /[.?!…。？！]$/.test(String(pair.home || "").trim()) ? "" : L.sayWith[1] } : undefined;
+  // Tommy's lines for a results page, each with its recordings; one with none is left out.
+  const resultLines = (texts: unknown[]): Line[] =>
+    texts
+      .map((text) => {
+        const v = voices[String(text ?? "").trim()];
+        return { text: untag(text), urls: (v?.parts ? v.parts.map((p) => p.url) : [v?.url]).filter((u): u is string => !!u) };
+      })
+      .filter((line) => line.urls.length > 0);
   const bank = (b: Record<string, unknown> = {}): Record<string, Line[]> => {
     const out: Record<string, Line[]> = {};
     for (const [key, texts] of Object.entries(b)) {
       if (!Array.isArray(texts)) continue;
-      out[key] = texts.map((text) => ({ text: untag(text), audio: voiceUrl(text) }) as any).filter((l: any) => l.audio);
+      out[key] = resultLines(texts);
     }
     return out;
   };
@@ -314,7 +322,7 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
       const wrong: Record<string, Line[]> = {};
       for (const [option, texts] of Object.entries(scene.wrongLines || {})) {
         const i = (scene.options || []).indexOf(option);
-        if (i >= 0 && Array.isArray(texts)) wrong[String(i)] = texts.map((text) => ({ text: untag(text), audio: voiceUrl(text) }) as any).filter((l: any) => l.audio);
+        if (i >= 0 && Array.isArray(texts)) wrong[String(i)] = resultLines(texts);
       }
       cues.push({
         at: base + 50,
