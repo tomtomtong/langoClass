@@ -50,7 +50,10 @@ test("a parent confirms the code in the parent app, and only that screen is sign
   assert.equal(done.body.status, "done");
   assert.match(done.setCookie, /HttpOnly; SameSite=Lax; .*Secure/);
   assert.equal((await claim()).body.status, "expired");
-  assert.deepEqual((await family("GET", "me", { cookie: done.cookie })).body, { signedIn: true, canSignIn: true, name: "Mia", progress: [] });
+  const { store, ...me } = (await family("GET", "me", { cookie: done.cookie })).body;
+  assert.deepEqual(me, { signedIn: true, canSignIn: true, name: "Mia", progress: [], owned: [], plusUntil: 0, coins: null });
+  assert.match(store, /^http:\/\/localhost:5173\/\?family=[0-9a-f]{10}$/);
+  assert.equal(store.includes(FAMILY), false);
   const kept = JSON.stringify(env.DB.raw.prepare("SELECT * FROM family_sessions").all());
   assert.equal(kept.includes(done.cookie.split("=")[1]), false, "the cookie itself is not kept");
 });
@@ -112,8 +115,8 @@ test("a free time opens and shuts a lesson by itself, for families that signed i
     return [res.status, res.body.code];
   };
   assert.deepEqual(await start(cookie), [403, "shut"], "not on the shelf");
-  await shelf("PUT", `/lessons/${LESSON}`, { body: { solo: true } });
-  assert.deepEqual(await start(cookie), [403, "shut"], "no free time yet");
+  await shelf("PUT", `/lessons/${LESSON}`, { body: { solo: true, tier: "special" } });
+  assert.deepEqual(await start(cookie), [403, "shut"], "no free time yet, and no price");
   const added = await shelf("POST", "/free-times", { body: { lessonId: LESSON, startsAt: T0 + HOUR, endsAt: T0 + 3 * HOUR } });
   assert.equal(added.status, 201);
 
@@ -159,7 +162,7 @@ test("only an admin changes the shelf, and mistakes in a free time are refused",
   const add = (startsAt, endsAt, lessonId = LESSON) => shelf("POST", "/free-times", { body: { lessonId, startsAt, endsAt } });
   assert.equal((await add(T0, T0 + HOUR)).status, 404, "not on the shelf");
   const saved = await shelf("PUT", `/lessons/${LESSON}`, { body: {} });
-  assert.deepEqual(saved.body.lesson, { lessonId: LESSON, open: false, solo: false, shown: true, sort: 4 });
+  assert.deepEqual(saved.body.lesson, { lessonId: LESSON, open: false, tier: "standard", coins: 0, solo: false, shown: true, sort: 4 });
   assert.equal((await add(T0 + HOUR, T0 + HOUR)).status, 400);
   assert.equal((await add(T0 - 2 * HOUR, T0 - HOUR)).status, 400);
   assert.equal((await add(null, "soon")).status, 400);

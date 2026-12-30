@@ -4,6 +4,7 @@
 import "./demoRoom.ts";
 import { Platform } from "react-native";
 import { OLD_PREFS_KEY, OLD_THEME_KEY, autoclassCourseOf, hostLinkFrom, oldPrefsWithLogin, searchWithoutHostLink, type ClassItem, type CourseSummary, type HostLink, type Teacher } from "@lango/core";
+import { fetchLessonScript } from "./lessonScript.ts";
 
 const web = Platform.OS === "web" && typeof window !== "undefined";
 
@@ -77,13 +78,13 @@ export function takeLinkCourse(courses: CourseSummary[]): CourseSummary | null {
 // The list has published lessons only, but a link plays any lesson that is not taken down, so one that
 // is not on it is read from its script. One that cannot be played goes to the old lesson page, which
 // says what is wrong.
-export async function linkLesson(courses: CourseSummary[]): Promise<CourseSummary | null> {
+export async function linkLesson(courses: CourseSummary[], teacher: Teacher | null): Promise<CourseSummary | null> {
   const id = link.lessonId;
   if (!id) return null;
   const listed = courses.find((item) => item.lessonId === id);
   if (listed) return listed;
   try {
-    const res = await fetch(`/api/autoclass/lessons/${encodeURIComponent(id)}/live`, { cache: "no-store" });
+    const res = await fetchLessonScript("", id, teacher);
     const data = res.ok ? await res.json() : null;
     if (data?.script) return autoclassCourseOf(id, data);
   } catch {

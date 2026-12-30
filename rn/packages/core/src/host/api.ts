@@ -60,6 +60,10 @@ export type CourseSummary = {
   open?: boolean;
   freeFrom?: number | null;
   freeUntil?: number | null;
+  // One that is not open to all: a standard lesson comes with Lango Plus, a special one is only bought. `coins`: its
+  // price in Lango Coin, 0 when it is not sold for coins.
+  tier?: "standard" | "special";
+  coins?: number;
 };
 
 export type AutoclassSummary = {
@@ -288,6 +292,8 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
         open: lesson.open !== false,
         freeFrom: here(lesson.freeFrom),
         freeUntil: here(lesson.freeUntil),
+        tier: lesson.tier === "special" ? "special" : "standard",
+        coins: Number(lesson.coins) || 0,
       }));
     },
     // `room`: the open one, which plays this lesson next. Either way the server says whether the lesson may start now.
@@ -301,13 +307,18 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
     },
     // A family's sign-in with the parent app, and how far they got (worker/family.js). The sign-in is a cookie this
     // page cannot read.
-    async family(): Promise<FamilyAccount> {
-      const data = await call("/api/family/me");
+    // `fresh`: ask the parent app again, for something just bought there.
+    async family(fresh = false): Promise<FamilyAccount> {
+      const data = await call(`/api/family/me${fresh ? "?fresh=1" : ""}`);
       return {
         signedIn: data?.signedIn === true,
         canSignIn: data?.canSignIn === true,
         name: String(data?.name || ""),
         progress: (data?.progress || []).map((item: any) => ({ lessonId: String(item.lessonId), scene: Number(item.scene), stars: Number(item.stars) || 0, finished: item.finished === true, at: Number(item.at) || 0 })),
+        owned: (data?.owned || []).map(String),
+        plusUntil: Number(data?.plusUntil) || 0,
+        coins: Number.isInteger(data?.coins) ? data.coins : null,
+        store: String(data?.store || ""),
       };
     },
     async familySignInStart(): Promise<{ code: string; claimId: string; url: string; expiresIn: number }> {

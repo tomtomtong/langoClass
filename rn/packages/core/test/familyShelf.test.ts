@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { firstLesson, freeLesson, lessonGate, movedPlace, nextChange, resumeScene, timeLeft, type FamilyAccount } from "../src/host/family.ts";
+import { NO_ACCOUNT, firstLesson, freeLesson, lessonGate, movedPlace, nextChange, resumeScene, storeLink, timeLeft, type FamilyAccount } from "../src/host/family.ts";
 import { createHostApi, type CourseSummary } from "../src/host/api.ts";
 import { playingScene, scriptScene } from "../src/autoclass/solo.ts";
 
@@ -9,19 +9,38 @@ const now = 1_000 * HOUR;
 const lesson = (lessonId: string, more: Partial<CourseSummary> = {}) => ({ id: 0, name: lessonId, lessonId, sceneCount: 10, open: true, ...more }) as CourseSummary;
 const free = lesson("free", { open: false, freeFrom: now - HOUR, freeUntil: now + HOUR });
 const soon = lesson("soon", { open: false, freeFrom: now + HOUR, freeUntil: now + 2 * HOUR });
-const out: FamilyAccount = { signedIn: false, canSignIn: true, name: "", progress: [] };
+const out: FamilyAccount = { ...NO_ACCOUNT, canSignIn: true };
 const signedIn: FamilyAccount = { ...out, signedIn: true };
 
 test("a lesson is open, free for a signed-in family in its time, or shut", () => {
   assert.equal(lessonGate(lesson("a"), out, now), "yes");
   assert.equal(lessonGate(free, out, now), "signIn");
   assert.equal(lessonGate(free, signedIn, now), "yes");
-  assert.equal(lessonGate(free, { signedIn: false, canSignIn: false }, now), "shut");
+  assert.equal(lessonGate(free, NO_ACCOUNT, now), "shut");
   assert.equal(lessonGate(free, signedIn, now + HOUR), "shut", "from the moment it ends");
   assert.equal(lessonGate(soon, signedIn, now), "soon");
   assert.equal(lessonGate(soon, signedIn, now + HOUR), "yes", "from the moment it starts");
   assert.equal(nextChange([lesson("a"), free, soon], now), now + HOUR);
   assert.equal(nextChange([lesson("a")], now), null);
+});
+
+test("a lesson is had with Lango Plus, bought, or both, and a special one only bought", () => {
+  const standard = lesson("standard", { open: false, tier: "standard", coins: 30 });
+  const special = lesson("special", { open: false, tier: "special", coins: 50 });
+  const unsold = lesson("unsold", { open: false, tier: "special", coins: 0 });
+  const plus = { ...signedIn, plusUntil: now + HOUR };
+  assert.deepEqual([out, signedIn, plus].map((who) => lessonGate(standard, who, now)), ["buy", "buy", "yes"]);
+  assert.deepEqual([out, signedIn, plus].map((who) => lessonGate(special, who, now)), ["buy", "buy", "buy"]);
+  assert.equal(lessonGate(standard, plus, now + HOUR), "buy", "from the moment Plus ends");
+  assert.equal(lessonGate(special, { ...signedIn, owned: ["special"] }, now), "yes");
+  assert.equal(lessonGate(unsold, plus, now), "shut");
+  assert.equal(lessonGate(standard, NO_ACCOUNT, now), "shut", "where nobody can sign in");
+  assert.equal(lessonGate({ ...standard, freeFrom: now - 1, freeUntil: now + HOUR }, signedIn, now), "yes", "free now");
+  // Home offers one to play before one to buy, and one to buy when there is nothing else.
+  const pick = (list: CourseSummary[]) => list[0] || null;
+  assert.equal(firstLesson([special, lesson("a")], signedIn, now, pick).course?.lessonId, "a");
+  assert.equal(firstLesson([unsold, special], signedIn, now, pick).course?.lessonId, "special");
+  assert.equal(storeLink({ store: "https://p/?family=ab" }, "special", "en", true), "https://p/?family=ab&lesson=special&lang=en&back=1");
 });
 
 test("the time left is in its biggest whole unit and never nothing", () => {

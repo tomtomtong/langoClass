@@ -56,13 +56,13 @@ export default function Library() {
   useEffect(() => {
     if (!courses) return;
     let live = true;
-    void linkLesson(courses).then((linked) => {
+    void linkLesson(courses, user).then((linked) => {
       if (linked && live) showCourse(linked);
     });
     return () => {
       live = false;
     };
-  }, [courses, showCourse]);
+  }, [courses, user, showCourse]);
 
   // The course's units, for the preview (an autoclass lesson has none).
   const pickedCourse = picked && !picked.lessonId ? picked : null;

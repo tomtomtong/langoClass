@@ -597,13 +597,20 @@
     fn?.(val);
   }
 
+  // A lesson families pay for is shut to a visitor (401): it is asked for again as the signed-in teacher.
+  async function fetchLesson(url) {
+    const res = await fetch(url, { cache: "no-store" });
+    const login = res.status === 401 && loadHostLogin();
+    return login ? fetch(url, { cache: "no-store", headers: { Authorization: `Bearer ${login.token}`, "X-Teacher-Id": String(login.user.id) } }) : res;
+  }
+
   async function init() {
     initLookChoice();
     try {
       let useLive = LIVE_PARAM && Boolean(window.LangoAutoclassLive);
-      let res = useLive ? await fetch(LIVE_URL, { cache: "no-store" }) : await fetch(CUES_URL, { cache: "no-store" });
+      let res = await fetchLesson(useLive ? LIVE_URL : CUES_URL);
       if (!useLive && res.status === 404 && window.LangoAutoclassLive) {
-        const liveRes = await fetch(LIVE_URL, { cache: "no-store" });
+        const liveRes = await fetchLesson(LIVE_URL);
         if (liveRes.ok) {
           useLive = true;
           res = liveRes;
