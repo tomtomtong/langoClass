@@ -1,6 +1,6 @@
 import { KIT } from "./hanzi-kai.js";
 // Paper scenery shared by the lessons of the primary Chinese character course that leave the classroom
-// (hanzi-p1-2.js, hanzi-p1-3.js): skies, hills, weather and trees, cut from paper like the Book A rooms. Live player only.
+// (hanzi-p1-2.js to hanzi-p1-4.js): skies, hills, weather and trees, cut from paper like the Book A rooms. Live player only.
 const { FONT, INK, r2, paper, yoyos } = KIT;
 
 // An outdoor backdrop (1100 x 520) in the group that drawOn pushes in slowly; `inner` is the scenery behind the cast.

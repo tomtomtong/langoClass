@@ -389,10 +389,11 @@ const CHEER = { dan: "stretch", chris: "cheer", ryan: "approve", jessica: "show"
 const NAMES = { dan: "Dan", chris: "Chris", ryan: "Ryan", jessica: "Jessica" };
 export const helloFrom = (lead) => (p, t) => {
   const { L, g } = start(t);
+  const w = lead === "jessica" ? 350 : 300; // the longest name needs a wider bubble
   const others = Object.keys(NAMES).filter((w) => w !== lead).map((w, i) => [w, [590, 740, 890][i], 215]);
   const svg = shell(p, `${room(p, "corridor")}
     ${others.map(([w, x, h]) => who(p, w, x, 508, h, true)).join("")}${who(p, lead, 330, 510, 330, false, lead === "dan" ? 3 : 0)}
-    ${bubble(p, `${p}-say`, 430, 60, 300, 76, 450, `<text x="580" y="110" text-anchor="middle" font-size="34" ${FONT} fill="${INK}">你好！我叫 ${NAMES[lead]}！</text>`)}
+    ${bubble(p, `${p}-say`, 430, 60, w, 76, 450, `<text x="${430 + w / 2}" y="110" text-anchor="middle" font-size="34" ${FONT} fill="${INK}">你好！我叫 ${NAMES[lead]}！</text>`)}
     ${bubble(p, `${p}-say2`, 760, 196, 170, 64, 770, `<text x="845" y="239" text-anchor="middle" font-size="31" ${FONT} fill="${INK}">早晨！</text>`, "#E3F7F1")}`);
   drawOn(L, p, t);
   [[lead], ...others].forEach(([w], i) => breathe(L, q(p, w), t.at + i * 0.2, t, 1.5 + i * 0.1));

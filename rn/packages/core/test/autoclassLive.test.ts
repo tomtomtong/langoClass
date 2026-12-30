@@ -402,7 +402,7 @@ test("a story page has no trivia number, no guess veil and no right-answer sound
 
 test("a hanzi-p1 lesson shows its drawn cards and quiz pictures big, and other lessons keep theirs", () => {
   const views = (id: string) => Autoclass.liveLesson({ id, script: lessons.find((l) => l.id === id), voices: {} }).beats.map((b) => b.view).filter((v: any) => v && (v.kind === "teach" || v.kind === "quiz")) as any[];
-  for (const id of ["hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui"]) {
+  for (const id of ["hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui", "hanzi-p1-04-mu"]) {
     const drawn = views(id).filter((v) => v.scene || v.pair?.scene);
     assert.ok(drawn.some((v) => v.kind === "teach") && drawn.some((v) => v.kind === "quiz"));
     assert.ok(drawn.every((v) => v.big === true), id);
