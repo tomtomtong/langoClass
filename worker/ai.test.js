@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test";
 import gameplayTtsStyle from "../lib/gameplay-tts-style.js";
 import { INWORLD_MANDARIN_REASONING_CONTEXT, INWORLD_REASONING_CONTEXT, INWORLD_TTS_MODEL } from "../video-container/voice.mjs";
 import { completeText, evaluatePronunciation, evaluatePronunciationDetail, speak, speakAsTommy, speechProvider, speechReady, suntoneLanguage, transcribe } from "./ai.js";
-import { buzzFeedbackPrompt, parseBuzzFeedback } from "./buzz-feedback.js";
+import { buzzFeedbackPrompt, nameToSay, parseBuzzFeedback } from "./buzz-feedback.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -314,4 +314,18 @@ test("each word keeps its sounds, and in a tone language its tone and romanisati
     { word: "coffee,", overall: 70, sounds: [{ sound: "k", score: 98 }, { sound: "ɑ", score: 42 }] },
     { word: "一", overall: 90, sounds: [{ sound: "y", score: 100 }], tone: 49, pinyin: "yi1" },
   ]);
+});
+
+test("a player called \"Me\" is never spoken to by that word", () => {
+  for (const me of ["我", "Me", " me ", "I", "私"]) assert.equal(nameToSay(me), "", me);
+  for (const name of ["Mia", "小我", "Ian", "Mei"]) assert.equal(nameToSay(name), name);
+  for (const language of ["yue", "zh", "en"]) {
+    const about = { topic: "T", responseText: "R", hasAudio: true, language };
+    const prompt = buzzFeedbackPrompt({ ...about, studentName: "我" });
+    assert.doesNotMatch(prompt, /姓名|Student name:|include the student's name|undefined/, language);
+    assert.match(prompt, /用「你」稱呼|用“你”称呼|as "you", with no name/, language);
+    assert.match(buzzFeedbackPrompt({ ...about, studentName: "Mia" }), /(姓名：|Student name: )Mia\n/, language);
+    assert.doesNotMatch(parseBuzzFeedback("", "我", language).spokenFeedback, /我|undefined/, language);
+  }
+  assert.match(parseBuzzFeedback("", "我").spokenFeedback, /^Thanks for your answer! /);
 });
