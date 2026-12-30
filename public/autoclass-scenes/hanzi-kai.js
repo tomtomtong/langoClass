@@ -146,8 +146,9 @@ export function strokeCard(ch, { rule, color = "#54ADF4", speak = "", per = 0.7,
 // 亻 and the other half slide together. `rest` is the other half's name for the pill; `split` is how many of the
 // character's own strokes belong to 亻. The halves are those strokes, so each half has the shape it has inside the
 // character. Another first half has its name in `left`; `tall` puts the halves one above the other (日 over 生), and
+// `tone` colours the rest (one colour, or a function of the stroke), and
 // `rule` replaces the pill's words when a half has no name of its own. `picture(p)` draws the meaning at the right, `act(L, p, at)` moves it when the character is whole.
-export function joinCard(ch, rest, { left: first = "亻", split = 2, tall = false, rule = `${first} + ${rest} = ${ch}`, speak = "", picture, act, poses = [] }) {
+export function joinCard(ch, rest, { left: first = "亻", split = 2, tall = false, tone = BLUE, rule = `${first} + ${rest} = ${ch}`, speak = "", picture, act, poses = [] }) {
   const A = tall ? { x: 8, y: -34, rotation: -5 } : { x: -46, y: -14, rotation: -7 }, B = tall ? { x: -6, y: 34, rotation: 4 } : { x: 44, y: 16, rotation: 6 };
   const off = (o) => `x: ${o.x}, y: ${o.y}, rotation: ${o.rotation}`;
   return (p, t) => {
@@ -156,7 +157,7 @@ export function joinCard(ch, rest, { left: first = "亻", split = 2, tall = fals
     const svg = shell(p, `${desk(p)}
       ${paper(p, square(X, Y, S))}
       ${kai(`${p}-l`, ch, X, Y, S, { idx: left, color: PINK })}
-      ${kai(`${p}-r`, ch, X, Y, S, { idx: right, color: BLUE })}
+      ${kai(`${p}-r`, ch, X, Y, S, { idx: right, color: tone })}
       ${picture(p)}
       ${speak ? say(p, 470, 60, 290, 610, speak) : ""}
       ${pill(p, `${p}-pill`, X + S / 2, 525, rule, "#8a6bd1", 38)}

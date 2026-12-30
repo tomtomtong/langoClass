@@ -336,7 +336,7 @@ function growScene(p, t) {
 // ---- The character cards --------------------------------------------------------------------------------------------------------
 const up = (draw) => ({ props: (p) => `<g id="${p}-up" opacity="0">${draw(p)}</g>`, act: (L, p, at) => pop(L, `#${p}-up`, at), reset: (L, p, at) => fade(L, `#${p}-up`, at, 0, 0.3) });
 const mu = strokeCard("木", strokeFx({ rule: "橫，豎，撇，捺", color: GREEN, speak: "似唔似棵樹？", ...up((p) => tree(`${p}-tr`, 720, 380, 0.92)) }));
-const guo = strokeCard("果", strokeFx({ rule: "中間一豎好長", color: "#c9481f", per: 0.55, actor: "dan", busy: "stretch", idle: "rest", done: "clap", speak: "好多果呀！", ...up((p) => `${tree(`${p}-tr`, 720, 380, 0.92)}${[[666, 236], [706, 190], [756, 206], [774, 246]].map(([x, y], i) => apple(`${p}-a${i}`, x, y, 0.4)).join("")}`) }));
+const guo = strokeCard("果", strokeFx({ rule: "上面似田，下面係木", color: "#c9481f", per: 0.55, actor: "dan", busy: "stretch", idle: "rest", done: "clap", speak: "好多果呀！", ...up((p) => `${tree(`${p}-tr`, 720, 380, 0.92)}${[[666, 236], [706, 190], [756, 206], [774, 246]].map(([x, y], i) => apple(`${p}-a${i}`, x, y, 0.4)).join("")}`) }));
 
 const JP = [["jessica", 0.2, "ready"], ["jessica", 2.7, "show"]], DP = [["dan", 0.2, "stretch"], ["dan", 2.7, "clap"]];
 // A framed bit of country behind the speaker's head.
@@ -345,7 +345,7 @@ const rise = (L, p, ids, at, step = 0.18) => ids.forEach((id, i) => from(L, `#${
 const lin = joinCard("林", "木", joinFx({ left: "木", split: 4, speak: "好多樹呀！", poses: DP, rule: "木 + 木 = 林",
   picture: (p) => `${view(p, "#d8f0fb", `<path d="M460 318 Q620 296 800 318 V380 H460Z" fill="#86c96f"/>${[[524, 346, 0.5], [596, 336, 0.56], [672, 344, 0.52], [738, 338, 0.56]].map(([x, y, s], i) => tree(`${p}-v${i}`, x, y, s)).join("")}`)}${who(p, "dan", 610, 588, 226, false, 3)}`,
   act: (L, p, at) => rise(L, p, ["v0", "v1", "v2", "v3"], at) }));
-const shu = joinCard("樹", "", joinFx({ left: "木", split: 4, speak: "好大棵樹！", poses: JP, rule: "左邊係木，十六筆",
+const shu = joinCard("樹", "", joinFx({ left: "木", split: 4, tone: (k) => (k < 13 ? "#c07a12" : BLUE), speak: "好大棵樹！", poses: JP, rule: "木，十，豆，寸",
   picture: (p) => `${paper(p, tree(`${p}-v0`, 716, 540, 1.5))}${who(p, "jessica", 560, 588, 250)}`, act: (L, p, at) => rise(L, p, ["v0"], at) }));
 const cottage = (id, x, y, s, roof) => `<g transform="translate(${x} ${y}) scale(${s})"><g id="${id}"><rect x="-44" y="-56" width="88" height="56" fill="#fff3d6"/><path d="M-58 -54 L0 -100 L58 -54Z" fill="${roof}"/><rect x="-11" y="-34" width="22" height="34" fill="${BARK}"/><rect x="18" y="-42" width="16" height="16" fill="#ffe08a"/></g></g>`;
 const cun = joinCard("村", "寸", joinFx({ left: "木", split: 4, speak: "條村喺度！", poses: DP, rule: "木字旁 + 寸 = 村",
