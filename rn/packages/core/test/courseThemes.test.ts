@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { courseTheme, episodeOf, themeRows, type CourseSummary } from "../src/index.ts";
+import { courseTheme, episodeOf, libraryRows, themeRows, type CourseSummary } from "../src/index.ts";
 
 let id = 0;
 const course = (name: string, lessonId = "", banner: string | null = "/x.webp"): CourseSummary => ({ id: lessonId ? 0 : ++id, name, description: "", banner, langCode: "en", exerciseCount: 1, sectionCount: 1, classIds: [], ...(lessonId ? { lessonId } : {}) });
@@ -67,4 +67,38 @@ test("two series in one theme are not numbered, and big cards need pictures", ()
   assert.notEqual(themeRows([course("冷知識（一）"), course("科學（一）")])[0]!.look, "tall");
   assert.equal(themeRows([course("AI one", "", null), course("AI two", "", null)])[0]!.look, "wide");
   assert.deepEqual(themeRows([]), []);
+});
+
+const different = (rows: { look: string }[]) => {
+  for (let i = 1; i < rows.length; i++) assert.notEqual(rows[i]!.look, rows[i - 1]!.look, rows.map((row) => row.look).join());
+};
+
+test("two series next to each other: the second keeps its order but does not stand up", () => {
+  const rows = themeRows([course("學日文（二）"), course("學日文（一）"), course("冷知識（三）"), course("冷知識（一）")]);
+  assert.deepEqual(rows.map((row) => [row.theme, row.look]), [["japanese", "tall"], ["science", "feature"]]);
+  assert.deepEqual(rows[1]!.courses.map((item) => item.name), ["冷知識（一）", "冷知識（三）"]);
+});
+
+test("the whole page never has two rows alike, whatever is on it", () => {
+  const groups = [["AI one", "AI two"], ["學日文（一）", "學日文（二）"], ["冷知識（一）", "冷知識（二）"], ["P1 a", "P1 b"], ["Debate a", "Debate b"], ["Other a"]];
+  for (let bits = 1; bits < 1 << groups.length; bits++)
+    for (const banner of ["/x.webp", null])
+      for (const used of [0, 1])
+        for (const others of [0, 1]) {
+          const list = groups.filter((_, i) => bits & (1 << i)).flat().map((name) => course(name, "", banner));
+          // A lesson of another teacher, so "mine" is not everything.
+          if (others) list.push(course("Something", "someone-else"));
+          const rows = libraryRows(list, list.slice(0, used));
+          different(rows);
+          assert.equal(rows.at(-1)!.key, "all");
+          assert.equal(rows.some((row) => row.key === "mine"), !!others);
+        }
+});
+
+test("my courses is there only when it differs from all", () => {
+  const own = { ...course("AI mine", "l1"), mine: true };
+  assert.deepEqual(libraryRows([own], []).map((row) => row.key), ["more", "all"]);
+  assert.deepEqual(libraryRows([own, course("AI theirs", "l2")], []).map((row) => row.key), ["ai", "mine", "all"]);
+  assert.deepEqual(libraryRows([course("AI theirs", "l3")], []).map((row) => row.key), ["more", "all"]);
+  assert.deepEqual(libraryRows([], []), []);
 });

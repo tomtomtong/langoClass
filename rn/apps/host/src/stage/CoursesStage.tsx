@@ -48,7 +48,7 @@ export function CoursesStage({
   const others = recent.filter((course) => course !== hero);
   const rows: CourseRow[] = [
     { key: "recent", title: t("library.recent"), courses: others },
-    ...themedRows(list, t),
+    ...themedRows(list, t, others.length ? "wide" : ""),
   ].filter((row) => row.courses.length);
   // A course can be in two rows; its first card has the plain id.
   const firstRow = new Map<string, string>();
