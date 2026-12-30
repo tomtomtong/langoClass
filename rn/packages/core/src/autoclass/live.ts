@@ -83,6 +83,8 @@ export type LiveBeat = {
   marks?: { at: number; view: LiveView }[];
   stop?: boolean;
   wait?: number;
+  // The quiet after `say`, in ms, in place of the player's usual gap between lines.
+  gap?: number;
   // A piece of a sound file the class listens to, `from` for `seconds`, fading in and out over `fade` seconds.
   clip?: { src: string; from: number; seconds: number; fade: number };
   // The part of `say` that has a recording of its own (another person's voice), in place of Tommy's.
@@ -204,6 +206,13 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
     lines.push(clean);
     beats.push({ t, say: clean, ...extra });
   };
+  // The quiet after a teaching point (`pace.point`, seconds): it takes the place of the player's gap after the line
+  // and the hold before the next card (as public/autoclass-live.js).
+  const point = Math.round(Number(script.pace?.point) * 1000) || 0;
+  const gap = point ? { gap: point } : {};
+  const pointHold = (t: number) => {
+    if (!point) beats.push({ t, wait: 1200 }); // a quiet moment before the next card
+  };
   const words = (title: unknown) => (Array.isArray(title) ? title.map(String) : [String(title ?? "")]);
 
   // The music of the opening and the ending.
@@ -262,15 +271,15 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
         const marks = [{ at: shareOf(line, pair.defCue, pair.think ? 0.4 : 0.1), view: view(i, shown.map((v, k) => (k === i ? 2 : v))) }];
         if (pair.quote) marks.push({ at: shareOf(line, pair.quoteCue, 0.55), view: view(i, shown.map((v, k) => (k === i ? 3 : v))) });
         beats.push({ t, view: view(i, [...shown]), sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
-        say(t + 1, line, { marks });
+        say(t + 1, line, { marks, ...gap });
         shown[i] = pair.quote ? 3 : 2;
         const sayWith = sayWithOf(pair);
         if (sayWith) {
           beats.push({ t: t + 3, view: { ...view(i, [...shown]), sayWith } as LiveView });
-          say(t + 4, pair.chant || pair.repeat);
+          say(t + 4, pair.chant || pair.repeat, gap);
           beats.push({ t: t + 5, view: view(i, [...shown]), wait: sayBackMs(pair.chant || pair.home || pair.repeat) }); // time for the class to say it back
         }
-        beats.push({ t: t + 6, wait: 1200 }); // a quiet moment before the next card
+        pointHold(t + 6);
       });
       beats.push({ t: base + 90, view: view(-1, shown), wait: 1600 });
     } else if (scene.kind === "teach") {
@@ -286,14 +295,14 @@ export function liveLesson(payload: LivePayload, { lecture = false }: { lecture?
       pairs.forEach((pair, i) => {
         const t = base + 10 + i * 10;
         beats.push({ t, view: card(i), sfx: "/assets/soundeffect/Page_nextbutton.mp3" });
-        say(t + 1, pair.say);
+        say(t + 1, pair.say, gap);
         const sayWith = sayWithOf(pair);
         if (sayWith) {
           beats.push({ t: t + 3, view: { ...card(i), sayWith } as LiveView });
-          say(t + 4, pair.chant || pair.repeat);
+          say(t + 4, pair.chant || pair.repeat, gap);
           beats.push({ t: t + 5, view: card(i), wait: sayBackMs(pair.chant || pair.home || pair.repeat) }); // time for the class to say it back
         }
-        beats.push({ t: t + 6, wait: 1200 }); // a quiet moment before the next card
+        pointHold(t + 6);
       });
     } else if (scene.kind === "quiz") {
       q += 1;

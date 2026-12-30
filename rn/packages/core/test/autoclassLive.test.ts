@@ -158,6 +158,18 @@ test("liveLesson gives the class time to say a phrase back, more for a longer on
   assert.equal(waits(9).pace, 2);
 });
 
+test("a lesson's pace.point is the whole quiet after a teaching point; without it nothing changes", () => {
+  const script = lessons.find((l) => l.id === "cantonese-trial-daily-life");
+  const beats = (pace?: unknown) => Autoclass.liveLesson({ id: "c", script: { ...script, pace }, voices: {} }).beats;
+  const usual = beats();
+  const quick = beats({ point: 0.5 });
+  assert.ok(usual.every((b) => b.gap === undefined));
+  const points = (script.scenes as any[]).filter((s) => s.kind === "teach").flatMap((s) => s.pairs.map((p: any) => p.say));
+  assert.ok(points.length && points.every((line) => quick.some((b) => b.say === line.trim() && b.gap === 500)));
+  const holds = (list: typeof usual) => list.filter((b) => b.wait === 1200).length;
+  assert.equal(holds(usual) - holds(quick), points.length, "no second hold before the next card");
+});
+
 test("liveLesson hands a drawn scene to the stage: on a story card and on an Animal Homes pair", () => {
   const byId = (id: string) => lessons.find((l) => l.id === id);
   const trivia = Autoclass.liveLesson({ id: "k", script: byId("kids-trivia-1-animals"), voices: {} });

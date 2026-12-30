@@ -674,8 +674,8 @@
 
     // Says a line. `marks` = [{ at: 0..1, fn }]: each fn runs once when the voice reaches that share of the line,
     // so a slide can build up while Tommy talks (the voice has no word timings, so the share is an estimate).
-    // `onChunk(chunk)` runs as each chunk of the line is about to be voiced (the quiz lights each option as it is read).
-    async function speak(text, marks = [], onChunk = null) {
+    // `gapMs`: the quiet after the line. `onChunk(chunk)` runs as each chunk of the line is about to be voiced (the quiz lights each option as it is read).
+    async function speak(text, marks = [], onChunk = null, gapMs = BEAT_GAP_MS * PACE) {
       const clean = String(text || "").trim();
       if (!clean || stopped) return;
       await waitIfPaused();
@@ -750,7 +750,7 @@
         if (urls.length && chunk.pause && c < chunks.length - 1 && !stopped) await delay(chunk.pause * PACE);
       }
       pending.splice(0).forEach((m) => m.fn());
-      if (saidAny && !stopped) await delay(BEAT_GAP_MS * PACE);
+      if (saidAny && !stopped) await delay(gapMs);
     }
 
     // Where in a line a phrase starts, as 0..1 (the phrase's position in the text; a bit early so it lands as he says it).
@@ -915,6 +915,10 @@
       const n = Number(script.pace?.[key]);
       return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) : 0;
     };
+    // The quiet after a teaching point (`pace.point`): it takes the place of the gap after the line and the hold
+    // before the next card.
+    const pointGapMs = paceMs("point") || BEAT_GAP_MS * PACE;
+    const pointHoldMs = paceMs("point") ? 0 : 1200 * PACE;
     // A fact card's hand-drawn scenes (and Animal Homes' pair.stage.scene) play in a little page of their own
     // (autoclass-scene-frame.html, the way the city does).
     // Chris and Jessica guess along on a trivia card (four square poses in a strip: thinking, then cheering).
@@ -931,7 +935,7 @@
       stageEl.querySelector(".ls-scene")?.appendChild(box);
       requestAnimationFrame(() => box.classList.add("is-in"));
       try {
-        await speak(line);
+        await speak(line, [], null, pointGapMs);
         if (stopped) return;
         const echo = paceMs("echo");
         if (echo) box.classList.add("is-hold");
@@ -1108,11 +1112,11 @@
           fn: () => show(el?.querySelector(".ls-step-def")),
         });
         if (pair.quote) marks.push({ at: shareOf(say, pair.quoteCue, 0.55), fn: () => show(el?.querySelector(".ls-step-quote")) });
-        await speak(pair.say, marks);
+        await speak(pair.say, marks, null, pointGapMs);
         if (stopped) return;
         await sayWithMe(pair);
         if (stopped) return;
-        await delay(1200 * PACE); // a quiet moment before the next step
+        await delay(pointHoldMs); // a quiet moment before the next step
       }
       stageEl.querySelectorAll(".ls-step.is-now").forEach((n) => {
         n.classList.remove("is-now");
@@ -1191,7 +1195,7 @@
         if (stopped) return;
         await sayWithMe(pairs[i]);
         if (stopped) return;
-        await delay(1200 * PACE); // a quiet moment before the next card
+        await delay(pointHoldMs); // a quiet moment before the next card
       }
       if (paceMs("teach")) await delay(paceMs("teach"));
     }

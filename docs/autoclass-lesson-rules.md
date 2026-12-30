@@ -238,6 +238,8 @@ See [Pixabay's license summary](https://pixabay.com/service/license-summary/),
   before the next teaching card and 1.5 s before the next scene. After "跟我講" the class gets 2.5 s
   plus 0.4 s a character (0.7 s an English word, 8 s at most) to say it back. A lesson for a slower
   class sets `"pace": 1.3` (0.6 to 2): every pause, inside a line too, is stretched by it.
+  For adults who find that slow, `"pace": { "point": 0.5 }` sets the quiet after a teaching point (0.4 s at least)
+  in place of those two waits (2.2 s together); a recording adds about half a second of its own.
 - **Subtitles and Tommy's speed (React host).** What Tommy says shows in the bottom bar, under the stage, never
   over a question, its options or Tommy; Settings turns it off and sets his speed (0.8, 1 or 1.2: the voice
   only, pauses and answer times stay). In a quiz still open, words in a voice tag (`<yue>`, `<zh>`, `<en>`) that

@@ -64,7 +64,7 @@ const speakAnalysis={
  someSilent:['Some recordings didn’t arrive. Check the button next time.','A few phones were quiet. Join in on the next one.','We didn’t hear from everyone. You can practise this later.']
 }
 const lesson={
- version:1,id:'ielts-adults-01',title:'Before the First Call',theme:'mist',visualStyle:'editorial-news',
+ version:1,id:'ielts-adults-01',title:'Before the First Call',theme:'mist',visualStyle:'editorial-news',pace:{point:.5},
  eyebrow:'Lango IELTS · Life & Work · Lesson 01',voice,cast,analysis,speakAnalysis,
  tutor:{enabled:true,language:'en',sttLanguage:'en',audience:'Adults practising IELTS speaking and listening. Use English throughout. Give specific suggestions without estimating bands.',
  leadIns:['Let’s take that question.','Here is a question about the lesson.','Let’s consider this one.'],
@@ -77,7 +77,7 @@ const lesson={
  {kind:'ask',q:'Where does your day begin?',ask:line('hello'),reveal:'Thank you. Keep that routine in mind. You’ll use it today.',seconds:30,warmup:true,tommy:'side'},
  build('Today’s goal','By the end of this lesson, you’ll turn a short answer into a full one. Here is what you are preparing for.',[
  {home:'Speaking Part 1',sentence:'Four to five minutes of questions about your life.',chip:'TEST',say:'In Speaking Part 1, the examiner asks about familiar things. Your work, your studies, your home. It lasts four to five minutes.'},
- {home:'What they listen for',sentence:'Can you keep going? Is it clear? Is the grammar right?',chip:'MARKS',say:'The examiner listens to how easily you keep going, your vocabulary, your grammar, and your pronunciation. Nobody checks if your story is exciting.'},
+ {home:'What they listen for',sentence:'What do you say? Can you keep going? Is it clear and correct?',chip:'MARKS',say:'What you say matters. Answer the question and add real details. The examiner also listens to how easily you keep going, your vocabulary, your grammar, and your pronunciation.'},
  {home:'Your goal today',sentence:'Answer, reason, example. In two or three sentences.',chip:'GOAL',say:'So today you need one pattern. Answer, then a reason, then an example. First, let’s hear how you answer now.'}],{bgm:'lobby'}),
  open(line('question'),'This is your first try. Answer the way you normally would. '+line('question'),'Good. Remember what you said. You’ll answer it again later and compare.'),
  story('wp-short-answer','Watch: too short','Now watch Dan try the same question with Jessica. Listen to how much he gives her.',[
