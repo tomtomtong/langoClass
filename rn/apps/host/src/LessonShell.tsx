@@ -3,12 +3,14 @@
 // allows, and one bar at the bottom for what the teacher needs now. The bars keep their height, so
 // the stage never moves or gets covered when a question opens (docs/autoclass-lesson-rules.md).
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { Autoclass } from "@lango/core";
+import { Autoclass, widestStage } from "@lango/core";
 import { useI18n, type Tokens } from "@lango/ui";
 import { Chip, Confirm, useStyles } from "./kit.tsx";
 import { useAdultLook } from "./AdultLesson.tsx";
+import { RailButton } from "./SoloPhone.tsx";
+import { phoneSizes, usePhoneScreen } from "./phone.ts";
 import { TV_SAFE, useBackButton } from "./tv.ts";
 import type { useLessonLook } from "./useLessonLook.ts";
 
@@ -17,13 +19,22 @@ const STAGE_RATIO = 16 / 9;
 
 // The stage's own width, for what is drawn over the scene (results, a poll, Tommy's answer).
 const StageWidth = createContext(0);
+// A solo lesson on a phone on its side (src/SoloPhone.tsx): the room between its buttons, which what is drawn over the
+// scene may fill. Null on every other screen.
+const PhoneRoom = createContext<{ width: number; height: number } | null>(null);
+export const usePhoneRoom = () => useContext(PhoneRoom);
 
 // The look's tokens grown with the stage, as the scenes are, so a results page reads from the back of
 // the room on a projector too; never smaller than the look's own sizes. `u` is 1% of the stage.
 export function useStageTokens(): { tokens: Tokens; u: number } {
   const { tokens } = useStyles();
   const u = useContext(StageWidth) / 100;
+  const phone = usePhoneRoom();
   const { font, space } = tokens;
+  if (phone) {
+    const z = phoneSizes(isElderly(tokens));
+    return { u, tokens: { ...tokens, font: { body: z.text + 1, title: z.title - 2, display: z.title + 4 } } };
+  }
   const grow = Math.max(1, (u * 100) / 1100);
   return {
     u,
@@ -106,6 +117,7 @@ export function LessonShell({
   settings,
   bottom,
   scroll,
+  phone,
   children,
 }: {
   title: string;
@@ -124,6 +136,8 @@ export function LessonShell({
   bottom: ReactNode;
   // The end page: a list on the background, not the 16:9 stage.
   scroll?: boolean;
+  // On a phone on its side: the buttons that stand left and right of the stage. `bottom` is then one line of words.
+  phone?: { left: ReactNode; right: ReactNode } | null;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -140,56 +154,85 @@ export function LessonShell({
   // An adult lesson's own background is its cream page, until the teacher picks another.
   const adult = useAdultLook();
   const stageW = Math.floor(Math.min(room.width, room.height * STAGE_RATIO));
+  const measure = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setRoom((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+  };
+  const z = phoneSizes(isElderly(tokens));
   return (
     <View style={[s.page, { backgroundColor: (adult && !look.background.id ? "" : look.background.color) || tokens.color.page }]}>
       <LessonBackground look={look} origin={origin} paper={paper} />
-      <View style={[s.safe, TV_SAFE]}>
-        <View style={[s.top, under && s.topPhone]}>
-          <View style={[s.topLeft, under && s.topLeftPhone]}>
-            <View style={[s.pill, s.titlePill]}>
-              <Text style={s.title} numberOfLines={1} accessibilityRole="header">
-                {title}
+      {phone && !scroll ? (
+        <View style={s.phone}>
+          <View style={{ width: z.rail, gap: 6 }}>
+            {onStop && <RailButton icon="close" label={t("host.autoclassEnd")} onPress={() => setConfirm(true)} testID="stop" />}
+            {settings && <RailButton icon="settings" label={t("settings.btnLabel")} onPress={() => setOpen(true)} testID="lesson-settings" />}
+            <View style={s.phoneScene}>
+              <Text style={{ fontSize: z.note, fontWeight: "700", color: tokens.color.ink, textAlign: "center" }} numberOfLines={2}>
+                {detail}
               </Text>
-              {!!detail && (
-                <Text style={s.detail} numberOfLines={1}>
-                  {detail}
-                </Text>
+            </View>
+            {phone.left}
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+            <View style={s.phoneRoom} onLayout={measure} testID="lesson-stage">
+              {room.width > 0 && (
+                <PhoneRoom.Provider value={room}>
+                  <StageWidth.Provider value={widestStage(room).width}>{children}</StageWidth.Provider>
+                </PhoneRoom.Provider>
               )}
             </View>
-            {!!note && (
-              <View style={[s.pill, s.notePill]}>
-                <Text style={s.note} numberOfLines={1} accessibilityLiveRegion="polite" testID="lesson-hands">
-                  {note}
-                </Text>
-              </View>
-            )}
+            {/* It keeps its height with nothing to say, so the stage never moves. */}
+            {bottom !== null && <View style={{ height: isElderly(tokens) ? 58 : 46, alignItems: "center", justifyContent: "center" }}>{bottom}</View>}
           </View>
-          <View style={s.topRight}>
-            {settings && <LessonButton icon="settings" label={t("settings.btnLabel")} onPress={() => setOpen(true)} testID="lesson-settings" />}
-            {onStop && <LessonButton label={t("host.autoclassEnd")} onPress={() => setConfirm(true)} testID="stop" />}
-          </View>
+          <View style={{ width: z.rail, gap: 6, justifyContent: "space-between" }}>{phone.right}</View>
         </View>
-        {scroll ? (
-          <ScrollView style={s.room} contentContainerStyle={s.scroll}>
-            <View style={s.scrollColumn}>{children}</View>
-          </ScrollView>
-        ) : (
-          <View
-            style={[s.room, s.center]}
-            onLayout={(e) => {
-              const { width, height } = e.nativeEvent.layout;
-              setRoom((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
-            }}
-          >
-            {stageW > 0 && (
-              <View style={[s.stage, { width: stageW, height: Math.floor(stageW / STAGE_RATIO) }]} testID="lesson-stage">
-                <StageWidth.Provider value={stageW}>{children}</StageWidth.Provider>
+      ) : (
+        <View style={[s.safe, TV_SAFE]}>
+          <View style={[s.top, under && s.topPhone]}>
+            <View style={[s.topLeft, under && s.topLeftPhone]}>
+              <View style={[s.pill, s.titlePill]}>
+                <Text style={s.title} numberOfLines={1} accessibilityRole="header">
+                  {title}
+                </Text>
+                {!!detail && (
+                  <Text style={s.detail} numberOfLines={1}>
+                    {detail}
+                  </Text>
+                )}
               </View>
-            )}
+              {!!note && (
+                <View style={[s.pill, s.notePill]}>
+                  <Text style={s.note} numberOfLines={1} accessibilityLiveRegion="polite" testID="lesson-hands">
+                    {note}
+                  </Text>
+                </View>
+              )}
+            </View>
+            <View style={s.topRight}>
+              {settings && <LessonButton icon="settings" label={t("settings.btnLabel")} onPress={() => setOpen(true)} testID="lesson-settings" />}
+              {onStop && <LessonButton label={t("host.autoclassEnd")} onPress={() => setConfirm(true)} testID="stop" />}
+            </View>
           </View>
-        )}
-        <View style={s.bottom}>{bottom}</View>
-      </View>
+          {scroll ? (
+            <ScrollView style={s.room} contentContainerStyle={s.scroll}>
+              <View style={s.scrollColumn}>{children}</View>
+            </ScrollView>
+          ) : (
+            <View
+              style={[s.room, s.center]}
+              onLayout={measure}
+            >
+              {stageW > 0 && (
+                <View style={[s.stage, { width: stageW, height: Math.floor(stageW / STAGE_RATIO) }]} testID="lesson-stage">
+                  <StageWidth.Provider value={stageW}>{children}</StageWidth.Provider>
+                </View>
+              )}
+            </View>
+          )}
+          <View style={s.bottom}>{bottom}</View>
+        </View>
+      )}
       {settings && (
         <SettingsPanel open={open} onClose={() => setOpen(false)}>
           {settings}
@@ -259,11 +302,13 @@ function SettingsPanel({ open, onClose, children }: { open: boolean; onClose(): 
   const { tokens } = useStyles();
   const s = shellStyles(tokens);
   const { width, height } = useWindowDimensions();
-  const top = tokens.minTouch + 2 * tokens.space.md;
+  // On a phone on its side the panel needs the whole height.
+  const phone = usePhoneScreen();
+  const top = phone ? tokens.space.sm : tokens.minTouch + 2 * tokens.space.md;
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={["landscape", "portrait"]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} focusable={false} testID="lesson-settings-away" />
-      <View style={[s.panel, { top, maxHeight: height - top - tokens.space.md, width: Math.min(width - 2 * tokens.space.md, tokens.minTouch > 48 ? 540 : 440) }]} accessibilityViewIsModal testID="lesson-settings-panel">
+      <View style={[s.panel, { top, maxHeight: height - top - (phone ? tokens.space.sm : tokens.space.md), width: Math.min(width - 2 * tokens.space.md, tokens.minTouch > 48 ? 540 : 440) }]} accessibilityViewIsModal testID="lesson-settings-panel">
         <View style={s.panelHead}>
           <Text style={s.panelTitle} accessibilityRole="header">
             {t("settings.title")}
@@ -413,6 +458,9 @@ export function shellStyles(t: Tokens, grow = 1) {
   return StyleSheet.create({
     page: { flex: 1, overflow: "hidden" },
     safe: { flex: 1 },
+    phone: { flex: 1, flexDirection: "row", gap: 8, padding: 8 },
+    phoneScene: { flex: 1, alignItems: "center", justifyContent: "center" },
+    phoneRoom: { flex: 1, minHeight: 0, overflow: "hidden", borderRadius: 16 },
     top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.space.md, paddingHorizontal: t.space.md, paddingVertical: t.space.sm },
     topLeft: { flex: 1, flexDirection: "row", alignItems: "center", gap: t.space.sm, minWidth: 0 },
     topPhone: { flexDirection: "column-reverse", alignItems: "stretch", gap: t.space.sm },

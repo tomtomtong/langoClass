@@ -9,7 +9,9 @@ import { StageTabBar } from "../../src/HomeTabs.tsx";
 import { useHostSession } from "../../src/HostSession.tsx";
 import { todaysLesson, useFamilyLessons, usePlaysSolo, useStartFamily } from "../../src/familyLessons.ts";
 import { hasLinkLesson } from "../../src/oldHost.ts";
+import { usePhoneScreen } from "../../src/phone.ts";
 import { HowTo } from "../../src/stage/CourseDetail.tsx";
+import { PhoneLesson, PhoneNote, PhonePage } from "../../src/stage/PhonePages.tsx";
 import { PlayMode } from "../../src/stage/PlayMode.tsx";
 import { Poster } from "../../src/stage/Poster.tsx";
 import { nav } from "../../src/stage/Transition.tsx";
@@ -24,6 +26,7 @@ export default function FamilyHome() {
   const { data: lessons, error: loadError, reload } = useFamilyLessons();
   const { start, opening, error: startError } = useStartFamily();
   const wide = useFit(420, 2) > 1;
+  const phone = usePhoneScreen();
   const openCourse = room.roomId ? course : null;
   // One that has gone off the list is not offered again.
   const again = lessons?.find((item) => item.lessonId === last.course?.lessonId) || null;
@@ -39,6 +42,13 @@ export default function FamilyHome() {
   const press = () => (openRoom ? nav.replace(solo ? "/play/lesson" : "/play/waiting") : hero && void start(hero));
   const problem = startError || (loadError && !lessons ? t("play.openFailed") : "");
   const none = lessons && !lessons.length ? t("library.none") : t("course.loading");
+
+  if (phone)
+    return (
+      <PhonePage tab="home">
+        {hero ? <PhoneLesson course={hero} label={label} start={button} opening={opening} onStart={press} error={problem} /> : <PhoneNote text={problem || none} retry={loadError && !lessons ? reload : undefined} />}
+      </PhonePage>
+    );
 
   if (prefs.elderly)
     return (

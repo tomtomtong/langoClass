@@ -119,7 +119,7 @@ export function CastPair({ cast, width, origin, src = "", running = false }: { c
       {cast.map(({ name, who, look, pose }, i) => (
         <View key={who} style={{ width: each }}>
           <CastActor who={who} look={look} pose={turn ? (turn.who === who ? turn.pose : "think") : pose} size={each} zoom={1.9} bleed={0.16} flip={i > 0} origin={origin} />
-          <Text style={{ backgroundColor: turn?.who === who ? "#09695F" : NAVY, color: "#fff", fontWeight: "700", fontSize: each * 0.09, lineHeight: each * 0.16, textAlign: "center" }}>{name}</Text>
+          <Text style={{ backgroundColor: turn?.who === who ? "#09695F" : NAVY, color: "#fff", fontWeight: "700", fontSize: Math.max(12, each * 0.09), lineHeight: Math.max(17, each * 0.16), textAlign: "center" }}>{name}</Text>
         </View>
       ))}
     </View>

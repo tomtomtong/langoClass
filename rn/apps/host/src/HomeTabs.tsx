@@ -17,7 +17,7 @@ import { TAB_ORDER, TAB_PATHS, compact, goTab, iconPlay, night, place } from "./
 
 export { TAB_PATHS } from "./tabs/travel.tsx";
 
-const LABELS: Record<HomeTab, string> = {
+export const LABELS: Record<HomeTab, string> = {
   home: "tabs.home",
   courses: "tabs.courses",
   classes: "tabs.classes",
@@ -66,7 +66,7 @@ const ICONS: Record<HomeTab, Part[]> = {
   account: [{ d: GEAR, origin: "50% 50%", move: (v) => [{ rotate: at(v, [0, 0.7, 1], ["-120deg", "10deg", "0deg"]) }] }],
 };
 const ICON = 32;
-function Icon({ tab, color, playing }: { tab: HomeTab; color: string; playing: boolean }) {
+export function Icon({ tab, color, playing }: { tab: HomeTab; color: string; playing: boolean }) {
   return (
     <View style={{ width: ICON, height: ICON }}>
       {ICONS[tab].map((part, index) => (

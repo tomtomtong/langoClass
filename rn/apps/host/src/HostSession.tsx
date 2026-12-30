@@ -2,7 +2,7 @@
 // class and room that are open, the language and the elderly look.
 // The room socket lives here so it survives moving between screens.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Autoclass, OLD_PREFS_KEY, OLD_THEME_KEY, autoclassExerciseHref, courseKey, createHostApi, createI18n, hostModeOf, localeFromOldPrefs, teacherFromOldPrefs, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
+import { Autoclass, OLD_PREFS_KEY, OLD_THEME_KEY, autoclassExerciseHref, courseKey, createHostApi, createI18n, hostModeOf, isPhoneOnItsSide, localeFromOldPrefs, teacherFromOldPrefs, type CmsExercise, normalizeLocale, type ClassItem, type CourseSummary, type HostApi, type Teacher } from "@lango/core";
 import en from "@lango/core/i18n/en";
 import yue from "@lango/core/i18n/yue";
 import zhTW from "@lango/core/i18n/zh-TW";
@@ -120,7 +120,8 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
       schoolCode: saved.schoolCode || "",
       audioIsolation: saved.audioIsolation !== false,
       upNextCards: saved.upNextCards !== false,
-      solo: saved.solo === true,
+      // A phone starts on playing alone: it is too small to be the big screen.
+      solo: saved.solo ?? (FAMILY && isPhoneOnItsSide(Math.max(innerWidth, innerHeight), Math.min(innerWidth, innerHeight))),
     };
   });
   const [saved] = useState(() => loadJson<OpenRoom | null>(ROOM_KEY, null));

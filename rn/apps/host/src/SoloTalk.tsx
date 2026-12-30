@@ -8,7 +8,7 @@ import { openAnswerResult } from "@lango/core";
 import { openAnswerCanRecord, type OpenAnswerRoom } from "@lango/join";
 import { useI18n } from "@lango/ui";
 import { SERIF, useAdultLook } from "./AdultLesson.tsx";
-import { LessonButton, LessonIcon, useStageTokens } from "./LessonShell.tsx";
+import { LessonButton, LessonIcon, usePhoneRoom, useStageTokens } from "./LessonShell.tsx";
 import { Pop } from "./motion.tsx";
 import type { SoloSeat } from "./useSoloSeat.ts";
 
@@ -80,7 +80,7 @@ export function SoloTalk({ talk }: { talk: OpenAnswerRoom }) {
 
 // Five bars that follow the voice, so the player sees that they are heard.
 const BARS = [0.5, 0.8, 1, 0.8, 0.5];
-function Meter({ level, u }: { level: number; u: number }) {
+export function Meter({ level, u }: { level: number; u: number }) {
   const loud = Math.min(1, level * 9);
   return (
     <View style={{ height: 3.8 * u, flexDirection: "row", alignItems: "center", gap: 0.5 * u }}>
@@ -91,7 +91,7 @@ function Meter({ level, u }: { level: number; u: number }) {
   );
 }
 
-function Dots({ color, size }: { color: string; size: number }) {
+export function Dots({ color, size }: { color: string; size: number }) {
   const at = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(at, { toValue: 3, duration: 1200, useNativeDriver: false }));
@@ -111,15 +111,16 @@ function Dots({ color, size }: { color: string; size: number }) {
 export function SoloHeard({ talk }: { talk: OpenAnswerRoom }) {
   const { t } = useI18n();
   const { tokens, u } = useStageTokens();
+  const phone = usePhoneRoom();
   const adult = useAdultLook();
   if (!talk.mine) return null;
   const result = openAnswerResult(talk.mine);
   const tone = result.tone === "correct" ? tokens.color.correct : tokens.color.ink;
   const card = { flex: 1, minWidth: 0, gap: 1 * u, padding: 2 * u, borderRadius: 1.6 * u, backgroundColor: tokens.color.page };
-  const label = { fontSize: Math.max(tokens.font.body, 1.9 * u), fontWeight: "800" as const, color: tokens.color.primary };
+  const label = { fontSize: Math.max(phone ? 15 : tokens.font.body, 1.9 * u), fontWeight: "800" as const, color: tokens.color.primary };
   const note = { fontSize: Math.max(tokens.font.body, 2.3 * u), lineHeight: Math.max(tokens.font.body, 2.3 * u) * 1.4, fontWeight: "700" as const, color: tokens.color.ink };
   return (
-    <ScrollView style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, zIndex: 7 } as any} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", gap: 2 * u, padding: 4 * u }} testID="solo-heard">
+    <ScrollView style={{ position: "absolute", inset: 0, backgroundColor: tokens.color.surface, zIndex: 7 } as any} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", gap: 2 * u, padding: (phone ? 2 : 4) * u }} testID="solo-heard">
       <Text style={[{ fontSize: 4.2 * u, lineHeight: 5.4 * u, fontWeight: "900", color: tone }, adult && SERIF]} accessibilityRole="header">
         {t(result.verdictKey)}
       </Text>
@@ -159,21 +160,22 @@ export function SoloHeard({ talk }: { talk: OpenAnswerRoom }) {
 export function SoloMicCard({ solo }: { solo: SoloSeat }) {
   const { t } = useI18n();
   const { tokens, u } = useStageTokens();
+  const phone = usePhoneRoom();
   const [busy, setBusy] = useState(false);
   const refused = solo.mic === "refused";
   return (
     <View style={{ position: "absolute", inset: 0, zIndex: 8, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(31,26,36,0.45)" }} testID="solo-mic">
-      <View style={{ width: 62 * u, maxWidth: "94%", alignItems: "center", gap: 2 * u, padding: 3.4 * u, borderRadius: 2.4 * u, backgroundColor: tokens.color.surface }} accessibilityLiveRegion="polite">
-        <View style={{ width: 9 * u, height: 9 * u, borderRadius: 5 * u, alignItems: "center", justifyContent: "center", backgroundColor: tokens.color.primary }}>
+      <View style={{ width: phone ? 560 : 62 * u, maxWidth: "94%", alignItems: "center", gap: phone ? 10 : 2 * u, padding: phone ? 14 : 3.4 * u, borderRadius: 2.4 * u, backgroundColor: tokens.color.surface }} accessibilityLiveRegion="polite">
+        {!phone && <View style={{ width: 9 * u, height: 9 * u, borderRadius: 5 * u, alignItems: "center", justifyContent: "center", backgroundColor: tokens.color.primary }}>
           <LessonIcon name={refused ? "talk" : "mic"} size={5 * u} color={tokens.color.onPrimary} />
-        </View>
+        </View>}
         <Text style={{ fontSize: Math.max(tokens.font.title, 3.4 * u), lineHeight: Math.max(tokens.font.title, 3.4 * u) * 1.3, fontWeight: "900", textAlign: "center", color: tokens.color.ink }} accessibilityRole="header">
           {t(refused ? "play.micOffTitle" : "play.micTitle")}
         </Text>
         <Text style={{ fontSize: Math.max(tokens.font.body, 2.2 * u), lineHeight: Math.max(tokens.font.body, 2.2 * u) * 1.45, fontWeight: "700", textAlign: "center", color: tokens.color.ink }}>{t(refused ? "play.micOffBody" : "play.micBody")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 1.6 * u }}>
           {refused ? (
-            <LessonButton label={t("host.autoclassGoOn")} onPress={solo.noMic} main wide preferred testID="solo-mic-go-on" />
+            <LessonButton label={t("host.autoclassGoOn")} onPress={solo.noMic} main wide={!phone} preferred testID="solo-mic-go-on" />
           ) : (
             <>
               <LessonButton label={t("play.micLater")} onPress={solo.noMic} disabled={busy} testID="solo-mic-later" />
@@ -186,7 +188,7 @@ export function SoloMicCard({ solo }: { solo: SoloSeat }) {
                 }}
                 disabled={busy}
                 main
-                wide
+                wide={!phone}
                 preferred
                 testID="solo-mic-on"
               />

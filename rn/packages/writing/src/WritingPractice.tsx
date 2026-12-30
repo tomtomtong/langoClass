@@ -51,6 +51,9 @@ export type WritingPracticeProps = {
   // note, not dropped). Each character has two steps, "write along" (trace the guide) and then "on my
   // own" (an empty square); it is reported once the learner has checked the one written on their own.
   fixed?: boolean;
+  // On a phone on its side, with a height that is already the canvas's own (`maxCanvas`): the canvas takes all of it,
+  // the buttons go in one row, and the score takes the steps' place, so nothing has to scroll.
+  tight?: boolean;
   // Where a fixed word starts, for a phone that comes back part way.
   startIndex?: number;
   onGraded?: (result: { index: number; character: string; score: number }) => void;
@@ -61,7 +64,7 @@ export type WritingPracticeProps = {
 // Whether this build can draw the writing canvas (native builds need react-native-svg).
 export const writingAvailable = svgAvailable;
 
-export function WritingPractice({ locale, onExit, initialWord, maxCanvas = 360, showTitle = true, fixed = false, startIndex = 0, onGraded, onFinish }: WritingPracticeProps) {
+export function WritingPractice({ locale, onExit, initialWord, maxCanvas = 360, showTitle = true, fixed = false, tight = false, startIndex = 0, onGraded, onFinish }: WritingPracticeProps) {
   const t = useMemo(() => writingT(locale), [locale]);
   const tokens = useTokens();
   const s = useMemo(() => makeStyles(tokens), [tokens]);
@@ -84,6 +87,7 @@ export function WritingPractice({ locale, onExit, initialWord, maxCanvas = 360, 
       tokens={tokens}
       maxCanvas={maxCanvas}
       fixed={fixed}
+      tight={tight}
       startIndex={startIndex}
       onGraded={onGraded}
       onDone={() => (fixed ? onFinish?.() : setWord(null))}
@@ -144,12 +148,13 @@ type PracticeProps = {
   tokens: Tokens;
   maxCanvas: number;
   fixed: boolean;
+  tight: boolean;
   startIndex: number;
   onGraded?: WritingPracticeProps["onGraded"];
   onDone: () => void;
 };
 
-function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, onDone }: PracticeProps) {
+function Practice({ word, t, s, tokens, maxCanvas, fixed, tight, startIndex, onGraded, onDone }: PracticeProps) {
   const { width, height } = useWindowDimensions();
   // A fixed word keeps every character in its place, so the index is the class's step number.
   const slots = useMemo<CharacterLookup[]>(() => (fixed ? [...word].map(lookupCharacter) : resolveTarget(word).characters.map((c) => ({ ok: true as const, ...c }))), [fixed, word]);
@@ -223,6 +228,8 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
   const outside = tokens.space.md * 2 + (slots.length > 1 ? 72 : 0);
   const fitSize = !fixed
     ? Math.max(200, Math.min(room || width - tokens.space.md * 4, maxCanvas, height - 330))
+    : wide && tight
+      ? Math.max(140, Math.min(maxCanvas, Math.floor(width * 0.4)))
     : wide
       ? Math.max(140, Math.min(maxCanvas, Math.floor(width * 0.5), height - outside - tokens.space.md * 2))
       : Math.max(140, Math.min(room || width - tokens.space.md * 4, maxCanvas, height - outside - (chrome || 330)));
@@ -309,6 +316,11 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
   const strokeNo = Math.min(strokes.length + 1, total);
   const isLast = index + 1 >= slots.length;
 
+  const undo = () => setStrokes((previous) => previous.slice(0, -1));
+  const showAgain = () => {
+    reset();
+    playDemo();
+  };
   const actions = grade ? (
     <View style={s.row}>
       <Btn s={s} label={t("tryAgain")} onPress={reset} quiet flex />
@@ -323,26 +335,29 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
       <Btn s={s} label={t("watchAgain")} onPress={playDemo} quiet flex />
       <Btn s={s} label={t("startWriting")} onPress={startWriting} flex testID="write-begin" />
     </View>
+  ) : tight ? (
+    <View style={s.row}>
+      <Btn s={s} label={t("undo")} onPress={undo} disabled={strokes.length === 0} quiet flex />
+      <Btn s={s} label={t("watchAgain")} onPress={showAgain} quiet flex />
+      <Btn s={s} label={t("check")} onPress={check} disabled={strokes.length === 0} flex testID="write-check" />
+    </View>
   ) : (
     // "Check" gets its own full-width row: three buttons side by side clip their words on a narrow phone.
     <>
       <Btn s={s} label={t("check")} onPress={check} disabled={strokes.length === 0} testID="write-check" />
       <View style={s.row}>
-        <Btn s={s} label={t("undo")} onPress={() => setStrokes((previous) => previous.slice(0, -1))} disabled={strokes.length === 0} quiet flex />
+        <Btn s={s} label={t("undo")} onPress={undo} disabled={strokes.length === 0} quiet flex />
         <Btn
           s={s}
           label={t("watchAgain")}
-          onPress={() => {
-            reset();
-            playDemo();
-          }}
+          onPress={showAgain}
           quiet
           flex
         />
       </View>
     </>
   );
-  const result = grade ? <ResultCard grade={grade} own={own} t={t} s={s} tokens={tokens} onRetry={reset} /> : null;
+  const result = grade ? <ResultCard grade={grade} own={own} t={t} s={s} tokens={tokens} onRetry={reset} tight={tight} /> : null;
 
   // In a class the header is one short line (the character and which one it is). On a short phone, or
   // one held sideways, every point of height goes to the canvas and the buttons: the character moves
@@ -396,7 +411,7 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
   );
   const controls = (
     <>
-      {writing ? (
+      {tight && grade ? null : writing ? (
         <Text style={s.status} accessibilityLiveRegion="polite">
           {compact && <Text style={s.statusCharacter}>{`${current.character}  `}</Text>}
           {t("strokeProgress", { current: grade ? strokes.length : strokeNo, total: grade ? grade.strokeCount : total })}
@@ -424,11 +439,11 @@ function Practice({ word, t, s, tokens, maxCanvas, fixed, startIndex, onGraded, 
 
   if (wide) {
     return (
-      <View style={s.panelWide}>
-        {canvas}
+      <View style={[s.panelWide, tight && s.panelTight]}>
+        {tight ? <View>{canvas}</View> : canvas}
         <View style={s.side}>
           {header}
-          {steps}
+          {!(tight && grade) && steps}
           {controls}
         </View>
       </View>
@@ -475,13 +490,13 @@ function StepTab({ s, label, selected, onPress, testID }: { s: Styles; label: st
   );
 }
 
-function ResultCard({ grade, own, t, s, tokens, onRetry }: { grade: WritingGrade; own: boolean; t: WritingT; s: Styles; tokens: Tokens; onRetry: () => void }) {
+function ResultCard({ grade, own, t, s, tokens, tight }: { grade: WritingGrade; own: boolean; t: WritingT; s: Styles; tokens: Tokens; onRetry: () => void; tight: boolean }) {
   const lines = describeProblems(grade, own, t);
   const tone = grade.overall >= 90 ? tokens.color.correct : grade.overall >= PASS_SCORE ? "#8A5A00" : tokens.color.wrong;
   return (
-    <View style={s.result} accessibilityLiveRegion="polite">
+    <View style={[s.result, tight && s.resultTight]} accessibilityLiveRegion="polite">
       <View style={s.scoreRow}>
-        <Text style={[s.score, { color: tone }]}>{grade.overall}</Text>
+        <Text style={[s.score, tight && s.scoreTight, { color: tone }]}>{grade.overall}</Text>
         <Text style={s.muted}>/ 100</Text>
       </View>
       <Text style={s.headline}>{headline(grade.overall, t)}</Text>
@@ -575,6 +590,9 @@ function makeStyles(tokens: Tokens) {
     tileMeaning: { fontSize: 12, color: color.muted },
     input: { minHeight: minTouch, borderRadius: radius.md, borderWidth: 2, borderColor: color.line, paddingHorizontal: space.md, fontSize: big ? 32 : 22, color: color.ink, backgroundColor: "#FFFFFF" },
     panelWide: { alignSelf: "stretch", backgroundColor: color.surface, borderRadius: radius.lg, padding: space.md, gap: space.md, flexDirection: "row", alignItems: "center" },
+    panelTight: { padding: space.sm },
+    resultTight: { padding: space.sm, gap: 2 },
+    scoreTight: { fontSize: big ? 40 : 34 },
     side: { flex: 1, minWidth: 200, gap: space.sm, alignItems: "stretch" },
     canvasBox: { alignSelf: "stretch", alignItems: "center" },
     headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
