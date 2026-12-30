@@ -153,6 +153,7 @@ const messages: Record<string, string> = {
  "library.tag.audience.adults": "Adults",
  "library.tag.audience.seniors": "Seniors",
  "library.tag.audience.everyone": "Everyone",
+ "library.tag.theme.english": "English",
  "library.tag.theme.ai": "AI",
  "library.tag.theme.japanese": "Japanese",
  "library.tag.theme.science": "Science",

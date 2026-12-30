@@ -103,9 +103,10 @@ export function CourseRows({
   const y = useRef(new Animated.Value(0)).current;
   // What is inside, and that it is an autoclass lesson: the card has no badge over its picture.
   const metaLine = (course: CourseSummary) => (course.lessonId ? `${t("host.autoclass")} · ${countLine(course)}` : countLine(course));
-  // On a card: its tags, and what is inside when there is nothing to say but how it is taught.
+  // On a card: its first three tags, all that a small one has room for, and what is inside when there
+  // is nothing to say but how it is taught.
   const tagLine = (course: CourseSummary) => {
-    const tags = courseTags(course).map((tag) => t(`library.tag.${tag}`));
+    const tags = courseTags(course).slice(0, 3).map((tag) => t(`library.tag.${tag}`));
     return tags.length > 1 ? tags.join(" · ") : metaLine(course);
   };
   const [picked, setPicked] = useState<CourseTag | null>(null);
@@ -292,7 +293,7 @@ function CardButton({ course, look, meta, share, onOpen, testID }: { course: Cou
 function Filter({ tags, on, onPick }: { tags: CourseTag[]; on: CourseTag | null; onPick: (tag: CourseTag | null) => void }) {
   const { t } = useI18n();
   return (
-    <ScrollView horizontal style={[FADE_X, { marginBottom: 14 }]} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingHorizontal: SIDE, paddingVertical: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t("library.filter")}>
+    <ScrollView horizontal style={[FADE_X, s.filter]} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: SIDE, paddingVertical: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t("library.filter")}>
       {[null, ...tags].map((tag) => (
         <FocusPressable
           key={tag ?? "all"}
@@ -434,7 +435,9 @@ const s = StyleSheet.create({
   heroGlow: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   heroPoster: { position: "absolute", top: 0, right: 0 },
   heroText: { justifyContent: "center", paddingLeft: 56, paddingRight: 32 },
-  chip: { height: 56, borderRadius: 28, paddingHorizontal: 26, justifyContent: "center", borderWidth: 3, borderColor: "transparent", backgroundColor: "rgba(255,255,255,0.14)" },
+  // It ends before the sound button, which is beside it once the banner is scrolled away.
+  filter: { marginBottom: 14, marginRight: 90 },
+  chip: { height: 56, borderRadius: 28, paddingHorizontal: 21, justifyContent: "center", borderWidth: 3, borderColor: "transparent", backgroundColor: "rgba(255,255,255,0.14)" },
   chipHover: { backgroundColor: "rgba(255,255,255,0.24)" },
   chipOn: { backgroundColor: "#FFFFFF" },
   chipFocus: { borderColor: C.yellow },

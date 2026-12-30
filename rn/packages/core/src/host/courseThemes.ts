@@ -1,6 +1,8 @@
 // The course list by theme, for the host's rows (rn/apps/host/src/stage/CourseRows.tsx). Neither a
-// course nor a lesson has a theme of its own, so it is read from the name and the lesson's id.
+// course nor a lesson has a theme of its own: ours are set by hand (knownCourses.ts), any other is read
+// from the name and the lesson's id.
 import type { CourseSummary } from "./api.ts";
+import { knownCourse } from "./knownCourses.ts";
 
 export type CourseTheme = "ai" | "school" | "japanese" | "science" | "chinese" | "skills" | "hongkong" | "festive" | "more";
 // How a row's cards look: "wide" a picture with the name under it, "small" the same but smaller,
@@ -26,6 +28,8 @@ const RULES: [CourseTheme, RegExp][] = [
 const ORDER: CourseTheme[] = ["ai", "japanese", "science", "school", "skills", "chinese", "hongkong", "festive", "more"];
 
 export function courseTheme(course: CourseSummary): CourseTheme {
+  const known = knownCourse(course);
+  if (known) return known.theme;
   const text = `${course.name} ${course.lessonId || ""}`.trim();
   return RULES.find(([, words]) => words.test(text))?.[0] || "more";
 }

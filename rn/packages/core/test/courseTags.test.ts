@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { courseAudience, courseTags, tagFilters, type CourseSummary } from "../src/index.ts";
+import { courseAudience, courseKey, courseTags, courseTheme, knownCourse, tagFilters, type CourseSummary } from "../src/index.ts";
 import en from "../src/i18n/messages/en.ts";
 import yue from "../src/i18n/messages/yue.ts";
 import zhTW from "../src/i18n/messages/zh-TW.ts";
@@ -21,7 +21,7 @@ test("who a course is for is read from it, and left out when it does not say", (
     [course("香港老友記：估估佢係乜", "hk-nostalgia"), "seniors"],
     [course("廣東話學日文（一）", "japanese-1-hello"), "everyone"],
     [course("唔好俾 AI 呃到你", "dont-get-fooled-by-ai"), "everyone"],
-    [course("Animal Homes", "animal-homes"), null],
+    [course("Animal Homes"), null],
     [course("Debate Basics: Motions and PEEL"), null],
   ];
   for (const [item, audience] of cases) assert.equal(courseAudience(item), audience, item.name);
@@ -30,6 +30,7 @@ test("who a course is for is read from it, and left out when it does not say", (
 test("a card's tags: theme, audience, kind", () => {
   assert.deepEqual(courseTags(course("冷知識小學堂（一）：動物", "kids-trivia-1-animals")), ["theme.science", "audience.primary", "form.auto"]);
   assert.deepEqual(courseTags(course("P1 School days")), ["audience.primary", "form.exercises"]);
+  assert.deepEqual(courseTags(course("P2 In the park", "", "Primary 2 English.")), ["theme.english", "audience.primary", "form.exercises"]);
   assert.deepEqual(courseTags(course("Something else")), ["form.exercises"]);
 });
 
@@ -41,6 +42,17 @@ test("a filter is there for tags on two courses or more, not on all of them", ()
 });
 
 test("every tag has a name in the host's languages", () => {
-  const tags = ["audience.primary", "audience.secondary", "audience.adults", "audience.seniors", "audience.everyone", "theme.ai", "theme.japanese", "theme.science", "theme.skills", "theme.chinese", "theme.hongkong", "theme.festive", "form.auto", "form.exercises"];
+  const tags = ["audience.primary", "audience.secondary", "audience.adults", "audience.seniors", "audience.everyone", "theme.english", "theme.ai", "theme.japanese", "theme.science", "theme.skills", "theme.chinese", "theme.hongkong", "theme.festive", "form.auto", "form.exercises"];
   for (const messages of [en, yue, zhTW, zhCN]) for (const tag of tags) assert.ok(messages[`library.tag.${tag}`], tag);
+});
+
+test("our own courses have their tags set, whatever they are called", () => {
+  const washing: CourseSummary = { ...course("P1 AI 日文"), id: -88 };
+  assert.equal(courseKey(washing), "-88");
+  assert.deepEqual(courseTags(washing), ["theme.skills", "audience.seniors", "form.exercises"]);
+  assert.equal(courseTheme(washing), "skills");
+  assert.deepEqual(courseTags(course("Animal Homes", "animal-homes")), ["theme.science", "theme.english", "audience.primary", "form.auto"]);
+  // The same number without the minus is another course, and so is a name that JavaScript knows.
+  assert.equal(knownCourse({ ...washing, id: 88 }), null);
+  assert.equal(knownCourse(course("x", "constructor")), null);
 });
