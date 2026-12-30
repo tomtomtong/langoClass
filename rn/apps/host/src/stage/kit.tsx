@@ -12,6 +12,7 @@ import Svg, { Path } from "react-native-svg";
 import { QrCode, useI18n } from "@lango/ui";
 import { formatRoomCode, lobbyRows } from "@lango/core";
 import { useHostSession } from "../HostSession.tsx";
+import { FAMILY } from "../family.ts";
 import { useBackButton } from "../tv.ts";
 import { useJoinUrl } from "../useJoinUrl.ts";
 import { Burst, Enter, Float, Wedges, prefersReducedMotion, useImpactFrame, useSquash, type ImpactKind } from "./Impact.tsx";
@@ -74,13 +75,30 @@ export function T({ w = 900, size, color = C.ink, style, children, lines, ...res
 // small to use, so the host asks for it to be turned (phones upright are not supported; tablets are).
 const PHONE_UPRIGHT_MAX_WIDTH = 600;
 
+// The family host is for a screen on its side only, whatever it is: an upright one gets the reminder on every
+// page (<TurnLayer>), and the lesson waits meanwhile (app/autoclass.tsx).
+export function useUpright(): boolean {
+  const { width, height } = useWindowDimensions();
+  return FAMILY && height > width;
+}
+
+// Over everything, a dialog too, so it is a window of its own. Mounted once (app/_layout.tsx).
+export function TurnLayer() {
+  const upright = useUpright();
+  return (
+    <Modal visible={upright} transparent supportedOrientations={["landscape", "portrait"]}>
+      <TurnPhone />
+    </Modal>
+  );
+}
+
 // The 1920 x 1080 stage, scaled to fit and centred; the picture behind fills the whole window.
 // backdrop: drawn over the picture and under the stage, filling the window (the sign-in video).
 export function Stage({ background, backdrop, children, onBack }: { background?: Background; backdrop?: ReactNode; children: ReactNode; onBack?: (() => void) | null }) {
   const { width, height } = useWindowDimensions();
   useBackButton(onBack);
   const scale = Math.min(width / STAGE_W, height / STAGE_H);
-  const upright = height > width && width < PHONE_UPRIGHT_MAX_WIDTH;
+  const upright = !FAMILY && height > width && width < PHONE_UPRIGHT_MAX_WIDTH;
   return (
     <View style={[s.window, NO_SCROLL]}>
       {background && <Image source={BACKGROUNDS[background]} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />}
@@ -338,7 +356,7 @@ export function Dock({ children, left = 36 }: { children: ReactNode; left?: numb
 // The room bar on the exercise screens: room code, who is online, Settings and Sound.
 export function RoomBar({ withClass }: { withClass?: boolean }) {
   const { room, classItem } = useHostSession();
-  if (!room.roomId) return <UtilityBar />;
+  if (!room.roomId || FAMILY) return <UtilityBar roomCode={FAMILY ? room.roomId : undefined} />;
   const lobby = lobbyRows(classItem?.studentList || [], room.participants);
   return <UtilityBar className={withClass ? classItem?.name : undefined} roomCode={room.roomId} online={{ joined: lobby.rosterJoined, total: lobby.rosterTotal }} />;
 }
@@ -395,7 +413,7 @@ export function UtilityBar({ className, roomCode, online, onSettings = false, st
         </View>
       )}
       {!onSettings && (
-      <RoundButton colors={["#C4B5FD", "#8B5CF6"]} label={t("settings.btnLabel")} named={named} onPress={() => nav.push("/settings")} testID="settings">
+      <RoundButton colors={["#C4B5FD", "#8B5CF6"]} label={t("settings.btnLabel")} named={named} onPress={() => nav.push(FAMILY ? "/play/settings?back=1" : "/settings")} testID="settings">
         <Svg width={20} height={20} viewBox="0 0 24 24">
           <Path
             fill="#fff"

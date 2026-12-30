@@ -104,6 +104,11 @@ export function doneLinkLesson() {
   link.lessonId = null;
 }
 
+// The lesson the address carried, for the family host: only one on its own list opens there.
+export function linkLessonId(): string {
+  return link.lessonId || "";
+}
+
 // Whether the address carried a lesson, so the app opens on the courses tab with it picked.
 export function hasLinkLesson(): boolean {
   return !!link.lessonId;

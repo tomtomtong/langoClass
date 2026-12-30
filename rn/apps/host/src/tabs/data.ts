@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ClassItem, CourseProgress, ScoreRecord } from "@lango/core";
 import { useHostSession } from "../HostSession.tsx";
+import { FAMILY } from "../family.ts";
 
 const kept = new Map<string, unknown>();
 
 export function useKept<V>(name: string, load: () => Promise<V>): { data: V | null; error: string; reload: () => void } {
   const { user } = useHostSession();
-  const key = user && name ? `${user.id}:${name}` : "";
+  const key = (user || FAMILY) && name ? `${user?.id ?? "family"}:${name}` : "";
   // The key goes with the value, so another class's numbers never show for a moment.
   const [state, setState] = useState<{ key: string; data: V | null; error: string }>({ key: "", data: null, error: "" });
   const [turn, setTurn] = useState(0);

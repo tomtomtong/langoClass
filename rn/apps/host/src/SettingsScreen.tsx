@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { teacherDisplayName } from "@lango/core";
+import { FAMILY } from "./family.ts";
 import { FocusPressable } from "./FocusPressable.tsx";
 import { router } from "expo-router";
 import { useI18n } from "@lango/ui";
@@ -25,13 +26,14 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
   const { prefs, setPrefs, classItem, room, signOut, user } = useHostSession();
   const columns = useFit(460, 2);
   // Back to where Settings was opened; after a reload, to the room or the classes.
-  const back = () => (router.canGoBack() ? nav.back() : nav.replace(room.roomId ? "/waiting" : "/home"));
+  const back = () => (router.canGoBack() ? nav.back() : nav.replace(FAMILY ? (room.roomId ? "/play/waiting" : "/play") : room.roomId ? "/waiting" : "/home"));
   if (prefs.elderly) {
     const cards = [
       { key: "audio-isolation", on: prefs.audioIsolation, title: t("settings.audioIsolation.title"), desc: t(prefs.audioIsolation ? "settings.audioIsolation.descOn" : "settings.audioIsolation.descOff"), press: () => setPrefs({ audioIsolation: !prefs.audioIsolation }) },
       { key: "up-next-cards", on: prefs.upNextCards, title: t("settings.exerciseTransition.title"), desc: t(prefs.upNextCards ? "settings.exerciseTransition.descOn" : "settings.exerciseTransition.descOff"), press: () => setPrefs({ upNextCards: !prefs.upNextCards }) },
       { key: "elderly", on: prefs.elderly, title: t("settings.theme.title"), desc: t("settings.theme.desc"), press: () => setPrefs({ elderly: !prefs.elderly }) },
-    ];
+      // The family host has lessons only: no exercises to go between.
+    ].filter((card) => !FAMILY || card.key !== "up-next-cards");
     const choices = (
       <Fit columns={columns}>
         {[
@@ -65,7 +67,7 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
         {choices}
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <P color={E.ink}>{user ? `${t("class.loggedInPrefix")} ${teacherDisplayName(user)}` : ""}</P>
-          <Big label={t("common.logout")} onPress={() => void signOut()} quiet testID="logout" />
+          {!FAMILY && <Big label={t("common.logout")} onPress={() => void signOut()} quiet testID="logout" />}
         </View>
       </ElderlyTab>
     );
@@ -100,13 +102,13 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
         </Words>
         <QuietMusic on={prefs.audioIsolation} />
       </Slide>
-      <Slide depth={0.3} style={[s.tile, s.tile3, PANEL_SHADOW]}>
+      {!FAMILY && <Slide depth={0.3} style={[s.tile, s.tile3, PANEL_SHADOW]}>
         <Words title={t("settings.exerciseTransition.title")} desc={t(prefs.upNextCards ? "settings.exerciseTransition.descOn" : "settings.exerciseTransition.descOff")}>
           <Toggle on={prefs.upNextCards} label={t("settings.exerciseTransition.title")} onPress={() => setPrefs({ upNextCards: !prefs.upNextCards })} testID="up-next-cards" />
         </Words>
         <NextCard on={prefs.upNextCards} />
-      </Slide>
-      <Slide depth={0.9} style={[s.tile, s.tile4, PANEL_SHADOW]}>
+      </Slide>}
+      <Slide depth={0.9} style={[s.tile, s.tile4, FAMILY && s.tileWide, PANEL_SHADOW]}>
         <Words title={t("settings.theme.title")} desc={t("settings.theme.desc")}>
           <Toggle on={prefs.elderly} label={t("settings.theme.title")} onPress={() => setPrefs({ elderly: !prefs.elderly })} testID="elderly" />
         </Words>
@@ -132,9 +134,9 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
       <TabStage tab="account">
         {title}
         {tiles}
-        <Slide depth={0.6} style={s.logout}>
+        {!FAMILY && <Slide depth={0.6} style={s.logout}>
           <PillButton label={t("common.logout")} onPress={() => void signOut()} tone="ghost" height={62} size={25} width={200} testID="logout" />
-        </Slide>
+        </Slide>}
         <UtilityBar onSettings still />
         <StageTabBar active="account" />
       </TabStage>
@@ -257,6 +259,7 @@ const s = StyleSheet.create({
   tile2: { left: X[1], top: Y[0] },
   tile3: { left: X[0], top: Y[1] },
   tile4: { left: X[1], top: Y[1] },
+  tileWide: { left: X[0], width: X[1] + W - X[0] },
   words: { flex: 1, padding: 34 },
   languages: { flexDirection: "row", flexWrap: "wrap", gap: 14, paddingHorizontal: 34, paddingBottom: 34 },
   language: { width: 382, height: 70, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: LILAC, ...web({ transition: "background-color 160ms" }) },

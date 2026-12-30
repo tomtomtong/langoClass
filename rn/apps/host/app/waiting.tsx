@@ -2,6 +2,7 @@
 // code for the students, who has joined (each name pops in as the student
 // arrives), a five-minute "start in" clock, and background music from the
 // moment the room opens. Start goes on to the course.
+// The family host has the same room at /play/waiting: no class list and no clock, and Start plays the lesson.
 import { useEffect, useRef, useState } from "react";
 import { Redirect } from "expo-router";
 import { nav } from "../src/stage/Transition.tsx";
@@ -10,6 +11,7 @@ import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { Autoclass, WAITING_SECONDS, WAITING_URGENT_SECONDS, autoclassHref, formatRoomCode, formatWaitingTimer, lobbyRows, newlyJoined, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
+import { FAMILY } from "../src/family.ts";
 import { useJoinUrl } from "../src/useJoinUrl.ts";
 import { Bar, Foot, Name, Names, Ring, RoomTag } from "../src/elderlyRoom.tsx";
 import { Confirm } from "../src/kit.tsx";
@@ -35,8 +37,9 @@ export default function Waiting() {
   const music = { muted: !sound.bgmOn, toggleMusic: () => setSound({ bgmOn: !sound.bgmOn }) };
   const lobby = lobbyRows(classItem?.studentList || [], room.participants);
   const { fresh, notice } = useJoins(lobby.rows);
-  if (!user) return <Redirect href="/" />;
-  if (!room.roomId) return <Redirect href="/classes" />;
+  if (!user && !FAMILY) return <Redirect href="/" />;
+  if (!room.roomId || (FAMILY && !course)) return <Redirect href={FAMILY ? "/play" : "/classes"} />;
+  const name = (FAMILY ? course?.name : classItem?.name) || "";
 
   const wide = width >= 900;
   const roomy = width >= 1200;
@@ -47,7 +50,7 @@ export default function Waiting() {
   const end = async () => {
     setConfirmEnd(false);
     await endRoom();
-    nav.replace("/home");
+    nav.replace(FAMILY ? "/play" : "/home");
   };
 
   const noticeText = notice ? (notice.length === 1 ? t("waiting.joinedOne", { name: notice[0] }) : t("waiting.joinedMore", { name: notice[0], n: notice.length - 1 })) : "";
@@ -57,7 +60,7 @@ export default function Waiting() {
     // An adult lesson opens in its own voices, without the cartoon's cheer.
     if (!adult) playEffect(Math.random() < 0.5 ? "letsGo1" : "letsGo2");
     // An autoclass lesson is a course with no units: Start plays it.
-    nav.replace((course?.lessonId ? autoclassHref(course) : course ? "/sections" : "/courses") as any);
+    nav.replace((FAMILY ? "/play/lesson" : course?.lessonId ? autoclassHref(course) : course ? "/sections" : "/courses") as any);
   };
 
   const confirm = (
@@ -78,7 +81,7 @@ export default function Waiting() {
       <>
         <AdultLook on={adult}>
         <WaitingStage
-          className={classItem?.name || ""}
+          className={name}
           roomCode={room.roomId}
           joinUrl={joinUrl}
           preview={preview}
@@ -104,7 +107,7 @@ export default function Waiting() {
   const rows = [...lobby.rows].sort((a, b) => Number(b.joined) - Number(a.joined));
   return (
     <ElderlyPage
-      title={classItem?.name ? `${t("waiting.title")} ${classItem.name}` : t("waiting.title")}
+      title={name ? `${t("waiting.title")} ${name}` : t("waiting.title")}
       onBack={() => setConfirmEnd(true)}
       trailing={<RoomTag settings code={false} />}
       bar
@@ -135,14 +138,14 @@ export default function Waiting() {
         <View style={[{ gap: 16 }, wide && { flex: 1 }]}>
           {/* The clock stands beside the preview where there is room, so who has joined stays in view. */}
           <View style={roomy ? { flexDirection: "row", gap: 16 } : { gap: 16 }}>
-            {!roomy && <WaitingClock />}
+            {!roomy && !FAMILY && <WaitingClock />}
             {preview && (
               <Panel style={[{ paddingHorizontal: 12, paddingVertical: 12 }, roomy && { flex: 1 }]}>
                 {width < 600 && !!previewLabel(preview, t) && <H>{previewLabel(preview, t)}</H>}
                 <LessonReel clips={preview.clips} label={width < 600 ? "" : previewLabel(preview, t)} still style={{ width: "100%", aspectRatio: 16 / 9 }} />
               </Panel>
             )}
-            {roomy && <WaitingClock upright={!!preview} />}
+            {roomy && !FAMILY && <WaitingClock upright={!!preview} />}
           </View>
           <Panel>
             <H>{t("waiting.studentsTitle")}</H>

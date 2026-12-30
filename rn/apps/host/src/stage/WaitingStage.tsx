@@ -6,6 +6,7 @@ import { Animated, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { WAITING_SECONDS, WAITING_URGENT_SECONDS, formatRoomCode, formatWaitingTimer, studentHue, studentInitials, waitingLeft, type LobbyRow } from "@lango/core";
 import { QrCode, useI18n } from "@lango/ui";
+import { FAMILY } from "../family.ts";
 import { FocusPressable } from "../FocusPressable.tsx";
 import { previewLabel, type LessonPreview } from "../useLessonPreview.ts";
 import { CastPhoto, Evening, NAVY } from "../AdultLesson.tsx";
@@ -80,7 +81,7 @@ export function WaitingStage({
       </Enter>
 
       <Enter style={s.tommy} from={{ y: 60 }} delay={260} duration={650} ease="back" pointerEvents="none">
-        <Clock />
+        {FAMILY ? <Ready /> : <Clock />}
         {adult ? <CastPhoto who="tommy" look="suit" pose="wave" size={226} zoom={1.3} /> : <TommySprite width={132} />}
       </Enter>
 
@@ -94,7 +95,7 @@ export function WaitingStage({
               <T size={48} color="#FFFFFF" style={{ lineHeight: 60, fontVariant: ["tabular-nums"] }} testID="waiting-count">
                 {joined}
               </T>
-              {rows.length > 0 && (
+              {rows.length > 0 && !FAMILY && (
                 <T w={800} size={30} color="#FFFFFF">
                   {" "}/ {total}
                 </T>
@@ -183,6 +184,19 @@ function Bubble({ name, joined, size }: { name: string; joined: boolean; size: n
       {letters}
       <View style={[s.dot, { width: dot, height: dot, borderRadius: dot / 2 }]} />
     </LinearGradient>
+  );
+}
+
+// At home nobody is late: Uncle Tommy only says to start when everyone is in.
+function Ready() {
+  const { t } = useI18n();
+  return (
+    <View style={s.bubble}>
+      <View style={s.tail} />
+      <T size={29} color={C.title} lines={2} style={{ lineHeight: 42, textAlign: "center", paddingHorizontal: 8 }}>
+        {t("play.ready")}
+      </T>
+    </View>
   );
 }
 

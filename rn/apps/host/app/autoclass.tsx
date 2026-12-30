@@ -2,14 +2,16 @@
 // (LiveScene), its questions, polls and spelling races, Tommy answering the students' own
 // questions, the results pages and the class's points at the end. The frame around it, with the
 // teacher's settings (music, phones, background), is src/LessonShell.tsx.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Circle } from "react-native-svg";
-import { Autoclass, courseItemOf, formatRoomCode, type Participant, type RoomSocket } from "@lango/core";
+import { Autoclass, courseItemOf, formatRoomCode, type LeaderboardRow, type Participant, type RoomSocket } from "@lango/core";
 import { QrCode, ThemeProvider, TOKENS, useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
+import { FAMILY } from "../src/family.ts";
+import { useUpright } from "../src/stage/kit.tsx";
 import { useKeepAwake } from "../src/useKeepAwake.ts";
 import { useJoinUrl } from "../src/useJoinUrl.ts";
 import { Body, Button, Card, Field, Screen, useStyles } from "../src/kit.tsx";
@@ -54,7 +56,7 @@ export default function AutoclassScreen() {
 
   // An adult lesson is all in English, on the big screen and the phones.
   const adult = Autoclass.isAdultLesson(chosen);
-  if (chosen) return <AdultLook on={adult}><Stage lessonLocale={adult ? "en" : prefs.locale} lessonId={chosen} groupCode={groupCode.trim()} hostLook={phoneLook} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => (direct ? router.replace(back) : setChosen(""))} onDone={() => router.replace(back)} onFinished={item ? () => run.markItemDone(item.exerciseId, item.sectionId) : undefined} /></AdultLook>;
+  if (chosen) return <AdultLook on={adult}><LessonStage lessonLocale={adult ? "en" : prefs.locale} lessonId={chosen} groupCode={groupCode.trim()} hostLook={phoneLook} lessonOrigin={LESSON_ORIGIN || origin} socket={run.socket} roomId={room.roomId} participants={room.participants} onLeave={() => (direct ? router.replace(back) : setChosen(""))} onDone={() => router.replace(back)} onFinished={item ? () => run.markItemDone(item.exerciseId, item.sectionId) : undefined} /></AdultLook>;
 
   const go = () => {
     const id = lessonId.trim();
@@ -86,7 +88,8 @@ export default function AutoclassScreen() {
   );
 }
 
-function Stage({
+// The lesson itself, in a class's room or a family's (app/play/lesson.tsx).
+export function LessonStage({
   lessonId,
   lessonLocale,
   groupCode,
@@ -98,6 +101,7 @@ function Stage({
   onLeave,
   onDone,
   onFinished,
+  end,
 }: {
   lessonId: string;
   // The phones' language while the lesson is open.
@@ -114,6 +118,8 @@ function Stage({
   onDone(): void;
   // The lesson has played to its end (not when the teacher stops it).
   onFinished?(): void;
+  // The page after the lesson, in place of the class's board. `stop` ends the lesson in the room first.
+  end?(done: { totals: LeaderboardRow[]; practice: boolean; stop(): Promise<void> }): ReactNode;
 }) {
   useKeepAwake();
   const { t } = useI18n();
@@ -136,7 +142,7 @@ function Stage({
   const scene = useLiveSceneNumber(player);
   const look = useLessonLook({
     origin: lessonOrigin,
-    active: ac.status !== "loading" && ac.status !== "error",
+    active: ac.status !== "loading" && ac.status !== "error" && !(end && ac.status === "ended"),
     ended: ac.status === "ended",
     // A live lesson has no soundtrack in a video, so the music stays on and ducks while it plays.
     // A rendered video would pass videoPlaying and go quiet, because that file already has music.
@@ -191,6 +197,21 @@ function Stage({
     setPhones(value);
   };
 
+  // The family host's screen was stood up: the lesson waits until it is on its side again. A question that is
+  // already open runs on, since the answers are on the phones.
+  const upright = useUpright();
+  const heldUpright = useRef(false);
+  useEffect(() => {
+    if (upright && ac.status === "playing" && player.playing) {
+      heldUpright.current = true;
+      ac.togglePause();
+    } else if (!upright && heldUpright.current) {
+      heldUpright.current = false;
+      if (!player.playing) ac.togglePause();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [upright, ac.status, isPlaying]);
+
   const leave = async () => {
     await ac.stop();
     onLeave();
@@ -211,6 +232,7 @@ function Stage({
   }
 
   const lesson = ac.lesson!;
+  if (end && ac.status === "ended") return <>{end({ totals: ac.totals, practice: !!practice, stop: ac.stop })}</>;
   const counts = Autoclass.lessonCounts(lesson);
   const ended = ac.status === "ended";
   const sh = shellStyles(tokens);
@@ -251,13 +273,16 @@ function Stage({
           testID="lesson-start"
         />
         <View style={{ flex: 1, minWidth: 0, alignItems: "flex-end" }}>
-          <LessonSwitch
-            label={t("host.autoclassMode")}
-            options={[
-              { label: t("host.autoclassInteractive"), active: !ac.lecture, onPress: () => ac.chooseLecture(false), testID: "lesson-mode-interactive" },
-              { label: t("host.autoclassLecture"), active: ac.lecture, onPress: () => ac.chooseLecture(true), testID: "lesson-mode-lecture" },
-            ]}
-          />
+          {/* A lecture is for a teacher in front of a class. */}
+          {!FAMILY && (
+            <LessonSwitch
+              label={t("host.autoclassMode")}
+              options={[
+                { label: t("host.autoclassInteractive"), active: !ac.lecture, onPress: () => ac.chooseLecture(false), testID: "lesson-mode-interactive" },
+                { label: t("host.autoclassLecture"), active: ac.lecture, onPress: () => ac.chooseLecture(true), testID: "lesson-mode-lecture" },
+              ]}
+            />
+          )}
         </View>
       </>
     );

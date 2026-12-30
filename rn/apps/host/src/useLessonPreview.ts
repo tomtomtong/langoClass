@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { autoclassCourse, autoclassPreview, courseKey, coursePreview, courseToContinue, type CourseSummary, type PreviewClip } from "@lango/core";
 import { useHostSession } from "./HostSession.tsx";
+import { FAMILY } from "./family.ts";
 
 const PATIENCE_MS = 6000;
 
@@ -20,7 +21,7 @@ export function useLessonPreview(): LessonPreview | null {
   const classId = classItem?.id;
   const chosen = course ? courseKey(course) : "";
   useEffect(() => {
-    if (classId == null) return;
+    if (classId == null && !FAMILY) return;
     let gone = false;
     let lead = course;
     const card = (): PreviewClip[] =>
@@ -31,10 +32,11 @@ export function useLessonPreview(): LessonPreview | null {
     // Whatever is slow: the title card is up by then, and the clips take over when they come.
     const timer = setTimeout(() => show(card()), PATIENCE_MS);
     void (async () => {
+      if (FAMILY) return lead?.lessonId ? autoclassPreview(lead, await api.publicScript(lead.lessonId)) : card();
       lead ||= await nextCourse();
       if (!lead) return card();
       if (lead.lessonId) return autoclassPreview(lead, await api.autoclassScript(lead.lessonId));
-      const [{ sections }, progress] = await Promise.all([api.course(lead.id), api.hostProgress(classId, lead.id)]);
+      const [{ sections }, progress] = await Promise.all([api.course(lead.id), api.hostProgress(classId!, lead.id)]);
       return coursePreview(lead, sections, progress);
     })()
       .catch(card)
