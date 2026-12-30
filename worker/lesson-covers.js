@@ -8,6 +8,8 @@ export const COVERS = new Set([
   "christmas-japanese-english",
   "dont-get-fooled-by-ai",
   "hanzi-p1-01-ren",
+  "hanzi-p1-02-ri-yue",
+  "hanzi-p1-03-shui",
   "hanzi-story-writing",
   "hk-nostalgia",
   "ielts-adults-01",
