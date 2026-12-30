@@ -21,6 +21,8 @@ import { useAutoclass, type GroupView, type Live, type PollView, type ResultView
 import { useLessonLook } from "../src/useLessonLook.ts";
 import { useLiveBgm, useLiveCaption, useLiveLessonPlayer, useLiveSceneNumber, useLiveSpeaker } from "../src/liveLessonPlayer.ts";
 import { LiveScene } from "../src/LiveScene.tsx";
+import { SoloHeard, SoloMicCard, SoloTalk, talkText } from "../src/SoloTalk.tsx";
+import { SoloWrite } from "../src/SoloWrite.tsx";
 import { AdultLook, CastActor, CastPhoto, SERIF, useAdultLook, useCoachPose } from "../src/AdultLesson.tsx";
 import { Enter, Pop } from "../src/motion.tsx";
 import { SoloSpell } from "../src/SoloSpell.tsx";
@@ -139,7 +141,7 @@ export function LessonStage({
       sub.remove();
     };
   }, [player]);
-  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, groupCode, solo: !!solo });
+  const ac = useAutoclass({ socket, roomId, lessonOrigin, lessonId, player, participants, groupCode, solo: !!solo, voice: solo?.mic === "on" });
   const left = useSecondsLeft(ac.live?.endsAt ?? null);
   const lessonBgm = useLiveBgm(player);
   const caption = useLiveCaption(player);
@@ -152,7 +154,7 @@ export function LessonStage({
     // A live lesson has no soundtrack in a video, so the music stays on and ducks while it plays.
     // A rendered video would pass videoPlaying and go quiet, because that file already has music.
     videoPlaying: false,
-    talking: isPlaying || ac.reading || ac.status === "result" || ac.status === "tutor",
+    talking: isPlaying || ac.reading || ac.status === "result" || ac.status === "tutor" || (!!solo && solo.talk.record.phase !== "idle"),
     bgm: lessonBgm,
   });
 
@@ -220,7 +222,9 @@ export function LessonStage({
   // One player has pressed Play already, so the lesson starts by itself once it is ready. After a reload nothing has
   // been pressed yet and a browser would play no sound: then Start stays.
   const seated = !solo || (solo.ready && participants.length > 0);
-  const startsAlone = !!solo && seated && !upright && ac.status === "ready" && ac.prepare == null;
+  // The microphone is asked for before a lesson with something to say.
+  const asksMic = !!solo && solo.mic !== "on" && solo.mic !== "off" && !!ac.lesson?.cues.some((cue) => ["ask", "speak"].includes(Autoclass.cueKind(cue)));
+  const startsAlone = !!solo && !asksMic && seated && !upright && ac.status === "ready" && ac.prepare == null;
   useEffect(() => {
     if (startsAlone && (globalThis as any).navigator?.userActivation?.hasBeenActive) void ac.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -280,7 +284,7 @@ export function LessonStage({
           icon="play"
           label={ac.prepare == null ? t("host.autoclassStart") : t("host.autoclassPreparing", { pct: ac.prepare })}
           onPress={ac.start}
-          disabled={ac.prepare != null || !seated}
+          disabled={ac.prepare != null || !seated || asksMic}
           main
           wide={!narrow}
           preferred
@@ -315,7 +319,7 @@ export function LessonStage({
           <LessonButton icon={paused ? "play" : "pause"} label={paused ? t("host.autoclassResume") : t("host.autoclassPause")} onPress={ac.togglePause} main={paused} testID="lesson-pause" />
         )}
         {ac.live && ac.status !== "result" && !subtitle ? <LiveStrip live={ac.live} left={stripLeft} solo={solo} /> : <LessonCaption text={subtitle} />}
-        {ac.live?.phase === "talk" || (solo && ac.live?.phase === "together") ? (
+        {ac.live?.phase === "talk" || ac.live?.phase === "heard" || (solo && ac.live?.phase === "together") ? (
           <LessonButton icon="play" label={t("host.autoclassGoOn")} onPress={ac.skip} main preferred testID="lesson-go-on" />
         ) : (
           canSkip && <LessonButton icon="skip" label={t("host.autoclassSkip")} onPress={ac.skip} testID="lesson-skip" />
@@ -357,13 +361,17 @@ export function LessonStage({
             player={player}
             origin={lessonOrigin}
             qaLeft={qaLeft}
-            own={solo && { open: solo.open && ac.status === "question" && ac.live?.phase === "mc", chosen: solo.chosen, onPick: solo.answer }}
+            own={solo && { talks: solo.mic === "on", open: solo.open && ac.status === "question" && ac.live?.phase === "mc", chosen: solo.chosen, onPick: solo.answer }}
           />
           {ac.poll && (solo ? <HandsBoard poll={{ ...ac.poll, picked: solo.poll.myVote ?? undefined }} onPick={solo.poll.vote} waiting={!solo.poll.poll} /> : <PollBoard poll={ac.poll} onPick={ac.pickHands} />)}
           {solo && ac.status === "question" && ac.live?.phase === "spell" && <SoloSpell room={solo.spell} origin={lessonOrigin} />}
+          {solo && ac.status === "question" && ac.live?.phase === "machine" && <SoloWrite room={solo.pad} onFinish={ac.finishWriting} />}
+          {solo && ac.status === "question" && !!ac.live && ["ask", "speak", "marking", "spoken"].includes(ac.live.phase) && <SoloTalk talk={solo.talk} />}
+          {solo && ac.status === "question" && ac.live?.phase === "heard" && <SoloHeard talk={solo.talk} />}
+          {asksMic && ac.status === "ready" && solo.mic !== "checking" && <SoloMicCard solo={solo} />}
           {ac.result && <ResultPage view={ac.result} />}
           {ac.tutor && <TutorCard view={ac.tutor} />}
-          {!!ac.live?.names.length && (
+          {!solo && !!ac.live?.names.length && (
             <View pointerEvents="none" style={sh.names} testID="lesson-names">
               {ac.live.names.map((name, index) => (
                 <Pop key={`${name}-${index}`} style={[s.name, { backgroundColor: tokens.color.primary }]}>
@@ -505,7 +513,7 @@ function LiveStrip({ live, left, solo }: { live: Live; left: number | null; solo
   const counting = !solo && live.total > 0 && ["mc", "ask", "speak", "poll"].includes(live.phase);
   return (
     <View style={s.strip} testID="lesson-live">
-      <LessonIcon name={["think", "talk", "together", "hands"].includes(live.phase) ? "talk" : solo ? "tap" : "phone"} size={26} color={tokens.color.primary} />
+      <LessonIcon name={["think", "talk", "together", "hands"].includes(live.phase) ? "talk" : solo && ["ask", "speak", "marking", "spoken"].includes(live.phase) ? "mic" : solo ? "tap" : "phone"} size={26} color={tokens.color.primary} />
       <Text style={s.stripText} numberOfLines={2} accessibilityLiveRegion="polite">
         {text}
       </Text>
@@ -526,6 +534,7 @@ function LiveStrip({ live, left, solo }: { live: Live; left: number | null; solo
 }
 
 function soloText(live: Live, solo: SoloSeat, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  if (live.mine === "written") return `✓ ${t("play.written")}`;
   if (live.mine === "right") return `✓ ${t("play.right")}`;
   if (live.mine === "wrong") return t("play.notQuite");
   switch (live.phase) {
@@ -537,6 +546,15 @@ function soloText(live: Live, solo: SoloSeat, t: (key: string, vars?: Record<str
       return t("play.tapLetters");
     case "poll":
       return t(solo.poll.myVote == null ? "play.tapPoll" : "play.gotIt");
+    case "ask":
+    case "speak":
+    case "marking":
+    case "spoken":
+      return talkText(solo.talk, t);
+    case "heard":
+      return t("play.readThenGo");
+    case "machine":
+      return t("play.writeHere");
     case "timeUp":
       return t("host.autoclassTimeUp");
     case "mc":
