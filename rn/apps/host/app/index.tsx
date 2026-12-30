@@ -12,6 +12,7 @@ import { Button, Screen } from "../src/kit.tsx";
 import { LoginStage } from "../src/stage/LoginStage.tsx";
 import { ELDERLY_TABS, TAB_PATHS } from "../src/HomeTabs.tsx";
 import { hasLinkClass, hasLinkLesson } from "../src/oldHost.ts";
+import { FAMILY } from "../src/family.ts";
 
 export default function Login() {
   const { t } = useI18n();
@@ -21,6 +22,7 @@ export default function Login() {
   // a ?class= link picks one, or Courses when a lesson's own link does.
   const tab = prefs.elderly && !ELDERLY_TABS.includes(last.tab) ? "home" : last.tab;
   const home = hasLinkLesson() ? TAB_PATHS.courses : hasLinkClass() ? TAB_PATHS.classes : TAB_PATHS[tab] || TAB_PATHS.home;
+  if (FAMILY) return <Redirect href="/play" />;
   if (user) return <Redirect href={home} />;
   const done = () => nav.replace(home);
   // The web sign-in is the old page's (it has no phone pairing); the elderly look keeps the plain

@@ -3,21 +3,21 @@
 // starts; then the teacher picks the class and starts it, and the course is already chosen in the
 // waiting room, where Start opens its units or plays the lesson. The standard look lists them in
 // rows like a streaming app (src/stage/CourseRows.tsx); the elderly look has big cards with covers.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Redirect } from "expo-router";
-import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 import { Autoclass, autoclassCourse, courseKey, exerciseSubtitleKey, sectionExercises, tagFilters, type ClassItem, type CmsExercise, type CmsSection, type CourseSummary } from "@lango/core";
 import { useI18n } from "@lango/ui";
 import { useHostSession } from "../src/HostSession.tsx";
 import { Field } from "../src/kit.tsx";
 import { PillButton, T, Toast, UtilityBar } from "../src/stage/kit.tsx";
-import { prefersReducedMotion } from "../src/stage/Impact.tsx";
-import { web } from "../src/stage/css.ts";
-import { CourseRows, courseRows, type Box, type CourseRow } from "../src/stage/CourseRows.tsx";
+import { CourseRows, courseRows, type CourseRow } from "../src/stage/CourseRows.tsx";
 import { CourseDetail } from "../src/stage/CourseDetail.tsx";
+import { HIDDEN, useOpenCourse } from "../src/stage/useOpenCourse.ts";
 import { StageTabBar } from "../src/HomeTabs.tsx";
 import { doneLinkLesson, linkLesson, linkLessonClass } from "../src/oldHost.ts";
 import { useStartClass } from "../src/startClass.ts";
+import { dayNumber } from "../src/today.ts";
 import { Big, Choice, CourseCard, Cover, E, ElderlyTab, Fit, H, P, Panel, Wrong, useFit } from "../src/tabs/elderly.tsx";
 import { Slide, TabStage } from "../src/tabs/travel.tsx";
 import { useClasses, useKept } from "../src/tabs/data.ts";
@@ -30,11 +30,6 @@ function classesFor(classes: ClassItem[], course: CourseSummary | null): ClassIt
 
 const NO_CLASSES: ClassItem[] = [];
 
-// The day as a number, by the clock on the wall here.
-function dayNumber(now = new Date()): number {
-  return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
-}
-
 export default function Library() {
   const { t } = useI18n();
   const { api, user, prefs, last, setCourse } = useHostSession();
@@ -44,7 +39,7 @@ export default function Library() {
     Promise.all([api.courses(), api.autoclassLibrary().catch(() => [])]).then(([list, lessons]) => [...list, ...lessons.map((lesson) => autoclassCourse(lesson))])
   );
   const classes = useClasses().data || NO_CLASSES;
-  const [picked, setPicked] = useState<CourseSummary | null>(null);
+  const { picked, setPicked, open, from, away, openCourse, showCourse, closeCourse } = useOpenCourse(doneLinkLesson);
   // An autoclass lesson's group code (rooms on the same lesson play together); "" links today's.
   const [groupCode, setGroupCode] = useState("");
   const [advanced, setAdvanced] = useState(false);
@@ -57,40 +52,17 @@ export default function Library() {
   const recentColumns = useFit(460, 2);
   const wide = useFit(420, 2) > 1;
 
-  // The standard look: 0 on the rows, 1 on the opened course, whose picture flies between the two.
-  const open = useRef(new Animated.Value(0)).current;
-  const [from, setFrom] = useState<Box | null>(null);
-  // The rows are out of the way (kept, so they are where they were on the way back).
-  const [away, setAway] = useState(false);
-  const glide = (toValue: number, duration: number, then?: () => void) =>
-    Animated.timing(open, { toValue, duration: prefersReducedMotion() ? 0 : duration, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: false }).start(({ finished }) => finished && then?.());
-  const openCourse = (course: CourseSummary, box: Box | null) => {
-    setFrom(box);
-    setPicked(course);
-    open.setValue(0);
-    glide(1, 640, () => setAway(true));
-  };
-  const closeCourse = () => {
-    doneLinkLesson();
-    setAway(false);
-    glide(0, 440, () => setPicked(null));
-  };
-
   // A lesson's own link (/autoclass.html?lesson=…) opens on that lesson, ready to pick the class.
   useEffect(() => {
     if (!courses) return;
     let live = true;
     void linkLesson(courses).then((linked) => {
-      if (!linked || !live) return;
-      setFrom(null);
-      setPicked(linked);
-      open.setValue(1);
-      setAway(true);
+      if (linked && live) showCourse(linked);
     });
     return () => {
       live = false;
     };
-  }, [courses, open]);
+  }, [courses, showCourse]);
 
   // The course's units, for the preview (an autoclass lesson has none).
   const pickedCourse = picked && !picked.lessonId ? picked : null;
@@ -290,9 +262,6 @@ export default function Library() {
     </TabStage>
   );
 }
-
-// Out of reach of the remote and the keyboard too; on the web the rows keep their scroll places.
-const HIDDEN = Platform.OS === "web" ? web({ visibility: "hidden" }) : ({ display: "none" } as const);
 
 const s = StyleSheet.create({
   unit: { borderRadius: 22, paddingHorizontal: 22, paddingVertical: 14, backgroundColor: E.lilac },

@@ -13,6 +13,7 @@ import { handleMaterialApi } from "./material.js";
 import { handleModelRequest } from "./models.js";
 import { handleVideoRequest } from "./video.js";
 import { handleAutoclassApi, warmRecentLessonVoices } from "./autoclass-api.js";
+import { handlePublicLessons } from "./public-autoclass-lessons.js";
 import { handlePublicRoom } from "./public-autoclass-room.js";
 import { handleReportWhatsApp } from "./report-whatsapp.js";
 import { cleanAllRenders } from "./autoclass-cleanup.js";
@@ -111,6 +112,8 @@ const app = {
     try {
       const publicRoom = await handlePublicRoom(request, env, incoming);
       if (publicRoom) return publicRoom;
+      const publicLessons = await handlePublicLessons(request, env, incoming);
+      if (publicLessons) return publicLessons;
     } catch (error) {
       console.error(JSON.stringify({ message: "public_room_failed", error: error instanceof Error ? error.message : String(error) }));
       return Response.json({ message: "Could not open the class. Please try again." }, { status: 502 });

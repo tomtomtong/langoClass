@@ -16,8 +16,17 @@ export type HostRoom = {
   emit(event: string, data?: Record<string, unknown>): Promise<AckResult>;
 };
 
-export function useHostRoom({ origin, roomId, uiLocale, theme }: { origin: string; roomId: string; uiLocale: string; theme: string }): HostRoom {
-  const socket = useMemo(() => createRoomSocket({ origin, wakeSource: platformWakeSource }), [origin]);
+// hostKey: the secret of a room opened with no login (worker/public-autoclass-room.js), which takes host_session
+// only with it. It goes on every host_session here, so the lesson's screen need not know about it.
+export function useHostRoom({ origin, roomId, hostKey = "", uiLocale, theme }: { origin: string; roomId: string; hostKey?: string; uiLocale: string; theme: string }): HostRoom {
+  const key = useRef(hostKey);
+  key.current = hostKey;
+  const socket = useMemo(() => {
+    const made = createRoomSocket({ origin, wakeSource: platformWakeSource });
+    const emit = made.emit;
+    made.emit = (event, data, ack) => emit(event, event === "host_session" && key.current && typeof data === "object" ? { ...data, hostKey: key.current } : data, ack);
+    return made;
+  }, [origin]);
   const [connected, setConnected] = useState(false);
   const [hosted, setHosted] = useState(false);
   const [status, setStatus] = useState("");

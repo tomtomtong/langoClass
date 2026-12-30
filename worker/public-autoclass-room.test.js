@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { writeLesson } from "./autoclass-lessons.js";
 import { PUBLIC_ROOMS_PER_HOUR, PUBLIC_ROOM_LIFETIME_MS, handlePublicRoom, isPublicLesson, publicRoomLocale, publicRoomRefusal } from "./public-autoclass-room.js";
+import { applyRoomEvent } from "./room-events.js";
+import { createRoomState } from "./room-state.js";
 import { memoryD1 } from "./test-env.js";
 
 const LESSON = "christmas-japanese-english";
@@ -106,4 +108,17 @@ test("the phones' language follows the lesson's voice", () => {
 
 test("Little Gita is a public lesson too", () => {
   assert.equal(isPublicLesson("little-gita-1-courage-to-try"), true);
+});
+
+test("phones hear that a public room has no teacher, and only then", () => {
+  const join = (publicRoom) => {
+    const state = createRoomState({ roomId: "123456", teacherId: "", classItem: { name: "x" }, now: 1000 });
+    if (publicRoom) state.publicRoom = publicRoom;
+    const res = applyRoomEvent(state, { event: "join_session", data: { roomId: "123456", displayName: "Mia" } }, { socketId: "s-1", now: 3000, pick: () => 0 });
+    const lobby = res.broadcasts.find((b) => b.event === "session_lobby_update").data;
+    assert.doesNotMatch(JSON.stringify([res.ack, lobby]), /secret/, "the host key never leaves the room");
+    return [res.ack.family, lobby.family];
+  };
+  assert.deepEqual(join({ hostKey: "secret", lessonId: LESSON }), [true, true]);
+  assert.deepEqual(join(null), [false, false]);
 });

@@ -11,6 +11,7 @@ import { C, Dock, PillButton, STAGE_H, STAGE_W, T } from "./kit.tsx";
 import { Poster, PosterGlow } from "./Poster.tsx";
 import { web } from "./css.ts";
 
+const NO_GROUP = { code: "", ok: true, shown: false, onCode: () => {}, onToggle: () => {} };
 const PICTURE = { x: 100, y: 112, width: 960, height: 540 };
 
 export function CourseDetail({
@@ -18,11 +19,13 @@ export function CourseDetail({
   meta,
   from,
   open,
-  sections,
-  choices,
-  classId,
-  onClass,
-  group,
+  sections = null,
+  choices = [],
+  classId = "",
+  onClass = () => {},
+  group = NO_GROUP,
+  steps,
+  startLabel,
   opening,
   canStart,
   onStart,
@@ -34,12 +37,15 @@ export function CourseDetail({
   from: Box | null;
   // 0 in the rows, 1 here.
   open: Animated.Value;
-  sections: CmsSection[] | null;
-  choices: ClassItem[];
-  classId: string;
-  onClass: (id: string) => void;
+  sections?: CmsSection[] | null;
+  choices?: ClassItem[];
+  classId?: string;
+  onClass?: (id: string) => void;
   // An autoclass lesson's group code, behind "Advanced".
-  group: { code: string; ok: boolean; shown: boolean; onCode: (code: string) => void; onToggle: () => void };
+  group?: { code: string; ok: boolean; shown: boolean; onCode: (code: string) => void; onToggle: () => void };
+  // How to play, in place of the class and the group (the family host has neither).
+  steps?: string[];
+  startLabel?: string;
   opening: boolean;
   canStart: boolean;
   onStart: () => void;
@@ -115,69 +121,75 @@ export function CourseDetail({
             </ScrollView>
           </>
         )}
-        <T size={30} color={C.title} accessibilityRole="header">
-          {t("library.pickClass")}
-        </T>
-        <ScrollView style={{ flexGrow: 0, maxHeight: isLesson ? 274 : 178 }} contentContainerStyle={s.classes} showsVerticalScrollIndicator={false}>
-          {!choices.length && (
-            <T w={700} size={22} color={C.ink} style={{ lineHeight: 32 }}>
-              {t("library.noClass")}
+        {steps ? (
+          <HowTo steps={steps} />
+        ) : (
+          <>
+            <T size={30} color={C.title} accessibilityRole="header">
+              {t("library.pickClass")}
             </T>
-          )}
-          {choices.map((item) => {
-            const on = String(item.id) === classId;
-            return (
-              <Pressable
-                key={String(item.id)}
-                onPress={() => onClass(String(item.id))}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={item.name}
-                testID={`pick-class-${item.id}`}
-                style={({ pressed, focused, hovered }: any) => [s.classRow, hovered && { backgroundColor: LILAC_DEEP }, on && { backgroundColor: C.primaryDeep }, (pressed || focused) && { borderColor: "#2D73B5" }]}
-              >
-                <T size={28} color={on ? "#FFFFFF" : C.title} lines={1}>
-                  {item.name}
+            <ScrollView style={{ flexGrow: 0, maxHeight: isLesson ? 274 : 178 }} contentContainerStyle={s.classes} showsVerticalScrollIndicator={false}>
+              {!choices.length && (
+                <T w={700} size={22} color={C.ink} style={{ lineHeight: 32 }}>
+                  {t("library.noClass")}
                 </T>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-        {isLesson && <View style={{ flex: 1 }} />}
-        {/* The group code is rarely needed: rooms on the same lesson today join on their own. */}
-        {isLesson && (
-          <View style={{ gap: 8 }}>
-            <FocusPressable onPress={group.onToggle} accessibilityRole="button" accessibilityState={{ expanded: group.shown }} testID="library-advanced" style={{ alignSelf: "flex-start", paddingVertical: 8 }}>
-              <T w={800} size={21} color={C.primaryDeep}>
-                {`${group.shown ? "▾" : "▸"} ${t("library.advanced")}`}
-              </T>
-            </FocusPressable>
-            {group.shown && (
-              <>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
-                  <T w={800} size={22} color={C.title}>
-                    {t("host.autoclassGroupCode")}
+              )}
+              {choices.map((item) => {
+                const on = String(item.id) === classId;
+                return (
+                  <Pressable
+                    key={String(item.id)}
+                    onPress={() => onClass(String(item.id))}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={item.name}
+                    testID={`pick-class-${item.id}`}
+                    style={({ pressed, focused, hovered }: any) => [s.classRow, hovered && { backgroundColor: LILAC_DEEP }, on && { backgroundColor: C.primaryDeep }, (pressed || focused) && { borderColor: "#2D73B5" }]}
+                  >
+                    <T size={28} color={on ? "#FFFFFF" : C.title} lines={1}>
+                      {item.name}
+                    </T>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            {isLesson && <View style={{ flex: 1 }} />}
+            {/* The group code is rarely needed: rooms on the same lesson today join on their own. */}
+            {isLesson && (
+              <View style={{ gap: 8 }}>
+                <FocusPressable onPress={group.onToggle} accessibilityRole="button" accessibilityState={{ expanded: group.shown }} testID="library-advanced" style={{ alignSelf: "flex-start", paddingVertical: 8 }}>
+                  <T w={800} size={21} color={C.primaryDeep}>
+                    {`${group.shown ? "▾" : "▸"} ${t("library.advanced")}`}
                   </T>
-                  <TextInput
-                    value={group.code}
-                    onChangeText={group.onCode}
-                    placeholder="1234"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    maxLength={4}
-                    accessibilityLabel={t("host.autoclassGroupCode")}
-                    testID="library-group"
-                    style={[s.input, !group.ok && { borderColor: "#B92D4F" }]}
-                  />
-                </View>
-                <T w={700} size={19} color={group.ok ? C.ink : "#B92D4F"} style={{ lineHeight: 27 }}>
-                  {t("host.autoclassGroupHint")}
-                </T>
-              </>
+                </FocusPressable>
+                {group.shown && (
+                  <>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
+                      <T w={800} size={22} color={C.title}>
+                        {t("host.autoclassGroupCode")}
+                      </T>
+                      <TextInput
+                        value={group.code}
+                        onChangeText={group.onCode}
+                        placeholder="1234"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        maxLength={4}
+                        accessibilityLabel={t("host.autoclassGroupCode")}
+                        testID="library-group"
+                        style={[s.input, !group.ok && { borderColor: "#B92D4F" }]}
+                      />
+                    </View>
+                    <T w={700} size={19} color={group.ok ? C.ink : "#B92D4F"} style={{ lineHeight: 27 }}>
+                      {t("host.autoclassGroupHint")}
+                    </T>
+                  </>
+                )}
+              </View>
             )}
-          </View>
+          </>
         )}
-        <PillButton label={opening ? t("class.creating") : t("class.start")} onPress={onStart} disabled={!canStart || opening} tone="orange" height={88} size={34} next preferred testID="library-start" />
+        <PillButton label={opening ? t("class.creating") : startLabel || t("class.start")} onPress={onStart} disabled={!canStart || opening} tone="orange" height={88} size={34} next preferred testID="library-start" />
       </Animated.View>
 
       <Animated.View style={[s.words, { opacity: shown, transform: [{ translateY: run(60, 0) }] }]} pointerEvents="none">
@@ -202,6 +214,32 @@ export function CourseDetail({
         <PillButton label={t("common.back")} onPress={onBack} tone="ghost" back testID="library-back" />
       </Dock>
     </View>
+  );
+}
+
+// The steps of "How to play", numbered.
+export function HowTo({ steps }: { steps: string[] }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <T size={34} color={C.title} style={{ lineHeight: 46 }} accessibilityRole="header">
+        {t("play.howTitle")}
+      </T>
+      <View style={{ flex: 1, gap: 14 }}>
+        {steps.map((step, index) => (
+          <View key={step} style={[s.unit, { flexGrow: 1, alignItems: "center" }]}>
+            <View style={s.number}>
+              <T size={24} color="#FFFFFF">
+                {index + 1}
+              </T>
+            </View>
+            <T w={800} size={25} color={C.title} style={{ flex: 1, lineHeight: 35 }}>
+              {step}
+            </T>
+          </View>
+        ))}
+      </View>
+    </>
   );
 }
 

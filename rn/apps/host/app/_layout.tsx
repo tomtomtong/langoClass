@@ -6,6 +6,7 @@ import { useFonts, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from "
 import { DemoDriver } from "../src/DemoDriver.tsx";
 import { HostSessionProvider, useHostSession } from "../src/HostSession.tsx";
 import { ScreenTransition } from "../src/stage/Transition.tsx";
+import { TurnLayer } from "../src/stage/kit.tsx";
 import { UpNextLayer } from "../src/stage/UpNext.tsx";
 import { TravelKeeper } from "../src/tabs/travel.tsx";
 import { useBackgroundMusic } from "../src/sound.ts";
@@ -33,6 +34,7 @@ export default function RootLayout() {
         <TravelKeeper />
         <UpNextLayer />
         <TransitionLayer />
+        <TurnLayer />
         <Music />
         {!!demoRoom && <DemoDriver />}
       </View>

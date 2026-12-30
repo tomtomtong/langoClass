@@ -50,6 +50,8 @@ export type CourseSummary = {
   emoji?: string;
   // An autoclass lesson the teacher made (the Courses tab's "My courses" row).
   mine?: boolean;
+  // The phones' language, for a lesson anyone can play with no login (publicLessons).
+  phones?: string;
 };
 
 export type AutoclassSummary = {
@@ -93,6 +95,12 @@ export function autoclassCourseOf(id: string, live: { script?: any; cover?: unkn
     cover: typeof live.cover === "string" && live.cover ? live.cover : null,
     emoji: "",
   });
+}
+
+// The family host (rn/apps/host/app/play): the same app with no teacher, class or progress. The page it
+// was opened on says so.
+export function isFamilyPath(pathname: string): boolean {
+  return /^(\/host-next)?\/play(\/|$)/.test(pathname);
 }
 
 // Tells courses apart, autoclass lessons included (they all have id 0).
@@ -249,6 +257,35 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
         cover: typeof lesson.cover === "string" && lesson.cover ? lesson.cover : null,
         emoji: typeof lesson.emoji === "string" ? lesson.emoji : "",
       }));
+    },
+    // The lessons anyone can play with no login, and a room for one of them (worker/public-autoclass-room.js).
+    // Only the screen with the room's host key can run it or end it.
+    async publicLessons(): Promise<CourseSummary[]> {
+      const data = await call("/api/autoclass/public-lessons");
+      return (data?.lessons || []).map((lesson: any) => ({
+        ...autoclassCourse({
+          id: String(lesson.id || ""),
+          title: lesson.title || "",
+          language: lesson.language || "en-US",
+          scenes: Number(lesson.scenes) || 0,
+          mine: false,
+          cover: typeof lesson.cover === "string" && lesson.cover ? lesson.cover : null,
+          emoji: typeof lesson.emoji === "string" ? lesson.emoji : "",
+        }),
+        phones: lesson.phones || "en",
+      }));
+    },
+    async openPublicRoom(lessonId: string): Promise<{ roomId: string; hostKey: string }> {
+      const data = await call("/api/autoclass/public-room", { method: "POST", body: { lessonId } });
+      if (!data?.roomId || !data?.hostKey) throw new ApiError("The server did not open a room.", 200);
+      return { roomId: String(data.roomId), hostKey: String(data.hostKey) };
+    },
+    async closePublicRoom(roomId: string, hostKey: string): Promise<void> {
+      await call("/api/autoclass/public-room", { method: "DELETE", body: { roomId, hostKey } });
+    },
+    // A lesson's script as the big screen plays it: no login.
+    async publicScript(lessonId: string): Promise<any> {
+      return (await call(`/api/autoclass/lessons/${encodeURIComponent(lessonId)}/live`))?.script || null;
     },
     // The script of a lesson this teacher can play, for the waiting room's preview (preview.ts).
     async autoclassScript(lessonId: string): Promise<any> {

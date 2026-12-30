@@ -345,6 +345,7 @@ function joinSession(state, data, ctx) {
       theme: state.session.theme || "",
       signUp: state.session.signUp || "",
       practice: state.session.practice || null,
+      family: !!state.publicRoom,
       reactions: !!state.session.reactions,
       reactionEmojis: REACTION_EMOJIS,
       reactionEmojiOpen: !!state.session.reactions && !!state.session.emojiOpen,
@@ -1374,6 +1375,8 @@ function lobby(state) {
       theme: state.session.theme || "",
       signUp: state.session.signUp || "",
       practice: state.session.practice || null,
+      // A room opened with no login: there is no teacher, so the phones do not speak of one.
+      family: !!state.publicRoom,
     },
   };
 }

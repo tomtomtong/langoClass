@@ -9,23 +9,27 @@ import { router } from "expo-router";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import type { HomeTab } from "../HostSession.tsx";
+import { FAMILY } from "../family.ts";
 import { ART, BACKGROUNDS, Stage } from "../stage/kit.tsx";
 import { Float, prefersReducedMotion } from "../stage/Impact.tsx";
 
 // The Courses tab is /library: /courses is the class's course picker once a room is open.
-export const TAB_PATHS: Record<HomeTab, "/home" | "/library" | "/classes" | "/progress" | "/account"> = {
-  home: "/home",
-  courses: "/library",
-  classes: "/classes",
-  progress: "/progress",
-  account: "/account",
-};
-export const TAB_ORDER: HomeTab[] = ["home", "courses", "classes", "progress", "account"];
+export const TAB_PATHS: Record<HomeTab, "/home" | "/library" | "/classes" | "/progress" | "/account" | "/play" | "/play/courses" | "/play/settings"> = FAMILY
+  ? { home: "/play", courses: "/play/courses", classes: "/play", progress: "/play", account: "/play/settings" }
+  : {
+      home: "/home",
+      courses: "/library",
+      classes: "/classes",
+      progress: "/progress",
+      account: "/account",
+    };
+// The family host has no classes or progress.
+export const TAB_ORDER: HomeTab[] = FAMILY ? ["home", "courses", "account"] : ["home", "courses", "classes", "progress", "account"];
 const NIGHT_TAB: HomeTab = "courses";
 
 // Two routes' views share these while one replaces the other, so they stay on the JS driver.
 const JS = { useNativeDriver: false } as const;
-// Where the world is, in tabs: 0 is Home, 4 is Settings.
+// Where the world is, in tabs: 0 is Home, the last is Settings.
 export const place = new Animated.Value(0);
 // The page: 0 at rest, -1 gone to the left, 1 gone to the right.
 const travel = new Animated.Value(0);

@@ -113,7 +113,7 @@ const ROW_H = 92;
 const RISE_AT = [900, 450, 0];
 const RISE_MS = 620;
 
-function Arena({ rows, text }: { rows: PodiumRow[]; text: (n: number) => string }) {
+export function Arena({ rows, text }: { rows: PodiumRow[]; text: (n: number) => string }) {
   const { t } = useI18n();
   // Only points put a student on a plinth.
   const top = rows.slice(0, 3).filter((row) => row.score > 0);
