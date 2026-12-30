@@ -65,11 +65,11 @@ test("liveLesson plays speak, spell and fact scenes, and says repeats", () => {
   assert.ok(spell.beats.some((b) => b.stop && b.t === cue.at));
 });
 
-test("liveLesson takes the first part of a line in several voices for the results pages", () => {
+test("liveLesson keeps every part of a line in several voices for the results pages", () => {
   const script = lessons.find((l) => l.id === "animal-homes");
   const line = (Object.values(script.analysis) as string[][])[0][0];
   const live = Autoclass.liveLesson({ id: "a", script, voices: { [line]: { parts: [{ url: "/a.mp3" }, { url: "/b.mp3" }], cached: true } } });
-  assert.ok(Object.values(live.lesson.analysis!).flat().some((l: any) => l.audio === "/a.mp3"));
+  assert.ok(Object.values(live.lesson.analysis!).flat().some((l) => l.urls?.join() === "/a.mp3,/b.mp3"));
 });
 
 test("liveLesson plays an appliance scene: a cue with the steps, a machine view, its lines said", () => {
@@ -426,4 +426,28 @@ test("no lesson leaves a scene without music", () => {
       assert.notEqual(Autoclass.bgmChoice(raw.audio, b.bgm), "silent", `${raw.id} at ${b.t}`);
     }
   }
+});
+
+test("Tommy's results lines carry their recordings, or the results page would be silent", () => {
+  const script = {
+    voice: { language: "yue-HK" },
+    analysis: { leadIn: ["一齊睇下！"], mostRight: ["好嘢！<en>Great!</en>"], mixed: ["冇錄音"] },
+    speakAnalysis: { leadIn: ["多謝大家！"] },
+    scenes: [{ kind: "quiz", q: "?", ask: "?", options: ["a", "b"], correct: 0, reveal: "a", wrongLines: { b: ["好多人揀咗 B。"] } }],
+  };
+  const voices = {
+    "一齊睇下！": { url: "/v/1.mp3", cached: true },
+    "好嘢！<en>Great!</en>": { parts: [{ url: "/v/2a.mp3" }, { url: "/v/2b.mp3" }], cached: true },
+    "多謝大家！": { url: "/v/3.mp3", cached: true },
+    "好多人揀咗 B。": { url: "/v/4.mp3", cached: true },
+  };
+  const { lesson } = Autoclass.liveLesson({ id: "x", script, voices } as any);
+  assert.deepEqual(lesson.analysis!.leadIn, [{ text: "一齊睇下！", urls: ["/v/1.mp3"] }]);
+  assert.deepEqual(lesson.analysis!.mostRight![0].urls, ["/v/2a.mp3", "/v/2b.mp3"], "every voice of the line, in order");
+  assert.deepEqual(lesson.analysis!.mixed, [], "a line with no recording is left out");
+  const wrong = (lesson.cues[0].result as any).wrong;
+  const { lines } = Autoclass.plan(Autoclass.summarize([{ answerIndex: 1 }, { answerIndex: 0 }] as any, 2, 0), lesson.analysis, wrong);
+  assert.ok(lines.length >= 2);
+  for (const line of lines) assert.ok(line.urls?.length, line.text);
+  assert.deepEqual(lesson.speakAnalysis!.leadIn![0].urls, ["/v/3.mp3"]);
 });
