@@ -5,14 +5,29 @@ import type { CourseSummary } from "./api.ts";
 // How far a family got in a lesson. scene: the scene of its script they are on, counted from 0; -1 when there is
 // nothing to go on with (it was played to the end).
 export type FamilyPlace = { lessonId: string; scene: number; stars: number; finished: boolean; at: number };
-export type FamilyAccount = { signedIn: boolean; canSignIn: boolean; name: string; progress: FamilyPlace[] };
+// owned: the lessons it bought or was given. plusUntil: Lango Plus (ms, 0 without). coins: null when not known. store:
+// the parent app's address for buying a lesson for this family (storeLink).
+export type FamilyAccount = { signedIn: boolean; canSignIn: boolean; name: string; progress: FamilyPlace[]; owned: string[]; plusUntil: number; coins: number | null; store: string };
+export const NO_ACCOUNT: FamilyAccount = { signedIn: false, canSignIn: false, name: "", progress: [], owned: [], plusUntil: 0, coins: null, store: "" };
 
-// yes: it starts now. signIn: it is free now, for a family that signs in. soon: a free time is coming. shut: neither.
-export type LessonGate = "yes" | "signIn" | "soon" | "shut";
-export function lessonGate(course: CourseSummary, account: Pick<FamilyAccount, "signedIn" | "canSignIn">, now: number): LessonGate {
-  if (course.open !== false) return "yes";
+// yes: it starts now. signIn: it is free now, for a family that signs in. buy: with Lango Plus or coins, in the parent
+// app. soon: a free time is coming. shut: none of these.
+export type LessonGate = "yes" | "signIn" | "buy" | "soon" | "shut";
+type Who = Pick<FamilyAccount, "signedIn" | "canSignIn" | "owned" | "plusUntil">;
+export function lessonGate(course: CourseSummary, account: Who, now: number): LessonGate {
+  if (course.open !== false || ownsLesson(course, account)) return "yes";
   if (isFreeNow(course, now)) return account.signedIn ? "yes" : account.canSignIn ? "signIn" : "shut";
+  if (plusCovers(course, account, now)) return "yes";
+  if ((course.tier === "standard" || !!course.coins) && (account.signedIn || account.canSignIn)) return "buy";
   return course.freeFrom && course.freeFrom > now ? "soon" : "shut";
+}
+
+export const ownsLesson = (course: CourseSummary, account: Who) => !!course.lessonId && account.owned.includes(course.lessonId);
+export const plusCovers = (course: CourseSummary, account: Who, now: number) => course.tier === "standard" && account.plusUntil > now;
+
+// The parent app, opened on this lesson. `back`: on this same device, so it offers the way back here.
+export function storeLink(account: Pick<FamilyAccount, "store">, lessonId: string, lang: string, back = false): string {
+  return `${account.store}&lesson=${encodeURIComponent(lessonId)}&lang=${lang}${back ? "&back=1" : ""}`;
 }
 
 export function isFreeNow(course: CourseSummary, now: number): boolean {
@@ -56,7 +71,8 @@ export function firstLesson(lessons: CourseSummary[], account: FamilyAccount, no
   if (halfway) return { course: halfway, why: "resume" };
   const free = freeLesson(lessons, account, now);
   if (free) return { course: free, why: "free" };
-  return { course: pick(playable), why: "pick" };
+  // Nothing to play yet: one the family can get.
+  return { course: pick(playable.length ? playable : lessons.filter((item) => lessonGate(item, account, now) === "buy")), why: "pick" };
 }
 
 // One that is free now and this family has not finished; the one that ends first.

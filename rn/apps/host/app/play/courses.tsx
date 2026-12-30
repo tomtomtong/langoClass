@@ -1,5 +1,5 @@
-// The family host's Courses tab: the lessons anyone can play and the ones that are free at times, for a family that
-// signs in. One opens on its own page, where Start opens the room
+// The family host's Courses tab: the lessons anyone can play and the ones for a family that signs in: free at
+// times, or had with Lango Plus or coins. One opens on its own page, where Start opens the room
 // at once (no class to pick). A lesson's own link (/autoclass.html?lesson=…) lands here with it opened.
 import { useEffect } from "react";
 import { Animated, StyleSheet, View } from "react-native";
@@ -47,7 +47,9 @@ export default function FamilyCourses() {
   const steps = solo ? [t("play.solo2"), t("play.solo3")] : [t("play.how2"), t("play.how3")];
   const mode = picked?.solo && <PlayMode />;
   const countLine = (course: CourseSummary) => info(course).line;
-  const fullLine = (course: CourseSummary) => [info(course).badge, countLine(course)].filter(Boolean).join(" · ");
+  const fullLine = (course: CourseSummary) => info(course).full;
+  // The big one on top: a lesson to play now, or else one the family can get.
+  const heroOf = (list: CourseSummary[]) => todaysLesson(list.filter((course) => info(course).can && info(course).gate !== "buy")) || todaysLesson(list.filter((course) => info(course).can));
 
   if (phone) {
     if (picked)
@@ -123,7 +125,7 @@ export default function FamilyCourses() {
         <Slide style={StyleSheet.absoluteFill} pointerEvents="box-none">
           {!!lessons?.length && (
             <CourseRows
-              hero={todaysLesson(lessons.filter((course) => info(course).can))}
+              hero={heroOf(lessons)}
               heroLabel={t("library.pick")}
               rows={[{ key: "all", title: t("library.all"), courses: lessons }]}
               countLine={countLine}

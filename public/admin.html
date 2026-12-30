@@ -147,12 +147,12 @@
           <p class="error" id="family-error" role="alert"></p>
           <p class="status-msg" id="family-status" role="status"></p>
           <h3 class="admin-subhead">Lessons</h3>
-          <div class="paper"><table class="admin-table family-table"><thead><tr><th>Lesson</th><th>Who can play</th><th>One player</th><th>Shown</th><th>Now</th><th></th></tr></thead><tbody id="family-lessons"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+          <div class="paper"><table class="admin-table family-table"><thead><tr><th>Lesson</th><th>Who can play</th><th>Price (Lango Coin)</th><th>One player</th><th>Shown</th><th>Now</th><th></th></tr></thead><tbody id="family-lessons"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
           <form class="paper admin-filters" id="family-add" style="margin-top:1rem">
             <label class="field"><span>Add a lesson</span><select id="family-add-lesson" required><option value="">Choose a lesson</option></select></label>
             <button type="submit" class="btn primary small">Add</button>
           </form>
-          <p class="hint">Anyone: no sign-in needed. Free times only: a family signs in with its Lango parent account, and can start the lesson during the times below. Turn on “One player” only after playing the lesson alone from start to end.</p>
+          <p class="hint">Anyone: no sign-in needed. Plus or coins: free with Lango Plus, or bought once for the whole family. Coins only: a special lesson, bought even with Lango Plus; with no price it opens only in its free times. Families that bought a lesson keep it when you hide it or change its price. Turn on “One player” only after playing the lesson alone from start to end.</p>
           <h3 class="admin-subhead">Free times</h3>
           <form class="paper admin-filters" id="family-time">
             <label class="field" style="flex:1 1 100%"><span>Lesson</span><select id="family-time-lesson" required><option value="">Choose a lesson</option></select></label>
@@ -161,6 +161,22 @@
             <button type="submit" class="btn primary small">Schedule</button>
           </form>
           <div class="paper"><table class="admin-table"><thead><tr><th>Lesson</th><th>Starts</th><th>Ends</th><th>Status</th><th></th></tr></thead><tbody id="family-times"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+          <h2 style="margin-top:2rem">Families</h2>
+          <p class="error" id="family-find-error" role="alert"></p>
+          <p class="status-msg" id="family-find-status" role="status"></p>
+          <form class="paper admin-filters" id="family-find">
+            <label class="field" style="flex:1 1 16rem"><span>Parent’s email or phone number</span><input id="family-query" type="search" autocomplete="off" required /></label>
+            <button class="btn primary" type="submit">Find</button>
+          </form>
+          <div id="family-found" hidden>
+            <p id="family-who" style="margin:1rem 0"></p>
+            <div class="paper"><table class="admin-table"><thead><tr><th>Lesson</th><th>How</th><th>Since</th><th></th></tr></thead><tbody id="family-owned"></tbody></table></div>
+            <form class="paper admin-filters" id="family-gift" style="margin-top:1rem">
+              <label class="field"><span>Give a lesson</span><select id="family-gift-lesson" required><option value="">Choose a lesson</option></select></label>
+              <label class="field"><span>Why</span><input id="family-gift-reason" maxlength="200" autocomplete="off" required /></label>
+              <button class="btn primary" type="submit">Give</button>
+            </form>
+          </div>
         </section>
 
         <section id="screen-settings" class="screen">

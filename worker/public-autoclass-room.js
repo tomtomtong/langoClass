@@ -1,11 +1,11 @@
 // A class room with no teacher, for the lessons of playing at home (family-shelf.js): anyone who opens an open
-// one, or a signed-in family (family.js) that opens one in its free time, gets a waiting room with a QR code, people
+// one, or a signed-in family (family.js) that may play it, gets a waiting room with a QR code, people
 // scan in with their phones, and the big screen starts the class. There is no teacher or class, so nothing is
 // saved (scores, answers, practice) and the room is never linked to other places.
 //
 // POST   /api/autoclass/public-room { lessonId }  → 201 { roomId, hostKey }
 //        { lessonId, roomId, hostKey }: the room that is open plays this one next → 200. A lesson that may not
-//        start now is refused: 401 { code: "signIn" } or 403 { code: "shut" }.
+//        start now is refused: 401 { code: "signIn" }, 402 { code: "buy" } or 403 { code: "shut" }.
 // DELETE /api/autoclass/public-room { roomId, hostKey }  → ends the room
 //
 // The host key is a secret only the big screen that opened the room has: the room takes `host_session`
@@ -56,6 +56,7 @@ export async function handlePublicRoom(request, env, url) {
   const family = await familyOf(request, env, now);
   const allowed = await mayStart(env, lessonId, family, now);
   if (allowed === "signIn") return reply({ code: "signIn", message: "Sign in to play this lesson." }, 401);
+  if (allowed === "buy") return reply({ code: "buy", message: "This lesson needs Lango Plus or Lango Coin." }, 402);
   if (allowed !== "yes") return reply({ code: "shut", message: "This lesson is not open now." }, 403);
   const lesson = await readLesson(env, lessonId);
   if (!lesson?.script || lesson.takenDown) return reply({ message: "Lesson unavailable." }, 404);

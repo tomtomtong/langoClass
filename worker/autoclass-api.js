@@ -7,6 +7,8 @@
 //   POST /api/autoclass/lessons/:id/cleanup  teacher  remove old render folders now (autoclass-cleanup.js)
 //   GET  /api/autoclass/jobs/:jobId          teacher  render status (as the lecture video jobs)
 //   GET  /api/autoclass/lessons/:id/cues     anyone   the published cues, for /autoclass.html?lesson=<id>
+//   GET  /api/autoclass/lessons/:id/live     anyone   the script to play. Of a lesson sold to families (family-shelf.js),
+//        both are for teachers and the families that may play it
 //   PUT  /api/autoclass/lessons/:id/local-render/:renderId/files/<path>   teacher  one file of a render made
 //        on the teacher's own computer (scripts/autoclass-render-local.mjs): the video, mp3s, cues.json
 //   POST /api/autoclass/lessons/:id/local-render/:renderId/publish        teacher  point the lesson at it
@@ -32,6 +34,7 @@
 //
 // A render (POST .../render, body { maxTokens } optional) is charged when it starts: 402 when the
 // teacher has too few tokens, 409 when it would cost more than maxTokens. A failed job is refunded.
+import { mayReadLesson } from "./family-shelf.js";
 import { readAnswers } from "./answer-store.js";
 import { autoclassEnabled } from "./autoclass-page.js";
 import { json, readJson, requireAdmin, requireTeacher, sameId } from "./d1-store.js";
@@ -122,6 +125,10 @@ export async function handleAutoclassApi(request, env, url, ctx) {
   if (route.kind === "method") return json({ message: "Method not allowed." }, 405);
   if (route.id != null && !isLessonId(route.id)) return json({ message: "Lesson ids are 1–60 lowercase letters, digits or dashes." }, 400);
 
+  // A lesson families pay for is not read by just anyone who has its id.
+  if ((route.kind === "cues" || route.kind === "live") && !(await mayReadLesson(request, env, route.id))) {
+    return json({ code: "shut", message: "Sign in to play this lesson." }, 401);
+  }
   if (route.kind === "cues") return publishedCues(env, route.id);
   if (route.kind === "live") return liveLessonPayload(env, route.id, ctx);
   if (route.kind === "voice") return synthesizeLessonVoice(request, env, route.id);

@@ -1,7 +1,7 @@
 // The family signed in on this screen, and how far they got in each lesson. Signed in, the server keeps it, so another
 // device goes on from the same place; signed out, this device does, and hands it over at the next sign-in.
 import { useEffect, useSyncExternalStore } from "react";
-import { movedPlace, placeOf, type FamilyAccount, type FamilyPlace, type HostApi } from "@lango/core";
+import { NO_ACCOUNT, movedPlace, placeOf, type FamilyAccount, type FamilyPlace, type HostApi } from "@lango/core";
 import { FAMILY } from "./family.ts";
 import { useHostSession } from "./HostSession.tsx";
 import { loadJson, removeKey, saveJson } from "./storage";
@@ -10,7 +10,7 @@ const PLACES_KEY = "lango_play_places";
 const herePlaces = () => loadJson<FamilyPlace[]>(PLACES_KEY, []);
 
 type State = FamilyAccount & { ready: boolean };
-let state: State = { ready: false, signedIn: false, canSignIn: false, name: "", progress: FAMILY ? herePlaces() : [] };
+let state: State = { ...NO_ACCOUNT, ready: false, progress: FAMILY ? herePlaces() : [] };
 const listeners = new Set<() => void>();
 function set(next: State) {
   state = next;
@@ -18,9 +18,10 @@ function set(next: State) {
 }
 
 let loading: Promise<void> | null = null;
-export function loadAccount(api: HostApi): Promise<void> {
+// `fresh`: with what the parent app says now, while something is being bought there.
+export function loadAccount(api: HostApi, fresh = false): Promise<void> {
   loading ??= api
-    .family()
+    .family(fresh)
     .then(async (account) => {
       if (!account.signedIn) return set({ ...account, ready: true, progress: herePlaces() });
       // What was played here before signing in, where the account knows nothing newer.
@@ -55,12 +56,12 @@ export function savePlace(api: HostApi, lessonId: string, step: { scene: number 
   // One lost on the way is made up for by the next scene. A sign-in that has run out goes on on this device.
   api.saveFamilyPlace(lessonId, step).catch((err) => {
     if (err?.status !== 401) return;
-    set({ ...state, signedIn: false, name: "" });
+    set({ ...NO_ACCOUNT, ready: true, canSignIn: true, progress: state.progress });
     saveJson(PLACES_KEY, state.progress);
   });
 }
 
 export async function signOutFamily(api: HostApi) {
   await api.familySignOut();
-  set({ ...state, signedIn: false, canSignIn: true, name: "", progress: herePlaces() });
+  set({ ...NO_ACCOUNT, ready: true, canSignIn: true, progress: herePlaces() });
 }

@@ -3421,6 +3421,7 @@ html[data-cms-text-size] body { font-size: 1rem; }
 .admin-table td { padding: 0.85rem 0.8rem; border-top: 1px solid var(--line); vertical-align: top; }
 .admin-table .empty { text-align: center; padding: 1.5rem; }
 .family-table select { width: 11.5rem; }
+.family-table input[type="number"] { width: 6.5rem; min-height: 38px; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
 .admin-row { cursor: pointer; }
 .admin-row:hover, .admin-row:focus-visible { background: var(--wash); outline: none; }
 

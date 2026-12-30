@@ -29,6 +29,8 @@ import { speechLimit } from "./audio/speechRate.ts";
 import { playCountdownTick, playGoChime, playHandBell } from "./audio/sfx";
 import { doApplianceStep } from "./applianceFrame.ts";
 import { FAMILY } from "./family.ts";
+import { useHostSession } from "./HostSession.tsx";
+import { fetchLessonScript } from "./lessonScript.ts";
 
 // At home a lesson starts once its opening and this many scenes are ready.
 const SOON_SCENES = 2;
@@ -252,11 +254,14 @@ export function useAutoclass({
   );
 
   // ---- The lesson ----
+  const { user, origin } = useHostSession();
+  const teacher = useRef(user);
+  teacher.current = lessonOrigin === origin ? user : null;
   useEffect(() => {
     let alive = true;
     setStatus("loading");
     // The lesson plays from its script (no video): the virtual player walks its scenes.
-    fetch(`${lessonOrigin.replace(/\/$/, "")}/api/autoclass/lessons/${encodeURIComponent(lessonId)}/live`, { cache: "no-store" } as RequestInit)
+    fetchLessonScript(lessonOrigin, lessonId, teacher.current)
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data?.message || `No lesson "${lessonId}".`);

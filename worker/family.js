@@ -5,13 +5,16 @@
 //   POST /api/family/sign-in/claim    that screen, with its secret claimId, collects the sign-in once (a cookie)
 //   POST /api/family/sign-in/look     the parent app's server: is this code still waiting?
 //   POST /api/family/sign-in/confirm  the parent app's server: { code, familyId, name } once the parent said yes
-//   GET  /api/family/me               { signedIn, name, progress: [{ lessonId, scene, stars, finished, at }] }
+//   GET  /api/family/me               { signedIn, name, progress: [{ lessonId, scene, stars, finished, at }], owned: [lessonId],
+//                                       plusUntil, coins, store }; ?fresh=1 while waiting for something bought in the parent app
 //   PUT  /api/family/progress         { lessonId, scene } while playing, { lessonId, done: true, stars } at the end
 //   POST /api/family/sign-out
 //
-// `look` and `confirm` take FAMILY_LINK_SECRET, which only the two servers have; without it set, nobody can sign
-// in and the rest of the page works as before. The code may be seen by anyone; it reads nothing back on its own.
+// `look` and `confirm` are for the parent app's server only (family-link.js), as is /api/family/store (family-store.js).
+// The code may be seen by anyone; it reads nothing back on its own.
 import { readJson } from "./d1-store.js";
+import { FAMILY_ID, fromParentApp, parentApp, sha256, signInReady } from "./family-link.js";
+import { handleStoreLink, ownedLessons, plusOf } from "./family-store.js";
 import { normalizeCode, randomCode, randomId } from "./pairing.js";
 
 export const SIGN_IN_TTL_MS = 30 * 60 * 1000; // long enough to make an account and open the emailed link
@@ -19,15 +22,9 @@ export const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 // Codes that may be waiting across the site, so a script cannot fill the table.
 export const MAX_WAITING = 2000;
 const COOKIE = "lango_family";
-const PARENT_APP = "https://parent.lango.ai";
 const MAX_SCENES = 500;
 
 const reply = (body, status = 200, headers = {}) => Response.json(body, { status, headers: { "cache-control": "no-store", ...headers } });
-
-async function sha256(text) {
-  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text))));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 function cookieToken(request) {
   const found = (request.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=([0-9a-f]{64})(?:;|$)`));
@@ -36,19 +33,6 @@ function cookieToken(request) {
 
 function cookie(url, value, maxAge) {
   return `${COOKIE}=${value}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${url.protocol === "https:" ? "; Secure" : ""}`;
-}
-
-export function signInReady(env) {
-  return !!String(env?.FAMILY_LINK_SECRET || "").trim();
-}
-
-// The two hashes are the same length, so comparing them tells nothing about the secret.
-async function fromParentApp(request, env) {
-  if (!signInReady(env)) return false;
-  const [given, wanted] = await Promise.all([sha256(request.headers.get("x-family-link-secret") || ""), sha256(String(env.FAMILY_LINK_SECRET).trim())]);
-  let different = 0;
-  for (let i = 0; i < wanted.length; i += 1) different |= given.charCodeAt(i) ^ wanted.charCodeAt(i);
-  return different === 0;
 }
 
 // The family this screen is signed in as, or null.
@@ -71,6 +55,9 @@ export async function handleFamilyApi(request, env, url, now = Date.now()) {
     return at.endsWith("look") ? look(request, env, now) : confirm(request, env, now);
   }
 
+  const store = await handleStoreLink(request, env, at, now);
+  if (store) return store;
+
   // The rest is for this site's own page, which sends the cookie.
   const origin = request.headers.get("origin");
   if (method !== "GET" && origin && origin !== url.origin) return reply({ message: "Invalid origin." }, 403);
@@ -81,7 +68,7 @@ export async function handleFamilyApi(request, env, url, now = Date.now()) {
     if (token) await env.DB.prepare("DELETE FROM family_sessions WHERE token_hash = ?").bind(await sha256(token)).run();
     return reply({ ok: true }, 200, { "set-cookie": cookie(url, "", 0) });
   }
-  if (at === "GET me") return me(request, env, now);
+  if (at === "GET me") return me(request, env, url, now);
   if (at === "PUT progress") return saveProgress(request, env, now);
   return reply({ message: "Not found." }, 404);
 }
@@ -101,8 +88,7 @@ async function start(env, now) {
       .bind(code, claimId, now, now + SIGN_IN_TTL_MS)
       .run();
     if (!meta?.changes) continue;
-    const app = String(env.PARENT_APP_ORIGIN || PARENT_APP).replace(/\/+$/, "");
-    return reply({ ok: true, code, claimId, url: `${app}/?class=${code}`, expiresIn: SIGN_IN_TTL_MS / 1000 });
+    return reply({ ok: true, code, claimId, url: `${parentApp(env)}/?class=${code}`, expiresIn: SIGN_IN_TTL_MS / 1000 });
   }
   return reply({ message: "Could not make a code. Try again." }, 503);
 }
@@ -118,7 +104,7 @@ async function confirm(request, env, now) {
   const body = (await readJson(request)) || {};
   const code = normalizeCode(body.code);
   const familyId = String(body.familyId || "");
-  if (!/^[A-Za-z0-9_-]{16,64}$/.test(familyId)) return reply({ message: "Unknown family." }, 400);
+  if (!FAMILY_ID.test(familyId)) return reply({ message: "Unknown family." }, 400);
   if (!code) return reply({ status: "expired" });
   const { meta } = await env.DB.prepare("UPDATE family_sign_ins SET family_id = ?, name = ? WHERE code = ? AND family_id IS NULL AND expires_at > ?")
     .bind(familyId, String(body.name || "").trim().slice(0, 40), code, now)
@@ -142,12 +128,20 @@ async function claim(request, env, url, now) {
   return reply({ status: "done", name: row.name || "" }, 200, { "set-cookie": cookie(url, token, SESSION_TTL_MS / 1000) });
 }
 
-async function me(request, env, now) {
+async function me(request, env, url, now) {
   const family = await familyOf(request, env, now);
   if (!family) return reply({ signedIn: false, canSignIn: signInReady(env), progress: [] });
-  const { results } = await env.DB.prepare("SELECT lesson_id, scene, stars, finished_at, updated_at FROM family_progress WHERE family_id = ? ORDER BY updated_at DESC LIMIT 200").bind(family.familyId).all();
+  const [{ results }, owned, plan, mark] = await Promise.all([
+    env.DB.prepare("SELECT lesson_id, scene, stars, finished_at, updated_at FROM family_progress WHERE family_id = ? ORDER BY updated_at DESC LIMIT 200").bind(family.familyId).all(),
+    ownedLessons(env, family.familyId),
+    plusOf(env, family.familyId, { fresh: url.searchParams.get("fresh") === "1", now }),
+    sha256(family.familyId),
+  ]);
   const progress = (results || []).map((row) => ({ lessonId: row.lesson_id, scene: row.scene, stars: row.stars, finished: !!row.finished_at, at: row.updated_at }));
-  return reply({ signedIn: true, canSignIn: true, name: family.name, progress });
+  // Where a lesson is bought: the page adds &lesson=<id>. `family` lets the parent app tell that the parent who opened it
+  // is signed in as somebody else; it is a hash's first letters, no use for anything else.
+  const store = `${parentApp(env)}/?family=${mark.slice(0, 10)}`;
+  return reply({ signedIn: true, canSignIn: true, name: family.name, progress, owned, ...plan, store });
 }
 
 async function saveProgress(request, env, now) {
