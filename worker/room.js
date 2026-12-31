@@ -24,7 +24,9 @@ import { logClassActivity, logRuntime, noteHost, roomEventUsage } from "./lango-
 import { activityEntries, liveRoom, presenceOf } from "./class-activity.js";
 import { readLesson } from "./autoclass-lessons.js";
 import { isLessonId } from "../lib/autoclass-script.mjs";
+import { endPlay, takeAi } from "./family-usage.js";
 import { publicRoomRefusal } from "./public-autoclass-room.js";
+import { removeRoom } from "./room-index.js";
 
 async function lessonVoiceOptions(env, job, language = job.language) {
   const lessonId = job.lesson?.id;
@@ -82,19 +84,57 @@ export class RoomDurableObject extends DurableObject {
 
   // A no-login room for one lesson (public-autoclass-room.js): no teacher or class, the phones in the lesson's
   // language, and a host key the big screen must show to run it.
-  openPublic({ roomId, hostKey, lessonId, title, uiLocale }) {
+  openPublic({ roomId, hostKey, lessonId, playId, title, uiLocale }) {
     const state = createRoomState({ roomId, teacherId: "", classItem: { name: title }, uiLocale });
-    state.publicRoom = { hostKey: String(hostKey), lessonId: String(lessonId) };
+    state.publicRoom = { hostKey: String(hostKey), lessonId: String(lessonId), playId };
     this.ctx.storage.sql.exec("DELETE FROM audio");
     this.#write(state);
     return summarize(state);
   }
 
-  // The big screen that opened a public room ends it.
-  async closePublic(hostKey) {
+  // What a public room plays now and how many are in it, for the big screen that opened it. playId: its row in
+  // family_plays (family-usage.js).
+  publicPlay(hostKey) {
     const state = this.#read();
-    if (!state?.publicRoom || state.publicRoom.hostKey !== String(hostKey)) return { ok: false };
+    if (!state?.publicRoom || state.closed || state.publicRoom.hostKey !== String(hostKey)) return { ok: false };
+    return { ok: true, playId: state.publicRoom.playId, players: state.session?.participants?.length || 0 };
+  }
+
+  // That screen plays another lesson in the same room.
+  async nextPublic({ hostKey, lessonId, playId }) {
+    const before = this.publicPlay(hostKey);
+    if (!before.ok) return before;
+    await this.#endPlay(before);
+    const state = this.#read();
+    if (!state?.publicRoom || state.closed) return { ok: false };
+    state.publicRoom = { ...state.publicRoom, lessonId: String(lessonId), playId };
+    this.#write(state);
+    return { ok: true };
+  }
+
+  // And it ends the room.
+  async closePublic(hostKey) {
+    const play = this.publicPlay(hostKey);
+    if (!play.ok) return play;
+    await this.#endPlay(play);
     return this.close("Session ended");
+  }
+
+  // Nobody ended it: the hourly clean-up does, so no recording stays behind (family-usage.js).
+  async expirePublic() {
+    const state = this.#read();
+    if (!state?.publicRoom) return { ok: true };
+    return this.close("Session ended");
+  }
+
+  async #endPlay({ playId, players }) {
+    await endPlay(this.env, playId, { players }).catch((error) => logRuntime(this.env, this.ctx, "family_usage_failed", error));
+  }
+
+  // A public room's use of the AI has limits (family-usage.js); a teacher's class has none here.
+  async #mayUseAi(kind) {
+    const pub = this.#read()?.publicRoom;
+    return !pub || takeAi(this.env, pub.playId, kind);
   }
 
   syncRoster(classItem) {
@@ -230,7 +270,14 @@ export class RoomDurableObject extends DurableObject {
           return;
         }
       }
-      if (check.practice) {
+      const hears = !String(incoming.data?.audioBase64 || "").trim() || (await this.#mayUseAi("recordings"));
+      if (!hears && (check.practice || check.warmup)) {
+        // It still counts as a go, as when the marking fails.
+        incoming = { ...incoming, data: { text: "", hadAudio: true } };
+      } else if (!hears) {
+        send(ws, { t: "ack", id: incoming.id, data: { ok: false, errorCode: "limit", error: "Tommy has listened a lot today. He can listen again tomorrow." } });
+        return;
+      } else if (check.practice) {
         // "Say it with me" is marked on pronunciation, not transcribed, and the recording is not kept.
         incoming = { ...incoming, data: await this.#practiceScore(incoming.data, check) };
       } else {
@@ -291,6 +338,14 @@ export class RoomDurableObject extends DurableObject {
     }
     if (!state?.timer) return;
     const result = applyRoomTimer(state, Date.now(), this.#caps(state));
+    if (result.state?.publicRoom && result.state.session?.status === "ended") {
+      // The big screen has gone. Nobody comes back to a room at home, so its recordings go now.
+      await this.#endPlay({ playId: state.publicRoom.playId, players: state.session.participants?.length || 0 });
+      const roomId = state.session.roomId;
+      await this.close("Host connection lost");
+      await removeRoom(this.env, roomId).catch(() => {});
+      return;
+    }
     if (result.state?.session?.status === "ended") await this.#leaveGroup(result.state);
     if (result.state) this.#write(result.state);
     await this.#deliver(result, {});
@@ -330,6 +385,8 @@ export class RoomDurableObject extends DurableObject {
   }
 
   async #runJob(job) {
+    // Every kind of answer has a way to go on without it, as when the model does not reply.
+    if (!(await this.#mayUseAi("replies"))) return { ok: false, error: "Not available just now." };
     try {
       const env = await withSettings(this.env);
       if (["question-tts", "buzz-topic", "buzz-announce", "open-topic"].includes(job.kind)) {

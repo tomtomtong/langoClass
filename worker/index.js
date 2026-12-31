@@ -14,6 +14,7 @@ import { handleModelRequest } from "./models.js";
 import { handleVideoRequest } from "./video.js";
 import { handleAutoclassApi, warmRecentLessonVoices } from "./autoclass-api.js";
 import { handleFamilyApi } from "./family.js";
+import { cleanFamilyData } from "./family-usage.js";
 import { handleFamilyShelf } from "./family-shelf.js";
 import { handlePublicLessons } from "./public-autoclass-lessons.js";
 import { handlePublicRoom } from "./public-autoclass-room.js";
@@ -256,7 +257,7 @@ export default {
   },
 
   // Cron triggers (wrangler.jsonc "triggers"). Hourly: remove autoclass renders nobody plays, voice lessons saved lately, keep
-  // the autoclass picture library up to date, and send wallet grants that are still waiting.
+  // the autoclass picture library up to date, clear what playing at home left, and send wallet grants that are still waiting.
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(
       cleanAllRenders(env)
@@ -274,6 +275,12 @@ export default {
       refreshLibrary(env)
         .then((summary) => console.log(JSON.stringify({ message: "autoclass_media_run", ...summary })))
         .catch((error) => logRuntime(env, ctx, "autoclass_media_failed", error))
+    );
+    // And what playing at home leaves behind (family-usage.js).
+    ctx.waitUntil(
+      cleanFamilyData(env)
+        .then((summary) => console.log(JSON.stringify({ message: "family_clean_run", ...summary })))
+        .catch((error) => logRuntime(env, ctx, "family_clean_failed", error))
     );
     // And Lango 3.0 wallet grants a room could not send (reward-grants.js); nothing while rewards are off.
     ctx.waitUntil(

@@ -56,12 +56,12 @@ export function savePlace(api: HostApi, lessonId: string, step: { scene: number 
   // One lost on the way is made up for by the next scene. A sign-in that has run out goes on on this device.
   api.saveFamilyPlace(lessonId, step).catch((err) => {
     if (err?.status !== 401) return;
-    set({ ...NO_ACCOUNT, ready: true, canSignIn: true, progress: state.progress });
+    set({ ...NO_ACCOUNT, privacy: state.privacy, ready: true, canSignIn: true, progress: state.progress });
     saveJson(PLACES_KEY, state.progress);
   });
 }
 
 export async function signOutFamily(api: HostApi) {
   await api.familySignOut();
-  set({ ...NO_ACCOUNT, ready: true, canSignIn: true, progress: herePlaces() });
+  set({ ...NO_ACCOUNT, privacy: state.privacy, ready: true, canSignIn: true, progress: herePlaces() });
 }

@@ -146,6 +146,10 @@
           <div class="screen-head"><div><h2>Play at home</h2><p class="hint">The lessons families see at <a href="/host-next/play" target="_blank" rel="noopener">class.lango.ai/host-next/play</a>, and when each one is free. All times are Hong Kong time.</p></div></div>
           <p class="error" id="family-error" role="alert"></p>
           <p class="status-msg" id="family-status" role="status"></p>
+          <div class="paper admin-filters">
+            <label class="field"><span>How it is used</span><select id="family-days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+          </div>
+          <div id="family-report"><p class="hint">Loading…</p></div>
           <h3 class="admin-subhead">Lessons</h3>
           <div class="paper"><table class="admin-table family-table"><thead><tr><th>Lesson</th><th>Who can play</th><th>Price (Lango Coin)</th><th>One player</th><th>Shown</th><th>Now</th><th></th></tr></thead><tbody id="family-lessons"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
           <form class="paper admin-filters" id="family-add" style="margin-top:1rem">
@@ -176,6 +180,8 @@
               <label class="field"><span>Why</span><input id="family-gift-reason" maxlength="200" autocomplete="off" required /></label>
               <button class="btn primary" type="submit">Give</button>
             </form>
+            <p class="hint" style="margin-top:1rem">When a parent asks for their data to be deleted, delete it here too: sign-ins, progress, and the lessons they have. The totals above stay, with no family on them. Their account, coins and plan are in the parent app.</p>
+            <button type="button" class="btn small cms-danger" id="family-forget">Delete this family’s data</button>
           </div>
         </section>
 

@@ -93,6 +93,8 @@ type HostSessionValue = {
   // Where the open family lesson goes on from, kept as it plays, so a reload does too.
   lessonFrom: number;
   setLessonFrom(scene: number): void;
+  // The family host counts a lesson that was played to its end.
+  finishFamily(): void;
   // The open family room is a solo player's.
   openSolo: boolean;
   endRoom(): Promise<void>;
@@ -262,14 +264,19 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
   const openFamily = useCallback(
     async (next: CourseSummary, solo = false, from = 0) => {
       if (!next.lessonId) return;
-      if (!roomId || seat.solo !== solo || Date.now() - seat.openedAt > FAMILY_ROOM_MAX_MS) {
-        const opened = await api.openPublicRoom(next.lessonId);
-        if (roomId) await endRoom();
+      const same = !!roomId && seat.solo === solo && Date.now() - seat.openedAt <= FAMILY_ROOM_MAX_MS;
+      // The room may have ended on the server while this screen was away: then a new one.
+      const kept = same && (await api.openPublicRoom(next.lessonId, solo, { roomId, hostKey: seat.hostKey }).catch((err) => {
+        if (err?.code !== "gone") throw err;
+        return null;
+      }));
+      if (kept) setSeat((prev) => ({ ...prev, from }));
+      else {
+        const opened = await api.openPublicRoom(next.lessonId, solo);
+        // One that has gone needs no ending, and the lesson page stays where it is.
+        if (roomId && !same) await endRoom();
         setSeat({ hostKey: opened.hostKey, openedAt: Date.now(), solo, from });
         setRoomId(opened.roomId);
-      } else {
-        await api.openPublicRoom(next.lessonId, { roomId, hostKey: seat.hostKey });
-        setSeat((prev) => ({ ...prev, from }));
       }
       setCourse(next);
     },
@@ -277,6 +284,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
   );
 
   const setLessonFrom = useCallback((from: number) => setSeat((prev) => ({ ...prev, from })), []);
+  const finishFamily = useCallback(() => void (roomId && api.finishPublicRoom(roomId, seat.hostKey).catch(() => {})), [api, roomId, seat.hostKey]);
 
   const signOut = useCallback(async () => {
     await endRoom();
@@ -306,7 +314,7 @@ export function HostSessionProvider({ children }: { children: ReactNode }) {
     return createI18n({ locale, messages: MESSAGES, overlays: [prefs.elderly ? elderlyMessages[locale] : undefined, FAMILY ? familyMessages[locale] : undefined] });
   }, [prefs.locale, prefs.elderly]);
 
-  const value: HostSessionValue = { origin, api, user, prefs, phoneLook, setPrefs, signIn, signOut, classItem, course, setCourse, last, setLastTab, openRoom, openFamily, openSolo: seat.solo, lessonFrom: seat.from, setLessonFrom, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
+  const value: HostSessionValue = { origin, api, user, prefs, phoneLook, setPrefs, signIn, signOut, classItem, course, setCourse, last, setLastTab, openRoom, openFamily, openSolo: seat.solo, lessonFrom: seat.from, setLessonFrom, finishFamily, endRoom, room, run, quiz, buzz, open, startExercise, startBusy, startError, progressVersion };
   return (
     <HostSessionContext.Provider value={value}>
       <ThemeProvider variant={prefs.elderly ? "hk-elderly" : "default"}>

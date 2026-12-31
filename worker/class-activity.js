@@ -2,7 +2,7 @@
 // states (class opened, started or ended, teacher or a student going on or
 // offline), and the live "classes open now" view grouped by school. Logged
 // events name students by school student code only; the live view, which is
-// read on demand and never stored, also gives their names.
+// read on demand and never stored, also gives their names (not of people playing at home).
 
 // The parts of a room state that activity is read from.
 export function presenceOf(state) {
@@ -78,7 +78,7 @@ export function liveRoom(state) {
     roster_count: (session.studentList || []).length,
     offline: participants
       .filter((item) => item.online === false)
-      .map((item) => ({ student: studentRef(state, item.userId), name: studentName(state, item), since: item.offlineSince || null })),
+      .map((item) => ({ student: studentRef(state, item.userId), name: state.publicRoom ? "" : studentName(state, item), since: item.offlineSince || null })),
     course_name: session.courseName || "",
     activity: state.game ? "quiz" : state.buzz ? "buzz_in" : state.open ? "everyone_answers" : "",
     created_at: session.createdAt || null,

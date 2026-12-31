@@ -4,7 +4,8 @@ import { writeLesson } from "./autoclass-lessons.js";
 import { SESSION_TTL_MS, SIGN_IN_TTL_MS, handleFamilyApi } from "./family.js";
 import { handleFamilyShelf } from "./family-shelf.js";
 import { handlePublicLessons } from "./public-autoclass-lessons.js";
-import { FAMILY_PLAYS_PER_DAY, handlePublicRoom } from "./public-autoclass-room.js";
+import { LIMITS } from "./family-usage.js";
+import { handlePublicRoom } from "./public-autoclass-room.js";
 import { memoryD1 } from "./test-env.js";
 
 const T0 = Date.now();
@@ -14,7 +15,7 @@ const FAMILY = "a1b2c3d4e5f6a7b8c9d0";
 const LESSON = "animal-homes";
 
 async function setup(t, vars = {}) {
-  const rooms = { getByName: () => ({ openPublic: async () => ({}), read: async () => null }) };
+  const rooms = { getByName: () => ({ openPublic: async () => ({}), nextPublic: async () => ({ ok: true }), read: async () => null }) };
   const env = { DB: memoryD1(), ROOM: rooms, FAMILY_LINK_SECRET: SECRET, CMS_API_BASE: `https://cms-${Math.random()}.test`, ...vars };
   await writeLesson(env, { id: LESSON, teacherId: 7, script: { id: LESSON, title: "Animal homes", voice: { language: "en-US" }, scenes: [{}, {}, {}] } });
   await writeLesson(env, { id: "christmas-japanese-english", script: { id: "christmas-japanese-english", title: "Christmas", scenes: [{}] } });
@@ -50,8 +51,9 @@ test("a parent confirms the code in the parent app, and only that screen is sign
   assert.equal(done.body.status, "done");
   assert.match(done.setCookie, /HttpOnly; SameSite=Lax; .*Secure/);
   assert.equal((await claim()).body.status, "expired");
-  const { store, ...me } = (await family("GET", "me", { cookie: done.cookie })).body;
+  const { store, privacy, ...me } = (await family("GET", "me", { cookie: done.cookie })).body;
   assert.deepEqual(me, { signedIn: true, canSignIn: true, name: "Mia", progress: [], owned: [], plusUntil: 0, coins: null });
+  assert.equal(privacy, "http://localhost:5173/privacy");
   assert.match(store, /^http:\/\/localhost:5173\/\?family=[0-9a-f]{10}$/);
   assert.equal(store.includes(FAMILY), false);
   const kept = JSON.stringify(env.DB.raw.prepare("SELECT * FROM family_sessions").all());
@@ -76,7 +78,7 @@ test("with no secret set nobody can sign in, and the page is told so", async (t)
   const { family } = await setup(t, { FAMILY_LINK_SECRET: "" });
   assert.equal((await family("POST", "sign-in/start")).status, 503);
   assert.equal((await family("POST", "sign-in/confirm", { "x-family-link-secret": "", body: { code: "ABCDEFGH", familyId: FAMILY } })).status, 403);
-  assert.deepEqual((await family("GET", "me")).body, { signedIn: false, canSignIn: false, progress: [] });
+  assert.deepEqual((await family("GET", "me")).body, { signedIn: false, canSignIn: false, progress: [], privacy: "https://parent.lango.ai/privacy" });
 });
 
 test("signing out ends that screen only, and another site cannot do it", async (t) => {
@@ -148,7 +150,7 @@ test("a family starts so many lessons a day", async (t) => {
   const { env, room, signIn } = await setup(t);
   const cookie = await signIn();
   const add = env.DB.raw.prepare("INSERT INTO family_plays (family_id, lesson_id, started_at) VALUES (?, 'x', ?)");
-  for (let i = 0; i < FAMILY_PLAYS_PER_DAY; i += 1) add.run(FAMILY, Date.now() - i);
+  for (let i = 0; i < LIMITS.familyPlaysPerDay; i += 1) add.run(FAMILY, Date.now() - i);
   const res = await room({ lessonId: "christmas-japanese-english" }, cookie);
   assert.deepEqual([res.status, res.body.code], [429, "limit"]);
   assert.equal((await room({ lessonId: "christmas-japanese-english" }, await signIn("another-family-0001"))).status, 201);

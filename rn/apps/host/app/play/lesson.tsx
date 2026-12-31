@@ -15,7 +15,7 @@ import { LessonStage } from "../autoclass.tsx";
 
 export default function FamilyLesson() {
   const { t } = useI18n();
-  const { api, room, course, origin, phoneLook, run, endRoom, openSolo, lessonFrom, setLessonFrom } = useHostSession();
+  const { api, room, course, origin, phoneLook, run, endRoom, openSolo, lessonFrom, setLessonFrom, finishFamily } = useHostSession();
   const { data: lessons } = useFamilyLessons();
   const { open, start, opening, error } = useStartFamily();
   const { info } = useLessonInfo();
@@ -28,6 +28,7 @@ export default function FamilyLesson() {
   const place = (step: { scene: number } | { tally: Autoclass.SoloTally | null }) => {
     const done = "tally" in step;
     setLessonFrom(done ? 0 : step.scene);
+    if (done) finishFamily();
     // Stars are for the whole lesson played alone.
     savePlace(api, lessonId, done ? { stars: openSolo && step.tally?.total ? Autoclass.soloStars(step.tally) : 0 } : step);
   };

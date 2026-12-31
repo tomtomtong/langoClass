@@ -8,12 +8,14 @@
 //        often it is sent, and one family gets a lesson once.
 //
 //   POST /api/family-shelf/families          admin  { query } an email or a phone number, or { familyId }
+//   POST /api/family-shelf/families/:id/forget  admin  deletes what this site keeps about it (family-usage.js)
 //   POST /api/family-shelf/gifts             admin  { familyId, lessonId, reason }
 //   POST /api/family-shelf/owned/:id/end     admin  { reason } takes a gift back, or refunds a bought one
 import { lessonCover, lessonEmoji } from "./autoclass-api.js";
 import { readLesson } from "./autoclass-lessons.js";
 import { readJson } from "./d1-store.js";
 import { FAMILY_ID, askParentApp, fromParentApp } from "./family-link.js";
+import { forgetFamily } from "./family-usage.js";
 
 export const TIERS = ["standard", "special"];
 export const MAX_COINS = 100000;
@@ -124,6 +126,7 @@ export async function handleStoreAdmin(request, env, { kind, id, act }, admin, n
   if (request.method.toUpperCase() !== "POST") return reply({ message: "Not found." }, 404);
   const body = (await readJson(request)) || {};
   if (kind === "families" && !id) return findFamily(env, body, now);
+  if (kind === "families" && FAMILY_ID.test(id || "") && act === "forget") return forgetFamily(env, id, admin, now);
   if (kind === "gifts" && !id) return give(env, body, admin, now);
   if (kind === "owned" && id && act === "end") return endOwned(env, id, body, admin, now);
   return reply({ message: "Not found." }, 404);

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { writeLesson } from "./autoclass-lessons.js";
-import { PUBLIC_ROOMS_PER_HOUR, PUBLIC_ROOM_LIFETIME_MS, handlePublicRoom, publicRoomLocale, publicRoomRefusal } from "./public-autoclass-room.js";
+import { LIMITS, PUBLIC_ROOM_LIFETIME_MS } from "./family-usage.js";
+import { handlePublicRoom, publicRoomLocale, publicRoomRefusal } from "./public-autoclass-room.js";
 import { applyRoomEvent } from "./room-events.js";
 import { createRoomState } from "./room-state.js";
 import { memoryD1 } from "./test-env.js";
@@ -75,10 +76,17 @@ test("only the host key ends the room", async () => {
   assert.equal(env.ROOM.rooms.get(roomId).open, false);
 });
 
-test("public rooms are capped per hour across the site", async () => {
-  const { call } = await setup();
-  for (let i = 0; i < PUBLIC_ROOMS_PER_HOUR; i += 1) assert.equal((await call("POST", { lessonId: LESSON })).status, 201);
-  assert.equal((await call("POST", { lessonId: LESSON })).status, 429);
+test("lessons with no sign-in are capped for one address, and across the site", async () => {
+  const { env, call } = await setup();
+  const from = (address) => call("POST", { lessonId: LESSON }, { "cf-connecting-ip": address });
+  for (let i = 0; i < LIMITS.visitorPlaysPerHour; i += 1) assert.equal((await from("203.0.113.7")).status, 201);
+  assert.equal((await from("203.0.113.7")).status, 429);
+  assert.equal((await from("203.0.113.8")).status, 201, "somebody else still plays");
+  const kept = JSON.stringify(env.DB.raw.prepare("SELECT * FROM family_plays").all());
+  assert.equal(kept.includes("203.0.113"), false, "no address is kept");
+  const add = env.DB.raw.prepare("INSERT INTO family_plays (family_id, lesson_id, started_at, signed_in) VALUES ('', 'x', ?, 0)");
+  for (let i = 0; i < LIMITS.openPlaysPerHour; i += 1) add.run(Date.now());
+  assert.equal((await from("203.0.113.9")).status, 429);
 });
 
 test("a public room takes the big screen only with its host key, and is never linked", () => {
