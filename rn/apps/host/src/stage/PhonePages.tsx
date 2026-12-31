@@ -16,7 +16,7 @@ import { setSound, useSound } from "../sound.ts";
 import { E, Press, SHADOW } from "../tabs/elderly.tsx";
 import { TAB_ORDER, TAB_PATHS } from "../tabs/travel.tsx";
 import { useBackButton } from "../tv.ts";
-import { useAccountCard } from "../accountCard.ts";
+import { useAccountCard, usePrivacy } from "../accountCard.ts";
 import { PlayMode } from "./PlayMode.tsx";
 import { Poster } from "./Poster.tsx";
 import { BACKGROUNDS, C, T } from "./kit.tsx";
@@ -208,6 +208,7 @@ export function PhoneSettings({ onBack }: { onBack?: () => void }) {
     </View>
   );
   const account = useAccountCard();
+  const privacy = usePrivacy();
   return (
     <PhonePage tab="account" title={t("settings.title")} onBack={onBack}>
       {account && (
@@ -233,6 +234,7 @@ export function PhoneSettings({ onBack }: { onBack?: () => void }) {
       </View>
       {onOff("elderly", t("settings.theme.title"), prefs.elderly, (elderly) => setPrefs({ elderly }))}
       {onOff("audio-isolation", t("settings.audioIsolation.title"), prefs.audioIsolation, (audioIsolation) => setPrefs({ audioIsolation }))}
+      {privacy && <PhoneButton label={t("play.privacy")} onPress={privacy} quiet testID="privacy" />}
     </PhonePage>
   );
 }

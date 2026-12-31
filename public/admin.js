@@ -692,6 +692,50 @@
     }
   }
 
+  // How it is used (worker/family-usage.js). Numbers only: no names, answers or recordings are kept.
+  const LIMIT_NAMES = {
+    family_plays: "lessons a day for one family",
+    visitor_plays: "lessons an hour from one address, not signed in",
+    open_plays: "lessons an hour for everyone not signed in",
+    open_recordings: "recordings a day for everyone not signed in",
+    lesson_recordings: "recordings in one lesson",
+    day_recordings: "recordings a day for one family",
+    lesson_replies: "AI answers in one lesson",
+    day_replies: "AI answers a day for one family",
+  };
+  async function loadReport() {
+    try {
+      const r = await api(`/api/family-shelf/report?days=${$("#family-days").value}`);
+      if (!lessonList) await loadLessons();
+      const n = (value) => Number(value || 0).toLocaleString("en-GB");
+      const share = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
+      const each = (part, whole) => (whole ? (part / whole).toFixed(1) : "–");
+      const table = (heads, rows) => `<div class="paper" style="margin-top:1rem;overflow-x:auto"><table class="admin-table"><thead><tr>${heads.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      const { total: all, ways } = r;
+      const limits = Object.entries(r.limits).map(([kind, times]) => `${esc(LIMIT_NAMES[kind] || kind)}: ${n(times)}`);
+      const facts = [
+        ["Lessons started", n(all.starts), `${n(all.starts - all.signedIn)} not signed in, ${n(all.signedIn)} signed in. One player: ${n(all.solo)}`],
+        ["Played to the end", share(all.finished, all.starts), `${n(all.finished)} of ${n(all.starts)}`],
+        ["How they could play", "", `Open to everyone ${n(ways.open)}, free time ${n(ways.free)}, Lango Plus ${n(ways.plus)}, bought or given ${n(ways.owned)}`],
+        ["Families that played", n(all.families), "Signed in"],
+        ["New families", n(r.families.added), `Of them, ${n(r.families.addedBought)} bought a lesson and ${n(r.families.addedPlus)} have Lango Plus now (free trials count)`],
+        ["Lessons bought", n(r.bought.n), `${n(r.bought.coins)} Lango Coin. Refunds: ${n(r.refunds.n)} (${n(r.refunds.coins)})`],
+        ["AI use in a lesson", each(all.recordings, all.starts), `recordings listened to on average, and ${each(all.replies, all.starts)} AI answers. In total ${n(all.recordings)} and ${n(all.replies)}`],
+        ["Stopped by a limit", limits.length ? "" : "Never", limits.join("<br>")],
+      ];
+      const lessons = r.lessons.map((l) => [`<strong>${esc(familyTitle(l.lessonId))}</strong>`, n(l.starts), share(l.finished, l.starts), each(l.recordings, l.starts), each(l.replies, l.starts), n(l.bought)]);
+      const days = r.daily.filter((d) => d.starts || d.families).reverse().map((d) => [esc(d.day), n(d.starts), share(d.finished, d.starts), n(d.families)]);
+      $("#family-report").innerHTML =
+        table(["", "", ""], facts.map(([what, value, more]) => [what, `<strong>${value}</strong>`, more])).replace(/<thead>.*?<\/thead>/, "") +
+        (lessons.length ? table(["Lesson", "Started", "To the end", "Recordings each", "AI answers each", "Bought"], lessons) : "") +
+        (days.length ? `<details style="margin-top:1rem"><summary>Day by day</summary>${table(["Day", "Started", "To the end", "New families"], days)}</details>` : "");
+    } catch (err) {
+      if (err.status === 401) return signOut();
+      $("#family-report").innerHTML = `<p class="error">${esc(err.message)}</p>`;
+    }
+  }
+  $("#family-days").addEventListener("change", loadReport);
+
   function renderFamily() {
     const onShelf = new Set(family.lessons.map((l) => l.lessonId));
     const running = (id) => family.freeTimes.find((time) => time.lessonId === id && time.startsAt <= family.now && time.endsAt > family.now);
@@ -812,6 +856,14 @@
     renderFound();
     onFamily(() => findFamily({ query: $("#family-query").value }), "");
   });
+  $("#family-forget").addEventListener("click", async () => {
+    const who = family.found?.family;
+    if (!who || !window.confirm(`Delete what Lango Class keeps about ${who.name || who.contact || "this family"}? Their lessons go too, bought ones included, with no refund. This cannot be undone.`)) return;
+    const done = await onFamily(() => api(`/api/family-shelf/families/${encodeURIComponent(who.familyId)}/forget`, { method: "POST", body: "{}" }), "Deleted.");
+    if (!done) return;
+    family.found = null;
+    renderFound();
+  });
   $("#family-gift").addEventListener("submit", async (e) => {
     e.preventDefault();
     const { familyId } = family.found.family;
@@ -847,7 +899,7 @@
     if (screen === "logs") loadLogs();
     if (screen === "lessons") loadLessons();
     if (screen === "tokens") loadTokens();
-    if (screen === "family") loadFamily();
+    if (screen === "family") loadFamily().then(loadReport);
   }
 
   let settingsLoaded = false;

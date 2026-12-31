@@ -297,10 +297,14 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
       }));
     },
     // `room`: the open one, which plays this lesson next. Either way the server says whether the lesson may start now.
-    async openPublicRoom(lessonId: string, room?: { roomId: string; hostKey: string }): Promise<{ roomId: string; hostKey: string }> {
-      const data = await call("/api/autoclass/public-room", { method: "POST", body: { lessonId, ...room } });
+    async openPublicRoom(lessonId: string, solo: boolean, room?: { roomId: string; hostKey: string }): Promise<{ roomId: string; hostKey: string }> {
+      const data = await call("/api/autoclass/public-room", { method: "POST", body: { lessonId, solo, ...room } });
       if (!data?.roomId || !data?.hostKey) throw new ApiError("The server did not open a room.", 200);
       return { roomId: String(data.roomId), hostKey: String(data.hostKey) };
+    },
+    // The lesson it plays came to its end.
+    async finishPublicRoom(roomId: string, hostKey: string): Promise<void> {
+      await call("/api/autoclass/public-room", { method: "PUT", body: { roomId, hostKey } });
     },
     async closePublicRoom(roomId: string, hostKey: string): Promise<void> {
       await call("/api/autoclass/public-room", { method: "DELETE", body: { roomId, hostKey } });
@@ -319,6 +323,7 @@ export function createHostApi({ origin, auth, fetcher = fetch }: { origin: strin
         plusUntil: Number(data?.plusUntil) || 0,
         coins: Number.isInteger(data?.coins) ? data.coins : null,
         store: String(data?.store || ""),
+        privacy: String(data?.privacy || ""),
       };
     },
     async familySignInStart(): Promise<{ code: string; claimId: string; url: string; expiresIn: number }> {

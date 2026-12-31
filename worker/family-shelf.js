@@ -7,10 +7,12 @@
 //   DELETE /api/family-shelf/lessons/:id         admin  off the shelf, with its coming free times
 //   POST   /api/family-shelf/free-times          admin  { lessonId, startsAt, endsAt } (ms) → { freeTime, overlaps }
 //   DELETE /api/family-shelf/free-times/:id      admin  a coming one is removed, a running one ends now
+//   GET    /api/family-shelf/report              admin  how it is used (family-usage.js)
 import { isLessonId } from "../lib/autoclass-script.mjs";
 import { readLesson } from "./autoclass-lessons.js";
 import { readJson, requireAdmin, requireTeacher } from "./d1-store.js";
 import { familyOf } from "./family.js";
+import { usageReport } from "./family-usage.js";
 import { MAX_COINS, TIERS, forSale, handleStoreAdmin, ownedLessons, owns, plusOf } from "./family-store.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -36,17 +38,18 @@ export async function shelfLessons(env, now = Date.now(), family = null) {
 }
 
 // Whether this lesson may start now: "yes", "signIn" (it is free now, for a family that signs in), "buy" (with Lango
-// Plus or coins) or "no".
-export async function mayStart(env, lessonId, family, now = Date.now()) {
+// Plus or coins) or "no". way: what a "yes" is from, 'open', 'owned', 'free' or 'plus'.
+export async function startWay(env, lessonId, family, now = Date.now()) {
+  const yes = (way) => ({ allowed: "yes", way });
   const row = await env.DB.prepare("SELECT * FROM family_shelf WHERE lesson_id = ?").bind(String(lessonId || "")).first();
-  if (!row) return "no";
-  if (row.shown && row.open) return "yes";
-  if (family && (await owns(env, family.familyId, row.lesson_id))) return "yes";
-  if (!row.shown) return "no";
+  if (!row) return { allowed: "no" };
+  if (row.shown && row.open) return yes("open");
+  if (family && (await owns(env, family.familyId, row.lesson_id))) return yes("owned");
+  if (!row.shown) return { allowed: "no" };
   const free = await env.DB.prepare("SELECT 1 AS ok FROM family_free_times WHERE lesson_id = ? AND starts_at <= ? AND ends_at > ?").bind(row.lesson_id, now, now).first();
-  if (free) return family ? "yes" : "signIn";
-  if (family && row.tier === "standard" && (await plusOf(env, family.familyId, { now })).plusUntil > now) return "yes";
-  return forSale(row) ? "buy" : "no";
+  if (free) return family ? yes("free") : { allowed: "signIn" };
+  if (family && row.tier === "standard" && (await plusOf(env, family.familyId, { now })).plusUntil > now) return yes("plus");
+  return { allowed: forSale(row) ? "buy" : "no" };
 }
 
 // A lesson that is not open to everyone is not handed to everyone either. Its script is for a family that may start
@@ -59,7 +62,7 @@ export async function mayReadLesson(request, env, lessonId, now = Date.now()) {
   const family = await familyOf(request, env, now);
   if (family) {
     const lately = await env.DB.prepare("SELECT 1 AS ok FROM family_plays WHERE family_id = ? AND lesson_id = ? AND started_at > ?").bind(family.familyId, lessonId, now - PLAYING_MS).first();
-    if (lately || (await mayStart(env, lessonId, family, now)) === "yes") return true;
+    if (lately || (await startWay(env, lessonId, family, now)).allowed === "yes") return true;
   }
   return !!request.headers.get("authorization") && !((await requireTeacher(request, env)) instanceof Response);
 }
@@ -69,12 +72,13 @@ export async function onShelf(env, lessonId) {
 }
 
 export async function handleFamilyShelf(request, env, url, now = Date.now()) {
-  const match = url.pathname.replace(/\/+$/, "").match(/^\/api\/family-shelf(?:\/(lessons|free-times|families|gifts|owned)(?:\/([^/]+)(?:\/(end))?)?)?$/);
+  const match = url.pathname.replace(/\/+$/, "").match(/^\/api\/family-shelf(?:\/(lessons|free-times|families|gifts|owned|report)(?:\/([^/]+)(?:\/(end|forget))?)?)?$/);
   if (!match) return null;
   if (!env.DB) return reply({ message: "Not available." }, 503);
   const admin = await requireAdmin(request, env);
   if (admin instanceof Response) return admin;
   const [, kind, id, act] = match;
+  if (kind === "report" && !id && request.method.toUpperCase() === "GET") return usageReport(env, url, now);
   if (["families", "gifts", "owned"].includes(kind)) return handleStoreAdmin(request, env, { kind, id, act }, admin, now);
   if (act) return reply({ message: "Not found." }, 404);
   const method = request.method.toUpperCase();

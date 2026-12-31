@@ -6,7 +6,7 @@
 //   POST /api/family/sign-in/look     the parent app's server: is this code still waiting?
 //   POST /api/family/sign-in/confirm  the parent app's server: { code, familyId, name } once the parent said yes
 //   GET  /api/family/me               { signedIn, name, progress: [{ lessonId, scene, stars, finished, at }], owned: [lessonId],
-//                                       plusUntil, coins, store }; ?fresh=1 while waiting for something bought in the parent app
+//                                       plusUntil, coins, store, privacy }; ?fresh=1 while waiting for something bought in the parent app
 //   PUT  /api/family/progress         { lessonId, scene } while playing, { lessonId, done: true, stars } at the end
 //   POST /api/family/sign-out
 //
@@ -15,6 +15,7 @@
 import { readJson } from "./d1-store.js";
 import { FAMILY_ID, fromParentApp, parentApp, sha256, signInReady } from "./family-link.js";
 import { handleStoreLink, ownedLessons, plusOf } from "./family-store.js";
+import { firstSeen } from "./family-usage.js";
 import { normalizeCode, randomCode, randomId } from "./pairing.js";
 
 export const SIGN_IN_TTL_MS = 30 * 60 * 1000; // long enough to make an account and open the emailed link
@@ -125,12 +126,14 @@ async function claim(request, env, url, now) {
   await env.DB.prepare("INSERT INTO family_sessions (token_hash, family_id, name, created_at, expires_at) VALUES (?, ?, ?, ?, ?)")
     .bind(await sha256(token), row.family_id, row.name || "", now, now + SESSION_TTL_MS)
     .run();
+  await firstSeen(env, row.family_id, now);
   return reply({ status: "done", name: row.name || "" }, 200, { "set-cookie": cookie(url, token, SESSION_TTL_MS / 1000) });
 }
 
 async function me(request, env, url, now) {
   const family = await familyOf(request, env, now);
-  if (!family) return reply({ signedIn: false, canSignIn: signInReady(env), progress: [] });
+  const privacy = `${parentApp(env)}/privacy`;
+  if (!family) return reply({ signedIn: false, canSignIn: signInReady(env), progress: [], privacy });
   const [{ results }, owned, plan, mark] = await Promise.all([
     env.DB.prepare("SELECT lesson_id, scene, stars, finished_at, updated_at FROM family_progress WHERE family_id = ? ORDER BY updated_at DESC LIMIT 200").bind(family.familyId).all(),
     ownedLessons(env, family.familyId),
@@ -141,7 +144,7 @@ async function me(request, env, url, now) {
   // Where a lesson is bought: the page adds &lesson=<id>. `family` lets the parent app tell that the parent who opened it
   // is signed in as somebody else; it is a hash's first letters, no use for anything else.
   const store = `${parentApp(env)}/?family=${mark.slice(0, 10)}`;
-  return reply({ signedIn: true, canSignIn: true, name: family.name, progress, owned, ...plan, store });
+  return reply({ signedIn: true, canSignIn: true, name: family.name, progress, owned, ...plan, store, privacy });
 }
 
 async function saveProgress(request, env, now) {

@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { teacherDisplayName } from "@lango/core";
-import { useAccountCard } from "./accountCard.ts";
+import { useAccountCard, usePrivacy } from "./accountCard.ts";
 import { FAMILY } from "./family.ts";
 import { usePhoneScreen } from "./phone.ts";
 import { FocusPressable } from "./FocusPressable.tsx";
@@ -30,6 +30,7 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
   const columns = useFit(460, 2);
   const phone = usePhoneScreen();
   const account = useAccountCard();
+  const privacy = usePrivacy();
   // Back to where Settings was opened; after a reload, to the room or the classes.
   const back = () => (router.canGoBack() ? nav.back() : nav.replace(FAMILY ? (room.roomId ? "/play/waiting" : "/play") : room.roomId ? "/waiting" : "/home"));
   if (phone) return <PhoneSettings onBack={tab ? undefined : back} />;
@@ -82,6 +83,7 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <P color={E.ink}>{user ? `${t("class.loggedInPrefix")} ${teacherDisplayName(user)}` : ""}</P>
           {!FAMILY && <Big label={t("common.logout")} onPress={() => void signOut()} quiet testID="logout" />}
+          {privacy && <Big label={t("play.privacy")} onPress={privacy} quiet testID="privacy" />}
         </View>
       </ElderlyTab>
     );
@@ -160,6 +162,9 @@ export function SettingsScreen({ tab = false }: { tab?: boolean }) {
         {tiles}
         {!FAMILY && <Slide depth={0.6} style={s.logout}>
           <PillButton label={t("common.logout")} onPress={() => void signOut()} tone="ghost" height={62} size={25} width={200} testID="logout" />
+        </Slide>}
+        {privacy && <Slide depth={0.6} style={s.logout}>
+          <PillButton label={t("play.privacy")} onPress={privacy} tone="ghost" height={62} size={25} testID="privacy" />
         </Slide>}
         <UtilityBar onSettings still />
         <StageTabBar active="account" />

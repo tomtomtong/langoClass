@@ -36,7 +36,10 @@ test("a family lesson is a course with its phones' language, and its room needs 
   const api = createHostApi({ origin: "https://x", auth: () => null, fetcher });
   const [lesson] = await api.publicLessons();
   assert.deepEqual([lesson!.lessonId, lesson!.phones, lesson!.solo, lesson!.sceneCount], ["a", "ja", true, 3]);
-  assert.deepEqual(await api.openPublicRoom("a"), { roomId: "123456", hostKey: "key" });
+  assert.deepEqual(await api.openPublicRoom("a", true), { roomId: "123456", hostKey: "key" });
+  assert.deepEqual(calls.at(-1)!.body, { lessonId: "a", solo: true });
+  await api.finishPublicRoom("123456", "key");
+  assert.deepEqual([calls.at(-1)!.method, calls.at(-1)!.body], ["PUT", { roomId: "123456", hostKey: "key" }]);
   await api.closePublicRoom("123456", "key");
   assert.deepEqual(calls.at(-1), { url: "https://x/api/autoclass/public-room", method: "DELETE", body: { roomId: "123456", hostKey: "key" }, auth: undefined });
 });

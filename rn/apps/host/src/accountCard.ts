@@ -1,11 +1,20 @@
 // The family's account in Settings: who is signed in, and the button to sign in or out. Null where nobody can sign in.
 import { useEffect, useState } from "react";
+import { Linking } from "react-native";
 import { useI18n } from "@lango/ui";
 import { FAMILY } from "./family.ts";
 import { loadAccount, signOutFamily, useFamilyAccount } from "./familyAccount.ts";
 import { dateOf, signInHref } from "./familyLessons.ts";
 import { useHostSession } from "./HostSession.tsx";
+import { parentLang } from "./stage/ParentPage.tsx";
 import { nav } from "./stage/Transition.tsx";
+
+// Opens the parent app's privacy policy in this screen's language. Null where there is none to open.
+export function usePrivacy(): (() => void) | null {
+  const { prefs } = useHostSession();
+  const { privacy } = useFamilyAccount();
+  return FAMILY && privacy ? () => void Linking.openURL(`${privacy}?lang=${parentLang(prefs.locale)}`) : null;
+}
 
 export type AccountCard = { title: string; line: string; button: string; signedIn: boolean; press: () => void };
 export function useAccountCard(): AccountCard | null {

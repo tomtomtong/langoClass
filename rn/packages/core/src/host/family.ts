@@ -6,9 +6,9 @@ import type { CourseSummary } from "./api.ts";
 // nothing to go on with (it was played to the end).
 export type FamilyPlace = { lessonId: string; scene: number; stars: number; finished: boolean; at: number };
 // owned: the lessons it bought or was given. plusUntil: Lango Plus (ms, 0 without). coins: null when not known. store:
-// the parent app's address for buying a lesson for this family (storeLink).
-export type FamilyAccount = { signedIn: boolean; canSignIn: boolean; name: string; progress: FamilyPlace[]; owned: string[]; plusUntil: number; coins: number | null; store: string };
-export const NO_ACCOUNT: FamilyAccount = { signedIn: false, canSignIn: false, name: "", progress: [], owned: [], plusUntil: 0, coins: null, store: "" };
+// the parent app's address for buying a lesson for this family (storeLink). privacy: its privacy policy.
+export type FamilyAccount = { signedIn: boolean; canSignIn: boolean; name: string; progress: FamilyPlace[]; owned: string[]; plusUntil: number; coins: number | null; store: string; privacy: string };
+export const NO_ACCOUNT: FamilyAccount = { signedIn: false, canSignIn: false, name: "", progress: [], owned: [], plusUntil: 0, coins: null, store: "", privacy: "" };
 
 // yes: it starts now. signIn: it is free now, for a family that signs in. buy: with Lango Plus or coins, in the parent
 // app. soon: a free time is coming. shut: none of these.

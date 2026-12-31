@@ -13,6 +13,7 @@ const messages: Record<string, Record<string, string>> = {
     "join.invalidRoomCode": "請輸入大螢幕上嘅 6 位房號。",
     "join.cannotReach": "連唔到線。請再掃一次大螢幕嘅二維碼。",
     "openAnswer.waitTeacher": "準備好，好快就可以答。",
+    "join.micBody": "要開口答，部手機要聽到你把聲。撳下面個掣，再撳「允許」。錄音玩完就刪除。",
   },
   en: {
     "join.endedTitle": "All done!",
@@ -25,6 +26,7 @@ const messages: Record<string, Record<string, string>> = {
     "join.invalidRoomCode": "Enter the 6-digit room code on the big screen.",
     "join.cannotReach": "Could not connect. Scan the QR code on the big screen again.",
     "openAnswer.waitTeacher": "Get ready. You can answer soon.",
+    "join.micBody": "To answer out loud, your phone needs to hear you. Tap the button, then tap Allow. Recordings are deleted after the game.",
   },
   ja: {
     "join.endedTitle": "おしまい！",
@@ -37,6 +39,7 @@ const messages: Record<string, Record<string, string>> = {
     "join.invalidRoomCode": "大きな画面にある6けたの部屋の番号を入れてね。",
     "join.cannotReach": "つながりませんでした。大きな画面のQRコードをもう一度読み取ってね。",
     "openAnswer.waitTeacher": "準備してね。もうすぐ答えられます。",
+    "join.micBody": "声で答えるには、スマホがあなたの声を聞く必要があります。ボタンを押して「許可」を押してね。録音は終わったら消えます。",
   },
 };
 export default messages;
