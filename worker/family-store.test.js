@@ -71,6 +71,25 @@ test("a bought lesson opens for that family only, and a purchase sent twice coun
   assert.deepEqual(await buy({ familyId: OTHER }), { status: "refused", reason: "ended" });
 });
 
+test("a parent who deletes the account is signed out and forgotten here, and only the parent app can ask for it", async (t) => {
+  const { env, family, link, shelf, start, signIn, buy } = await setup(t, { family: { plusUntil: 0, coins: 80 } });
+  await shelf("PUT", `/lessons/${LESSON}`, { tier: "special", coins: 50 });
+  const [mine, other] = [await signIn(), await signIn(OTHER)];
+  await buy();
+  await buy({ familyId: OTHER, purchaseId: "p2" });
+  assert.deepEqual([await start(mine), await start(other)], ["yes", "yes"]);
+  for (const wrong of ["", "wrong"]) assert.equal((await link("store/forget", { familyId: FAMILY }, wrong)).status, 403);
+  assert.equal((await link("store/forget", { familyId: "x" })).status, 400);
+  assert.equal(await start(mine), "yes");
+  // Sent again when the answer was lost.
+  for (let i = 0; i < 2; i += 1) assert.deepEqual((await link("store/forget", { familyId: FAMILY })).body, { ok: true });
+  for (const { name } of env.DB.raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'family_%'").all()) {
+    assert.equal(JSON.stringify(env.DB.raw.prepare(`SELECT * FROM ${name}`).all()).includes(FAMILY), false, name);
+  }
+  assert.equal((await family("GET", "me", { cookie: mine })).body.signedIn, false);
+  assert.deepEqual([await start(mine), await start(other)], ["402 buy", "yes"]);
+});
+
 test("a purchase is refused at an old price or when the lesson is not sold", async (t) => {
   const { shelf, buy, link } = await setup(t);
   assert.equal((await buy()).reason, "not_listed", "not on the shelf");
