@@ -10,6 +10,7 @@ export const COVERS = new Set([
   "hanzi-p1-01-ren",
   "hanzi-p1-02-ri-yue",
   "hanzi-p1-03-shui",
+  "hanzi-p1-04-mu",
   "hanzi-story-writing",
   "hk-nostalgia",
   "ielts-adults-01",
