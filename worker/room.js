@@ -584,8 +584,10 @@ export class RoomDurableObject extends DurableObject {
         if (!result || result.gone) {
           delete job.group;
           if (result?.gone) {
-            clearRoomGroup(state);
-            this.#write(state);
+            // Read again: another student may have asked while the group was being called.
+            const latest = this.#read();
+            clearRoomGroup(latest);
+            this.#write(latest);
           }
         }
         jobs.push(job);

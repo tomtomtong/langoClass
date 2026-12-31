@@ -22,7 +22,10 @@ export const TUTOR_ASK_GAP_MS = 90 * 1000;
 export const TUTOR_MAX_ASKS = 12;
 // In a room linked to a group (worker/group.js) one question is made into an answer at a time;
 // the rest of the room's questions wait in line, this many at most.
-export const TUTOR_QUEUE_MAX = 3;
+export const TUTOR_QUEUE_MAX = TUTOR_MAX_ASKS;
+// The host turns questions off when it has enough. Someone who was already speaking (12 s at most) or whose
+// recording was on its way or being turned into text is still heard for this long: they saw the button and used it.
+export const TUTOR_LATE_MS = 30 * 1000;
 // A question that has been "being answered" this long is given up on, so one lost job cannot
 // hold the room's line forever.
 export const TUTOR_INFLIGHT_MS = 3 * 60 * 1000;
@@ -42,11 +45,14 @@ export function setTutor(state, data, ctx) {
   const lesson = data.lesson || {};
   // Turning questions on or off must not lose the questions a linked room is still making answers for.
   const line = state.session.tutor || {};
+  const enabled = !!data.enabled;
+  const offAt = enabled ? 0 : line.enabled ? ctx.now : line.offAt || 0;
   state.session.tutor = {
     ...(line.pending ? { pending: line.pending } : {}),
     ...(line.queue ? { queue: line.queue } : {}),
     ...(line.inflight ? { inflight: line.inflight } : {}),
-    enabled: !!data.enabled,
+    enabled,
+    ...(offAt ? { offAt } : {}),
     lesson: {
       ...(lesson.id ? { id: clip(lesson.id, 60) } : {}),
       title: clip(lesson.title, 120),
@@ -55,9 +61,11 @@ export function setTutor(state, data, ctx) {
       language: languageOf(lesson.language) || "en",
       sttLanguage: languageOf(lesson.sttLanguage) || "en",
     },
-    asked: {},
-    total: 0,
-    ...(machineLabLesson(lesson) && { sequence: line.lesson?.id === lesson.id ? (line.sequence ?? line.total ?? 0) : 0 }),
+    // Turning questions on starts the counts again; the late ones after turning them off still count.
+    asked: enabled ? {} : line.asked || {},
+    total: enabled ? 0 : line.total || 0,
+    // Never starts again: a number used twice would mix up two questions while the first is still waiting.
+    sequence: line.sequence || 0,
   };
   return done(state, {
     ack: { ok: true, enabled: state.session.tutor.enabled },
@@ -68,7 +76,8 @@ export function setTutor(state, data, ctx) {
 // Checked before the recording is transcribed, so a refused question costs nothing.
 export function tutorAskCheck(state, ctx) {
   const tutor = state?.session?.tutor;
-  if (!tutor?.enabled) return { ok: false, error: "Questions are off." };
+  const late = !!tutor?.offAt && ctx.now - tutor.offAt < TUTOR_LATE_MS;
+  if (!tutor?.enabled && !late) return { ok: false, error: "Questions are off." };
   if (!isStudent(ctx)) return { ok: false, error: "Join the class first." };
   if (tutor.total >= TUTOR_MAX_ASKS) return { ok: false, error: "That is all the questions for today. Save yours for next time!" };
   const waitMs = waitAfterAsk(tutor, ctx.playerId, ctx.now);
@@ -93,8 +102,8 @@ export function askQuestion(state, data, ctx) {
   const busy = busyAnswering(tutor, ctx.now);
   tutor.asked[ctx.playerId] = ctx.now;
   tutor.total += 1;
-  const sequence = tutor.sequence == null ? tutor.total : ++tutor.sequence;
-  const id = `ask-${sequence}`;
+  tutor.sequence = (tutor.sequence || 0) + 1;
+  const id = `ask-${tutor.sequence}`;
   const student = (state.session.participants || []).find((item) => item.userId === ctx.playerId);
   const name = student?.displayName || "";
   const ack = { ok: true, id, text: question, waitMs: TUTOR_ASK_GAP_MS };

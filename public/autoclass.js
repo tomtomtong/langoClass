@@ -92,6 +92,9 @@
     asking: false, // whether the phones currently show the hand button
     qaOpen: false, // a `qa` scene is on: in a lesson that has one, questions are taken and answered only then
     qaBase: 0, // how many answers were played before this Q&A scene opened: each one has its own allowance
+    qaUp: false, // its time is up: no new questions while the last ones are answered
+    askNews: 0, // when a question last came in, was made ready, was let go or was answered
+    answerEnded: 0, // when the last answer went off the screen
     finishing: false, // the video has ended: no new questions, and the ones still waiting are answered first
     groupError: "", // why the room could not be linked, shown beside the group chip
     sync: null, // playing in step with the other places (autoclass-sync.js; see "In step")
@@ -1363,24 +1366,38 @@
               void runResult();
             });
           },
-          onTutorCheck: () => {
-            if (!answerWaiting()) return Promise.resolve();
-            return new Promise((resolve) => {
-              state.liveDone = resolve;
-              void runTutor();
-            });
+          // Every answer that is ready is played, one after another, not just the first.
+          onTutorCheck: async () => {
+            while (answerWaiting()) {
+              await new Promise((resolve) => {
+                state.liveDone = resolve;
+                void runTutor();
+              });
+              // The card is still fading out, and holds the next one until it has gone.
+              while (tutorBusy && !state.ended) await new Promise((resolve) => setTimeout(resolve, 100));
+            }
           },
           // A Q&A scene opens and closes the hand button on the phones; qaStatus tells it when to stop waiting.
           onQa: (open) => {
             if (Boolean(open) !== state.qaOpen) state.qaBase = state.answered;
+            // The room counts questions too (12 until asking is turned on again): Q&A time starts it over.
+            if (open) state.asking = false;
             state.qaOpen = Boolean(open);
+            state.qaUp = false;
+            void syncAsking();
+          },
+          // Its time is up: no new questions while the last ones are answered.
+          onQaUp: () => {
+            if (!state.qaOpen || !state.hands.size) return;
+            state.qaUp = true;
             void syncAsking();
           },
           qaStatus: () => {
             const tutor = tutorConfig();
             return {
               idle: !tutorBusy && !answerReady() && !state.hands.size,
-              full: !tutor || askedSoFar(tutor) >= tutor.maxAnswers,
+              full: !tutor || askedSoFar(tutor) >= allowance(tutor),
+              newsAt: state.askNews,
             };
           },
           onPractice: () => {
@@ -2486,13 +2503,20 @@
     return state.answered + state.hands.size - (tutor?.qa ? state.qaBase : 0);
   }
 
+  // Q&A time answers everyone who asks while its clock runs, up to what the room takes (worker/room-tutor.js
+  // TUTOR_MAX_ASKS); the rest of the lesson has the lesson's own allowance.
+  const QA_MAX_ANSWERS = 12;
+  function allowance(tutor) {
+    return state.qaOpen && tutor.maxAnswers !== 0 ? QA_MAX_ANSWERS : tutor.maxAnswers;
+  }
+
   // The phones show the hand button only while Tommy can still take questions: the class gets
-  // at most `maxAnswers`, counting the ones already waiting.
+  // at most its allowance, counting the ones already waiting.
   async function syncAsking() {
     const tutor = tutorConfig();
     if (!tutor || !state.socket) return;
     const machineLab = /^machine-lab-[1-4]-/.test(LESSON);
-    const want = !state.finishing && askedSoFar(tutor) < tutor.maxAnswers;
+    const want = !state.finishing && !state.qaUp && askedSoFar(tutor) < allowance(tutor);
     if (want === state.asking) return;
     state.asking = want;
     await emit("set_tutor", {
@@ -2515,6 +2539,7 @@
   function onAskReceived({ id, name } = {}) {
     if (!id) return;
     state.hands.set(id, { name });
+    state.askNews = Date.now();
     playHandBell();
     renderHands();
     void syncAsking();
@@ -2524,10 +2549,12 @@
     const entry = state.hands.get(data.id);
     if (!entry || !data.answer) return;
     state.answers.push({ ...data, name: data.name || entry.name });
+    state.askNews = Date.now();
   }
 
   function onTutorDeclined({ id } = {}) {
     state.hands.delete(id);
+    state.askNews = Date.now();
     renderHands();
     void syncAsking();
   }
@@ -2888,7 +2915,8 @@
       tommy.play().catch(() => {});
       await frame();
       layer.classList.add("is-open");
-      const leadIn = playClip(run, pick(tutor.leadIns));
+      // One answer straight after another needs no new opening line.
+      const leadIn = playClip(run, Date.now() - state.answerEnded < 2500 ? "" : pick(tutor.leadIns));
       leadIn.catch(() => {}); // an abort during the next wait is handled there
       await wait(run, 450);
       layer.classList.add("is-text");
@@ -2911,7 +2939,9 @@
       }
       lightUp(1);
       await wait(run, 500);
-      await playClip(run, pick(tutor.leadOuts));
+      // "Back to our lesson" is for the last one: not with another answer ready, or still being made in Q&A time.
+      const more = state.answers.length > 0 || (state.qaOpen && [...state.hands.keys()].some((id) => id !== item.id));
+      if (!more) await playClip(run, pick(tutor.leadOuts));
     } catch (error) {
       if (error !== ABORT) console.warn("autoclass: could not answer", error);
     }
@@ -2923,6 +2953,7 @@
     } finally {
       // Whatever went wrong, the card goes and the class carries on.
       tutorBusy = false;
+      state.answerEnded = state.askNews = Date.now();
       hideTutor();
       if (state.quiz === run) {
         state.quiz = null;

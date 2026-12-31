@@ -232,6 +232,10 @@ export function useAutoclass({
     answered: 0,
     asking: false,
     qaOpen: false, // a Q&A scene is on
+    qaUp: false, // its time is up: no new questions while the last ones are answered
+    askNews: 0, // when a question last came in, was made ready, was let go or was answered
+    answerEnded: 0, // when the last answer went off the screen
+    finishing: false, // the lesson is over, but a question still waits for its answer
     qaBase: 0, // how many answers were played before the allowance last started again (a Q&A scene opening or closing)
     tutor: null as null | Run,
     // Several places: the group this room is in, another place's answer picked for a quiet moment,
@@ -1216,7 +1220,7 @@ export function useAutoclass({
       const tutor = Autoclass.tutorOf(lesson);
       if (!tutor || !lesson) return;
       const machineLab = /^machine-lab-[1-4]-/.test(lesson.lessonId || "");
-      const want = !off && Autoclass.wantAsking(Autoclass.tutorNow(tutor, s.qaOpen), answeredNow(tutor), s.hands.size);
+      const want = !off && !s.finishing && !s.qaUp && Autoclass.wantAsking(Autoclass.tutorNow(tutor, s.qaOpen), answeredNow(tutor), s.hands.size);
       if (want === s.asking) return;
       s.asking = want;
       await emit("set_tutor", {
@@ -1283,7 +1287,8 @@ export function useAutoclass({
     try {
       player.pause();
       setTutorCard({ name: item.name || "", question: item.question || "", pieces, lit: 0, showText: false });
-      const leadIn = clip(media(pick(tutor.leadIns)));
+      // One answer straight after another needs no new opening line.
+      const leadIn = clip(Date.now() - s.answerEnded < 2500 ? "" : media(pick(tutor.leadIns)));
       await wait(run, 450).catch(() => {});
       setTutorCard((prev) => (prev ? { ...prev, showText: true } : prev));
       await leadIn;
@@ -1302,7 +1307,9 @@ export function useAutoclass({
       }
       light(1);
       await wait(run, 500);
-      await clip(media(pick(tutor.leadOuts)));
+      // "Back to our lesson" is for the last one: not with another answer ready, or still being made in Q&A time.
+      const more = s.answers.length > 0 || (s.qaOpen && [...s.hands.keys()].some((id) => id !== item.id));
+      if (!more) await clip(media(pick(tutor.leadOuts)));
     } catch (err) {
       if (err !== ABORT) console.warn("autoclass: answer", err);
     }
@@ -1310,6 +1317,7 @@ export function useAutoclass({
     stopSpeech();
     setTutorCard(null);
     s.tutor = null;
+    s.answerEnded = s.askNews = Date.now();
     if (!item.foreign) s.answered += 1; // another place's answer does not use up this room's questions
     s.hands.delete(item.id);
     showHands();
@@ -1326,9 +1334,8 @@ export function useAutoclass({
   }, [lesson, player, media, syncAsking]);
 
   // ---- Q&A time (a `qa` scene) ----
-  // The phones show the ask-Tommy hand only from here until the time is up. Each answer plays as it
-  // comes in; it ends once the time has gone and nothing is waiting (or the class has used up its
-  // questions). A question lost on the way cannot hold the class: QA_GRACE_MS after the time it ends anyway.
+  // Everyone who asks before the time is up gets an answer, one after another (Autoclass.QA_MAX_ANSWERS). Then no
+  // new questions are taken, and it ends once the last one is answered (Autoclass.qaDone).
   const finishQa = useCallback(
     (cue: Autoclass.Cue) => {
       const run = s.quiz;
@@ -1336,6 +1343,7 @@ export function useAutoclass({
       if (run.timer) clearInterval(run.timer);
       s.quiz = null;
       s.qaOpen = false;
+      s.qaUp = false;
       s.qaBase = s.answered; // the class asks again after this, with a fresh allowance
       setLive(null);
       void syncAsking();
@@ -1355,19 +1363,23 @@ export function useAutoclass({
       s.quiz = run;
       s.qaBase = s.answered;
       s.qaOpen = true;
+      s.qaUp = false;
       setStatus("question");
       // The strip shows the clock, so the class knows how long is left to ask.
       setLive({ answered: 0, total: 0, endsAt: run.endsAt, everyone: false, phase: "qa", names: [] });
       let timeUp = false;
-      // The room counts questions too (12 until asking is turned on again): a lecture's Q&A time starts it over,
-      // unless one is on its way, whose number would be used twice.
-      if (lecture && !s.hands.size) s.asking = false;
+      // The room counts questions too (12 until asking is turned on again): Q&A time starts it over.
+      s.asking = false;
       void syncAsking();
       run.timer = setInterval(() => {
         if (s.quiz !== run || s.ended) return;
         if (Date.now() >= run.endsAt && !timeUp) {
           timeUp = true;
           setLive((prev) => (prev ? { ...prev, endsAt: null, phase: "timeUp" } : prev));
+          if (s.hands.size) {
+            s.qaUp = true;
+            void syncAsking();
+          }
         }
         if (s.tutor) return;
         if (answerWaiting()) {
@@ -1376,13 +1388,12 @@ export function useAutoclass({
         }
         const tutor = Autoclass.tutorOf(lesson);
         const now = Date.now();
-        const idle = s.hands.size === 0;
         const full = !tutor || !Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), answeredNow(tutor), s.hands.size);
-        if ((idle && (now >= run.endsAt || full)) || now >= run.endsAt + Autoclass.QA_GRACE_MS) finishQa(cue);
+        if (Autoclass.qaDone({ now, endsAt: run.endsAt, newsAt: s.askNews, waiting: s.hands.size, full })) finishQa(cue);
       }, 400);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lesson, syncAsking, finishQa, lecture]
+    [lesson, syncAsking, finishQa]
   );
   runQaRef.current = runQa;
 
@@ -1391,6 +1402,7 @@ export function useAutoclass({
     const onAsk = ({ id, name }: any = {}) => {
       if (!id) return;
       s.hands.set(id, { name: name || "" });
+      s.askNews = Date.now();
       playHandBell();
       showHands();
       void syncAsking();
@@ -1399,9 +1411,11 @@ export function useAutoclass({
       const entry = s.hands.get(data.id);
       if (!entry || !data.answer) return;
       s.answers.push({ ...data, name: data.name || entry.name });
+      s.askNews = Date.now();
     };
     const onDeclined = ({ id }: any = {}) => {
       s.hands.delete(id);
+      s.askNews = Date.now();
       showHands();
       void syncAsking();
     };
@@ -1648,20 +1662,34 @@ export function useAutoclass({
         void runCue(step.cue);
       }
     }, TICK_MS);
-    const sub = player.addListener("playToEnd", () => {
-      if (s.ended || !s.started) return;
+    const end = () => {
       s.ended = true;
       setStatus("ended");
       setLive(null);
       void syncAsking(true);
       emit("end_room_exercise", { exerciseId: Autoclass.watchExercise(lesson).id, exerciseType: "video" }).catch(() => {});
+    };
+    // A question asked in the last scenes still gets its answer before the lesson ends. No new ones are taken, and
+    // one that never comes back holds the end for FINISH_WAIT_MS at most.
+    const finish = async () => {
+      s.finishing = true;
+      void syncAsking();
+      const until = Date.now() + Autoclass.FINISH_WAIT_MS;
+      while (!s.ended) {
+        if (answerWaiting()) await runTutor();
+        else if (s.tutor || (s.hands.size && Date.now() < until)) await new Promise((resolve) => setTimeout(resolve, 400));
+        else return end();
+      }
+    };
+    const sub = player.addListener("playToEnd", () => {
+      if (!s.ended && s.started && !s.finishing) void finish();
     });
     return () => {
       clearInterval(timer);
       sub.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lesson, player, startPreview, runResult, runCue, syncAsking, emit]);
+  }, [lesson, player, startPreview, runResult, runCue, runTutor, syncAsking, emit]);
 
   const start = useCallback(async () => {
     if (!lesson || s.started) return;

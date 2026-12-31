@@ -10,7 +10,7 @@ import type { Cue, Lesson } from "./lesson.ts";
 import type { Line } from "./analysis.ts";
 import { sceneMood } from "./look.ts";
 import { clipCast, interviewAudio, type CastShot } from "./adult.ts";
-import { LECTURE_QA_ANSWERS, lectureScenes } from "./lecture.ts";
+import { lectureScenes } from "./lecture.ts";
 import { soloScenes } from "./solo.ts";
 
 export const SCENE = 100;
@@ -649,7 +649,6 @@ export function liveLesson(payload: LivePayload, { lecture = false, solo = false
         leadIns: list(script.tutor.leadIns).map(voiceUrl).filter(Boolean),
         leadOuts: list(script.tutor.leadOuts).map(voiceUrl).filter(Boolean),
         qa: (script.scenes || []).some((scene: any) => scene.kind === "qa"),
-        ...(lecture ? { qaMaxAnswers: LECTURE_QA_ANSWERS } : {}),
       }
     : undefined;
   return {

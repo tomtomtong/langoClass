@@ -407,17 +407,18 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
     }
   }, [state.tutor]);
 
-  const locked = lockedUntil > now;
+  const locked = !enabled || lockedUntil > now;
   useEffect(() => {
     if (!lockedUntil || lockedUntil > Date.now() + 1e11) return;
     const timer = setTimeout(() => setNow(Date.now()), Math.max(0, lockedUntil - Date.now()) + 50);
     return () => clearTimeout(timer);
   }, [lockedUntil]);
 
-  // Any time a student is in the class, so a question never has to wait for a screen change. A
-  // question being recorded is dropped when the student leaves the room (or questions are turned off).
+  // Any time a student is in the class, so a question never has to wait for a screen change. A question being
+  // recorded is dropped when the student leaves the room. When questions are turned off (others asked first) it is
+  // finished and sent as usual, and the room still takes it (worker/room-tutor.js TUTOR_LATE_MS).
   const inClass = !["join", "joining", "ended"].includes(state.screen.name);
-  const shown = enabled && inClass;
+  const shown = inClass && (enabled || bubble || rec.phase !== "idle");
   const close = useCallback(() => {
     rec.cancel();
     setBubble(false);
@@ -480,14 +481,14 @@ export function useTutor(session: RoomSocket, state: PlayerState, recorder: Reco
       await sendRef.current();
       return;
     }
-    if (!shown || rec.phase !== "idle" || lockedUntil > Date.now()) return;
+    if (!shown || !enabled || rec.phase !== "idle" || lockedUntil > Date.now()) return;
     setHeard("");
     setBubble(true);
     const failed = await rec.start(() => void sendRef.current());
     startedAt.current = Date.now();
     if (failed && !failed.ok) setStatus("join.askMic");
     else setStatus("join.askRecording");
-  }, [rec.phase, rec.start, shown, lockedUntil]);
+  }, [rec.phase, rec.start, shown, enabled, lockedUntil]);
 
   return {
     shown, locked, bubble, busy, status, heard, record: rec, close, toggleMic,

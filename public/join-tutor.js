@@ -45,7 +45,15 @@
 
   function apply(ack) {
     const tutor = ack?.tutor;
-    enabled = !!tutor?.enabled;
+    const taking = !!tutor?.enabled;
+    if (!taking && ack?.tutor && (recorder || sending) && panel && !panel.hidden) {
+      // Others asked first, but this question is on its way and the room still takes it (worker/room-tutor.js
+      // TUTOR_LATE_MS): only the button goes, the panel stays until the student closes it.
+      enabled = false;
+      if (button) button.hidden = true;
+      return;
+    }
+    enabled = taking;
     vivana = tutor?.presenter === "vivana";
     if (!enabled) {
       hide();

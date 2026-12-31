@@ -10,8 +10,6 @@ export function lectureScenes(scenes: any[] | undefined): any[] {
   return (scenes || []).filter((scene) => !PHONE_SCENES.includes(scene?.kind));
 }
 
-// A hall has more people than a class, so Q&A time takes more questions than the usual three.
-export const LECTURE_QA_ANSWERS = 6;
 // Time to think before the answer shows.
 export const LECTURE_THINK_MS = 8000;
 

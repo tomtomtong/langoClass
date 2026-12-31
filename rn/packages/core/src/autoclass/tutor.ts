@@ -16,8 +16,6 @@ export type Tutor = {
   audience?: string;
   leadIns?: string[];
   leadOuts?: string[];
-  // The allowance during Q&A time, when it is not the usual one (a lecture's).
-  qaMaxAnswers?: number;
   // Several places at once: other places' answers this class plays, and the group's answers a minute.
   watchMax?: number;
   groupRate?: number;
@@ -36,7 +34,10 @@ export type TutorAnswer = {
 };
 
 export const TUTOR_MAX_MS = 75_000; // an answer never holds the class longer than this
-export const QA_GRACE_MS = 45_000; // Q&A time ends this long after its time is up, even with a question still unanswered
+export const QA_GRACE_MS = 45_000; // once its time is up, Q&A time waits this long for a question that nothing more is heard of
+// Q&A time answers everyone who asks while its clock runs, up to what the room takes (worker/room-tutor.js TUTOR_MAX_ASKS).
+export const QA_MAX_ANSWERS = 12;
+export const FINISH_WAIT_MS = 45_000; // the end of the lesson waits this long at most for an answer still being made
 const DEFAULT_MAX_ANSWERS = 3;
 
 export function tutorOf(lesson: Lesson | null | undefined): Tutor | null {
@@ -50,9 +51,16 @@ export function wantAsking(tutor: Tutor | null, answered: number, waiting: numbe
   return !!tutor && answered + waiting < (tutor.maxAnswers ?? DEFAULT_MAX_ANSWERS);
 }
 
-// The tutor with the allowance that holds now: Q&A time may have its own.
+// The tutor with the allowance that holds now: Q&A time takes more (a lesson that allows none still takes none).
 export function tutorNow(tutor: Tutor | null, qaOpen: boolean): Tutor | null {
-  return tutor && qaOpen && tutor.qaMaxAnswers ? { ...tutor, maxAnswers: tutor.qaMaxAnswers } : tutor;
+  return tutor && qaOpen && tutor.maxAnswers !== 0 ? { ...tutor, maxAnswers: QA_MAX_ANSWERS } : tutor;
+}
+
+// Whether Q&A time is over: its clock has run out (or the class has asked all it may) and every question has had
+// its answer. A question lost on the way cannot hold the class: QA_GRACE_MS after the last news of any, it ends.
+export function qaDone(o: { now: number; endsAt: number; newsAt: number; waiting: number; full: boolean }): boolean {
+  if (!o.waiting) return o.full || o.now >= o.endsAt;
+  return o.now >= Math.max(o.endsAt, o.newsAt) + QA_GRACE_MS;
 }
 
 // The answer in pieces that light up as Tommy says it: words, or for Cantonese (no spaces) short
