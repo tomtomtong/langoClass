@@ -2101,8 +2101,8 @@
 
     // Q&A time: the one stretch where the phones show the "ask Tommy" hand. Tommy opens it, each question is
     // answered as it comes in (the host's onTutorCheck plays it), and it closes once `seconds` have gone and
-    // nothing is waiting (or the class has used up its questions). A question lost on the way cannot hold the
-    // class: QA_GRACE_MS after the time is up it closes anyway.
+    // nothing is waiting (or the class has used up its questions). Once the time is up no new questions are taken.
+    // A question lost on the way cannot hold the class: QA_GRACE_MS after the last news of any it closes anyway.
     const QA_GRACE_MS = 45000;
     async function playQa(scene) {
       setSceneHtml(`
@@ -2124,7 +2124,14 @@
         timeEl.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : L.qaLast;
       };
       drawClock();
-      const ticker = setInterval(drawClock, 250);
+      // Time up is told from the clock, not the loop below, which is held while answers play one after another.
+      let up = false;
+      const ticker = setInterval(() => {
+        drawClock();
+        if (up || Date.now() < until) return;
+        up = true;
+        hooks.onQaUp?.();
+      }, 250);
       hooks.onQa?.(true);
       try {
         await speak(scene.say);
@@ -2136,7 +2143,7 @@
           const status = hooks.qaStatus?.() || { idle: true, full: true };
           const now = Date.now();
           if (status.idle && (now >= until || status.full)) break;
-          if (now >= until + QA_GRACE_MS) break;
+          if (now >= Math.max(until, status.newsAt || 0) + QA_GRACE_MS) break;
           await delay(400);
         }
       } finally {

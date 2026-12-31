@@ -3,7 +3,7 @@ import test from "node:test";
 import { resolveAudioRefs } from "./room-core.js";
 import { createRoomState } from "./room-state.js";
 import { applyRoomEvent, applyRoomJob, tutorAskCheck } from "./room-events.js";
-import { TUTOR_ASK_GAP_MS, TUTOR_MAX_ASKS, parseTutorReply, tutorPrompt, tutorQuestionLine } from "./room-tutor.js";
+import { TUTOR_ASK_GAP_MS, TUTOR_LATE_MS, TUTOR_MAX_ASKS, parseTutorReply, tutorPrompt, tutorQuestionLine } from "./room-tutor.js";
 
 function room() {
   const state = createRoomState({ roomId: "123456", teacherId: 835, classItem: { id: 62, name: "5A" }, now: 1000 });
@@ -93,6 +93,35 @@ test("questions are refused while off, from non-students, and too soon", () => {
   assert.equal(again.jobs.length, 0);
   const later = applyRoomEvent(asked.state, { event: "ask_question", data: { text: "And bears?" } }, ada(3000 + TUTOR_ASK_GAP_MS));
   assert.equal(later.ack.ok, true);
+});
+
+test("whoever was already speaking when questions are turned off is still heard", () => {
+  const state = tutorOn();
+  state.session.participants.push({ userId: "bo", displayName: "Bo", online: true, joinedAt: 1 });
+  const bo = (now) => ({ socketId: "s-2", role: "session_player", playerId: "bo", now, pick: () => 0 });
+  const question = { event: "ask_question", data: { text: "And bears?" } };
+  let next = applyRoomEvent(state, { event: "ask_question", data: { text: "Why?" } }, ada(3000)).state;
+  next = applyRoomEvent(next, { event: "set_tutor", data: { enabled: false, lesson } }, { ...host, now: 4000 }).state;
+  // Turned off twice: the time still runs from the first.
+  next = applyRoomEvent(next, { event: "set_tutor", data: { enabled: false, lesson } }, { ...host, now: 9000 }).state;
+  assert.equal(tutorAskCheck(next, bo(4000 + TUTOR_LATE_MS)).ok, false);
+  assert.equal(tutorAskCheck(next, ada(5000)).ok, false, "not a second one from the same student");
+  const late = applyRoomEvent(next, question, bo(4000 + TUTOR_LATE_MS - 1));
+  assert.equal(late.ack.ok, true);
+  assert.equal(late.jobs.length, 1);
+  assert.equal(late.state.session.tutor.total, 2, "it counts against the class's cap");
+  // A class that never had questions on has no late ones.
+  const never = applyRoomEvent(room(), { event: "set_tutor", data: { enabled: false, lesson } }, host).state;
+  assert.equal(tutorAskCheck(never, ada()).ok, false);
+});
+
+test("a question asked after asking was turned on again never takes a waiting one's number", () => {
+  let state = tutorOn();
+  state.session.participants.push({ userId: "bo", displayName: "Bo", online: true, joinedAt: 1 });
+  state = applyRoomEvent(state, { event: "ask_question", data: { text: "Why?" } }, ada()).state;
+  for (const enabled of [false, true]) state = applyRoomEvent(state, { event: "set_tutor", data: { enabled, lesson } }, host).state;
+  const bo = applyRoomEvent(state, { event: "ask_question", data: { text: "And bears?" } }, { ...ada(), playerId: "bo" });
+  assert.equal(bo.ack.id, "ask-2");
 });
 
 test("the whole class is capped", () => {
@@ -318,15 +347,39 @@ test("while one is being answered, the room's next questions wait in line, first
 
 test("the line is only so long", () => {
   let state = ask(linked(), "ada", 3000).state;
-  const names = ["bo", "cy", "di", "ed", "flo"];
-  state.session.participants.push({ userId: "di", displayName: "Di", online: true, joinedAt: 1 }, { userId: "ed", displayName: "Ed", online: true, joinedAt: 1 }, { userId: "flo", displayName: "Flo", online: true, joinedAt: 1 });
+  // Asking was turned on again meanwhile, so only the line itself holds anyone back.
+  state = applyRoomEvent(state, { event: "set_tutor", data: { enabled: true, lesson } }, host).state;
+  state.session.tutor.queue = Array.from({ length: TUTOR_QUEUE_MAX - 2 }, (_, i) => `old-${i}`);
+  const names = ["bo", "cy", "di"];
+  state.session.participants.push({ userId: "di", displayName: "Di", online: true, joinedAt: 1 });
   const results = names.map((id, i) => {
     const res = ask(state, id, 4000 + i);
     if (res.state) state = res.state;
     return res.ack.ok;
   });
-  assert.deepEqual(results, [true, true, true, false, false]);
+  assert.deepEqual(results, [true, true, false]);
   assert.equal(state.session.tutor.queue.length, TUTOR_QUEUE_MAX);
+});
+
+test("ten students asking at the same moment all get an answer, one after another", () => {
+  let state = linked();
+  const ids = Array.from({ length: 10 }, (_, i) => `s${i}`);
+  state.session.participants.push(...ids.map((id) => ({ userId: id, displayName: id, online: true, joinedAt: 1 })));
+  // The host turns asking off after the third, as it does when its allowance is used up.
+  ids.forEach((id, i) => {
+    const res = ask(state, id, 3000 + i);
+    assert.equal(res.ack.ok, true, id);
+    state = res.state;
+    if (i === 2) state = applyRoomEvent(state, { event: "set_tutor", data: { enabled: false, lesson } }, { ...host, now: 3003 }).state;
+  });
+  const answered = [];
+  for (let id = "ask-1", at = 9000; id; at += 6000) {
+    const applied = applyRoomJob(state, tutorJobFor(state, id), { ok: true, question: "Why?", answer: "Because.", language: "en" }, at);
+    state = applied.state;
+    answered.push(applied.broadcasts[0].data.name);
+    id = applied.groupOps.find((op) => op.op === "submit")?.askId;
+  }
+  assert.deepEqual(answered, ids);
 });
 
 test("a declined or failed answer starts the next one in line and publishes nothing", () => {

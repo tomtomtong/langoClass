@@ -302,12 +302,10 @@ test("a lecture leaves out what needs phones, and keeps the rest of the lesson",
       if (Autoclass.cueKind(cue) === "mc") assert.ok(!cue.previewAt && !cue.result, `${script.id}: nothing for the phones, no results page`);
     }
     assert.equal(beats.filter((b) => b.end).length, 1);
-    // Tommy can always be asked, and Q&A time takes more; the interactive lesson keeps its own allowance.
+    // Tommy can always be asked, and Q&A time takes more.
     const tutor = Autoclass.tutorOf(lesson);
-    assert.equal(Autoclass.tutorNow(tutor, true)?.maxAnswers, 6);
+    assert.equal(Autoclass.tutorNow(tutor, true)?.maxAnswers, Autoclass.QA_MAX_ANSWERS);
     assert.equal(Autoclass.tutorNow(tutor, false)?.maxAnswers, tutor?.maxAnswers);
-    const own = Autoclass.tutorOf(usual.lesson);
-    assert.equal(Autoclass.tutorNow(own, true)?.maxAnswers, own?.maxAnswers);
     assert.equal(lesson.cues.filter((c) => c.qa).length, usual.lesson.cues.filter((c) => c.qa).length, `${script.id}: every Q&A time`);
   }
 });
@@ -381,11 +379,23 @@ test("stars for a solo player: always one, three for nearly all of it", () => {
   assert.deepEqual([[0, 0], [0, 5], [2, 4], [4, 5], [5, 5]].map(([right, total]) => Autoclass.soloStars({ right: right!, total: total! })), [1, 1, 2, 3, 3]);
 });
 
-test("a lecture's Q&A time takes six questions", () => {
-  const tutor = { enabled: true, language: "yue", maxAnswers: 3, qaMaxAnswers: 6 } as unknown as Autoclass.Tutor;
+test("Q&A time takes everyone's questions, not just three", () => {
+  const tutor = { enabled: true, language: "yue", maxAnswers: 3 } as unknown as Autoclass.Tutor;
   assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, false), 2, 1), false);
-  assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), 4, 1), true);
-  assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), 5, 1), false);
+  assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), 1, 10), true);
+  assert.equal(Autoclass.wantAsking(Autoclass.tutorNow(tutor, true), 1, 11), false);
+  assert.equal(Autoclass.wantAsking(Autoclass.tutorNow({ ...tutor, maxAnswers: 0 }, true), 0, 0), false);
+});
+
+test("Q&A time stays until every question has had its answer", () => {
+  const at = { now: 61_000, endsAt: 60_000, newsAt: 0, waiting: 0, full: false };
+  assert.equal(Autoclass.qaDone(at), true);
+  assert.equal(Autoclass.qaDone({ ...at, now: 30_000 }), false, "the clock still runs");
+  assert.equal(Autoclass.qaDone({ ...at, now: 30_000, full: true }), true);
+  assert.equal(Autoclass.qaDone({ ...at, waiting: 4 }), false);
+  // Two minutes of answers later the rest are still coming; only silence ends it.
+  assert.equal(Autoclass.qaDone({ ...at, now: 180_000, newsAt: 175_000, waiting: 2 }), false);
+  assert.equal(Autoclass.qaDone({ ...at, now: 221_000, newsAt: 175_000, waiting: 2 }), true);
 });
 
 test("a story page has no trivia number, no guess veil and no right-answer sound", () => {
