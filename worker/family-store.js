@@ -6,6 +6,7 @@
 //   POST /api/family/store/grant    the parent app's server: { familyId, lessonId, purchaseId, coins, balance }
 //        → { status: "granted" } or { status: "refused", reason }. The same purchaseId gets the same answer however
 //        often it is sent, and one family gets a lesson once.
+//   POST /api/family/store/forget   the parent app's server: { familyId } → { ok: true }, the parent deleted the account
 //
 //   POST /api/family-shelf/families          admin  { query } an email or a phone number, or { familyId }
 //   POST /api/family-shelf/families/:id/forget  admin  deletes what this site keeps about it (family-usage.js)
@@ -58,11 +59,12 @@ export async function plusOf(env, familyId, { fresh = false, now = Date.now() } 
 // ---- The parent app's server ----
 
 export async function handleStoreLink(request, env, at, now) {
-  if (at !== "POST store/lessons" && at !== "POST store/grant") return null;
+  if (!["POST store/lessons", "POST store/grant", "POST store/forget"].includes(at)) return null;
   if (!(await fromParentApp(request, env))) return reply({ message: "Not allowed." }, 403);
   const body = (await readJson(request)) || {};
   const familyId = String(body.familyId || "");
   if (!FAMILY_ID.test(familyId)) return reply({ message: "Unknown family." }, 400);
+  if (at.endsWith("forget")) return forgetFamily(env, familyId, { adminId: "parent-app" }, now);
   return at.endsWith("lessons") ? lessonsForSale(env, familyId, new URL(request.url).origin, now) : grant(env, familyId, body, now);
 }
 
