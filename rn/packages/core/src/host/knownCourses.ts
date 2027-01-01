@@ -34,6 +34,7 @@ const KNOWN: Record<string, KnownCourse> = {
   "autoclass:kids-trivia-1-animals": { theme: "science", audience: "primary" },
   "autoclass:kids-trivia-2-body": { theme: "science", audience: "primary" },
   "autoclass:kids-trivia-3-space-earth": { theme: "science", audience: "primary" },
+  "autoclass:run-trivia-1-flying": { theme: "science", audience: "primary" },
   "autoclass:little-gita-1-courage-to-try": { theme: "more", audience: "primary", english: true },
   "autoclass:unsdg-workplace-demo": { theme: "skills", audience: "adults" },
 };

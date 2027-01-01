@@ -1,0 +1,446 @@
+{
+  "version": 1,
+  "id": "run-trivia-1-flying",
+  "title": "運動冷知識 第 1 課：跑步係咪飛緊？",
+  "theme": "mist",
+  "visualStyle": "paper-collage",
+  "eyebrow": "Lango 運動冷知識 · 跑步 第 1 課",
+  "voice": {
+    "language": "yue-HK",
+    "speakingRate": 1
+  },
+  "cast": [
+    {
+      "name": "Jessica",
+      "voice": "JTQTOphOVJOlKHkZadOH"
+    },
+    {
+      "name": "Dan",
+      "voice": "ShgCeIIeYNU2iTalVg6S"
+    },
+    {
+      "name": "Ryan",
+      "voice": "f2yUVfK5jdm78zlpcZ8C"
+    },
+    {
+      "name": "Chris",
+      "voice": "oLPK5w3uE6D7LozxYWCE"
+    }
+  ],
+  "intro": {
+    "title": [
+      "跑步係咪",
+      "飛緊？"
+    ],
+    "hl": 1,
+    "sub": "Ryan 影到一張怪相：Dan 兩隻腳都冇掂地！",
+    "emojis": [
+      "scene:run-walk",
+      "scene:run-fly",
+      "scene:run-bounce",
+      "scene:run-slow"
+    ],
+    "say": [
+      "大家好，我係 Uncle Tommy！今日嘅冷知識，就喺你對腳下面。",
+      "學校就快開運動會，Ryan 幫手整海報。點知，佢影到一張好奇怪嘅相。我哋一齊去睇下！"
+    ],
+    "greetings": [
+      "同學，早晨！",
+      "同學，午安！",
+      "同學，晚安！"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "emoji": "👋",
+      "q": "同 Uncle Tommy 打聲招呼，再講你個名！",
+      "ask": "開始之前，先熱下身！撳個咪高峰，同我打聲招呼，再講埋你個名！",
+      "reveal": "好多把聲呀！等我聽下係邊個。",
+      "seconds": 15,
+      "tommy": "side",
+      "bgm": "silent",
+      "open": true,
+      "scene": "run-hello"
+    },
+    {
+      "kind": "fact",
+      "hook": "呢張相有古怪！",
+      "hookSay": "運動會海報，要有一張跑步相。Dan 喺跑道度跑，Ryan 就攞住相機，等佢跑過。一，二，三，咔嚓！",
+      "art": {
+        "scene": "run-photo"
+      },
+      "bubble": "兩隻腳都冇掂地？",
+      "say": "Ryan 影到 Dan 跑步，兩隻腳都冇掂地。Jessica 以為佢改圖。",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "影到喇！你哋睇，Dan 跑得幾有型！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "咦？佢兩隻腳都冇掂地喎。Ryan，你改圖呀？"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "冇呀！影到係點，就係點。"
+        },
+        {
+          "speaker": "Dan",
+          "text": "我淨係跑步咋，冇跳起㗎！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "但係，海報唔可以用假相㗎。"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "好，我搵證據俾你睇！"
+        }
+      ],
+      "why": "張相係真，定係假？",
+      "whySay": "Ryan 話張相係真，Jessica 就覺得冇可能。跑步嗰陣，兩隻腳真係會一齊離地？你信邊個？",
+      "card": "怪相之謎",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
+      "kind": "quiz",
+      "q": "跑步嗰陣，有冇一刻，兩隻腳都離地？",
+      "options": [
+        "有",
+        "冇"
+      ],
+      "correct": 0,
+      "line": "有！跑步有一刻，兩隻腳都離地。",
+      "ask": "估一估！跑步嗰陣，有冇一刻，兩隻腳都離開地面？A，有。B，冇。用手機揀！",
+      "reveal": "答案係 A，有！不過 Jessica 未信喎。我哋去幫 Ryan 搵證據！",
+      "timeLimit": 20,
+      "wrongLines": {
+        "冇": [
+          "好多人都咁諗，因為對腳郁得太快，睇唔切。我哋一齊去搵證據！"
+        ]
+      },
+      "tommy": "side",
+      "bgm": "energy",
+      "scene": "run-guess"
+    },
+    {
+      "kind": "fact",
+      "hook": "24 部相機嘅秘密",
+      "hookSay": "對腳咁快，用眼睇唔切。好耐以前，都有人問過差唔多嘅問題：馬跑步嗰陣，四隻腳會唔會一齊離地？有位攝影師，排咗 24 部相機，逐格逐格影，終於影到喇。答案係，會！",
+      "art": {
+        "scene": "run-slowmo"
+      },
+      "bubble": "逐格睇，就睇到喇！",
+      "say": "Chris 用平板影慢鏡，逐格睇 Dan 跑步。有一格，兩隻腳都喺空中。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "我哋都可以逐格睇！我部平板，識影慢鏡。"
+        },
+        {
+          "speaker": "Dan",
+          "text": "又要跑？好，睇我！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "影到喇！第一格，有隻腳踩住地。"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "第二格，你睇！兩隻腳都喺空中！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "嘩，原來係真㗎！Ryan，對唔住，我錯怪咗你。"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "唔緊要！你肯問，我哋先搵到答案。"
+        }
+      ],
+      "why": "跑步有一刻，兩隻腳都離地。",
+      "whySay": "Ryan 冇改圖！跑步嗰陣，由一隻腳換去另一隻腳，中間有一刻，兩隻腳都離地。不過太快喇，要用慢鏡先睇到。",
+      "card": "換腳嗰刻，飛一飛",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
+      "kind": "fact",
+      "story": true,
+      "hook": "一齊試：行，定係跑？",
+      "hookSay": "Jessica 又有個問題：咁行路呢，會唔會飛？我哋一齊試！收好張櫈同書包，企喺座位旁邊，同隔籬同學，隔開一隻手臂。唔方便企嘅同學，可以用兩隻手指，喺枱面行。",
+      "art": {
+        "scene": "run-try"
+      },
+      "bubble": "先行，後跑！",
+      "say": "準備好未？先原地慢慢行。左，右，左，右，左，右，左，右，停！你有冇發覺，成日都有一隻腳，掂住地？",
+      "why": "輪到跑：原地，輕輕哋",
+      "whySay": "輪到跑喇！留喺原地，輕輕哋，細細步。左右，左右，左右，左右，左右，左右，停！換腳嗰下，係咪好似彈一彈咁呀？",
+      "doIt": "慢慢坐低，抖一抖。",
+      "doSay": "好嘢！慢慢坐低，深呼吸一下。記住：行路，成日都有一隻腳掂地。跑步，就有一刻飛起！",
+      "card": "行路掂地，跑步會飛",
+      "tommy": "off",
+      "bgm": "energy",
+      "detectives": false
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "點解",
+        "會飛起？"
+      ],
+      "hl": 1,
+      "say": "對腳點樣將成個人，送上半空呢？睇住 Ryan，一共三步！",
+      "tommy": "off",
+      "bgm": "warm",
+      "pairs": [
+        {
+          "emoji": "🦶",
+          "home": "踩",
+          "sentence": "腳踩落地，膝頭屈一屈。",
+          "say": "第一步，踩！腳踩落地，膝頭屈一屈，好似將條彈弓壓低。",
+          "stage": {
+            "scene": "run-step"
+          }
+        },
+        {
+          "emoji": "🌀",
+          "home": "彈",
+          "sentence": "用力一撐，彈返起。",
+          "say": "第二步，彈！用力向後一撐，彈弓彈返起，將成個人推向前，又推向上。",
+          "stage": {
+            "scene": "run-push"
+          }
+        },
+        {
+          "emoji": "🕊️",
+          "home": "飛",
+          "sentence": "頂尖短跑手，約六成時間喺空中。",
+          "say": "第三步，飛！兩隻腳都離地喇。頂尖短跑手全速跑嗰陣，如果將時間分做十份，差唔多有六份，都喺空中！",
+          "stage": {
+            "scene": "run-air"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "quiz",
+      "q": "三格慢鏡，邊格一定係跑緊？",
+      "options": [
+        "第一格",
+        "第二格",
+        "第三格"
+      ],
+      "correct": 1,
+      "line": "兩隻腳都離地，就係跑緊。",
+      "ask": "到你做小偵探喇！Dan 有時行，有時跑，Chris 影咗三格慢鏡。邊一格，一定係跑緊？睇清楚對腳！A，第一格。B，第二格。C，第三格。",
+      "reveal": "答案係 B，第二格！兩隻腳都離地，即係跑緊！",
+      "timeLimit": 20,
+      "wrongLines": {
+        "第一格": [
+          "第一格，仲有一隻腳踩住地。搵下邊格，兩隻腳都離地。"
+        ],
+        "第三格": [
+          "第三格，兩隻腳都掂住地，係行緊。搵下邊格，兩隻腳都離地。"
+        ]
+      },
+      "tommy": "side",
+      "bgm": "energy",
+      "scene": "run-frames"
+    },
+    {
+      "kind": "fact",
+      "hook": "我哋識飛！",
+      "hookSay": "證據齊晒，可以整海報喇！Ryan 諗到個好主意：不如四個人一齊跑，一齊飛！Chris 較好部平板，大家企好。準備！",
+      "art": {
+        "scene": "run-poster"
+      },
+      "bubble": "四個人一齊飛！",
+      "say": "四個人一齊跑，影到一張大家都離地嘅相，做咗運動會海報。",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "三，二，一，跑！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "影到喇！咦，呢格，Jessica 仲有隻腳掂住地。"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "唔緊要，逐格睇，一定搵到！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "搵到喇！呢格，四個人都離晒地！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "嘩！原來我都識飛！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "就用呢張！海報個名，就叫「我哋識飛」！"
+        }
+      ],
+      "why": "睇真啲，先知真定假。",
+      "whySay": "海報貼咗喺走廊，個個行過，都停低睇。有個同學問：「咦，你哋改圖呀？」Jessica 第一個答：「冇呀，真㗎！你慢慢睇就知！」",
+      "doIt": "一齊講：我哋識飛！",
+      "doSay": "嚟，大家一齊大聲講！我哋識飛！再嚟一次，我哋識飛！",
+      "card": "我哋識飛！",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
+      "kind": "qa",
+      "seconds": 60,
+      "title": "最後問答",
+      "say": "今日講咗跑步點樣飛。你仲想知啲咩呢？用手機撳「問 Uncle Tommy」。",
+      "close": "多謝同學嘅問題！",
+      "tommy": "full",
+      "bgm": "silent"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "🚶",
+        "行路",
+        "成日都有",
+        "一隻腳掂地",
+        "scene:run-walk"
+      ],
+      [
+        "🏃",
+        "跑步",
+        "有一刻",
+        "兩隻腳離地",
+        "scene:run-fly"
+      ],
+      [
+        "🌀",
+        "踩一踩，彈一彈",
+        "就會",
+        "飛起",
+        "scene:run-bounce"
+      ],
+      [
+        "📱",
+        "太快睇唔切",
+        "就用",
+        "慢鏡",
+        "scene:run-slow"
+      ]
+    ],
+    "say": "記住喇！行路，成日都有一隻腳掂地。跑步，就有一刻，兩隻腳都離地。下次跑步，你就知道，自己飛緊喇！",
+    "bye": "返屋企，可以叫屋企人，喺安全嘅地方，幫你影段跑步慢鏡，搵下你飛起嗰格！下次見，拜拜！",
+    "badge": "慢鏡小偵探"
+  },
+  "analysis": {
+    "leadIn": [
+      "等我哋睇下大家答得點！",
+      "好，我哋一齊對下答案！",
+      "結果嚟喇，一齊睇下！"
+    ],
+    "allRight": [
+      "嘩！大家全部答啱！好叻呀！",
+      "完美！人人都答啱，俾自己一個大大嘅掌聲！",
+      "太好喇！一個錯都冇，我真係好驕傲！"
+    ],
+    "mostRight": [
+      "好嘢！大部分人都答啱咗！",
+      "做得好！好多人都識呢題。",
+      "幾好呀！成班大部分人都掌握到。"
+    ],
+    "mixed": [
+      "有啲人答啱，有啲人唔太肯定，冇問題嘅！",
+      "今次答案有啲唔同，我哋一齊繼續學。",
+      "呢題有少少難，咁先學到嘢嘛！"
+    ],
+    "mostWrong": [
+      "呢題好難呀！只有少數人答啱，我哋一齊記住佢。",
+      "唔緊要，錯咗先學得到，而家我哋知道答案喇。",
+      "今次唔多人答啱，但冇問題，大家記住咗就得。"
+    ],
+    "noneRight": [
+      "呢題真係好難！今次冇人答啱，不過而家我哋知道答案喇。",
+      "冇問題！呢題好刁鑽，我哋一齊記住佢。",
+      "今次冇人答啱，但大家都有試，好嘢！"
+    ],
+    "noAnswers": [
+      "今次我聽唔到有人答，下一題記得用手機撳答案呀！",
+      "冇人答喎，唔好怕醜，下一題撳答案啦！",
+      "等緊大家答案呀，我哋試下下一題！"
+    ],
+    "singleRight": [
+      "好嘢！你答啱喇！",
+      "做得好！呢個係啱嘅答案！",
+      "你識呀！好叻！"
+    ],
+    "singleWrong": [
+      "幾好嘅嘗試！而家你知道答案喇。",
+      "今次唔啱，但冇問題，我哋一齊記住佢。",
+      "好嘅嘗試！一齊學返佢。"
+    ],
+    "someSilent": [
+      "有啲同學未來得及答，冇問題，下次快啲撳答案呀！",
+      "有幾位同學未答到，下次記得喺時間完之前撳答案。",
+      "唔好忘記用手機撳答案呀！"
+    ]
+  },
+  "speakAnalysis": {
+    "leadIn": [
+      "多謝大家開口！一齊睇下。"
+    ],
+    "allRight": [
+      "嘩！大家講得好清楚！"
+    ],
+    "mostRight": [
+      "講得好呀！大部分人都好清楚。"
+    ],
+    "mixed": [
+      "講得唔錯，繼續努力！"
+    ],
+    "mostWrong": [
+      "呢句有啲長，大家已經好勇敢喇！"
+    ],
+    "noneRight": [
+      "冇問題，講嘢要多啲練習，你哋好勇敢！"
+    ],
+    "noAnswers": [
+      "今次我聽唔到聲，下次撳咪高峰講嘢啦！"
+    ],
+    "singleRight": [
+      "好嘢！你講得好清楚！"
+    ],
+    "singleWrong": [
+      "好嘅嘗試！你好勇敢開口。"
+    ],
+    "someSilent": [
+      "有啲同學未開口，下次撳咪高峰試下啦！"
+    ]
+  },
+  "tutor": {
+    "maxAnswers": 3,
+    "language": "yue",
+    "sttLanguage": "yue",
+    "outline": "故事：學校開運動會，Ryan 幫手整海報，影到 Dan 跑步嗰陣兩隻腳都冇掂地。Jessica 以為 Ryan 改圖。Uncle Tommy 講 1878 年攝影師 Muybridge 用 24 部相機影馬，證實馬跑步有一刻四隻腳都離地。Chris 用平板影慢鏡，逐格睇，見到 Dan 換腳嗰刻兩隻腳都喺空中；Jessica 向 Ryan 道歉。最後四個人一齊跑，影到四個人都離地嘅相，海報叫「我哋識飛」。冷知識：行路成日都有至少一隻腳掂地；跑步有一刻兩隻腳都離地，叫騰空。腳似彈弓：踩、彈、飛。2021 年一項研究量度 19 個美國頂尖男子短跑手，全速時每步著地約 0.090 秒，騰空約 0.124 秒，即係約 58% 時間喺空中；普通人慢跑，騰空時間短好多。呢個「飛」係跳起一刻，唔係好似雀仔咁飛。競走比賽要求肉眼見到一隻腳掂地。安全：喺課室只可以原地細步，唔好賽跑；出街跑步要喺安全地方。唔肯定嘅數字唔好作。",
+    "audience": "Hong Kong primary school students; warm, playful Cantonese, short plain sentences; call them 同學; explain numbers with simple pictures; never make up a figure",
+    "leadIns": [
+      "哦，有同學舉手！等我聽下你嘅問題。",
+      "等等！有同學想問 Uncle Tommy 嘢。",
+      "有問題？好嘢，我最鍾意答問題！"
+    ],
+    "leadOuts": [
+      "好問題！我哋繼續睇跑步嘅秘密。",
+      "多謝你！我哋繼續。",
+      "希望答到你！好，繼續。"
+    ]
+  }
+}

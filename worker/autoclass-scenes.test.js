@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { SCENES } from "../public/autoclass-scenes/index.js";
-import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES, HANZI_P1_STAGE_SCENES, WORKPLACE_STAGE_SCENES, HANZI_ICONS, HANZI_P1_ICONS } from "../lib/autoclass-script.mjs";
+import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES, HANZI_P1_STAGE_SCENES, WORKPLACE_STAGE_SCENES, HANZI_ICONS, HANZI_P1_ICONS, RUN_TRIVIA_STAGE_SCENES, RUN_TRIVIA_ICONS } from "../lib/autoclass-script.mjs";
 
 const files = ["elephant-jump", "octopus-hearts", "seahorse-dad", "animal-homes"];
 
@@ -17,10 +17,10 @@ test("the live copies of the scenes match the video's", () => {
 });
 
 test("every scene draws an svg and a timeline script that runs on a gsap-like timeline", () => {
-  const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "butterfly-flutter", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...WORKPLACE_STAGE_SCENES];
+  const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "butterfly-flutter", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...RUN_TRIVIA_STAGE_SCENES, ...WORKPLACE_STAGE_SCENES];
   assert.deepEqual([...STAGE_SCENES].sort(), [...names].sort(), "a lesson may name exactly the scenes the frame can draw");
   // the closing recap's little moving animals are drawn by the frame too, but a lesson cannot name them as a scene
-  const icons = [...["nest", "hive", "river", "burrow", "cave", "pond", ...HANZI_ICONS, ...HANZI_P1_ICONS].map((h) => `icon-${h}`), "fx-confetti"];
+  const icons = [...["nest", "hive", "river", "burrow", "cave", "pond", ...HANZI_ICONS, ...HANZI_P1_ICONS, ...RUN_TRIVIA_ICONS].map((h) => `icon-${h}`), "fx-confetti"];
   assert.deepEqual(Object.keys(SCENES).sort(), [...names, ...icons].sort());
   for (const name of [...names, ...icons]) {
     const art = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
@@ -33,7 +33,7 @@ test("every scene draws an svg and a timeline script that runs on a gsap-like ti
 });
 
 test("the live lesson scenes give every element they move an id, and ids are unique", () => {
-  for (const name of [...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...WORKPLACE_STAGE_SCENES]) {
+  for (const name of [...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...RUN_TRIVIA_STAGE_SCENES, ...WORKPLACE_STAGE_SCENES]) {
     const art = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
     const ids = [...art.svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length, `${name}: duplicate ids`);
@@ -44,7 +44,7 @@ test("the live lesson scenes give every element they move an id, and ids are uni
 
 test("every Jessica and Gita card changes a real character pose within its sprite strip", () => {
   const cast = new Set();
-  for (const scene of [...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES]) {
+  for (const scene of [...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...RUN_TRIVIA_STAGE_SCENES.filter((name) => /id="sc-pose-/.test(SCENES[name]("sc", { at: 0, go: 1, leave: 90 }).svg))]) {
     const { svg, lines } = SCENES[scene]("sc", { at: 0, go: 1, leave: 90 });
     const actors = new Map();
     for (const match of svg.matchAll(/id="sc-pose-([a-z]+)"[^>]*viewBox="(\d+) 0 1 1"><image href="([^"]+)" width="(\d+)"/g)) {
@@ -84,7 +84,7 @@ test("the adult story pages have an act for every turn of their dialogue, and dr
 });
 
 test("every character speaking on a story card has a sprite to highlight", () => {
-  for (const id of ["hanzi-story-writing", "hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui", "hanzi-p1-04-mu", "little-gita-1-courage-to-try"]) {
+  for (const id of ["hanzi-story-writing", "hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui", "hanzi-p1-04-mu", "run-trivia-1-flying", "little-gita-1-courage-to-try"]) {
     const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
     for (const card of script.scenes.filter((s) => s.dialogue)) {
       const { svg } = SCENES[card.art.scene]("sc", { at: 0, go: 1, leave: 90 });
@@ -108,4 +108,24 @@ test("a fill-in question's picture can settle on the right choice", () => {
     }
     assert.ok(asked > 0, id);
   }
+});
+
+test("a runner has both feet up for part of every step, a walker never has", async () => {
+  const { jointsAt } = await import("../public/autoclass-scenes/runner.js");
+  const up = (gait) => Array.from({ length: 200 }, (_, i) => jointsAt(gait, i / 200).air > 1).filter(Boolean).length / 200;
+  assert.ok(up("run") > 0.52 && up("run") < 0.6, String(up("run")));
+  assert.equal(up("walk"), 0);
+  // the pictures the lesson rests on: Ryan's photo, and the middle frame of the last question
+  assert.ok(jointsAt("run", 0.34).air > 15);
+  assert.ok(jointsAt("run", 0.06).air < 1);
+});
+
+test("the running lesson names only scenes and icons that are drawn", () => {
+  const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/run-trivia-1-flying.json", import.meta.url)));
+  const names = [...JSON.stringify(script).matchAll(/"scene":\s*"([^"]+)"/g)].map((m) => m[1]);
+  const icons = [...JSON.stringify(script).matchAll(/"scene:([^"]+)"/g)].map((m) => `icon-${m[1]}`);
+  assert.ok(names.length >= 10 && icons.length === 8);
+  for (const name of [...names, ...icons]) assert.equal(typeof SCENES[name], "function", name);
+  const quiz = script.scenes.find((s) => s.scene === "run-frames");
+  assert.deepEqual(Object.keys(SCENES["run-frames"]("sc", { at: 0, go: 1, leave: 90 }).choices), quiz.options);
 });
