@@ -15,16 +15,15 @@
       "英語"
     ],
     "hl": 0,
-    "sub": "ラッコのびっくり豆知識と、かんたんな英語の文を覚えよう！",
+    "sub": "水族館におとまり！ラッコのモカといっしょに、かんたんな英語を覚えよう。",
     "emojis": [
-      "🦦",
-      "🤝",
-      "🪨",
-      "🌿",
-      "🌊"
+      "scene:sci1-otter",
+      "scene:sci1-hands",
+      "scene:sci1-rock",
+      "scene:sci1-kelp"
     ],
     "say": [
-      "みなさん、こんにちは！トミーおじさんです！今日は、ラッコの豆知識で英語を練習します。",
+      "みなさん、こんにちは！トミーおじさんです！今日は、ジェシカたちと水族館におとまり。ラッコの豆知識で、英語を練習します。",
       "スマホで部屋に入ると、マイクをオンにするカードが出ます。",
       "大きいボタンを押して、「許可」を押してね。オンにしないと、英語を話す時間にあなたの声が聞こえません。",
       "さあ、準備はいいかな？<en>Let's go!</en>"
@@ -38,22 +37,95 @@
       "warmup": true,
       "q": "トミーに Good morning! と名前を言おう",
       "ask": "まずはウォーミングアップ！マイクを押して、「<en>Good morning</en>」と、あなたの名前を言ってね！",
-      "reveal": "いいね！元気な「<en>Good morning</en>」がたくさん聞こえたよ！"
+      "reveal": "いいね！元気な「<en>Good morning</en>」がたくさん聞こえたよ！",
+      "scene": "sci1-hello",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "fact",
+      "hook": "モカが流される！",
+      "hookSay": "土曜日の夜。ジェシカ、ライアン、ダンは、水族館におとまりです。大きな水そうに、二ひきのラッコ、モカとルルがぷかぷか。ところが、あれ？何かへんだよ。",
       "art": {
-        "scene": "sci-otter-hands"
+        "scene": "sci1-s1-ja"
       },
-      "hook": "ラッコは寝るとき、何をする？",
-      "bubble": "We hold hands!（手をつなぐよ！）",
-      "say": "正解は、手をつなぐ！ラッコは仲間と手をつないで寝るんです。",
+      "bubble": "どんどん流される！",
+      "say": "寝てしまったラッコのモカが、波に流されていきます。",
+      "dialogue": [
+        {
+          "speaker": "ジェシカ",
+          "text": "しーっ。モカとルル、もう寝る時間だよ。"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "わあ、あおむけで浮かんでる！"
+        },
+        {
+          "speaker": "ダン",
+          "text": "あれ？モカが、すーっと流されていくよ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "大変！ルルと離ればなれになっちゃう！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ぼくが飛びこんで、助ける！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "待って、ライアン！よく見てて。"
+        }
+      ],
+      "why": "寝ている間に、波に流されてしまう。",
+      "whySay": "水が動くと、浮かんでいるものは流されます。モカは寝ているから、気がつきません。さあ、モカはどうすると思う？となりの人と予想してみてね！流されるは、英語で<en>float away</en>。",
+      "card": "float away（流される）",
+      "tommy": "off",
+      "bgm": "playful"
+    },
+    {
+      "kind": "fact",
+      "hook": "目を開けたモカ",
+      "hookSay": "みんな、ガラスに顔をぴったりつけて、モカを見ています。がんばれ、モカ！そのとき、モカの目が、ぱちっと開きました！",
+      "art": {
+        "scene": "sci1-s2-ja"
+      },
+      "bubble": "手をつないで寝るよ！",
+      "say": "モカはルルのところへもどって、手をつないで寝ました。",
+      "dialogue": [
+        {
+          "speaker": "ダン",
+          "text": "あっ、モカが泳いでもどってくる！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ルルのほうに、手をのばしたよ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "ほら、手をつないだ！"
+        },
+        {
+          "speaker": "ダン",
+          "text": "そのまま寝ちゃった。かわいいなあ！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "そうか、手がロープの代わりなんだ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "うん。起きても、となりにいるね。"
+        }
+      ],
       "why": "波に流されて、離ればなれにならないため。",
-      "whySay": "どうして？海の上で寝ると、波に流されてしまいます。手をつないでいれば、目が覚めても仲間がとなりにいるんです。",
-      "card": "Sea otters hold hands（手をつなぐ）",
-      "hookSay": "今日の豆知識！海にぷかぷか浮かぶラッコ。英語で<en>sea otter</en>です。寝るとき、何をすると思う？",
+      "whySay": "ラッコは、仲間と手をつないで寝ることがあるんです。波に流されて、離ればなれにならないためです。みんなで集まって浮かぶラッコは、ラフトと呼ばれます。英語で、いかだという意味ですよ。英語では、<en>Sea otters hold hands</en>！",
       "doIt": "となりの人と手をつないで Hold hands!",
-      "doSay": "となりの人と、そっと手をつないでみて！ひとりなら、自分の両手をぎゅっ。そして英語で、<en>Hold hands!</en>"
+      "doSay": "となりの人と、そっと手をつないでみて！ひとりなら、自分の両手をぎゅっ。そして英語で、<en>Hold hands!</en>",
+      "card": "Sea otters hold hands",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "teach",
@@ -71,7 +143,10 @@
           "sentence": "Sea otters hold hands.（ラッコは手をつなぐ）",
           "say": "ラッコは<en>sea otter</en>。手をつなぐは<en>hold hands</en>。<en>Sea otters hold hands.</en>",
           "repeat": "いっしょに言おう！<en>Sea otters hold hands.</en>",
-          "big": "hold hands"
+          "big": "hold hands",
+          "stage": {
+            "scene": "sci1-t1"
+          }
         },
         {
           "emoji": "😴",
@@ -79,9 +154,14 @@
           "sentence": "They sleep on the water.（水の上で寝る）",
           "say": "寝るは<en>sleep</en>。水の上で寝る。<en>They sleep on the water.</en>",
           "repeat": "いっしょに言おう！<en>They sleep on the water.</en>",
-          "big": "sleep"
+          "big": "sleep",
+          "stage": {
+            "scene": "sci1-t2"
+          }
         }
-      ]
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "quiz",
@@ -107,7 +187,10 @@
         "to brush their teeth（歯みがきのため）": [
           "おもしろい答え！でも正解はAです。"
         ]
-      }
+      },
+      "scene": "sci1-q1-je",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -116,14 +199,50 @@
       "emoji": "🦦",
       "sentence": "Sea otters hold hands.",
       "ask": "英語で話す時間です！マイクを押して言ってね。<en>Sea otters hold hands.</en>",
-      "again": "もう一回、みんなで。<en>Sea otters hold hands</en>. 声に出せて、えらい！"
+      "again": "もう一回、みんなで。<en>Sea otters hold hands</en>. 声に出せて、えらい！",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "質問タイム",
-      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、話しかけてね。",
-      "close": "ありがとう！では、もっと深く見てみよう！"
+      "kind": "fact",
+      "hook": "カンカンカン！何の音？",
+      "hookSay": "次の朝です。カン、カン、カン！大きな音で、ダンが飛び起きました。",
+      "art": {
+        "scene": "sci1-s3-ja"
+      },
+      "bubble": "おなかの上で、カンカン！",
+      "say": "モカは、おなかにのせた石に貝をぶつけて、割っていました。",
+      "dialogue": [
+        {
+          "speaker": "ダン",
+          "text": "何の音？だれか、ドアをたたいてる？"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ちがうよ。モカのおなかの上だ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "石だよ！貝をぶつけて、割ってるの。"
+        },
+        {
+          "speaker": "ダン",
+          "text": "道具を使うの？かしこい！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "あれ？石が消えた！どこに行ったの？"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "わきの下のポケット！そこにしまうんだよ。"
+        }
+      ],
+      "why": "ラッコは、石を道具に使う。",
+      "whySay": "ラッコは、おなかの上に石をのせて、かたい貝をカンカンぶつけて割ります。わきの下には、たるんだ皮のポケット。えさや、お気に入りの石を入れておけるんです。英語では、<en>They use a rock</en>！",
+      "card": "They use a rock",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "quiz",
@@ -149,34 +268,53 @@
         "a spoon（スプーン）": [
           "海にスプーンはないね！正解は石です。"
         ]
-      }
+      },
+      "scene": "sci1-q2-je",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
-      "kind": "teach",
-      "title": [
-        "かしこい",
-        "ラッコ"
-      ],
-      "hl": 0,
-      "say": "かしこいラッコの英語を、あと2つ！",
-      "pairs": [
+      "kind": "fact",
+      "hook": "ひとりぼっちのモカ",
+      "hookSay": "お昼です。ルルは健康チェックで、お医者さんのところへ行きました。モカは、ひとりでお昼寝です。手をつなぐ相手が、いない！",
+      "art": {
+        "scene": "sci1-s4-ja"
+      },
+      "bubble": "海藻を、くるくる！",
+      "say": "モカは海藻を体にまいて寝ました。そして、ルルが帰ってきました。",
+      "dialogue": [
         {
-          "emoji": "🪨",
-          "home": "rock（石）",
-          "sentence": "They use a rock.（石を使う）",
-          "say": "石は<en>rock</en>。使うは<en>use</en>。<en>They use a rock.</en>",
-          "repeat": "いっしょに言おう！<en>They use a rock.</en>",
-          "big": "rock"
+          "speaker": "ダン",
+          "text": "モカ、ひとりでだいじょうぶかな……"
         },
         {
-          "emoji": "🌿",
-          "home": "seaweed（海藻）",
-          "sentence": "They wrap up in seaweed.（海藻をまく）",
-          "say": "海藻は<en>seaweed</en>。くるくるまくは<en>wrap up</en>。<en>They wrap up in seaweed.</en>",
-          "repeat": "いっしょに言おう！<en>They wrap up in seaweed.</en>",
-          "big": "seaweed"
+          "speaker": "ジェシカ",
+          "text": "見て！海藻のほうへ泳いでいくよ。"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "くるくる回って、海藻をまいてる！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "海藻が、いかりの代わりになるんだね。"
+        },
+        {
+          "speaker": "ダン",
+          "text": "あっ、ルルが帰ってきたよ！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "また手をつないだ！やったあ！"
         }
-      ]
+      ],
+      "why": "ひとりのときは、海藻を体にまく。",
+      "whySay": "これで、ひとりでも流されません。そしてルルが帰ってきたら、また手をつなぐ。よかったね、モカ！帰りのバスの中を見てください。みんな、手をつないで寝ていますよ。英語では、<en>They wrap up in seaweed</en>！",
+      "doIt": "Use a rock! Wrap up! Hold hands!",
+      "doSay": "最後に、英語でラッコになろう！石でカンカン、<en>Use a rock</en>！海藻をくるくる、<en>Wrap up</en>！手をぎゅっ、<en>Hold hands</en>！",
+      "card": "They wrap up in seaweed",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "poll",
@@ -196,30 +334,36 @@
             "休んでいるラッコの集まりは、「ラフト」と呼ばれます。",
             "英語で、いかだという意味。みんなでぷかぷか浮かぶからです。"
           ],
-          "emoji": "🤝"
+          "emoji": "🤝",
+          "scene": "sci1-p1"
         },
         {
           "say": [
             "ラッコは、おなかの上に石をのせます。",
             "そこに貝をカンカンぶつけて、割って食べるんです。"
           ],
-          "emoji": "🪨"
+          "emoji": "🪨",
+          "scene": "sci1-p2"
         },
         {
           "say": [
             "ラッコのわきの下には、たるんだ皮のポケットがあります。",
             "えさや、お気に入りの石を入れておけるんです。"
           ],
-          "emoji": "👜"
+          "emoji": "👜",
+          "scene": "sci1-p3"
         },
         {
           "say": [
             "ひとりで寝るときは、海藻を体にくるくるまきます。",
             "海藻が、いかりの代わりになるんです。"
           ],
-          "emoji": "🌿"
+          "emoji": "🌿",
+          "scene": "sci1-p4"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "quiz",
@@ -245,7 +389,45 @@
         "ice（氷）": [
           "氷は冷たすぎるね。正解は海藻です！"
         ]
-      }
+      },
+      "scene": "sci1-q3-je",
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "かしこい",
+        "ラッコ"
+      ],
+      "hl": 0,
+      "say": "かしこいラッコの英語を、あと2つ！",
+      "pairs": [
+        {
+          "emoji": "🪨",
+          "home": "rock（石）",
+          "sentence": "They use a rock.（石を使う）",
+          "say": "石は<en>rock</en>。使うは<en>use</en>。<en>They use a rock.</en>",
+          "repeat": "いっしょに言おう！<en>They use a rock.</en>",
+          "big": "rock",
+          "stage": {
+            "scene": "sci1-t3"
+          }
+        },
+        {
+          "emoji": "🌿",
+          "home": "seaweed（海藻）",
+          "sentence": "They wrap up in seaweed.（海藻をまく）",
+          "say": "海藻は<en>seaweed</en>。くるくるまくは<en>wrap up</en>。<en>They wrap up in seaweed.</en>",
+          "repeat": "いっしょに言おう！<en>They wrap up in seaweed.</en>",
+          "big": "seaweed",
+          "stage": {
+            "scene": "sci1-t4"
+          }
+        }
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "spell",
@@ -278,7 +460,9 @@
           "word": "sea",
           "hint": "海"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -287,7 +471,9 @@
       "emoji": "🪨",
       "sentence": "They use a rock.",
       "ask": "もう一回、英語で話そう！マイクを押して言ってね。<en>They use a rock.</en>",
-      "again": "みんなで、もう一回。<en>They use a rock</en>. すばらしい！"
+      "again": "みんなで、もう一回。<en>They use a rock</en>. すばらしい！",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "ask",
@@ -296,14 +482,19 @@
       "open": true,
       "reveal": "おもしろい！いくつか読んでみるね！",
       "q": "ラッコみたいに、だれと手をつなぎたい？",
-      "ask": "最後は、正解のない質問！ラッコみたいに手をつなぐなら、だれとつなぎたい？マイクを押して教えてね！"
+      "ask": "最後は、正解のない質問！ラッコみたいに手をつなぐなら、だれとつなぎたい？マイクを押して教えてね！",
+      "scene": "sci1-open",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "質問タイム",
       "say": "今日の授業はここまで！質問はあるかな？スマホの ✋ ボタンを押して話してね。1つずつ答えます。",
-      "close": "今日は本当にありがとう！また会いましょう！"
+      "close": "今日は本当にありがとう！また会いましょう！",
+      "tommy": "full",
+      "bgm": "silent"
     }
   ],
   "outro": {
@@ -312,19 +503,22 @@
         "🦦",
         "Sea otters",
         "hold",
-        "hands"
+        "hands",
+        "scene:sci1-hands"
       ],
       [
         "🪨",
         "They",
         "use a",
-        "rock"
+        "rock",
+        "scene:sci1-rock"
       ],
       [
         "🌿",
         "They wrap",
         "up in",
-        "seaweed"
+        "seaweed",
+        "scene:sci1-kelp"
       ]
     ],
     "say": "今日の英語をふりかえろう！<en>Sea otters hold hands. They use a rock. They wrap up in seaweed</en>. 豆知識カードをゲットです！家族にも教えてあげてね！",
@@ -455,5 +649,20 @@
       "質問ありがとう！続けましょう。",
       "わかったかな？では、続きです。"
     ]
-  }
+  },
+  "cast": [
+    {
+      "name": "ジェシカ",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "ライアン",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "ダン",
+      "voice": "uncle_tommy"
+    }
+  ],
+  "visualStyle": "paper-collage"
 }

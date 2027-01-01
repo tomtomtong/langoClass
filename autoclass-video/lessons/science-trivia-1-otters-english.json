@@ -15,16 +15,15 @@
       "secrets"
     ],
     "hl": 1,
-    "sub": "Sea otters have a sweet secret. Learn it in easy English!",
+    "sub": "A night at the aquarium! Mocha the sea otter is floating away. What will she do?",
     "emojis": [
-      "🦦",
-      "🤝",
-      "🪨",
-      "🌿",
-      "🌊"
+      "scene:sci1-otter",
+      "scene:sci1-hands",
+      "scene:sci1-rock",
+      "scene:sci1-kelp"
     ],
     "say": [
-      "Hello everyone, I'm Uncle Tommy! Today's fun fact is about sea otters. And we learn some English, too!",
+      "Hello everyone, I'm Uncle Tommy! Tonight we sleep at the aquarium with Jessica and her friends. Let's find out about sea otters, and learn some English, too!",
       "When you join on your phone, a card asks you to turn on your microphone.",
       "Tap the big button, then tap Allow. If you don't, I can't hear you when it's your turn to speak.",
       "Are you ready? Let's go!"
@@ -38,22 +37,95 @@
       "warmup": true,
       "q": "Say good morning to Tommy, and tell him your name!",
       "ask": "Let's warm up! Tap the microphone. Say good morning, and tell me your name!",
-      "reveal": "Great! I can hear lots of happy voices!"
+      "reveal": "Great! I can hear lots of happy voices!",
+      "scene": "sci1-hello",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "fact",
+      "hook": "Mocha floats away!",
+      "hookSay": "It's Saturday night. Jessica, Ryan and Dan are sleeping at the aquarium! Two sea otters, Mocha and Lulu, float in the big tank. But look! Something is wrong.",
       "art": {
-        "scene": "sci-otter-hands"
+        "scene": "sci1-s1-en"
       },
-      "hook": "What do sea otters do when they sleep?",
-      "hookSay": "Today's fact! Sea otters float on the sea. What do they do when they sleep? Have a guess!",
+      "bubble": "Mocha is floating away!",
+      "say": "Mocha is asleep, and the water carries her away.",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "Shh! Mocha and Lulu are going to sleep."
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Wow! They float on their backs!"
+        },
+        {
+          "speaker": "Dan",
+          "text": "Oh no! Mocha is floating away!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "She will lose Lulu!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "I'll jump in and help her!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Wait, Ryan! Just watch."
+        }
+      ],
+      "why": "The water carries a sleeping otter away.",
+      "whySay": "Water moves, and it carries floating things away. Mocha is asleep, so she doesn't know! What will she do? Tell your guess to the person next to you.",
+      "card": "She is floating away!",
+      "tommy": "off",
+      "bgm": "playful"
+    },
+    {
+      "kind": "fact",
+      "hook": "Mocha wakes up",
+      "hookSay": "Everyone looks through the glass. Come on, Mocha! Then, pop! Her eyes open.",
+      "art": {
+        "scene": "sci1-s2-en"
+      },
       "bubble": "We hold hands!",
-      "say": "They hold hands! Sea otters hold hands when they sleep.",
+      "say": "Mocha swims back to Lulu, and they hold hands.",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "Look! Mocha is swimming back!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "She is reaching for Lulu!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "See? They hold hands!"
+        },
+        {
+          "speaker": "Dan",
+          "text": "And now they're asleep. So cute!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Their hands are like a rope!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Yes! They will wake up together."
+        }
+      ],
       "why": "So the waves don't pull them apart.",
-      "whySay": "Why? When they sleep on the water, the waves can pull them away. If they hold hands, they wake up together.",
+      "whySay": "Sea otters sometimes hold hands when they sleep. Then the waves can't pull them apart. A group of floating otters is called a raft. A raft is like a little boat!",
       "doIt": "Hold hands with the person next to you!",
       "doSay": "Hold hands with the person next to you! On your own? Hold your own two hands. Now you're a sea otter!",
-      "card": "Sea otters hold hands"
+      "card": "Sea otters hold hands",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "teach",
@@ -71,7 +143,10 @@
           "sentence": "Sea otters hold hands.",
           "say": "A sea otter. Sea otters hold hands. Hold, hold hands!",
           "repeat": "Say it with me: Sea otters hold hands.",
-          "big": "hold hands"
+          "big": "hold hands",
+          "stage": {
+            "scene": "sci1-t1"
+          }
         },
         {
           "emoji": "😴",
@@ -79,9 +154,14 @@
           "sentence": "They sleep on the water.",
           "say": "Shh! They sleep. They sleep on the water.",
           "repeat": "Say it with me: They sleep on the water.",
-          "big": "sleep"
+          "big": "sleep",
+          "stage": {
+            "scene": "sci1-t2"
+          }
         }
-      ]
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "quiz",
@@ -107,7 +187,10 @@
         "to brush their teeth": [
           "Ha, nice try! They hold hands so they don't float away."
         ]
-      }
+      },
+      "scene": "sci1-q1-en",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -116,14 +199,50 @@
       "emoji": "🦦",
       "sentence": "Sea otters hold hands.",
       "ask": "Your turn to speak! Tap the microphone and say: Sea otters hold hands.",
-      "again": "One more time, all together. Sea otters hold hands. Well done for speaking!"
+      "again": "One more time, all together. Sea otters hold hands. Well done for speaking!",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "Question time",
-      "say": "Do you have a question so far? Tap the hand button on your phone and ask me.",
-      "close": "Thank you! Now, let's find out more!"
+      "kind": "fact",
+      "hook": "Bang! What's that?",
+      "hookSay": "It's morning. Bang, bang, bang! Dan jumps out of bed.",
+      "art": {
+        "scene": "sci1-s3-en"
+      },
+      "bubble": "Bang, bang, on my belly!",
+      "say": "Mocha bangs a shell on a rock to open it.",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "What's that? Is it the door?"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "No! It's on Mocha's belly!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "It's a rock! She is opening a shell."
+        },
+        {
+          "speaker": "Dan",
+          "text": "She uses a tool? That's so clever!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Hey, where did the rock go?"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "In her pocket, under her arm!"
+        }
+      ],
+      "why": "Sea otters use a rock as a tool.",
+      "whySay": "A sea otter puts a rock on its belly and bangs the hard shell on it. Under each arm, it has a pocket of loose skin. It keeps food and its favourite rock in there!",
+      "card": "They use a rock",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "quiz",
@@ -149,34 +268,53 @@
         "a spoon": [
           "Ha! No spoons in the sea. They use a rock!"
         ]
-      }
+      },
+      "scene": "sci1-q2-en",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
-      "kind": "teach",
-      "title": [
-        "Clever",
-        "otters"
-      ],
-      "hl": 0,
-      "say": "Two more sentences about clever sea otters.",
-      "pairs": [
+      "kind": "fact",
+      "hook": "Mocha is alone",
+      "hookSay": "It's the afternoon. Lulu is with the animal doctor for a check-up. Mocha is sleepy, but she is alone. No hand to hold!",
+      "art": {
+        "scene": "sci1-s4-en"
+      },
+      "bubble": "Wrap, wrap, wrap!",
+      "say": "Mocha wraps up in seaweed. Then Lulu comes back.",
+      "dialogue": [
         {
-          "emoji": "🪨",
-          "home": "rock",
-          "sentence": "They use a rock.",
-          "say": "A rock. Bang, bang! They use a rock.",
-          "repeat": "Say it with me: They use a rock.",
-          "big": "rock"
+          "speaker": "Dan",
+          "text": "Poor Mocha! Is she okay alone?"
         },
         {
-          "emoji": "🌿",
-          "home": "seaweed",
-          "sentence": "They wrap up in seaweed.",
-          "say": "Seaweed. Wrap, wrap, wrap! They wrap up in seaweed.",
-          "repeat": "Say it with me: They wrap up in seaweed.",
-          "big": "seaweed"
+          "speaker": "Jessica",
+          "text": "Look! She is swimming to the seaweed."
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Roll, roll! She wraps up in it!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "The seaweed holds her, like an anchor."
+        },
+        {
+          "speaker": "Dan",
+          "text": "Hey, Lulu is back!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "They hold hands again! Hooray!"
         }
-      ]
+      ],
+      "why": "Alone, a sea otter wraps up in seaweed.",
+      "whySay": "Now Mocha can't float away, even when she is alone. And when Lulu comes back, they hold hands again. On the bus home, Jessica, Ryan and Dan all fell asleep. And guess what? They were holding hands!",
+      "doIt": "Be a sea otter: bang, wrap, hold!",
+      "doSay": "Let's all be sea otters! Use your rock. Bang, bang! Wrap up in seaweed. Wrap, wrap! Now hold hands. Good night!",
+      "card": "They wrap up in seaweed",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "poll",
@@ -196,30 +334,36 @@
             "A group of sea otters floating together is called a raft.",
             "A raft is like a little boat. They float like one!"
           ],
-          "emoji": "🤝"
+          "emoji": "🤝",
+          "scene": "sci1-p1"
         },
         {
           "say": [
             "A sea otter puts a rock on its belly.",
             "Then it bangs the shell on the rock until it opens."
           ],
-          "emoji": "🪨"
+          "emoji": "🪨",
+          "scene": "sci1-p2"
         },
         {
           "say": [
             "Under each arm, a sea otter has a pocket of loose skin.",
             "It keeps food and its favourite rock in there!"
           ],
-          "emoji": "👜"
+          "emoji": "👜",
+          "scene": "sci1-p3"
         },
         {
           "say": [
             "A sea otter alone wraps itself in long seaweed.",
             "The seaweed holds it in place, so it doesn't float away."
           ],
-          "emoji": "🌿"
+          "emoji": "🌿",
+          "scene": "sci1-p4"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "quiz",
@@ -245,7 +389,45 @@
         "ice": [
           "Brr, too cold! It's seaweed."
         ]
-      }
+      },
+      "scene": "sci1-q3-en",
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Clever",
+        "otters"
+      ],
+      "hl": 0,
+      "say": "Two more sentences about clever sea otters.",
+      "pairs": [
+        {
+          "emoji": "🪨",
+          "home": "rock",
+          "sentence": "They use a rock.",
+          "say": "A rock. Bang, bang! They use a rock.",
+          "repeat": "Say it with me: They use a rock.",
+          "big": "rock",
+          "stage": {
+            "scene": "sci1-t3"
+          }
+        },
+        {
+          "emoji": "🌿",
+          "home": "seaweed",
+          "sentence": "They wrap up in seaweed.",
+          "say": "Seaweed. Wrap, wrap, wrap! They wrap up in seaweed.",
+          "repeat": "Say it with me: They wrap up in seaweed.",
+          "big": "seaweed",
+          "stage": {
+            "scene": "sci1-t4"
+          }
+        }
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "spell",
@@ -278,7 +460,9 @@
           "word": "sea",
           "hint": "Sea otters live in the …"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -287,7 +471,9 @@
       "emoji": "🪨",
       "sentence": "They use a rock.",
       "ask": "Your turn again! Tap the microphone and say: They use a rock.",
-      "again": "All together, one more time. They use a rock. Lovely!"
+      "again": "All together, one more time. They use a rock. Lovely!",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "ask",
@@ -296,14 +482,19 @@
       "open": true,
       "reveal": "How fun! Let me read some of your answers.",
       "q": "If you were a sea otter, who would you hold hands with?",
-      "ask": "Last question, and there's no wrong answer! If you were a sea otter, who would you hold hands with? Tap the microphone and tell me!"
+      "ask": "Last question, and there's no wrong answer! If you were a sea otter, who would you hold hands with? Tap the microphone and tell me!",
+      "scene": "sci1-open",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "Question time",
       "say": "That's the end of today's class! Any questions? Tap the hand button on your phone and ask me. I'll answer them one by one.",
-      "close": "Thank you so much for today! See you next time!"
+      "close": "Thank you so much for today! See you next time!",
+      "tommy": "full",
+      "bgm": "silent"
     }
   ],
   "outro": {
@@ -312,19 +503,22 @@
         "🦦",
         "Sea otters",
         "hold",
-        "hands"
+        "hands",
+        "scene:sci1-hands"
       ],
       [
         "🪨",
         "They",
         "use a",
-        "rock"
+        "rock",
+        "scene:sci1-rock"
       ],
       [
         "🌿",
         "They wrap",
         "up in",
-        "seaweed"
+        "seaweed",
+        "scene:sci1-kelp"
       ]
     ],
     "say": "Great job today! Sea otters hold hands. They use a rock. And they wrap up in seaweed. You got your sea otter fact card. Try a quiz on your family tonight!",
@@ -337,5 +531,20 @@
     "sttLanguage": "ja",
     "outline": "A fun science trivia class about sea otters. 1) Sea otters hold hands when they sleep so the waves don't pull them apart; a group of resting otters is called a raft. 2) They use a rock as a tool, cracking shells on their belly, and keep food and a favourite rock in a pocket of loose skin under each arm. 3) Alone, they wrap themselves in seaweed (kelp) so they don't float away. 4) They have the thickest fur of any animal, which keeps them warm in the cold sea. Key English: sea otter, hold hands, sleep, rock, seaweed, float, warm.",
     "audience": "Japanese students learning simple English through fun science facts; speak simply, warmly and clearly"
-  }
+  },
+  "cast": [
+    {
+      "name": "Jessica",
+      "voice": "default-zylgts2tamenvybeti3z0w__myra"
+    },
+    {
+      "name": "Ryan",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    },
+    {
+      "name": "Dan",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    }
+  ],
+  "visualStyle": "paper-collage"
 }

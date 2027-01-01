@@ -2,9 +2,9 @@
 // video uses (video-container/autoclass/scenes), and every scene a lesson can name must be drawable.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { SCENES } from "../public/autoclass-scenes/index.js";
-import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES, HANZI_P1_STAGE_SCENES, WORKPLACE_STAGE_SCENES, HANZI_ICONS, HANZI_P1_ICONS, RUN_TRIVIA_STAGE_SCENES, RUN_TRIVIA_ICONS, AI_SCAM_ICONS } from "../lib/autoclass-script.mjs";
+import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, SCI_STORY_STAGE_SCENES, SCI_STORY_ICONS, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES, HANZI_P1_STAGE_SCENES, WORKPLACE_STAGE_SCENES, HANZI_ICONS, HANZI_P1_ICONS, RUN_TRIVIA_STAGE_SCENES, RUN_TRIVIA_ICONS, AI_SCAM_ICONS } from "../lib/autoclass-script.mjs";
 
 const files = ["elephant-jump", "octopus-hearts", "seahorse-dad", "animal-homes"];
 
@@ -17,10 +17,10 @@ test("the live copies of the scenes match the video's", () => {
 });
 
 test("every scene draws an svg and a timeline script that runs on a gsap-like timeline", () => {
-  const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "butterfly-flutter", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...RUN_TRIVIA_STAGE_SCENES, ...WORKPLACE_STAGE_SCENES];
+  const names = ["elephant-jump", "octopus-hearts", "seahorse-dad", "butterfly-flutter", "home-nest", "home-hive", "home-river", "home-burrow", "home-cave", "home-pond", ...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...SCI_STORY_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...RUN_TRIVIA_STAGE_SCENES, ...WORKPLACE_STAGE_SCENES];
   assert.deepEqual([...STAGE_SCENES].sort(), [...names].sort(), "a lesson may name exactly the scenes the frame can draw");
   // the closing recap's little moving animals are drawn by the frame too, but a lesson cannot name them as a scene
-  const icons = [...["nest", "hive", "river", "burrow", "cave", "pond", ...HANZI_ICONS, ...HANZI_P1_ICONS, ...RUN_TRIVIA_ICONS, ...AI_SCAM_ICONS].map((h) => `icon-${h}`), "fx-confetti"];
+  const icons = [...["nest", "hive", "river", "burrow", "cave", "pond", ...HANZI_ICONS, ...HANZI_P1_ICONS, ...RUN_TRIVIA_ICONS, ...AI_SCAM_ICONS, ...SCI_STORY_ICONS].map((h) => `icon-${h}`), "fx-confetti"];
   assert.deepEqual(Object.keys(SCENES).sort(), [...names, ...icons].sort());
   for (const name of [...names, ...icons]) {
     const art = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
@@ -33,7 +33,7 @@ test("every scene draws an svg and a timeline script that runs on a gsap-like ti
 });
 
 test("the live lesson scenes give every element they move an id, and ids are unique", () => {
-  for (const name of [...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...RUN_TRIVIA_STAGE_SCENES, ...WORKPLACE_STAGE_SCENES]) {
+  for (const name of [...XMAS_STAGE_SCENES, ...SCI_STAGE_SCENES, ...SCI_STORY_STAGE_SCENES, ...KIDS_TRIVIA_STAGE_SCENES, ...MONEY_STAGE_SCENES, ...MACHINE_STAGE_SCENES, ...AI_SCAM_STAGE_SCENES, ...HANZI_STORY_STAGE_SCENES, ...GITA_STORY_STAGE_SCENES, ...HANZI_P1_STAGE_SCENES, ...RUN_TRIVIA_STAGE_SCENES, ...WORKPLACE_STAGE_SCENES]) {
     const art = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
     const ids = [...art.svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length, `${name}: duplicate ids`);
@@ -176,5 +176,37 @@ test("nothing in an AI scam scene is timed before the scene starts", () => {
     const { lines } = make("sc", { at: 0, go: 1, leave: 90 });
     assert.ok(!/\}, -[\d.]+\);/.test(lines), name);
     assert.ok(!/NaN|undefined/.test(lines), name);
+  }
+});
+
+test("the science stories draw what they name, time their lines as the lesson has them, and show a drawing for every quiz answer", async () => {
+  const { TURNS, CHOICES } = await import("../public/autoclass-scenes/sci-data.js");
+  const files = readdirSync(new URL("../autoclass-video/lessons/", import.meta.url)).filter((f) => f.startsWith("science-trivia-"));
+  for (const file of files) {
+    const body = readFileSync(new URL(`../autoclass-video/lessons/${file}`, import.meta.url), "utf8"), lesson = JSON.parse(body), n = file[15];
+    if (!lesson.cast) continue; // not yet a story
+    const names = [...body.matchAll(/"scene": "([^"]+)"/g)].map((m) => m[1]), icons = [...body.matchAll(/"scene:([^"]+)"/g)].map((m) => `icon-${m[1]}`);
+    for (const name of [...names, ...icons]) { assert.equal(typeof SCENES[name], "function", name); assert.ok(name.replace("icon-", "").startsWith(`sci${n}-`), name); }
+    for (const s of lesson.scenes) {
+      if (s.dialogue) {
+        const per = s.art.scene.endsWith("-ja") ? 0.17 : 0.068;
+        assert.deepEqual(TURNS[s.art.scene], s.dialogue.map((t) => +(t.text.length * per + 0.55).toFixed(2)), s.art.scene);
+        const { svg } = SCENES[s.art.scene]("sc", { at: 0, go: 1, leave: 90 });
+        for (const t of s.dialogue) assert.ok(svg.includes(`id="sc-pose-${t.speaker.toLowerCase()}"`) || svg.includes(`-says-${t.speaker.toLowerCase()}`), `${s.art.scene}: ${t.speaker} lights up`);
+      }
+      if (s.kind === "quiz") {
+        const { svg, choices } = SCENES[s.scene]("sc", { at: 0, go: 1, leave: 90 });
+        assert.deepEqual(Object.keys(choices).sort(), [...s.options].sort(), s.scene); assert.deepEqual(Object.keys(CHOICES[s.scene]).sort(), [...s.options].sort());
+        assert.equal(new Set(Object.values(choices)).size, s.options.length);
+        for (const id of Object.values(choices)) assert.ok(svg.includes(`id="${id}"`), id);
+      }
+    }
+  }
+});
+
+test("nothing in a science story scene is timed before the scene starts", () => {
+  for (const name of [...SCI_STORY_STAGE_SCENES, ...SCI_STORY_ICONS.map((k) => `icon-${k}`)]) {
+    const { svg, lines } = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
+    assert.doesNotMatch(lines, /\}, -[\d.]+\)/, name); assert.doesNotMatch(svg + lines, /NaN|undefined/, name);
   }
 });
