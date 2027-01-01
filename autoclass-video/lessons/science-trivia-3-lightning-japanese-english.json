@@ -15,16 +15,15 @@
       "英語"
     ],
     "hl": 0,
-    "sub": "雷のびっくり豆知識と、かんたんな英語の文を覚えよう！",
+    "sub": "試合のとちゅうで、ピカッ！雷の豆知識で、かんたんな英語を覚えよう。",
     "emojis": [
-      "⚡",
-      "🌞",
-      "🔊",
-      "🏢",
-      "🏠"
+      "scene:sci3-bolt",
+      "scene:sci3-boom",
+      "scene:sci3-count",
+      "scene:sci3-house"
     ],
     "say": [
-      "みなさん、こんにちは！トミーおじさんです！今日は、雷の豆知識で英語を練習します。",
+      "みなさん、こんにちは！トミーおじさんです！今日は、ライアンのサッカーの試合です。雷の豆知識で、英語を練習します。",
       "スマホで部屋に入ると、マイクをオンにするカードが出ます。",
       "大きいボタンを押して、「許可」を押してね。オンにしないと、英語を話す時間にあなたの声が聞こえません。",
       "さあ、準備はいいかな？<en>Let's go!</en>"
@@ -38,22 +37,93 @@
       "warmup": true,
       "q": "トミーに Good morning! と名前を言おう",
       "ask": "まずはウォーミングアップ！マイクを押して、「<en>Good morning</en>」と、あなたの名前を言ってね！",
-      "reveal": "いいね！雷みたいに元気な「<en>Good morning</en>」が聞こえたよ！"
+      "reveal": "いいね！雷みたいに元気な「<en>Good morning</en>」が聞こえたよ！",
+      "scene": "sci3-hello",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "fact",
+      "hook": "あと1点！なのに……",
+      "hookSay": "日曜日の午後、グラウンドでサッカーです。ライアンのチームは、あと1点で勝てます。でも、空が急に暗くなってきました。",
       "art": {
-        "scene": "sci-lightning-hot"
+        "scene": "sci3-s1-ja"
       },
+      "bubble": "ピカッ！走れ！",
+      "say": "ライアンはシュートをやめて、みんなと建物へ走りました。",
+      "dialogue": [
+        {
+          "speaker": "ライアン",
+          "text": "あと1点！シュートだ！"
+        },
+        {
+          "speaker": "ダン",
+          "text": "ライアン、空を見て！まっ黒だよ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "ピカッ！今、光った！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "もう1本だけ！すぐ終わるから！"
+        },
+        {
+          "speaker": "クリス",
+          "text": "だめだよ！雷は、本当に危ないんだ。"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "わかった。みんな、建物の中へ走ろう！"
+        }
+      ],
+      "why": "雷が鳴ったら、すぐに建物の中へ。",
+      "whySay": "雷が光ったり、ゴロゴロ聞こえたりしたら、すぐに建物の中へ。木の下は、危ないですよ。ライアンは、ゴールより先に、みんなを守りました。かっこいいですね！英語では、<en>Hear thunder? Go inside!</en>",
+      "card": "Go inside!（中へ！）",
+      "tommy": "off",
+      "bgm": "playful"
+    },
+    {
+      "kind": "fact",
       "hook": "雷と太陽、熱いのはどっち？",
-      "say": "答えは、雷！雷が通る空気は、太陽の表面の約5倍も熱くなるんです。",
-      "why": "一瞬で、約3万度まで熱くなる。",
-      "whySay": "どうして？雷は、ものすごい電気が一瞬で空気を通ります。そのとき空気は、約3万度まで熱くなります。太陽の表面は、約5500度です。",
-      "card": "Lightning is very hot（雷は熱い）",
-      "hookSay": "今日の豆知識！ピカッと光る雷。英語で<en>lightning</en>です。太陽の表面とくらべて、熱いのはどっちでしょう？",
-      "bubble": "5 times hotter than the Sun!（太陽の5倍熱い！）",
-      "doIt": "手をたたいて、雷の音！ Boom!",
-      "doSay": "雷の音をまねしよう！手を3回たたいて、<en>Boom, boom, boom!</en>"
+      "hookSay": "建物の中に入って、ひと安心。窓の外では、雷がピカピカ光っています。クリスが、ノートを開きました。",
+      "art": {
+        "scene": "sci3-s2-ja"
+      },
+      "bubble": "雷が通る空気は、約3万度！",
+      "say": "雷が通る空気は、太陽の表面の約5倍も熱くなります。",
+      "dialogue": [
+        {
+          "speaker": "ライアン",
+          "text": "ねえ、雷って、どのくらい熱いの？"
+        },
+        {
+          "speaker": "ダン",
+          "text": "太陽のほうが、ずっと熱いよね？"
+        },
+        {
+          "speaker": "クリス",
+          "text": "太陽の表面は、約5500度。"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "雷が通る空気は……約3万度！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ええっ！太陽の約5倍だ！"
+        },
+        {
+          "speaker": "ダン",
+          "text": "雷の勝ち！"
+        }
+      ],
+      "why": "ものすごい電気が、一瞬で空気を熱くする。",
+      "whySay": "どうして？雷は、ものすごい電気が、一瞬で空気を通ります。そのとき空気は、約3万度まで熱くなるんです。太陽の表面の、約5倍です！英語では、<en>Lightning is very hot</en>！",
+      "card": "Lightning is very hot",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "teach",
@@ -71,7 +141,10 @@
           "sentence": "Lightning is very hot.（雷はとても熱い）",
           "say": "雷は<en>lightning</en>。とても熱いは<en>very hot</en>。<en>Lightning is very hot.</en>",
           "repeat": "いっしょに言おう！<en>Lightning is very hot.</en>",
-          "big": "very hot"
+          "big": "very hot",
+          "stage": {
+            "scene": "sci3-t1"
+          }
         },
         {
           "emoji": "🌞",
@@ -79,9 +152,14 @@
           "sentence": "It is hotter than the Sun.（太陽より熱い）",
           "say": "もっと熱いは<en>hotter</en>。太陽より熱い。<en>It is hotter than the Sun.</en>",
           "repeat": "いっしょに言おう！<en>It is hotter than the Sun.</en>",
-          "big": "hotter"
+          "big": "hotter",
+          "stage": {
+            "scene": "sci3-t2"
+          }
         }
-      ]
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "quiz",
@@ -107,7 +185,10 @@
         "about 100 times（約100倍）": [
           "そこまではいかないよ。約5倍です！"
         ]
-      }
+      },
+      "scene": "sci3-q1-je",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -116,14 +197,52 @@
       "emoji": "⚡",
       "sentence": "Lightning is very hot.",
       "ask": "英語で話す時間です！マイクを押して言ってね。<en>Lightning is very hot.</en>",
-      "again": "もう一回、みんなで。<en>Lightning is very hot</en>. 声に出せて、えらい！"
+      "again": "もう一回、みんなで。<en>Lightning is very hot</en>. 声に出せて、えらい！",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "質問タイム",
-      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、話しかけてね。",
-      "close": "ありがとう！では、もっと深く見てみよう！"
+      "kind": "fact",
+      "hook": "ゴロゴロは、だれの音？",
+      "hookSay": "ゴロゴロ、ドーン！ダンは、テーブルの下にかくれました。",
+      "art": {
+        "scene": "sci3-s3-ja"
+      },
+      "bubble": "1、2、3、ゴロゴロ！",
+      "say": "光ってから音まで3秒。雷は約1キロ先です。",
+      "dialogue": [
+        {
+          "speaker": "ダン",
+          "text": "こわいよ！雲が、けんかしてる！"
+        },
+        {
+          "speaker": "クリス",
+          "text": "ちがうよ。熱い空気が、広がる音だよ。"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "光ったら、いっしょに数えてみよう！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ピカッ！1、2、3！"
+        },
+        {
+          "speaker": "ダン",
+          "text": "ゴロゴロ！3秒だ！"
+        },
+        {
+          "speaker": "クリス",
+          "text": "3秒なら、約1キロ先だね。"
+        }
+      ],
+      "why": "光は速い。音は、あとから来る。",
+      "whySay": "光は、すぐに届きます。でも音は、ゆっくり届きます。3秒で、約1キロ。数が大きいほど、雷は遠くです。でも、遠くても聞こえたら、建物の中にいましょう。英語では、<en>Thunder is very loud</en>！",
+      "doIt": "Flash! One, two, three, boom!",
+      "doSay": "みんなで、雷をやってみよう！両手を上げて、<en>Flash!</en> 1、2、3……足ぶみで、<en>Boom!</en>",
+      "card": "Thunder is very loud",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "quiz",
@@ -149,35 +268,53 @@
         "the wind（風）": [
           "風ではないんだ。熱い空気の音です！"
         ]
-      }
+      },
+      "scene": "sci3-q2-je",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
-      "kind": "teach",
-      "title": [
-        "Boom!",
-        "Go",
-        "inside!"
-      ],
-      "hl": 2,
-      "say": "身を守る英語を、2つ覚えよう！",
-      "pairs": [
+      "kind": "fact",
+      "hook": "にじの下のゴール",
+      "hookSay": "雨が、弱くなってきました。ライアンは、ボールをかかえて、窓の外を見ています。",
+      "art": {
+        "scene": "sci3-s4-ja"
+      },
+      "bubble": "30分待って、ゴール！",
+      "say": "最後の雷から30分待って、ライアンはゴールを決めました。",
+      "dialogue": [
         {
-          "emoji": "🔊",
-          "home": "thunder（雷の音）",
-          "sentence": "Thunder is very loud.（雷の音はとても大きい）",
-          "say": "雷の音は<en>thunder</en>。大きい音は<en>loud</en>。<en>Thunder is very loud.</en>",
-          "repeat": "いっしょに言おう！<en>Thunder is very loud.</en>",
-          "big": "loud"
+          "speaker": "ライアン",
+          "text": "6秒、9秒……雷が、遠くなっていく！"
         },
         {
-          "emoji": "🏠",
-          "home": "go inside（中に入る）",
-          "sentence": "Hear thunder? Go inside!（雷が聞こえたら中へ！）",
-          "say": "雷が聞こえたら、中へ入ろう。<en>Hear thunder? Go inside!</en>",
-          "repeat": "いっしょに言おう！<en>Hear thunder? Go inside!</en>",
-          "big": "go inside"
+          "speaker": "ダン",
+          "text": "もう、外に出てもいい？"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "まだだよ。最後のゴロゴロから、30分待つの。"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "30分だね。よし、待とう！"
+        },
+        {
+          "speaker": "クリス",
+          "text": "30分たったよ。見て、にじだ！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "行くぞ！シュート！ゴール！"
         }
-      ]
+      ],
+      "why": "最後のゴロゴロから、30分待つ。",
+      "whySay": "外に出るのは、最後のゴロゴロから30分たってから。ちゃんと待ったライアンは、にじの下でゴールを決めました。1点差で、試合に勝ちましたよ。みんなで、ばんざい！待つは、英語で<en>wait</en>。",
+      "doIt": "Kick! Goal! ばんざい！",
+      "doSay": "最後に、みんなでゴールのポーズ！けって、<en>Kick!</en> 両手を上げて、<en>Goal!</en> ばんざい！",
+      "card": "wait（待つ）",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "poll",
@@ -197,30 +334,36 @@
             "雷が通る空気は、約3万度。",
             "太陽の表面は、約5500度。雷のほうが、ずっと熱いんです。"
           ],
-          "emoji": "🌞"
+          "emoji": "🌞",
+          "scene": "sci3-p1"
         },
         {
           "say": [
             "ゴロゴロの音は、熱くなった空気がいきおいよく広がる音です。",
             "空気がドン！と押し出されて、大きな音になるんです。"
           ],
-          "emoji": "🔊"
+          "emoji": "🔊",
+          "scene": "sci3-p2"
         },
         {
           "say": [
             "ピカッと光ってから、ゴロゴロまで秒数を数えよう。",
             "約3秒で、雷は約1キロ先。数が大きいほど、遠くです。"
           ],
-          "emoji": "⏱️"
+          "emoji": "⏱️",
+          "scene": "sci3-p3"
         },
         {
           "say": [
             "雷は、同じ場所に何度も落ちることがあります。",
             "ニューヨークの高いビルには、1年に20回以上落ちるんです。"
           ],
-          "emoji": "🏢"
+          "emoji": "🏢",
+          "scene": "sci3-p4"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "quiz",
@@ -246,7 +389,46 @@
         "right above you（真上）": [
           "すぐ上なら、光と音がほぼ同時！約1キロです。"
         ]
-      }
+      },
+      "scene": "sci3-q3-je",
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Boom!",
+        "Go",
+        "inside!"
+      ],
+      "hl": 2,
+      "say": "身を守る英語を、2つ覚えよう！",
+      "pairs": [
+        {
+          "emoji": "🔊",
+          "home": "thunder（雷の音）",
+          "sentence": "Thunder is very loud.（雷の音はとても大きい）",
+          "say": "雷の音は<en>thunder</en>。大きい音は<en>loud</en>。<en>Thunder is very loud.</en>",
+          "repeat": "いっしょに言おう！<en>Thunder is very loud.</en>",
+          "big": "loud",
+          "stage": {
+            "scene": "sci3-t3"
+          }
+        },
+        {
+          "emoji": "🏠",
+          "home": "go inside（中に入る）",
+          "sentence": "Hear thunder? Go inside!（雷が聞こえたら中へ！）",
+          "say": "雷が聞こえたら、中へ入ろう。<en>Hear thunder? Go inside!</en>",
+          "repeat": "いっしょに言おう！<en>Hear thunder? Go inside!</en>",
+          "big": "go inside",
+          "stage": {
+            "scene": "sci3-t4"
+          }
+        }
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "spell",
@@ -279,7 +461,9 @@
           "word": "safe",
           "hint": "安全"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -288,7 +472,9 @@
       "emoji": "🏠",
       "sentence": "Hear thunder? Go inside!",
       "ask": "もう一回、英語で話そう！マイクを押して言ってね。<en>Hear thunder? Go inside!</en>",
-      "again": "みんなで、もう一回。<en>Hear thunder? Go inside</en>! すばらしい！"
+      "again": "みんなで、もう一回。<en>Hear thunder? Go inside</en>! すばらしい！",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "ask",
@@ -297,14 +483,19 @@
       "open": true,
       "reveal": "おもしろい！いくつか読んでみるね！",
       "q": "雷が鳴ったとき、あなたはどうする？",
-      "ask": "最後は、正解のない質問！雷が鳴ったとき、あなたはどうする？マイクを押して教えてね！"
+      "ask": "最後は、正解のない質問！雷が鳴ったとき、あなたはどうする？マイクを押して教えてね！",
+      "scene": "sci3-open",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "質問タイム",
       "say": "今日の授業はここまで！質問はあるかな？スマホの ✋ ボタンを押して話してね。1つずつ答えます。",
-      "close": "今日は本当にありがとう！また会いましょう！"
+      "close": "今日は本当にありがとう！また会いましょう！",
+      "tommy": "full",
+      "bgm": "silent"
     }
   ],
   "outro": {
@@ -313,25 +504,29 @@
         "⚡",
         "Lightning",
         "is",
-        "very hot"
+        "very hot",
+        "scene:sci3-bolt"
       ],
       [
         "🌞",
         "It is",
         "hotter than",
-        "the Sun"
+        "the Sun",
+        "scene:sci3-sun"
       ],
       [
         "🔊",
         "Thunder",
         "is very",
-        "loud"
+        "loud",
+        "scene:sci3-boom"
       ],
       [
         "🏠",
         "Hear thunder?",
         "Go",
-        "inside!"
+        "inside!",
+        "scene:sci3-house"
       ]
     ],
     "say": "今日の英語をふりかえろう！<en>Lightning is very hot. Thunder is very loud. Hear thunder? Go inside</en>! 豆知識カードをゲットです！家族にも教えてあげてね！",
@@ -462,5 +657,24 @@
       "質問ありがとう！続けましょう。",
       "わかったかな？では、続きです。"
     ]
-  }
+  },
+  "cast": [
+    {
+      "name": "ライアン",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "ダン",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "ジェシカ",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "クリス",
+      "voice": "uncle_tommy"
+    }
+  ],
+  "visualStyle": "paper-collage"
 }

@@ -15,16 +15,15 @@
       "hot!"
     ],
     "hl": 2,
-    "sub": "Flash! Boom! Learn the secrets of lightning in easy English!",
+    "sub": "One more goal to win! But then, flash! What will Ryan do?",
     "emojis": [
-      "⚡",
-      "🌞",
-      "🔊",
-      "🏢",
-      "🏠"
+      "scene:sci3-bolt",
+      "scene:sci3-boom",
+      "scene:sci3-count",
+      "scene:sci3-house"
     ],
     "say": [
-      "Hello everyone, I'm Uncle Tommy! Today's fun fact is about lightning. And we learn some English, too!",
+      "Hello everyone, I'm Uncle Tommy! Today Ryan has a big football match. But look, the sky is black! Let's find out about lightning, and learn some English, too!",
       "When you join on your phone, a card asks you to turn on your microphone.",
       "Tap the big button, then tap Allow. If you don't, I can't hear you when it's your turn to speak.",
       "Are you ready? Let's go!"
@@ -38,22 +37,93 @@
       "warmup": true,
       "q": "Say good morning to Tommy, and tell him your name!",
       "ask": "Let's warm up! Tap the microphone. Say good morning, and tell me your name!",
-      "reveal": "Great! Your voices are as loud as thunder!"
+      "reveal": "Great! Your voices are as loud as thunder!",
+      "scene": "sci3-hello",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "fact",
+      "hook": "One more goal!",
+      "hookSay": "It's Sunday afternoon. Ryan and his friends play football. One more goal, and they win! But the sky is getting dark.",
       "art": {
-        "scene": "sci-lightning-hot"
+        "scene": "sci3-s1-en"
       },
-      "hook": "Which is hotter: lightning or the Sun?",
-      "hookSay": "Today's fact! Flash! Lightning! Which is hotter, lightning or the surface of the Sun?",
-      "bubble": "Five times hotter than the Sun!",
-      "say": "Lightning! The air around lightning is about five times hotter than the surface of the Sun!",
-      "why": "In a flash, the air gets to about 30,000 degrees.",
-      "whySay": "Why? Lightning is a giant spark of electricity. In a flash, it heats the air to about 30,000 degrees Celsius. The surface of the Sun is about 5,500 degrees.",
-      "doIt": "Clap like thunder!",
-      "doSay": "Let's make thunder! Clap three times. Boom, boom, boom!",
-      "card": "Lightning is very hot"
+      "bubble": "Flash! Run!",
+      "say": "Ryan stops, and everyone runs inside.",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "One more goal! Here I go!"
+        },
+        {
+          "speaker": "Dan",
+          "text": "Ryan, look up! The sky is black!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Flash! Did you see that?"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Just one more kick! It's quick!"
+        },
+        {
+          "speaker": "Chris",
+          "text": "No, Ryan! Lightning is very dangerous."
+        },
+        {
+          "speaker": "Ryan",
+          "text": "You're right. Everyone, run inside!"
+        }
+      ],
+      "why": "Hear thunder? Go inside!",
+      "whySay": "When you see lightning or hear thunder, go inside a building at once. Don't stand under a tree! Ryan kept his friends safe first. That's a real winner!",
+      "card": "Go inside!",
+      "tommy": "off",
+      "bgm": "playful"
+    },
+    {
+      "kind": "fact",
+      "hook": "Lightning or the Sun?",
+      "hookSay": "Now they are safe inside. Lightning flashes outside the window. Chris opens his notebook.",
+      "art": {
+        "scene": "sci3-s2-en"
+      },
+      "bubble": "About 30,000 degrees!",
+      "say": "The air around lightning is about five times hotter than the surface of the Sun.",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "How hot is lightning?"
+        },
+        {
+          "speaker": "Dan",
+          "text": "The Sun is hotter, right?"
+        },
+        {
+          "speaker": "Chris",
+          "text": "The Sun's surface is about 5,500 degrees."
+        },
+        {
+          "speaker": "Jessica",
+          "text": "And lightning is about 30,000 degrees!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Wow! That's about five times hotter!"
+        },
+        {
+          "speaker": "Dan",
+          "text": "Lightning wins!"
+        }
+      ],
+      "why": "A giant spark heats the air in a flash.",
+      "whySay": "Why? Lightning is a giant spark of electricity. In a flash, it heats the air to about 30,000 degrees Celsius. That's about five times hotter than the surface of the Sun!",
+      "card": "Lightning is very hot",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "teach",
@@ -71,7 +141,10 @@
           "sentence": "Lightning is very hot.",
           "say": "Lightning. Flash! Lightning is very hot.",
           "repeat": "Say it with me: Lightning is very hot.",
-          "big": "very hot"
+          "big": "very hot",
+          "stage": {
+            "scene": "sci3-t1"
+          }
         },
         {
           "emoji": "🌞",
@@ -79,9 +152,14 @@
           "sentence": "It is hotter than the Sun.",
           "say": "Hot, hotter! It is hotter than the Sun.",
           "repeat": "Say it with me: It is hotter than the Sun.",
-          "big": "hotter"
+          "big": "hotter",
+          "stage": {
+            "scene": "sci3-t2"
+          }
         }
-      ]
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "quiz",
@@ -107,7 +185,10 @@
         "about 100 times": [
           "Not that hot! About 5 times."
         ]
-      }
+      },
+      "scene": "sci3-q1-en",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -116,14 +197,52 @@
       "emoji": "⚡",
       "sentence": "Lightning is very hot.",
       "ask": "Your turn to speak! Tap the microphone and say: Lightning is very hot.",
-      "again": "One more time, all together. Lightning is very hot. Well done for speaking!"
+      "again": "One more time, all together. Lightning is very hot. Well done for speaking!",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "Question time",
-      "say": "Do you have a question so far? Tap the hand button on your phone and ask me.",
-      "close": "Thank you! Now, let's find out more!"
+      "kind": "fact",
+      "hook": "Who makes that sound?",
+      "hookSay": "Rumble, boom! Dan hides under the table.",
+      "art": {
+        "scene": "sci3-s3-en"
+      },
+      "bubble": "One, two, three, boom!",
+      "say": "Three seconds means the lightning is about one kilometre away.",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "I'm scared! The clouds are fighting!"
+        },
+        {
+          "speaker": "Chris",
+          "text": "No, it's hot air. It pushes out very fast."
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Let's count after the flash!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Flash! One, two, three!"
+        },
+        {
+          "speaker": "Dan",
+          "text": "Boom! Three seconds!"
+        },
+        {
+          "speaker": "Chris",
+          "text": "So it's about one kilometre away."
+        }
+      ],
+      "why": "Light is fast. Sound comes later.",
+      "whySay": "We see the flash at once, but sound is slower. Three seconds is about one kilometre. A bigger number means it is farther away. But if you can hear it, stay inside!",
+      "doIt": "Flash! One, two, three, boom!",
+      "doSay": "Let's make thunder! Hands up: flash! One, two, three. Now stamp your feet: boom! One more time!",
+      "card": "Thunder is very loud",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "quiz",
@@ -149,35 +268,53 @@
         "the wind": [
           "Not the wind. It's hot air pushing out!"
         ]
-      }
+      },
+      "scene": "sci3-q2-en",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
-      "kind": "teach",
-      "title": [
-        "Boom!",
-        "Go",
-        "inside!"
-      ],
-      "hl": 0,
-      "say": "Two more sentences. These keep you safe!",
-      "pairs": [
+      "kind": "fact",
+      "hook": "A goal under the rainbow",
+      "hookSay": "The rain is getting softer. Ryan holds his ball and looks out of the window.",
+      "art": {
+        "scene": "sci3-s4-en"
+      },
+      "bubble": "Wait, then goal!",
+      "say": "Ryan waits 30 minutes after the last thunder, and scores.",
+      "dialogue": [
         {
-          "emoji": "🔊",
-          "home": "thunder",
-          "sentence": "Thunder is very loud.",
-          "say": "Thunder. Boom! Thunder is very loud.",
-          "repeat": "Say it with me: Thunder is very loud.",
-          "big": "loud"
+          "speaker": "Ryan",
+          "text": "Six seconds, nine seconds. It's going away!"
         },
         {
-          "emoji": "🏠",
-          "home": "go inside",
-          "sentence": "Hear thunder? Go inside!",
-          "say": "Hear thunder? Go inside! Go inside!",
-          "repeat": "Say it with me: Hear thunder? Go inside!",
-          "big": "go inside"
+          "speaker": "Dan",
+          "text": "Can we go out now?"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Not yet. Wait 30 minutes after the last boom."
+        },
+        {
+          "speaker": "Ryan",
+          "text": "30 minutes? Okay, we can wait!"
+        },
+        {
+          "speaker": "Chris",
+          "text": "It's time! And look, a rainbow!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Here I go! Kick! Goal!"
         }
-      ]
+      ],
+      "why": "Wait 30 minutes after the last thunder.",
+      "whySay": "Go out only when 30 minutes have passed after the last thunder. Ryan waited, and then he scored under a rainbow. They won the match by one goal. Hooray!",
+      "doIt": "Kick, goal, hooray!",
+      "doSay": "Let's all score a goal! Kick the ball. Goal! Hands up: hooray!",
+      "card": "Wait 30 minutes",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "poll",
@@ -197,30 +334,36 @@
             "Lightning heats the air to about 30,000 degrees.",
             "The surface of the Sun is about 5,500 degrees."
           ],
-          "emoji": "🌞"
+          "emoji": "🌞",
+          "scene": "sci3-p1"
         },
         {
           "say": [
             "Thunder is the sound of super-hot air pushing out.",
             "It pushes out so fast that it goes boom!"
           ],
-          "emoji": "🔊"
+          "emoji": "🔊",
+          "scene": "sci3-p2"
         },
         {
           "say": [
             "See the flash, then count to the thunder.",
             "About 3 seconds means the lightning is about 1 kilometre away."
           ],
-          "emoji": "⏱️"
+          "emoji": "⏱️",
+          "scene": "sci3-p3"
         },
         {
           "say": [
             "Lightning can hit the same place again and again.",
             "A tall building in New York is hit more than 20 times a year!"
           ],
-          "emoji": "🏢"
+          "emoji": "🏢",
+          "scene": "sci3-p4"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "quiz",
@@ -246,7 +389,46 @@
         "right above you": [
           "Right above you, the flash and boom come together! It's about 1 kilometre."
         ]
-      }
+      },
+      "scene": "sci3-q3-en",
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Boom!",
+        "Go",
+        "inside!"
+      ],
+      "hl": 0,
+      "say": "Two more sentences. These keep you safe!",
+      "pairs": [
+        {
+          "emoji": "🔊",
+          "home": "thunder",
+          "sentence": "Thunder is very loud.",
+          "say": "Thunder. Boom! Thunder is very loud.",
+          "repeat": "Say it with me: Thunder is very loud.",
+          "big": "loud",
+          "stage": {
+            "scene": "sci3-t3"
+          }
+        },
+        {
+          "emoji": "🏠",
+          "home": "go inside",
+          "sentence": "Hear thunder? Go inside!",
+          "say": "Hear thunder? Go inside! Go inside!",
+          "repeat": "Say it with me: Hear thunder? Go inside!",
+          "big": "go inside",
+          "stage": {
+            "scene": "sci3-t4"
+          }
+        }
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "spell",
@@ -279,7 +461,9 @@
           "word": "safe",
           "hint": "Go inside and stay …"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -288,7 +472,9 @@
       "emoji": "🏠",
       "sentence": "Hear thunder? Go inside!",
       "ask": "Your turn again! Tap the microphone and say: Hear thunder? Go inside!",
-      "again": "All together, one more time. Hear thunder? Go inside! Lovely!"
+      "again": "All together, one more time. Hear thunder? Go inside! Lovely!",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "ask",
@@ -297,14 +483,19 @@
       "open": true,
       "reveal": "How fun! Let me read some of your answers.",
       "q": "What do you do when you hear thunder?",
-      "ask": "Last question, and there's no wrong answer! What do you do when you hear thunder? Tap the microphone and tell me!"
+      "ask": "Last question, and there's no wrong answer! What do you do when you hear thunder? Tap the microphone and tell me!",
+      "scene": "sci3-open",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "Question time",
       "say": "That's the end of today's class! Any questions? Tap the hand button on your phone and ask me. I'll answer them one by one.",
-      "close": "Thank you so much for today! See you next time!"
+      "close": "Thank you so much for today! See you next time!",
+      "tommy": "full",
+      "bgm": "silent"
     }
   ],
   "outro": {
@@ -313,25 +504,29 @@
         "⚡",
         "Lightning",
         "is",
-        "very hot"
+        "very hot",
+        "scene:sci3-bolt"
       ],
       [
         "🌞",
         "It is",
         "hotter than",
-        "the Sun"
+        "the Sun",
+        "scene:sci3-sun"
       ],
       [
         "🔊",
         "Thunder",
         "is very",
-        "loud"
+        "loud",
+        "scene:sci3-boom"
       ],
       [
         "🏠",
         "Hear thunder?",
         "Go",
-        "inside!"
+        "inside!",
+        "scene:sci3-house"
       ]
     ],
     "say": "Great job today! Lightning is very hot. It is hotter than the Sun. Thunder is very loud. And when you hear thunder, go inside! You got your lightning fact card. Try a quiz on your family tonight!",
@@ -344,5 +539,24 @@
     "sttLanguage": "ja",
     "outline": "A fun science trivia class about lightning. 1) Lightning heats the air to about 30,000 degrees Celsius, about five times hotter than the surface of the Sun (about 5,500 degrees). 2) Thunder is the sound of that super-hot air pushing out very fast. 3) Light is much faster than sound: about 3 seconds between the flash and the thunder means the lightning is about 1 kilometre away. 4) Lightning can strike the same place again and again: the Empire State Building in New York is hit more than 20 times a year. 5) When thunder roars, go inside a building or a car. Key English: lightning, thunder, hot, hotter, the Sun, loud, light, sound, go inside, safe.",
     "audience": "Japanese students learning simple English through fun science facts; speak simply, warmly and clearly"
-  }
+  },
+  "cast": [
+    {
+      "name": "Ryan",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    },
+    {
+      "name": "Dan",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    },
+    {
+      "name": "Jessica",
+      "voice": "default-zylgts2tamenvybeti3z0w__myra"
+    },
+    {
+      "name": "Chris",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    }
+  ],
+  "visualStyle": "paper-collage"
 }

@@ -16,16 +16,15 @@
       "morning"
     ],
     "hl": 0,
-    "sub": "Your height changes every day! Learn why in easy English!",
+    "sub": "Dan wants an astronaut badge. Why is he tall enough only in the morning?",
     "emojis": [
-      "📏",
-      "🌅",
-      "🦴",
-      "🧑‍🚀",
-      "😴"
+      "scene:sci5-ruler",
+      "scene:sci5-disc",
+      "scene:sci5-astro",
+      "scene:sci5-bone"
     ],
     "say": [
-      "Hello everyone, I'm Uncle Tommy! Today's fun fact is about your body. And we learn some English, too!",
+      "Hello everyone, I'm Uncle Tommy! Today we are at the space museum with Dan. Let's find out a secret about your height, and learn some English, too!",
       "When you join on your phone, a card asks you to turn on your microphone.",
       "Tap the big button, then tap Allow. If you don't, I can't hear you when it's your turn to speak.",
       "Are you ready? Let's go!"
@@ -39,22 +38,95 @@
       "warmup": true,
       "q": "Say good morning to Tommy, and tell him your name!",
       "ask": "Let's warm up! Tap the microphone. Say good morning, and tell me your name!",
-      "reveal": "Great! Lots of tall, happy voices!"
+      "reveal": "Great! Lots of tall, happy voices!",
+      "scene": "sci5-hello",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "fact",
+      "hook": "Just a little more!",
+      "hookSay": "It's Saturday evening at the space museum. If you are 120 centimetres tall, you get an astronaut badge. Dan really wants one!",
       "art": {
-        "scene": "sci-morning-tall"
+        "scene": "sci5-s1-en"
       },
-      "hook": "When are you taller: morning or night?",
-      "hookSay": "Today's fact! Your height changes in a day. When are you taller, in the morning or at night?",
-      "bubble": "About 1 cm taller in the morning!",
-      "say": "In the morning! You are a little taller in the morning. About one centimetre!",
-      "why": "Soft discs in your back get squeezed, then fill up again at night.",
-      "whySay": "Why? Between the bones in your back, there are soft, watery discs. In the day, your weight squeezes them. When you lie down at night, they soak up water again.",
-      "doIt": "Stand tall and stretch up!",
-      "doSay": "Stand up tall and stretch your arms up high. Stretch, stretch!",
-      "card": "Taller in the morning"
+      "bubble": "Just a little short!",
+      "say": "In the evening, Dan is a little shorter than 120 centimetres.",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "I want the badge! Measure me, please!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Okay. Stand up straight!"
+        },
+        {
+          "speaker": "Dan",
+          "text": "Am I tall enough?"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Oh no! You're just a little short."
+        },
+        {
+          "speaker": "Dan",
+          "text": "But I was tall enough this morning!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Really? Did you get shorter?"
+        }
+      ],
+      "why": "Does your height change in one day?",
+      "whySay": "Dan was tall enough in the morning, but not in the evening. How strange! Does your height change in one day? Tell your guess to the person next to you.",
+      "card": "Morning or night?",
+      "tommy": "off",
+      "bgm": "playful"
+    },
+    {
+      "kind": "fact",
+      "hook": "Measure again!",
+      "hookSay": "It's the next morning. Dan jumps out of bed and stands by the wall. Jessica has a tape measure.",
+      "art": {
+        "scene": "sci5-s2-en"
+      },
+      "bubble": "120 in the morning!",
+      "say": "In the morning, Dan is 120 centimetres tall.",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "Let me see. 120 centimetres!"
+        },
+        {
+          "speaker": "Dan",
+          "text": "Hooray! I grew in one night!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "It's like magic! Why?"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "There are soft discs in your back."
+        },
+        {
+          "speaker": "Dan",
+          "text": "Do they get flat in the day?"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Yes! When you sleep, they fill up again."
+        }
+      ],
+      "why": "The discs fill up again when you sleep.",
+      "whySay": "Between the bones in your back, there are soft, watery discs. In the day, your weight squeezes them. When you lie down at night, they soak up water again. The change is about one centimetre.",
+      "doIt": "A big morning stretch!",
+      "doSay": "Let's do a morning stretch! Arms up, up, up! Make your back long. Ah, that feels good!",
+      "card": "Taller in the morning",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "teach",
@@ -72,7 +144,10 @@
           "sentence": "I am taller in the morning.",
           "say": "Tall, taller. I am taller in the morning!",
           "repeat": "Say it with me: I am taller in the morning.",
-          "big": "taller"
+          "big": "taller",
+          "stage": {
+            "scene": "sci5-t1"
+          }
         },
         {
           "emoji": "🌙",
@@ -80,9 +155,14 @@
           "sentence": "I am shorter at night.",
           "say": "Short, shorter. I am shorter at night.",
           "repeat": "Say it with me: I am shorter at night.",
-          "big": "shorter"
+          "big": "shorter",
+          "stage": {
+            "scene": "sci5-t2"
+          }
         }
-      ]
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "quiz",
@@ -108,7 +188,10 @@
         "You wear shoes.": [
           "No shoes in bed! It's the soft discs in your back."
         ]
-      }
+      },
+      "scene": "sci5-q1-en",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -117,14 +200,50 @@
       "emoji": "🌅",
       "sentence": "I am taller in the morning.",
       "ask": "Your turn to speak! Tap the microphone and say: I am taller in the morning.",
-      "again": "One more time, all together. I am taller in the morning. Well done for speaking!"
+      "again": "One more time, all together. I am taller in the morning. Well done for speaking!",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "Question time",
-      "say": "Do you have a question so far? Tap the hand button on your phone and ask me.",
-      "close": "Thank you! Now, let's find out more!"
+      "kind": "fact",
+      "hook": "Hurry, before I shrink!",
+      "hookSay": "It's time to go to the museum. But Dan won't get up. If he walks, he will get shorter!",
+      "art": {
+        "scene": "sci5-s3-en"
+      },
+      "bubble": "Taller in space!",
+      "say": "In space, astronauts can grow up to about five centimetres.",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "If I walk, I'll shrink! I'll go lying down!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Okay! Get in the wagon. Hold on!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "We're here! Look, a photo of an astronaut."
+        },
+        {
+          "speaker": "Dan",
+          "text": "Do astronauts shrink in space?"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "No, they get taller! Up to five centimetres."
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Because no weight pushes on their back!"
+        }
+      ],
+      "why": "In space, no weight pushes on your back.",
+      "whySay": "In space, your body floats. No weight pushes on your back, so the discs get bigger and you get taller. Back on Earth, astronauts go back to their old height.",
+      "card": "Taller in space",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "quiz",
@@ -150,35 +269,53 @@
         "They get very small.": [
           "Ha! No. They get taller."
         ]
-      }
+      },
+      "scene": "sci5-q2-en",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
-      "kind": "teach",
-      "title": [
-        "Space",
-        "and",
-        "bones"
-      ],
-      "hl": 0,
-      "say": "Two more body facts in English!",
-      "pairs": [
+      "kind": "fact",
+      "hook": "The astronaut badge",
+      "hookSay": "Now it's Dan's turn! Next to the ruler, there is a model of all our bones.",
+      "art": {
+        "scene": "sci5-s4-en"
+      },
+      "bubble": "120! I got the badge!",
+      "say": "Dan is 120 centimetres tall, and he gets his badge.",
+      "dialogue": [
         {
-          "emoji": "🧑‍🚀",
-          "home": "astronaut",
-          "sentence": "Astronauts get taller in space.",
-          "say": "An astronaut. Up, up! Astronauts get taller in space.",
-          "repeat": "Say it with me: Astronauts get taller in space.",
-          "big": "space"
+          "speaker": "Dan",
+          "text": "Wow, so many bones! How many?"
         },
         {
-          "emoji": "🦴",
-          "home": "bones",
-          "sentence": "I have 206 bones.",
-          "say": "Bones. Lots of bones! I have 206 bones.",
-          "repeat": "Say it with me: I have 206 bones.",
-          "big": "206"
+          "speaker": "Jessica",
+          "text": "An adult has 206. A baby has about 300."
+        },
+        {
+          "speaker": "Ryan",
+          "text": "What? A baby has more?"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Yes. When you grow, some join together."
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Dan, stand up straight. Ready?"
+        },
+        {
+          "speaker": "Dan",
+          "text": "120! I got the badge! Hooray!"
         }
-      ]
+      ],
+      "why": "An adult has 206 bones.",
+      "whySay": "Dan got his astronaut badge! This evening, he will be a little shorter again. But that's okay. After a good sleep, he will be tall again in the morning. Good night, little astronaut!",
+      "doIt": "Stand up straight, astronaut!",
+      "doSay": "Let's all be astronauts! Stand up straight. Put your hand to your head. And smile!",
+      "card": "206 bones",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "poll",
@@ -198,30 +335,36 @@
             "You are about 1 centimetre taller in the morning.",
             "The soft discs in your back fill up again at night."
           ],
-          "emoji": "🌅"
+          "emoji": "🌅",
+          "scene": "sci5-p1"
         },
         {
           "say": [
             "In space, nothing presses down on your back.",
             "So astronauts can grow up to about 5 centimetres!"
           ],
-          "emoji": "🧑‍🚀"
+          "emoji": "🧑‍🚀",
+          "scene": "sci5-p2"
         },
         {
           "say": [
             "An adult has 206 bones.",
             "About half of them are in the hands and feet!"
           ],
-          "emoji": "🦴"
+          "emoji": "🦴",
+          "scene": "sci5-p3"
         },
         {
           "say": [
             "A baby has about 300 bones.",
             "As babies grow, some bones join together."
           ],
-          "emoji": "👶"
+          "emoji": "👶",
+          "scene": "sci5-p4"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "quiz",
@@ -247,7 +390,46 @@
         "60": [
           "More than that! 206 bones."
         ]
-      }
+      },
+      "scene": "sci5-q3-en",
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Space",
+        "and",
+        "bones"
+      ],
+      "hl": 0,
+      "say": "Two more body facts in English!",
+      "pairs": [
+        {
+          "emoji": "🧑‍🚀",
+          "home": "astronaut",
+          "sentence": "Astronauts get taller in space.",
+          "say": "An astronaut. Up, up! Astronauts get taller in space.",
+          "repeat": "Say it with me: Astronauts get taller in space.",
+          "big": "space",
+          "stage": {
+            "scene": "sci5-t3"
+          }
+        },
+        {
+          "emoji": "🦴",
+          "home": "bones",
+          "sentence": "I have 206 bones.",
+          "say": "Bones. Lots of bones! I have 206 bones.",
+          "repeat": "Say it with me: I have 206 bones.",
+          "big": "206",
+          "stage": {
+            "scene": "sci5-t4"
+          }
+        }
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "spell",
@@ -280,7 +462,9 @@
           "word": "space",
           "hint": "Astronauts get taller in …"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -289,7 +473,9 @@
       "emoji": "🧑‍🚀",
       "sentence": "Astronauts get taller in space.",
       "ask": "Your turn again! Tap the microphone and say: Astronauts get taller in space.",
-      "again": "All together, one more time. Astronauts get taller in space. Lovely!"
+      "again": "All together, one more time. Astronauts get taller in space. Lovely!",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "ask",
@@ -298,14 +484,19 @@
       "open": true,
       "reveal": "How fun! Let me read some of your answers.",
       "q": "Who will you measure with tomorrow morning?",
-      "ask": "Last question, and there's no wrong answer! Tomorrow, check your height in the morning and at night. Who will you measure with? Tap the microphone and tell me!"
+      "ask": "Last question, and there's no wrong answer! Tomorrow, check your height in the morning and at night. Who will you measure with? Tap the microphone and tell me!",
+      "scene": "sci5-open",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "Question time",
       "say": "That's the end of today's class! Any questions? Tap the hand button on your phone and ask me. I'll answer them one by one.",
-      "close": "Thank you so much for today! See you next time!"
+      "close": "Thank you so much for today! See you next time!",
+      "tommy": "full",
+      "bgm": "silent"
     }
   ],
   "outro": {
@@ -314,25 +505,29 @@
         "🌅",
         "I am",
         "taller in",
-        "the morning"
+        "the morning",
+        "scene:sci5-ruler"
       ],
       [
         "🌙",
         "I am",
         "shorter",
-        "at night"
+        "at night",
+        "scene:sci5-moon"
       ],
       [
         "🧑‍🚀",
         "Astronauts",
         "get taller in",
-        "space"
+        "space",
+        "scene:sci5-astro"
       ],
       [
         "🦴",
         "I have",
         "206",
-        "bones"
+        "bones",
+        "scene:sci5-bone"
       ]
     ],
     "say": "Great job today! I am taller in the morning. I am shorter at night. Astronauts get taller in space. And I have 206 bones! You got your body fact card. Check your height tomorrow morning!",
@@ -345,5 +540,20 @@
     "sttLanguage": "ja",
     "outline": "A fun science trivia class about your body. 1) You are about 1 cm taller in the morning: the soft discs between the bones of your back get squeezed in the day and soak up water again while you lie down at night. 2) Astronauts in space can grow up to about 5 cm taller, because gravity is not pressing on their back; they go back to normal on Earth. 3) Adults have 206 bones; babies have about 300, and some join together as they grow. Key English: tall, taller, short, shorter, morning, night, back, bone, astronaut, space.",
     "audience": "Japanese students learning simple English through fun science facts; speak simply, warmly and clearly"
-  }
+  },
+  "cast": [
+    {
+      "name": "Dan",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    },
+    {
+      "name": "Ryan",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    },
+    {
+      "name": "Jessica",
+      "voice": "default-zylgts2tamenvybeti3z0w__myra"
+    }
+  ],
+  "visualStyle": "paper-collage"
 }

@@ -1,13 +1,13 @@
 import { KIT, iconOf } from "./hanzi-kai.js";
-import { words, bits, ring, loop, moon, star } from "./hanzi-p1-props.js";
-import { PURPLE, BLUE, PINK, GREEN, GOLD, panel, puff } from "./run-trivia-props.js";
+import { bits, ring, loop, moon, star } from "./hanzi-p1-props.js";
+import { PURPLE, BLUE, PINK, GOLD } from "./run-trivia-props.js";
 import { RED, g, at, X, halt } from "./ai-scam-props.js";
 import { pic, tale, cardPic, quizPic, qmark, kid, heart, zzz, sleepFx, note, spark, arrowTo, WOOD } from "./sci-props.js";
 // Science 1: sea otters (lessons/science-trivia-1-otters-*.json). Jessica, Ryan and Dan sleep at the aquarium. Mocha the sea otter
 // drifts away in her sleep, comes back and holds Lulu's hand; bangs a shell on a rock; and, alone, wraps herself in seaweed.
 //   sci1-hello  the night at the aquarium     sci1-s1..s4  the story pages (-ja, -en)   sci1-t1..t5  teaching cards
 //   sci1-p1..p4 raft, rock, pocket, seaweed   sci1-q1..q3  the quizzes (-ja, -en, -je)  sci1-open    whose hand would you hold?
-const { INK, SKIN, r2, room, paper, page, face, confetti } = KIT;
+const { INK, SKIN, r2, paper, page, face } = KIT;
 const FUR = "#8a5d3b", FUR2 = "#a98a6c", CREAM = "#ead3b2";
 
 // A sea otter on its back, head to the right, the water line at y; about 300 long at scale 1. Parts: -open / -shut eyes, -rest the paws on

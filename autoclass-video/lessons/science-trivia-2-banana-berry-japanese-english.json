@@ -15,16 +15,15 @@
       "英語"
     ],
     "hl": 0,
-    "sub": "バナナはベリー？びっくり豆知識と、かんたんな英語の文を覚えよう！",
+    "sub": "クリスのベリーパーティー！くだものの豆知識で、かんたんな英語を覚えよう。",
     "emojis": [
-      "🍌",
-      "🫐",
-      "🍓",
-      "🍅",
-      "🌱"
+      "scene:sci2-banana",
+      "scene:sci2-strawberry",
+      "scene:sci2-tomato",
+      "scene:sci2-plant"
     ],
     "say": [
-      "みなさん、こんにちは！トミーおじさんです！今日は、くだものの豆知識で英語を練習します。",
+      "みなさん、こんにちは！トミーおじさんです！今日は、クリスのベリーパーティーへ行きます。くだものの豆知識で、英語を練習します。",
       "スマホで部屋に入ると、マイクをオンにするカードが出ます。",
       "大きいボタンを押して、「許可」を押してね。オンにしないと、英語を話す時間にあなたの声が聞こえません。",
       "さあ、準備はいいかな？<en>Let's go!</en>"
@@ -38,22 +37,95 @@
       "warmup": true,
       "q": "トミーに Hello! と好きなくだものを言おう",
       "ask": "まずはウォーミングアップ！マイクを押して、「<en>Hello</en>」と名前、そして好きなくだものを言ってね！",
-      "reveal": "いいね！おいしそうなくだものが、たくさん聞こえたよ！"
+      "reveal": "いいね！おいしそうなくだものが、たくさん聞こえたよ！",
+      "scene": "sci2-hello",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "fact",
+      "hook": "ベリーパーティーへようこそ",
+      "hookSay": "今日は、クリスのベリーパーティーです。ドアを通れるのは、ベリーだけ。門番は、オウムのポポ。ジェシカはイチゴ、ダンはバナナの帽子で来ました。",
       "art": {
-        "scene": "sci-banana-berry"
+        "scene": "sci2-s1-ja"
       },
-      "hook": "ベリーの仲間は、どっち？",
-      "say": "なんと、バナナはベリーの仲間！そして、イチゴはベリーじゃないんです。",
-      "why": "花の中の1つの部屋からでき、種が中にある実がベリー。",
-      "whySay": "どうして？科学では、花の中の1つの部屋からできて、種が実の中にあるものをベリーと呼びます。バナナの中の黒いつぶつぶは、種のなごりです。イチゴのつぶつぶは、外側にありますね。",
-      "card": "A banana is a berry（バナナはベリー）",
-      "hookSay": "今日の豆知識！バナナとイチゴ。英語で<en>banana</en>と<en>strawberry</en>。科学でベリーの仲間なのは、どっちでしょう？",
-      "bubble": "I'm a berry!（ぼくはベリー！）",
-      "doIt": "指をまげて、バナナの形！",
-      "doSay": "人さし指をくいっとまげて、バナナの形！英語で言うと、<en>A banana is a berry!</en>"
+      "bubble": "どっちが入れる？",
+      "say": "ポポは、イチゴを止めて、バナナを通しました。",
+      "dialogue": [
+        {
+          "speaker": "クリス",
+          "text": "ベリーパーティーへようこそ！入れるのは、ベリーだけだよ。"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "わたしはイチゴ！もちろん、入れるよね？"
+        },
+        {
+          "speaker": "ダン",
+          "text": "ぼくはバナナ。ベリーじゃないかも……"
+        },
+        {
+          "speaker": "ポポ",
+          "text": "イチゴはだめ！バナナはどうぞ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "ええっ！どうして、バナナなの？"
+        },
+        {
+          "speaker": "クリス",
+          "text": "ポポ、まちがえてない？"
+        }
+      ],
+      "why": "ポポの答えは、正しいのかな？",
+      "whySay": "ポポは、くちばしで本をトントン。科学の本です。ポポの答えは、正しいのかな？となりの人と予想してみてね！ベリーは、英語で<en>berry</en>。",
+      "card": "berry（ベリー）",
+      "tommy": "off",
+      "bgm": "playful"
+    },
+    {
+      "kind": "fact",
+      "hook": "切って、中を見てみよう",
+      "hookSay": "クリスが、イチゴとバナナを持ってきました。虫めがねで、中を見てみます。",
+      "art": {
+        "scene": "sci2-s2-ja"
+      },
+      "bubble": "種は、どこ？",
+      "say": "バナナのつぶつぶは中に、イチゴのつぶつぶは外にありました。",
+      "dialogue": [
+        {
+          "speaker": "クリス",
+          "text": "切って、中を見てみよう。"
+        },
+        {
+          "speaker": "ダン",
+          "text": "バナナの中に、黒いつぶつぶがある！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "イチゴのつぶつぶは、外側だ！"
+        },
+        {
+          "speaker": "クリス",
+          "text": "科学では、ベリーの種は、実の中にあるんだ。"
+        },
+        {
+          "speaker": "ダン",
+          "text": "じゃあ、ぼくがベリー？やったあ！"
+        },
+        {
+          "speaker": "ポポ",
+          "text": "バナナは、ベリー！ベリー！"
+        }
+      ],
+      "why": "科学のベリーは、種が実の中にある。",
+      "whySay": "科学では、花の中の1つの部屋からできて、種が実の中にあるものをベリーと呼びます。バナナの黒いつぶつぶは、種のなごり。イチゴのつぶつぶは、外側にありますね。英語では、<en>A banana is a berry</en>！",
+      "doIt": "バナナのポーズで A banana is a berry!",
+      "doSay": "みんなで、バナナになってみよう！両手を上に合わせて、横にぐーん。そして英語で、<en>A banana is a berry!</en>",
+      "card": "A banana is a berry",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "teach",
@@ -71,7 +143,10 @@
           "sentence": "A banana is a berry.（バナナはベリー）",
           "say": "バナナはベリー。<en>A banana is a berry.</en>",
           "repeat": "いっしょに言おう！<en>A banana is a berry.</en>",
-          "big": "berry"
+          "big": "berry",
+          "stage": {
+            "scene": "sci2-t1"
+          }
         },
         {
           "emoji": "🍓",
@@ -79,9 +154,14 @@
           "sentence": "A strawberry is not a berry.（イチゴはベリーじゃない）",
           "say": "イチゴはベリーじゃない。<en>not</en>をつけて、<en>A strawberry is not a berry.</en>",
           "repeat": "いっしょに言おう！<en>A strawberry is not a berry.</en>",
-          "big": "not a berry"
+          "big": "not a berry",
+          "stage": {
+            "scene": "sci2-t2"
+          }
         }
-      ]
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "quiz",
@@ -107,7 +187,10 @@
         "a pineapple（パイナップル）": [
           "パイナップルは、たくさんの花が集まった実。正解はバナナです！"
         ]
-      }
+      },
+      "scene": "sci2-q1-je",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -116,14 +199,50 @@
       "emoji": "🍌",
       "sentence": "A banana is a berry.",
       "ask": "英語で話す時間です！マイクを押して言ってね。<en>A banana is a berry.</en>",
-      "again": "もう一回、みんなで。<en>A banana is a berry</en>. 声に出せて、えらい！"
+      "again": "もう一回、みんなで。<en>A banana is a berry</en>. 声に出せて、えらい！",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "質問タイム",
-      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、話しかけてね。",
-      "close": "ありがとう！では、もっと深く見てみよう！"
+      "kind": "fact",
+      "hook": "トマトもやってきた！",
+      "hookSay": "トントン！次のお客さんは、ライアンです。赤くて丸い帽子。あれは、トマト！",
+      "art": {
+        "scene": "sci2-s3-ja"
+      },
+      "bubble": "トマトは入れる？",
+      "say": "ポポは、トマトを通して、ラズベリーを止めました。",
+      "dialogue": [
+        {
+          "speaker": "ライアン",
+          "text": "トマトだ！ぼくも入っていい？"
+        },
+        {
+          "speaker": "ポポ",
+          "text": "どうぞ！トマトはベリー！"
+        },
+        {
+          "speaker": "ダン",
+          "text": "えっ、トマトもベリーなの？"
+        },
+        {
+          "speaker": "クリス",
+          "text": "うん。種が、実の中にあるからね。"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "じゃあ、ラズベリーは？名前がベリーだよ！"
+        },
+        {
+          "speaker": "ポポ",
+          "text": "だめだめ！小さな実の集まり！"
+        }
+      ],
+      "why": "名前だけでは、わからない。",
+      "whySay": "ラズベリーは、小さな実がたくさん集まったもの。名前はベリーでも、科学ではベリーじゃないんです。トマトは、種が中にあるから、ベリー。名前だけでは、わかりませんね。英語では、<en>A tomato is a berry</en>！",
+      "card": "A tomato is a berry",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "quiz",
@@ -149,34 +268,53 @@
         "a peach（もも）": [
           "モモも、かたい種が1つ。正解はトマトです！"
         ]
-      }
+      },
+      "scene": "sci2-q2-je",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
-      "kind": "teach",
-      "title": [
-        "もっと",
-        "ベリー"
-      ],
-      "hl": 1,
-      "say": "びっくりの英語を、あと2つ！",
-      "pairs": [
+      "kind": "fact",
+      "hook": "イチゴは、ひとりぼっち？",
+      "hookSay": "パーティーが始まりました。でも、ジェシカだけ、ドアの外です。ちょっと、さびしそう。",
+      "art": {
+        "scene": "sci2-s4-ja"
+      },
+      "bubble": "みんな、どうぞ！",
+      "say": "クリスはドアを大きく開けて、みんなを入れました。",
+      "dialogue": [
         {
-          "emoji": "🍅",
-          "home": "tomato（トマト）",
-          "sentence": "A tomato is a berry.（トマトはベリー）",
-          "say": "トマトは<en>tomato</en>。<en>A tomato is a berry.</en>",
-          "repeat": "いっしょに言おう！<en>A tomato is a berry.</en>",
-          "big": "tomato"
+          "speaker": "ジェシカ",
+          "text": "イチゴはベリーじゃないから、帰るね……"
         },
         {
-          "emoji": "🌱",
-          "home": "plant（植物）",
-          "sentence": "A banana plant is not a tree.（バナナは木じゃない）",
-          "say": "木は<en>tree</en>。植物は<en>plant</en>。<en>A banana plant is not a tree.</en>",
-          "repeat": "いっしょに言おう！<en>A banana plant is not a tree.</en>",
-          "big": "not a tree"
+          "speaker": "ダン",
+          "text": "待って！バナナの木の下で、いっしょに食べよう！"
+        },
+        {
+          "speaker": "クリス",
+          "text": "じつは、これは木じゃなくて、大きな草なんだ。"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ええっ！こんなに大きいのに、草なの？"
+        },
+        {
+          "speaker": "クリス",
+          "text": "よし！今日から、くだものパーティーだ！"
+        },
+        {
+          "speaker": "ポポ",
+          "text": "みんな、どうぞ！どうぞ！"
         }
-      ]
+      ],
+      "why": "バナナの木は、とても大きな草。",
+      "whySay": "バナナの木には、かたい幹がありません。葉っぱが何枚も重なってできた、とても大きな草なんです。ベリーも、そうじゃないくだものも、みんないっしょ。大きなフルーツパフェを作って、パーティーは大成功！英語では、<en>A banana plant is not a tree</en>！",
+      "doIt": "好きなくだものを言って Yum!",
+      "doSay": "せーので、好きなくだものの名前を言おう！せーの！……おいしいは、英語で、<en>Yum!</en>",
+      "card": "A banana plant is not a tree",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "poll",
@@ -196,30 +334,36 @@
             "トマトは、種が実の中にあります。",
             "だから科学では、トマトもベリーの仲間です。"
           ],
-          "emoji": "🍅"
+          "emoji": "🍅",
+          "scene": "sci2-p1"
         },
         {
           "say": [
             "ラズベリーは、小さな実がたくさん集まったものです。",
             "名前はベリーでも、科学ではベリーではありません。"
           ],
-          "emoji": "🫐"
+          "emoji": "🫐",
+          "scene": "sci2-p2"
         },
         {
           "say": [
             "バナナの木には、かたい幹がありません。",
             "葉っぱが何枚も重なってできた、とても大きな草なんです。"
           ],
-          "emoji": "🌱"
+          "emoji": "🌱",
+          "scene": "sci2-p3"
         },
         {
           "say": [
             "バナナの実は、はじめは下向きです。",
             "でも、太陽のほうへ上向きにカーブして育つんです。"
           ],
-          "emoji": "🍌"
+          "emoji": "🍌",
+          "scene": "sci2-p4"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "quiz",
@@ -245,7 +389,45 @@
         "No, it's a cactus.（いいえ、サボテン）": [
           "サボテンではないよ。正解は大きな草です！"
         ]
-      }
+      },
+      "scene": "sci2-q3-je",
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "もっと",
+        "ベリー"
+      ],
+      "hl": 1,
+      "say": "びっくりの英語を、あと2つ！",
+      "pairs": [
+        {
+          "emoji": "🍅",
+          "home": "tomato（トマト）",
+          "sentence": "A tomato is a berry.（トマトはベリー）",
+          "say": "トマトは<en>tomato</en>。<en>A tomato is a berry.</en>",
+          "repeat": "いっしょに言おう！<en>A tomato is a berry.</en>",
+          "big": "tomato",
+          "stage": {
+            "scene": "sci2-t3"
+          }
+        },
+        {
+          "emoji": "🌱",
+          "home": "plant（植物）",
+          "sentence": "A banana plant is not a tree.（バナナは木じゃない）",
+          "say": "木は<en>tree</en>。植物は<en>plant</en>。<en>A banana plant is not a tree.</en>",
+          "repeat": "いっしょに言おう！<en>A banana plant is not a tree.</en>",
+          "big": "not a tree",
+          "stage": {
+            "scene": "sci2-t4"
+          }
+        }
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "spell",
@@ -278,7 +460,9 @@
           "word": "tree",
           "hint": "木"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -287,7 +471,9 @@
       "emoji": "🍅",
       "sentence": "A tomato is a berry.",
       "ask": "もう一回、英語で話そう！マイクを押して言ってね。<en>A tomato is a berry.</en>",
-      "again": "みんなで、もう一回。<en>A tomato is a berry</en>. すばらしい！"
+      "again": "みんなで、もう一回。<en>A tomato is a berry</en>. すばらしい！",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "ask",
@@ -296,14 +482,19 @@
       "open": true,
       "reveal": "おもしろい！いくつか読んでみるね！",
       "q": "この豆知識を、だれに教えたい？",
-      "ask": "最後は、正解のない質問！バナナはベリー。この豆知識を、だれに教えたい？マイクを押して教えてね！"
+      "ask": "最後は、正解のない質問！バナナはベリー。この豆知識を、だれに教えたい？マイクを押して教えてね！",
+      "scene": "sci2-open",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "質問タイム",
       "say": "今日の授業はここまで！質問はあるかな？スマホの ✋ ボタンを押して話してね。1つずつ答えます。",
-      "close": "今日は本当にありがとう！また会いましょう！"
+      "close": "今日は本当にありがとう！また会いましょう！",
+      "tommy": "full",
+      "bgm": "silent"
     }
   ],
   "outro": {
@@ -312,25 +503,29 @@
         "🍌",
         "A banana",
         "is a",
-        "berry"
+        "berry",
+        "scene:sci2-banana"
       ],
       [
         "🍓",
         "A strawberry",
         "is",
-        "not a berry"
+        "not a berry",
+        "scene:sci2-strawberry"
       ],
       [
         "🍅",
         "A tomato",
         "is a",
-        "berry"
+        "berry",
+        "scene:sci2-tomato"
       ],
       [
         "🌱",
         "A banana plant",
         "is",
-        "not a tree"
+        "not a tree",
+        "scene:sci2-plant"
       ]
     ],
     "say": "今日の英語をふりかえろう！<en>A banana is a berry. A strawberry is not a berry. A tomato is a berry</en>. 豆知識カードをゲットです！家族にも教えてあげてね！",
@@ -461,5 +656,28 @@
       "質問ありがとう！続けましょう。",
       "わかったかな？では、続きです。"
     ]
-  }
+  },
+  "cast": [
+    {
+      "name": "クリス",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "ジェシカ",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "ダン",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "ポポ",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "ライアン",
+      "voice": "uncle_tommy"
+    }
+  ],
+  "visualStyle": "paper-collage"
 }

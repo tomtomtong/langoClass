@@ -15,16 +15,15 @@
       "英語"
     ],
     "hl": 0,
-    "sub": "体のびっくり豆知識と、かんたんな英語の文を覚えよう！",
+    "sub": "ダンは宇宙飛行士バッジがほしい！体の豆知識で、かんたんな英語を覚えよう。",
     "emojis": [
-      "📏",
-      "🌅",
-      "🦴",
-      "🧑‍🚀",
-      "😴"
+      "scene:sci5-ruler",
+      "scene:sci5-disc",
+      "scene:sci5-astro",
+      "scene:sci5-bone"
     ],
     "say": [
-      "みなさん、こんにちは！トミーおじさんです！今日は、体の豆知識で英語を練習します。",
+      "みなさん、こんにちは！トミーおじさんです！今日は、ダンたちと宇宙博物館へ行きます。体の豆知識で、英語を練習します。",
       "スマホで部屋に入ると、マイクをオンにするカードが出ます。",
       "大きいボタンを押して、「許可」を押してね。オンにしないと、英語を話す時間にあなたの声が聞こえません。",
       "さあ、準備はいいかな？<en>Let's go!</en>"
@@ -38,22 +37,95 @@
       "warmup": true,
       "q": "トミーに Good morning! と名前を言おう",
       "ask": "まずはウォーミングアップ！マイクを押して、「<en>Good morning</en>」と、あなたの名前を言ってね！",
-      "reveal": "いいね！背筋がのびた「<en>Good morning</en>」が聞こえたよ！"
+      "reveal": "いいね！背筋がのびた「<en>Good morning</en>」が聞こえたよ！",
+      "scene": "sci5-hello",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "fact",
+      "hook": "あと、ほんの少し！",
+      "hookSay": "土曜日の夕方、宇宙博物館です。背が120センチあると、宇宙飛行士バッジがもらえます。ダンは、どうしてもほしいんです。",
       "art": {
-        "scene": "sci-morning-tall"
+        "scene": "sci5-s1-ja"
       },
-      "hook": "朝と夜、背が高いのはいつ？",
-      "say": "答えは、朝！朝のほうが、夜より少し背が高いんです。だいたい1センチくらいです。",
-      "why": "背骨のクッションが、昼にちぢみ、夜にもどる。",
-      "whySay": "背骨の骨と骨の間には、水をふくんだクッションがあります。昼間は体の重さで、ぎゅっとちぢみます。寝ている間に水を吸って、元にもどるんです。",
-      "card": "Taller in the morning（朝は背が高い）",
-      "hookSay": "今日の豆知識！あなたの背の高さ、朝と夜でちがうって知ってた？英語で、朝は<en>morning</en>、夜は<en>night</en>。高いのは、どっち？",
-      "bubble": "About 1 cm taller in the morning!（朝は高い）",
-      "doIt": "ぐーっと伸び！ Stretch up!",
-      "doSay": "背筋をぴんとのばして、両手を上に、ぐーっと伸び！英語で、<en>Stretch up!</en>"
+      "bubble": "あと少し、足りない！",
+      "say": "夕方にはかると、ダンの背は120センチに少し足りませんでした。",
+      "dialogue": [
+        {
+          "speaker": "ダン",
+          "text": "バッジがほしい！はかって、はかって！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "いくよ。まっすぐ立ってね。"
+        },
+        {
+          "speaker": "ダン",
+          "text": "どう？届いた？"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ざんねん！ほんの少し、足りないよ。"
+        },
+        {
+          "speaker": "ダン",
+          "text": "朝、家ではかったら、届いたのに！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "あれ？朝と夕方で、ちがうの？"
+        }
+      ],
+      "why": "背の高さは、1日の中で変わる？",
+      "whySay": "朝は届いたのに、夕方は届かない。ふしぎですね。背の高さは、1日の中で変わるのかな？となりの人と予想してみてね！朝は、英語で<en>morning</en>。夜は、<en>night</en>。",
+      "card": "morning / night",
+      "tommy": "off",
+      "bgm": "playful"
+    },
+    {
+      "kind": "fact",
+      "hook": "朝、もう1回！",
+      "hookSay": "次の日の朝です。ダンは、起きてすぐ、壁の前に立ちました。ジェシカが、メジャーを持っています。",
+      "art": {
+        "scene": "sci5-s2-ja"
+      },
+      "bubble": "朝は、120センチ！",
+      "say": "朝にはかると、ダンの背は120センチに届きました。",
+      "dialogue": [
+        {
+          "speaker": "ジェシカ",
+          "text": "えーと……120センチ、ぴったり！"
+        },
+        {
+          "speaker": "ダン",
+          "text": "やった！一晩で、のびたよ！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "魔法みたい！どうして？"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "背骨の間に、やわらかいクッションがあるの。"
+        },
+        {
+          "speaker": "ダン",
+          "text": "昼の間に、つぶれちゃうの？"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "うん。寝ている間に、元にもどるんだよ。"
+        }
+      ],
+      "why": "背骨のクッションが、寝ている間にもどる。",
+      "whySay": "背骨の骨と骨の間には、水をふくんだクッションがあります。昼間は体の重さで、ぎゅっとちぢみます。寝ている間に水を吸って、元にもどるんです。ちがいは、だいたい1センチです。英語では、<en>I am taller in the morning</en>！",
+      "doIt": "朝ののび！Good morning!",
+      "doSay": "みんなで、朝ののびをしよう！両手を上に、ぐーん！そして英語で、<en>Good morning!</en>",
+      "card": "I am taller in the morning",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "teach",
@@ -71,7 +143,10 @@
           "sentence": "I am taller in the morning.（朝は背が高い）",
           "say": "背が高いは<en>tall</en>。もっと高いは<en>taller</en>。<en>I am taller in the morning.</en>",
           "repeat": "いっしょに言おう！<en>I am taller in the morning.</en>",
-          "big": "taller"
+          "big": "taller",
+          "stage": {
+            "scene": "sci5-t1"
+          }
         },
         {
           "emoji": "🌙",
@@ -79,9 +154,14 @@
           "sentence": "I am shorter at night.（夜は背が低い）",
           "say": "背が低いは<en>short</en>。もっと低いは<en>shorter</en>。<en>I am shorter at night.</en>",
           "repeat": "いっしょに言おう！<en>I am shorter at night.</en>",
-          "big": "shorter"
+          "big": "shorter",
+          "stage": {
+            "scene": "sci5-t2"
+          }
         }
-      ]
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "quiz",
@@ -107,7 +187,10 @@
         "You wear shoes.（くつをはく）": [
           "くつは関係ないんだ。正解は、背骨のクッションです！"
         ]
-      }
+      },
+      "scene": "sci5-q1-je",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -116,14 +199,50 @@
       "emoji": "🌅",
       "sentence": "I am taller in the morning.",
       "ask": "英語で話す時間です！マイクを押して言ってね。<en>I am taller in the morning.</en>",
-      "again": "もう一回、みんなで。<en>I am taller in the morning</en>. 声に出せて、えらい！"
+      "again": "もう一回、みんなで。<en>I am taller in the morning</en>. 声に出せて、えらい！",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "質問タイム",
-      "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、話しかけてね。",
-      "close": "ありがとう！では、もっと深く見てみよう！"
+      "kind": "fact",
+      "hook": "ちぢむ前に、急げ！",
+      "hookSay": "博物館へ行かなくちゃ！でも、ダンはベッドから動きません。歩いたら、ちぢんでしまうからです。",
+      "art": {
+        "scene": "sci5-s3-ja"
+      },
+      "bubble": "宇宙では、のびる！",
+      "say": "宇宙では、宇宙飛行士の背が最大約5センチのびます。",
+      "dialogue": [
+        {
+          "speaker": "ダン",
+          "text": "歩いたら、ちぢんじゃう！寝たまま行く！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "わかった！荷車で運ぶよ。つかまって！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "着いたよ！見て、宇宙飛行士の写真。"
+        },
+        {
+          "speaker": "ダン",
+          "text": "宇宙でも、背がちぢむの？"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "反対だよ。最大で、約5センチものびるの。"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "重さが、背骨を押さないからだね！"
+        }
+      ],
+      "why": "宇宙では、重さが背骨を押さない。",
+      "whySay": "宇宙では、体がふわふわ浮きます。重さが背骨を押さないので、クッションがふくらんで、背がのびるんです。地球に帰ると、元にもどりますよ。英語では、<en>Astronauts get taller in space</en>！",
+      "card": "Astronauts get taller in space",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "quiz",
@@ -149,35 +268,53 @@
         "They get very small.（とても小さくなる）": [
           "小さくはならないよ！高くなります。"
         ]
-      }
+      },
+      "scene": "sci5-q2-je",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
-      "kind": "teach",
-      "title": [
-        "宇宙",
-        "と",
-        "骨"
-      ],
-      "hl": 0,
-      "say": "体の英語を、あと2つ！",
-      "pairs": [
+      "kind": "fact",
+      "hook": "宇宙飛行士バッジ",
+      "hookSay": "いよいよ、ダンの番です。はかりの横に、骨の模型が立っています。",
+      "art": {
+        "scene": "sci5-s4-ja"
+      },
+      "bubble": "120センチ！バッジだ！",
+      "say": "ダンは120センチに届いて、宇宙飛行士バッジをもらいました。",
+      "dialogue": [
         {
-          "emoji": "🧑‍🚀",
-          "home": "astronaut（宇宙飛行士）",
-          "sentence": "Astronauts get taller in space.（宇宙では背がのびる）",
-          "say": "宇宙は<en>space</en>。<en>Astronauts get taller in space.</en>",
-          "repeat": "いっしょに言おう！<en>Astronauts get taller in space.</en>",
-          "big": "space"
+          "speaker": "ダン",
+          "text": "わあ、骨がいっぱい！何個あるの？"
         },
         {
-          "emoji": "🦴",
-          "home": "bones（骨）",
-          "sentence": "I have 206 bones.（骨は206本）",
-          "say": "骨は<en>bone</en>。たくさんなら<en>bones</en>。<en>I have 206 bones.</en>",
-          "repeat": "いっしょに言おう！<en>I have 206 bones.</en>",
-          "big": "206"
+          "speaker": "ジェシカ",
+          "text": "大人は206個。赤ちゃんは、約300個だよ。"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "えっ、赤ちゃんのほうが多いの？"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "大きくなると、くっついて、数がへるの。"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ダン、まっすぐ立って。いくよ！"
+        },
+        {
+          "speaker": "ダン",
+          "text": "120センチ！バッジだ！やったあ！"
         }
-      ]
+      ],
+      "why": "大人の骨は206個。赤ちゃんは約300個。",
+      "whySay": "ダンは、宇宙飛行士バッジをもらいました！夕方には、また少しちぢみます。でも、だいじょうぶ。ぐっすり寝れば、明日の朝には元どおり。おやすみ、未来の宇宙飛行士！英語では、<en>I have 206 bones</en>！",
+      "doIt": "宇宙飛行士のポーズ！Hooray!",
+      "doSay": "みんなも、宇宙飛行士になろう！背中をまっすぐ。手をおでこに。英語で、<en>Hooray!</en>",
+      "card": "I have 206 bones",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "poll",
@@ -197,30 +334,36 @@
             "朝は、夜より約1センチ背が高い。",
             "背骨のクッションが、寝ている間にふくらむからです。"
           ],
-          "emoji": "🌅"
+          "emoji": "🌅",
+          "scene": "sci5-p1"
         },
         {
           "say": [
             "宇宙では、重さが背骨を押しません。",
             "だから宇宙飛行士は、最大約5センチも背がのびるんです。"
           ],
-          "emoji": "🧑‍🚀"
+          "emoji": "🧑‍🚀",
+          "scene": "sci5-p2"
         },
         {
           "say": [
             "大人の体には、206個の骨があります。",
             "手と足だけで、その半分くらいの骨があるんです。"
           ],
-          "emoji": "🦴"
+          "emoji": "🦴",
+          "scene": "sci5-p3"
         },
         {
           "say": [
             "赤ちゃんには、約300個の骨があります。",
             "大きくなると、いくつかがくっついて、数がへるんです。"
           ],
-          "emoji": "👶"
+          "emoji": "👶",
+          "scene": "sci5-p4"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "quiz",
@@ -246,7 +389,46 @@
         "60": [
           "もっとあるんです！206個です。"
         ]
-      }
+      },
+      "scene": "sci5-q3-je",
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "宇宙",
+        "と",
+        "骨"
+      ],
+      "hl": 0,
+      "say": "体の英語を、あと2つ！",
+      "pairs": [
+        {
+          "emoji": "🧑‍🚀",
+          "home": "astronaut（宇宙飛行士）",
+          "sentence": "Astronauts get taller in space.（宇宙では背がのびる）",
+          "say": "宇宙は<en>space</en>。<en>Astronauts get taller in space.</en>",
+          "repeat": "いっしょに言おう！<en>Astronauts get taller in space.</en>",
+          "big": "space",
+          "stage": {
+            "scene": "sci5-t3"
+          }
+        },
+        {
+          "emoji": "🦴",
+          "home": "bones（骨）",
+          "sentence": "I have 206 bones.（骨は206本）",
+          "say": "骨は<en>bone</en>。たくさんなら<en>bones</en>。<en>I have 206 bones.</en>",
+          "repeat": "いっしょに言おう！<en>I have 206 bones.</en>",
+          "big": "206",
+          "stage": {
+            "scene": "sci5-t4"
+          }
+        }
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "spell",
@@ -279,7 +461,9 @@
           "word": "space",
           "hint": "宇宙"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -288,7 +472,9 @@
       "emoji": "🧑‍🚀",
       "sentence": "Astronauts get taller in space.",
       "ask": "もう一回、英語で話そう！マイクを押して言ってね。<en>Astronauts get taller in space.</en>",
-      "again": "みんなで、もう一回。<en>Astronauts get taller in space</en>. すばらしい！"
+      "again": "みんなで、もう一回。<en>Astronauts get taller in space</en>. すばらしい！",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "ask",
@@ -297,14 +483,19 @@
       "open": true,
       "reveal": "おもしろい！いくつか読んでみるね！",
       "q": "明日の朝、だれといっしょに背をはかりたい？",
-      "ask": "最後は、正解のない質問！明日の朝と夜、背をはかってみよう。だれといっしょにはかりたい？マイクを押して教えてね！"
+      "ask": "最後は、正解のない質問！明日の朝と夜、背をはかってみよう。だれといっしょにはかりたい？マイクを押して教えてね！",
+      "scene": "sci5-open",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "質問タイム",
       "say": "今日の授業はここまで！質問はあるかな？スマホの ✋ ボタンを押して話してね。1つずつ答えます。",
-      "close": "今日は本当にありがとう！また会いましょう！"
+      "close": "今日は本当にありがとう！また会いましょう！",
+      "tommy": "full",
+      "bgm": "silent"
     }
   ],
   "outro": {
@@ -313,25 +504,29 @@
         "🌅",
         "I am",
         "taller in",
-        "the morning"
+        "the morning",
+        "scene:sci5-ruler"
       ],
       [
         "🌙",
         "I am",
         "shorter",
-        "at night"
+        "at night",
+        "scene:sci5-moon"
       ],
       [
         "🧑‍🚀",
         "Astronauts",
         "get taller in",
-        "space"
+        "space",
+        "scene:sci5-astro"
       ],
       [
         "🦴",
         "I have",
         "206",
-        "bones"
+        "bones",
+        "scene:sci5-bone"
       ]
     ],
     "say": "今日の英語をふりかえろう！<en>I am taller in the morning. I am shorter at night. Astronauts get taller in space</en>. 豆知識カードをゲットです！明日の朝、背をはかってみてね！",
@@ -462,5 +657,20 @@
       "質問ありがとう！続けましょう。",
       "わかったかな？では、続きです。"
     ]
-  }
+  },
+  "cast": [
+    {
+      "name": "ダン",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "ライアン",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "ジェシカ",
+      "voice": "uncle_tommy"
+    }
+  ],
+  "visualStyle": "paper-collage"
 }

@@ -16,16 +16,15 @@
       "Venus"
     ],
     "hl": 3,
-    "sub": "On Venus, a day is very strange! Learn why in easy English!",
+    "sub": "It's Uncle Tommy's birthday! He wants a very long day, so he flies to Venus.",
     "emojis": [
-      "🪐",
-      "🌅",
-      "🔥",
-      "🌍",
-      "✨"
+      "scene:sci4-venus",
+      "scene:sci4-west",
+      "scene:sci4-hot",
+      "scene:sci4-twin"
     ],
     "say": [
-      "Hello everyone, I'm Uncle Tommy! Today's fun fact is about Venus, our next-door planet. And we learn some English, too!",
+      "Hello everyone, I'm Uncle Tommy! Today is my birthday! I want a very, very long birthday, so let's fly to Venus and learn some English, too!",
       "When you join on your phone, a card asks you to turn on your microphone.",
       "Tap the big button, then tap Allow. If you don't, I can't hear you when it's your turn to speak.",
       "Are you ready? Let's go!"
@@ -39,22 +38,95 @@
       "warmup": true,
       "q": "Say good morning to Tommy, and tell him your name!",
       "ask": "Let's warm up! Tap the microphone. Say good morning, and tell me your name!",
-      "reveal": "Great! Your voices are shining like stars!"
+      "reveal": "Great! Your voices are shining like stars!",
+      "scene": "sci4-hello",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "fact",
+      "hook": "A birthday that never ends",
+      "hookSay": "Today is my birthday! But a happy day always ends too soon. So I asked Jessica and Chris for help.",
       "art": {
-        "scene": "sci-venus-day"
+        "scene": "sci4-s1-en"
       },
-      "hook": "How long is one day on Venus?",
-      "hookSay": "Today's fact! Venus is our next-door planet. How long does Venus take to spin around once? Guess!",
-      "bubble": "243 days for one spin!",
-      "say": "243 days! That's longer than its year. Venus goes around the Sun in only 225 days.",
-      "why": "Venus spins very slowly, and the other way.",
-      "whySay": "Venus spins very, very slowly. And it spins the other way from Earth. So on Venus, the Sun comes up in the west!",
-      "doIt": "Stand up and spin slowly, the other way!",
-      "doSay": "Stand up and spin around, very slowly. Now spin the other way, like Venus!",
-      "card": "Venus spins slowly"
+      "bubble": "Let's go to Venus!",
+      "say": "Uncle Tommy, Jessica and Chris fly to Venus.",
+      "dialogue": [
+        {
+          "speaker": "Uncle Tommy",
+          "text": "I want my birthday to go on and on!"
+        },
+        {
+          "speaker": "Chris",
+          "text": "Then go to Venus! A day there is very long."
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "Great! Let's take my magic rocket!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Three, two, one, go!"
+        },
+        {
+          "speaker": "Chris",
+          "text": "Look! That yellow planet is Venus."
+        },
+        {
+          "speaker": "Jessica",
+          "text": "It's almost as big as Earth!"
+        }
+      ],
+      "why": "Venus is Earth's twin.",
+      "whySay": "Venus is almost the same size as Earth, so people call it Earth's twin. But it is very different! How is it different? Tell your guess to the person next to you.",
+      "card": "Venus is Earth's twin",
+      "tommy": "off",
+      "bgm": "playful"
+    },
+    {
+      "kind": "fact",
+      "hook": "It's so slow!",
+      "hookSay": "We can see Venus from the window. We look and look, but it does not move at all.",
+      "art": {
+        "scene": "sci4-s2-en"
+      },
+      "bubble": "One day is 243 days!",
+      "say": "A day on Venus is longer than its year.",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "Hey, Venus isn't moving."
+        },
+        {
+          "speaker": "Chris",
+          "text": "It is! It spins very, very slowly."
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "How long does one spin take?"
+        },
+        {
+          "speaker": "Chris",
+          "text": "About 243 Earth days!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "And how long is one trip around the Sun?"
+        },
+        {
+          "speaker": "Chris",
+          "text": "About 225 days. A day is longer than a year!"
+        }
+      ],
+      "why": "On Venus, a day is longer than a year.",
+      "whySay": "Venus takes about 243 days to spin once. It goes around the Sun in only about 225 days. So on Venus, a day is longer than a year! My next birthday comes before today is over!",
+      "doIt": "Spin slowly, like Venus!",
+      "doSay": "Make a big circle with your arms. Now turn it slowly, like Venus. Slowly, slowly. Even slower!",
+      "card": "Venus spins slowly",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "teach",
@@ -71,7 +143,10 @@
           "sentence": "Venus spins slowly.",
           "say": "Venus. Spin, spin, spin. Venus spins slowly.",
           "repeat": "Say it with me: Venus spins slowly.",
-          "big": "slowly"
+          "big": "slowly",
+          "stage": {
+            "scene": "sci4-t1"
+          }
         },
         {
           "emoji": "📅",
@@ -79,9 +154,14 @@
           "sentence": "A day on Venus is very long.",
           "say": "A day. A very long day! A day on Venus is very long.",
           "repeat": "Say it with me: A day on Venus is very long.",
-          "big": "very long"
+          "big": "very long",
+          "stage": {
+            "scene": "sci4-t2"
+          }
         }
-      ]
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "quiz",
@@ -103,7 +183,10 @@
         "the same": [
           "Close, but no. A day is longer!"
         ]
-      }
+      },
+      "scene": "sci4-q1-en",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -112,14 +195,50 @@
       "emoji": "🪐",
       "sentence": "Venus spins slowly.",
       "ask": "Your turn to speak! Tap the microphone and say: Venus spins slowly.",
-      "again": "One more time, all together. Venus spins slowly. Well done for speaking!"
+      "again": "One more time, all together. Venus spins slowly. Well done for speaking!",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "Question time",
-      "say": "Do you have a question so far? Tap the hand button on your phone and ask me.",
-      "close": "Thank you! Now, let's find out more!"
+      "kind": "fact",
+      "hook": "My cake will melt!",
+      "hookSay": "I am hungry. I take my birthday cake and walk to the door. I want to eat outside!",
+      "art": {
+        "scene": "sci4-s3-en"
+      },
+      "bubble": "460 degrees!",
+      "say": "Venus is the hottest planet, about 460 degrees.",
+      "dialogue": [
+        {
+          "speaker": "Uncle Tommy",
+          "text": "Let's eat my cake outside!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Wait, Uncle Tommy! Look how hot it is!"
+        },
+        {
+          "speaker": "Chris",
+          "text": "About 460 degrees! It's the hottest planet."
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "Oh no! My cake will melt!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Why is it so hot?"
+        },
+        {
+          "speaker": "Chris",
+          "text": "The thick clouds are like a blanket."
+        }
+      ],
+      "why": "Thick clouds keep the heat in.",
+      "whySay": "Venus is the hottest planet of all, about 460 degrees Celsius. Its thick air and clouds keep the heat in, like a blanket. So my cake went back into the fridge. Phew!",
+      "card": "Venus is very hot",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "quiz",
@@ -145,36 +264,53 @@
         "Earth": [
           "Earth is just right for us. It's Venus!"
         ]
-      }
+      },
+      "scene": "sci4-q2-en",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
-      "kind": "teach",
-      "title": [
-        "Hot",
-        "and",
-        "upside",
-        "down"
-      ],
-      "hl": 0,
-      "say": "Two more sentences about strange Venus!",
-      "pairs": [
+      "kind": "fact",
+      "hook": "Where is the sunrise?",
+      "hookSay": "Our rocket flies above the clouds of Venus. We wait for the sunrise together.",
+      "art": {
+        "scene": "sci4-s4-en"
+      },
+      "bubble": "The Sun is in the west!",
+      "say": "On Venus, the Sun comes up in the west.",
+      "dialogue": [
         {
-          "emoji": "🔥",
-          "home": "hot",
-          "sentence": "Venus is very hot.",
-          "say": "Hot! Very hot! Venus is very hot.",
-          "repeat": "Say it with me: Venus is very hot.",
-          "big": "hot"
+          "speaker": "Chris",
+          "text": "Where will the Sun come up?"
         },
         {
-          "emoji": "🌅",
-          "home": "west",
-          "sentence": "The Sun comes up in the west.",
-          "say": "Not the east. The west! The Sun comes up in the west.",
-          "repeat": "Say it with me: The Sun comes up in the west.",
-          "big": "west"
+          "speaker": "Uncle Tommy",
+          "text": "In the east, of course!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Look! The west is getting bright!"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "What? The Sun comes up in the west?"
+        },
+        {
+          "speaker": "Chris",
+          "text": "Yes! Venus spins the other way from Earth."
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "How beautiful! Now, let's go home!"
         }
-      ]
+      ],
+      "why": "Venus spins the other way.",
+      "whySay": "Venus spins the other way from Earth, so the Sun comes up in the west. Back on Earth, Dan and Ryan were waiting. \"Happy birthday!\" A short day with friends is the best birthday of all!",
+      "doIt": "Blow out the candles!",
+      "doSay": "Please help me, everyone! Let's blow out the candles. One, two, three, blow! Thank you!",
+      "card": "The Sun comes up in the west",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "poll",
@@ -194,30 +330,36 @@
             "One day on Venus is about 243 Earth days.",
             "That's longer than its year of 225 days!"
           ],
-          "emoji": "🐢"
+          "emoji": "🐢",
+          "scene": "sci4-p1"
         },
         {
           "say": [
             "Venus spins the other way from Earth.",
             "So the Sun comes up in the west and goes down in the east."
           ],
-          "emoji": "🌅"
+          "emoji": "🌅",
+          "scene": "sci4-p2"
         },
         {
           "say": [
             "Venus is the hottest planet, about 460 degrees.",
             "Its thick air keeps the heat in, like a big blanket."
           ],
-          "emoji": "🔥"
+          "emoji": "🔥",
+          "scene": "sci4-p3"
         },
         {
           "say": [
             "Venus is about the same size as Earth.",
             "So people call it Earth's twin!"
           ],
-          "emoji": "🌍"
+          "emoji": "🌍",
+          "scene": "sci4-p4"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "quiz",
@@ -243,7 +385,47 @@
         "in the south": [
           "Not the south. The answer is the west!"
         ]
-      }
+      },
+      "scene": "sci4-q3-en",
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "Hot",
+        "and",
+        "upside",
+        "down"
+      ],
+      "hl": 0,
+      "say": "Two more sentences about strange Venus!",
+      "pairs": [
+        {
+          "emoji": "🔥",
+          "home": "hot",
+          "sentence": "Venus is very hot.",
+          "say": "Hot! Very hot! Venus is very hot.",
+          "repeat": "Say it with me: Venus is very hot.",
+          "big": "hot",
+          "stage": {
+            "scene": "sci4-t3"
+          }
+        },
+        {
+          "emoji": "🌅",
+          "home": "west",
+          "sentence": "The Sun comes up in the west.",
+          "say": "Not the east. The west! The Sun comes up in the west.",
+          "repeat": "Say it with me: The Sun comes up in the west.",
+          "big": "west",
+          "stage": {
+            "scene": "sci4-t4"
+          }
+        }
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "spell",
@@ -276,7 +458,9 @@
           "word": "year",
           "hint": "365 days on Earth"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -285,7 +469,9 @@
       "emoji": "🌅",
       "sentence": "The Sun comes up in the west.",
       "ask": "Your turn again! Tap the microphone and say: The Sun comes up in the west.",
-      "again": "All together, one more time. The Sun comes up in the west. Lovely!"
+      "again": "All together, one more time. The Sun comes up in the west. Lovely!",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "ask",
@@ -294,14 +480,19 @@
       "open": true,
       "reveal": "How fun! Let me read some of your answers.",
       "q": "If one day was 243 days long, what would you do?",
-      "ask": "Last question, and there's no wrong answer! If one day was 243 days long, what would you do? Tap the microphone and tell me!"
+      "ask": "Last question, and there's no wrong answer! If one day was 243 days long, what would you do? Tap the microphone and tell me!",
+      "scene": "sci4-open",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "Question time",
       "say": "That's the end of today's class! Any questions? Tap the hand button on your phone and ask me. I'll answer them one by one.",
-      "close": "Thank you so much for today! See you next time!"
+      "close": "Thank you so much for today! See you next time!",
+      "tommy": "full",
+      "bgm": "silent"
     }
   ],
   "outro": {
@@ -310,25 +501,29 @@
         "🪐",
         "Venus",
         "spins",
-        "slowly"
+        "slowly",
+        "scene:sci4-venus"
       ],
       [
         "📅",
         "A day",
         "is very",
-        "long"
+        "long",
+        "scene:sci4-day"
       ],
       [
         "🔥",
         "Venus",
         "is very",
-        "hot"
+        "hot",
+        "scene:sci4-hot"
       ],
       [
         "🌅",
         "The Sun",
         "comes up in",
-        "the west"
+        "the west",
+        "scene:sci4-west"
       ]
     ],
     "say": "Great job today! Venus spins slowly. A day on Venus is very long. Venus is very hot. And the Sun comes up in the west! You got your Venus fact card. Look for Venus in the sky tonight!",
@@ -341,5 +536,20 @@
     "sttLanguage": "ja",
     "outline": "A fun science trivia class about Venus. 1) Venus takes about 243 Earth days to spin once but only about 225 days to go around the Sun, so its day is longer than its year. 2) It spins the other way from Earth, so the Sun comes up in the west. 3) Venus is the hottest planet, about 460 degrees Celsius, hotter than Mercury, because its thick air traps the heat. 4) Venus is about the same size as Earth, so people call it Earth's twin. 5) After the Moon, it is the brightest thing in the night sky. Key English: Venus, planet, spin, slowly, day, year, long, hot, the Sun, west, east.",
     "audience": "Japanese students learning simple English through fun science facts; speak simply, warmly and clearly"
-  }
+  },
+  "cast": [
+    {
+      "name": "Uncle Tommy",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "Chris",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    },
+    {
+      "name": "Jessica",
+      "voice": "default-zylgts2tamenvybeti3z0w__myra"
+    }
+  ],
+  "visualStyle": "paper-collage"
 }

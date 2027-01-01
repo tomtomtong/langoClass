@@ -15,16 +15,15 @@
       "berry?"
     ],
     "hl": 2,
-    "sub": "A banana or a strawberry: which one is a berry? Let's find out in easy English!",
+    "sub": "Chris has a Berry Party. Only berries can come in! A strawberry or a banana: who can come in?",
     "emojis": [
-      "🍌",
-      "🫐",
-      "🍓",
-      "🍅",
-      "🌱"
+      "scene:sci2-banana",
+      "scene:sci2-strawberry",
+      "scene:sci2-tomato",
+      "scene:sci2-plant"
     ],
     "say": [
-      "Hello everyone, I'm Uncle Tommy! Today's fun fact is about fruit. And we learn some English, too!",
+      "Hello everyone, I'm Uncle Tommy! Today we are going to Chris's Berry Party. Let's find the secrets of fruit, and learn some English, too!",
       "When you join on your phone, a card asks you to turn on your microphone.",
       "Tap the big button, then tap Allow. If you don't, I can't hear you when it's your turn to speak.",
       "Are you ready? Let's go!"
@@ -38,22 +37,95 @@
       "warmup": true,
       "q": "Say hello to Tommy, and tell him your favourite fruit!",
       "ask": "Let's warm up! Tap the microphone. Tell me your name and your favourite fruit!",
-      "reveal": "Yum! I can hear lots of yummy fruit!"
+      "reveal": "Yum! I can hear lots of yummy fruit!",
+      "scene": "sci2-hello",
+      "open": true,
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "fact",
+      "hook": "The Berry Party",
+      "hookSay": "Welcome to Chris's Berry Party! Only berries can come in. Bobo the parrot is at the door. Jessica has a strawberry hat, and Dan has a banana hat.",
       "art": {
-        "scene": "sci-banana-berry"
+        "scene": "sci2-s1-en"
       },
-      "hook": "Which one is a berry?",
-      "hookSay": "Today's fact! A banana and a strawberry. In science, which one is a berry?",
-      "bubble": "I'm a berry!",
-      "say": "Surprise! The banana is a berry. And the strawberry is not a berry!",
-      "why": "A berry grows from one part of a flower, with seeds inside.",
-      "whySay": "Why? In science, a berry grows from one part of one flower, and its seeds are inside. Look inside a banana: tiny black seeds! A strawberry's little seeds are on the outside.",
-      "doIt": "Bend your finger like a banana!",
-      "doSay": "Bend your finger like a banana. Look, a berry!",
-      "card": "A banana is a berry"
+      "bubble": "Who can come in?",
+      "say": "Bobo stops the strawberry and lets the banana in.",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "Welcome! Only berries can come in."
+        },
+        {
+          "speaker": "Jessica",
+          "text": "I'm a strawberry! I can come in, right?"
+        },
+        {
+          "speaker": "Dan",
+          "text": "I'm a banana. Maybe I'm not a berry."
+        },
+        {
+          "speaker": "Bobo",
+          "text": "No, strawberry! Come in, banana!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "What? Why the banana?"
+        },
+        {
+          "speaker": "Chris",
+          "text": "Bobo, are you sure?"
+        }
+      ],
+      "why": "Is Bobo right?",
+      "whySay": "Bobo taps a big book with his beak. It's a science book! Is Bobo right? Tell your guess to the person next to you.",
+      "card": "Strawberry or banana?",
+      "tommy": "off",
+      "bgm": "playful"
+    },
+    {
+      "kind": "fact",
+      "hook": "Let's look inside",
+      "hookSay": "Chris has a strawberry and a banana. He also has a big magnifying glass.",
+      "art": {
+        "scene": "sci2-s2-en"
+      },
+      "bubble": "Where are the seeds?",
+      "say": "The banana has tiny seeds inside. The strawberry's are outside.",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "Let's cut them and look inside."
+        },
+        {
+          "speaker": "Dan",
+          "text": "I see tiny black seeds in the banana!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "The strawberry's seeds are on the outside!"
+        },
+        {
+          "speaker": "Chris",
+          "text": "In science, a berry has its seeds inside."
+        },
+        {
+          "speaker": "Dan",
+          "text": "So I'm a berry? Hooray!"
+        },
+        {
+          "speaker": "Bobo",
+          "text": "Banana is a berry! Berry! Berry!"
+        }
+      ],
+      "why": "A berry has its seeds inside.",
+      "whySay": "In science, a berry grows from one part of one flower, and its seeds are inside. Look inside a banana: tiny black seeds! A strawberry's little seeds are on the outside.",
+      "doIt": "Be a banana: arms up, and bend!",
+      "doSay": "Let's be bananas! Put your hands together, high up. Now bend to one side. What a lovely banana!",
+      "card": "A banana is a berry",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "teach",
@@ -71,7 +143,10 @@
           "sentence": "A banana is a berry.",
           "say": "A banana. Is it a berry? Yes! A banana is a berry.",
           "repeat": "Say it with me: A banana is a berry.",
-          "big": "berry"
+          "big": "berry",
+          "stage": {
+            "scene": "sci2-t1"
+          }
         },
         {
           "emoji": "🍓",
@@ -79,9 +154,14 @@
           "sentence": "A strawberry is not a berry.",
           "say": "A strawberry. Is it a berry? No! A strawberry is not a berry.",
           "repeat": "Say it with me: A strawberry is not a berry.",
-          "big": "not a berry"
+          "big": "not a berry",
+          "stage": {
+            "scene": "sci2-t2"
+          }
         }
-      ]
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "quiz",
@@ -107,7 +187,10 @@
         "a pineapple": [
           "A pineapple grows from lots of flowers. The berry is the banana!"
         ]
-      }
+      },
+      "scene": "sci2-q1-en",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -116,14 +199,50 @@
       "emoji": "🍌",
       "sentence": "A banana is a berry.",
       "ask": "Your turn to speak! Tap the microphone and say: A banana is a berry.",
-      "again": "One more time, all together. A banana is a berry. Well done for speaking!"
+      "again": "One more time, all together. A banana is a berry. Well done for speaking!",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "Question time",
-      "say": "Do you have a question so far? Tap the hand button on your phone and ask me.",
-      "close": "Thank you! Now, let's find out more!"
+      "kind": "fact",
+      "hook": "Here comes a tomato!",
+      "hookSay": "Knock, knock! It's Ryan. He has a round, red hat. He is a tomato!",
+      "art": {
+        "scene": "sci2-s3-en"
+      },
+      "bubble": "Can a tomato come in?",
+      "say": "Bobo lets the tomato in and stops the raspberry.",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "I'm a tomato! Can I come in?"
+        },
+        {
+          "speaker": "Bobo",
+          "text": "Yes! A tomato is a berry!"
+        },
+        {
+          "speaker": "Dan",
+          "text": "Really? A tomato, too?"
+        },
+        {
+          "speaker": "Chris",
+          "text": "Yes. Its seeds are inside."
+        },
+        {
+          "speaker": "Jessica",
+          "text": "What about a raspberry? It says berry!"
+        },
+        {
+          "speaker": "Bobo",
+          "text": "No, no! Lots of tiny fruits!"
+        }
+      ],
+      "why": "The name can trick you.",
+      "whySay": "A raspberry is lots of tiny fruits stuck together. Its name says berry, but in science, it is not a berry. A tomato has its seeds inside, so it is a berry. Names can trick you!",
+      "card": "A tomato is a berry",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "quiz",
@@ -149,35 +268,53 @@
         "a peach": [
           "A peach has one big stone. Not a berry! It's the tomato."
         ]
-      }
+      },
+      "scene": "sci2-q2-en",
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
-      "kind": "teach",
-      "title": [
-        "More",
-        "berry",
-        "facts"
-      ],
-      "hl": 1,
-      "say": "Two more surprising sentences!",
-      "pairs": [
+      "kind": "fact",
+      "hook": "Jessica is outside",
+      "hookSay": "The party starts! But Jessica is still outside the door. She looks a little sad.",
+      "art": {
+        "scene": "sci2-s4-en"
+      },
+      "bubble": "Everyone, come in!",
+      "say": "Chris opens the door wide, and everyone comes in.",
+      "dialogue": [
         {
-          "emoji": "🍅",
-          "home": "tomato",
-          "sentence": "A tomato is a berry.",
-          "say": "A tomato. Seeds inside! A tomato is a berry.",
-          "repeat": "Say it with me: A tomato is a berry.",
-          "big": "tomato"
+          "speaker": "Jessica",
+          "text": "I'm not a berry. I'll go home."
         },
         {
-          "emoji": "🌱",
-          "home": "plant",
-          "sentence": "A banana plant is not a tree.",
-          "say": "It looks like a tree, but no! A banana plant is not a tree.",
-          "repeat": "Say it with me: A banana plant is not a tree.",
-          "big": "not a tree"
+          "speaker": "Dan",
+          "text": "Wait! Let's eat together under the banana tree!"
+        },
+        {
+          "speaker": "Chris",
+          "text": "It's not a tree. It's a giant herb!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "No way! It's so big!"
+        },
+        {
+          "speaker": "Chris",
+          "text": "From now on, it's a Fruit Party!"
+        },
+        {
+          "speaker": "Bobo",
+          "text": "Come in! Everyone, come in!"
         }
-      ]
+      ],
+      "why": "A banana plant is not a tree.",
+      "whySay": "A banana plant has no wood. Its big leaves wrap around each other, so it is a giant herb, not a tree. Berry or not a berry, everyone came in. They made a giant fruit sundae together. What a great party!",
+      "doIt": "Say your favourite fruit, and eat!",
+      "doSay": "On three, say your favourite fruit! One, two, three! Yum! Now, let's eat!",
+      "card": "A banana plant is not a tree",
+      "tommy": "off",
+      "bgm": "playful"
     },
     {
       "kind": "poll",
@@ -197,30 +334,36 @@
             "A tomato has its seeds inside.",
             "So in science, a tomato is a berry!"
           ],
-          "emoji": "🍅"
+          "emoji": "🍅",
+          "scene": "sci2-p1"
         },
         {
           "say": [
             "A raspberry is lots of tiny fruits stuck together.",
             "Its name says berry, but in science it is not a true berry."
           ],
-          "emoji": "🫐"
+          "emoji": "🫐",
+          "scene": "sci2-p2"
         },
         {
           "say": [
             "A banana plant has no hard wood.",
             "It is a giant plant made of big leaves, rolled up tight."
           ],
-          "emoji": "🌱"
+          "emoji": "🌱",
+          "scene": "sci2-p3"
         },
         {
           "say": [
             "Baby bananas point down at first.",
             "Then they curve up toward the sun as they grow!"
           ],
-          "emoji": "🍌"
+          "emoji": "🍌",
+          "scene": "sci2-p4"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "quiz",
@@ -246,7 +389,46 @@
         "a flower pot": [
           "Ha! Nice try. It's a giant herb."
         ]
-      }
+      },
+      "scene": "sci2-q3-en",
+      "tommy": "side",
+      "bgm": "energy"
+    },
+    {
+      "kind": "teach",
+      "title": [
+        "More",
+        "berry",
+        "facts"
+      ],
+      "hl": 1,
+      "say": "Two more surprising sentences!",
+      "pairs": [
+        {
+          "emoji": "🍅",
+          "home": "tomato",
+          "sentence": "A tomato is a berry.",
+          "say": "A tomato. Seeds inside! A tomato is a berry.",
+          "repeat": "Say it with me: A tomato is a berry.",
+          "big": "tomato",
+          "stage": {
+            "scene": "sci2-t3"
+          }
+        },
+        {
+          "emoji": "🌱",
+          "home": "plant",
+          "sentence": "A banana plant is not a tree.",
+          "say": "It looks like a tree, but no! A banana plant is not a tree.",
+          "repeat": "Say it with me: A banana plant is not a tree.",
+          "big": "not a tree",
+          "stage": {
+            "scene": "sci2-t4"
+          }
+        }
+      ],
+      "tommy": "off",
+      "bgm": "warm"
     },
     {
       "kind": "spell",
@@ -279,7 +461,9 @@
           "word": "tree",
           "hint": "A banana plant is not a …"
         }
-      ]
+      ],
+      "tommy": "side",
+      "bgm": "energy"
     },
     {
       "kind": "speak",
@@ -288,7 +472,9 @@
       "emoji": "🍅",
       "sentence": "A tomato is a berry.",
       "ask": "Your turn again! Tap the microphone and say: A tomato is a berry.",
-      "again": "All together, one more time. A tomato is a berry. Lovely!"
+      "again": "All together, one more time. A tomato is a berry. Lovely!",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "ask",
@@ -297,14 +483,19 @@
       "open": true,
       "reveal": "How fun! Let me read some of your answers.",
       "q": "Who will you tell this fact to?",
-      "ask": "Last question, and there's no wrong answer! A banana is a berry. Who will you tell this fact to? Tap the microphone and tell me!"
+      "ask": "Last question, and there's no wrong answer! A banana is a berry. Who will you tell this fact to? Tap the microphone and tell me!",
+      "scene": "sci2-open",
+      "tommy": "side",
+      "bgm": "silent"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "Question time",
       "say": "That's the end of today's class! Any questions? Tap the hand button on your phone and ask me. I'll answer them one by one.",
-      "close": "Thank you so much for today! See you next time!"
+      "close": "Thank you so much for today! See you next time!",
+      "tommy": "full",
+      "bgm": "silent"
     }
   ],
   "outro": {
@@ -313,25 +504,29 @@
         "🍌",
         "A banana",
         "is a",
-        "berry"
+        "berry",
+        "scene:sci2-banana"
       ],
       [
         "🍓",
         "A strawberry",
         "is",
-        "not a berry"
+        "not a berry",
+        "scene:sci2-strawberry"
       ],
       [
         "🍅",
         "A tomato",
         "is a",
-        "berry"
+        "berry",
+        "scene:sci2-tomato"
       ],
       [
         "🌱",
         "A banana plant",
         "is",
-        "not a tree"
+        "not a tree",
+        "scene:sci2-plant"
       ]
     ],
     "say": "Great job today! A banana is a berry. A strawberry is not a berry. A tomato is a berry. And a banana plant is not a tree. You got your berry fact card. Try a quiz on your family tonight!",
@@ -344,5 +539,28 @@
     "sttLanguage": "ja",
     "outline": "A fun science trivia class about berries. 1) In science, a banana is a berry and a strawberry is not: a berry grows from one part (the ovary) of one flower and has its seeds inside; a strawberry's little seeds are on the outside. 2) Tomatoes, grapes, blueberries and kiwis are berries too; a raspberry is many tiny fruits joined together, so it is not a true berry. 3) A banana plant is not a tree: it is a giant herb. 4) Bananas curve upward toward the sun as they grow. Key English: banana, berry, strawberry, tomato, seed, inside, outside, tree, plant.",
     "audience": "Japanese students learning simple English through fun science facts; speak simply, warmly and clearly"
-  }
+  },
+  "cast": [
+    {
+      "name": "Chris",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    },
+    {
+      "name": "Jessica",
+      "voice": "default-zylgts2tamenvybeti3z0w__myra"
+    },
+    {
+      "name": "Dan",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    },
+    {
+      "name": "Bobo",
+      "voice": "uncle_tommy"
+    },
+    {
+      "name": "Ryan",
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+    }
+  ],
+  "visualStyle": "paper-collage"
 }
