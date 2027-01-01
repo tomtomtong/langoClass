@@ -27,6 +27,7 @@ import { HANZI_P1_SCENES } from "./hanzi-p1.js";
 import { HANZI_P1_2_SCENES } from "./hanzi-p1-2.js";
 import { HANZI_P1_3_SCENES } from "./hanzi-p1-3.js";
 import { HANZI_P1_4_SCENES } from "./hanzi-p1-4.js";
+import { HANZI_P1_5_SCENES } from "./hanzi-p1-5.js";
 // run-trivia-1.js (running trivia, lesson 1) has children who really run (runner.js); live-player only too.
 import { RUN_TRIVIA_1_SCENES } from "./run-trivia-1.js";
 import { RUN_TRIVIA_2_SCENES } from "./run-trivia-2.js";
@@ -36,6 +37,6 @@ import { RUN_TRIVIA_5_SCENES } from "./run-trivia-5.js";
 // workplace-story.js (the lessons for adult learners, Lango IELTS) has its own grown-up cast; live-player only too.
 import { WORKPLACE_STORY_SCENES } from "./workplace-story.js";
 
-export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...ICON_SCENES, ...XMAS_SCENES, ...SCIENCE_SCENES, ...KIDS_TRIVIA_SCENES, ...MONEY_SCENES, ...EXTRA_SCENES, ...FX_SCENES, ...MACHINE_SCENES, ...AI_SCAM_SCENES, ...HANZI_STORY_SCENES, ...GITA_STORY_SCENES, ...HANZI_P1_SCENES, ...HANZI_P1_2_SCENES, ...HANZI_P1_3_SCENES, ...HANZI_P1_4_SCENES, ...RUN_TRIVIA_1_SCENES, ...RUN_TRIVIA_2_SCENES, ...RUN_TRIVIA_3_SCENES, ...RUN_TRIVIA_4_SCENES, ...RUN_TRIVIA_5_SCENES, ...WORKPLACE_STORY_SCENES };
+export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...ICON_SCENES, ...XMAS_SCENES, ...SCIENCE_SCENES, ...KIDS_TRIVIA_SCENES, ...MONEY_SCENES, ...EXTRA_SCENES, ...FX_SCENES, ...MACHINE_SCENES, ...AI_SCAM_SCENES, ...HANZI_STORY_SCENES, ...GITA_STORY_SCENES, ...HANZI_P1_SCENES, ...HANZI_P1_2_SCENES, ...HANZI_P1_3_SCENES, ...HANZI_P1_4_SCENES, ...HANZI_P1_5_SCENES, ...RUN_TRIVIA_1_SCENES, ...RUN_TRIVIA_2_SCENES, ...RUN_TRIVIA_3_SCENES, ...RUN_TRIVIA_4_SCENES, ...RUN_TRIVIA_5_SCENES, ...WORKPLACE_STORY_SCENES };
 // A wide scene whose actors stand near the edges is shown whole (fitted to the bottom, the sky colour above it).
 export const SCENE_FIT = { "elephant-jump": { par: "xMidYMax meet", bg: "#d6ebe5" } };

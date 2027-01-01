@@ -852,7 +852,7 @@ test("a story lesson names its own characters and voices", () => {
 });
 
 test("a lesson saved before `cast` keeps the same characters and voices", () => {
-  for (const id of ["hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui", "hanzi-p1-04-mu", "hanzi-story-writing", "little-gita-1-courage-to-try"]) {
+  for (const id of ["hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui", "hanzi-p1-04-mu", "hanzi-p1-05-kou-shou", "hanzi-story-writing", "little-gita-1-courage-to-try"]) {
     const now = validateLessonScript(readLessonFile(id)).script;
     const old = readLessonFile(id);
     delete old.cast;
