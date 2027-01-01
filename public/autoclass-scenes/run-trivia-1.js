@@ -1,7 +1,8 @@
 import { pose } from "./story-poses.js";
 import { KIT, who, iconOf } from "./hanzi-kai.js";
-import { outdoor, land, cloud, sun, tree, loop, words, beats, again, appear, bits, fling, ring, open, wash, light } from "./hanzi-p1-props.js";
+import { cloud, loop, words, beats, again, bits, fling, ring, open, wash, light } from "./hanzi-p1-props.js";
 import { runner, jointsAt } from "./runner.js";
+import { RED, PURPLE, BLUE, PINK, GREEN, GOLD, to, from, set, b, css, track, camera, tablet, snap, lens, print, prints, swap, puff, gapMark, plain, ground, horse, coil, arrow, nod, tileFloor } from "./run-trivia-props.js";
 // Running trivia, lesson 1: 「跑步係咪飛緊？」 (lessons/run-trivia-1-flying.json). Ryan is the lead: his photo of Dan running
 // shows both feet off the ground, Jessica thinks he changed it, and Chris's slow motion settles it.
 //   run-hello    Ryan runs in and leaves footprints; everyone says hello
@@ -13,48 +14,7 @@ import { runner, jointsAt } from "./runner.js";
 //   run-frames   three frames to choose from
 //   run-poster   the four run together; frame by frame until all four are in the air; the poster in the corridor
 // Runners, clouds and the track move by CSS, so a page is alive while the narrator asks the question (runner.js).
-const { INK, CREAM, FONT, r2, drawOn, room, paper, q, breathe, hop, shake, emote, pop, fade, bubble, pill, pillIn, confetti, shell, start } = KIT;
-const RED = "#d8664a", PURPLE = "#8a6bd1", BLUE = "#2f7fc4", PINK = "#e0577f", GREEN = "#2f9e6e", GOLD = "#ffd54a";
-const to = (L, sel, vars, at) => L.push(`      tl.to("${sel}", { ${vars} }, ${r2(at)});`);
-const from = (L, sel, a, z, at) => L.push(`      tl.fromTo("${sel}", { ${a} }, { ${z}, immediateRender: false }, ${r2(at)});`);
-const set = (L, sel, vars, at) => L.push(`      tl.set("${sel}", { ${vars} }, ${r2(at)});`);
-const b = (p, id, x, y, w, tx, text, size = 28, fill) => bubble(p, `${p}-${id}`, x, y, w, size + 32, tx, words(x + w / 2, y + size + 11, size, text), fill);
-// A loop in CSS on one element; nothing moves for readers who ask for less motion.
-const css = (p, id, frames, dur, { delay = 0, ease = "linear", dir = "normal", origin = "" } = {}) => `<style>@keyframes ${p}-k-${id}{${frames}}#${p}-${id}{animation:${p}-k-${id} ${dur}s ${ease} ${delay}s infinite ${dir};${origin ? `transform-box:fill-box;transform-origin:${origin};` : ""}}@media (prefers-reduced-motion:reduce){#${p}-${id}{animation:none}}</style>`;
-
-// ---- The sports ground --------------------------------------------------------------------------------------------------------
-const FLAGS = ["#F9B545", "#F57FA8", "#54ADF4", "#C294FF", "#3FBFA5"];
-const bunting = (x0, x1, y, n = 14) => `<path d="M${x0} ${y} Q${(x0 + x1) / 2} ${y + 46} ${x1} ${y}" fill="none" stroke="#ffffff" stroke-width="4"/>${Array.from({ length: n }, (_, i) => { const u = (i + 0.5) / n, x = x0 + (x1 - x0) * u, h = y + 4 * 23 * u * (1 - u); return `<path d="M${r2(x - 15)} ${r2(h)} h30 l-15 32Z" fill="${FLAGS[i % 5]}"/>`; }).join("")}`;
-const school = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-190" y="-120" width="380" height="120" fill="#fff3dc"/><rect x="-206" y="-136" width="412" height="20" rx="4" fill="#e0876a"/><rect x="-46" y="-176" width="92" height="176" fill="#ffe7bd"/><path d="M-60 -170 L0 -212 L60 -170Z" fill="#e0876a"/><circle cx="0" cy="-138" r="17" fill="#ffffff" stroke="#b9745a" stroke-width="4"/><path d="M0 -138 V-149 M0 -138 L8 -133" stroke="#344356" stroke-width="3" stroke-linecap="round"/><rect x="-20" y="-52" width="40" height="52" rx="3" fill="#8fb6c9"/>${[-166, -120, -84, 66, 102, 146].map((a) => `<rect x="${a}" y="-92" width="24" height="30" rx="3" fill="#a9d6ea"/><rect x="${a}" y="-46" width="24" height="26" rx="3" fill="#a9d6ea"/>`).join("")}</g>`;
-// The red track lies from y 372 down. `run`: its marks slide past, as if the picture followed the runner.
-const LANES = [[372, 3], [410, 4], [462, 5], [528, 6]];
-const track = (p, { run = false, far = "", dur = 0.9 } = {}) => `${outdoor(p, ["#8fd3f2", "#e9f8f3"], `${sun(`${p}-sun`, 985, 76, 36)}<g id="${p}-sky1">${cloud(`${p}-c1`, 190, 96, 0.7)}${cloud(`${p}-c2`, 760, 70, 0.58)}</g>
-  <path d="M-60 300 Q180 250 430 288 T900 270 T1170 296 V420 H-60Z" fill="#b9e2b2"/>${school(545, 322, 1)}${tree(`${p}-t1`, 60, 340, 0.72)}${tree(`${p}-t2`, 250, 328, 0.5)}${tree(`${p}-t3`, 1040, 340, 0.74)}${tree(`${p}-t4`, 850, 328, 0.5)}
-  <path d="M-60 326 Q540 306 1160 326 V400 H-60Z" fill="#86c96f"/>${bunting(-30, 560, 126, 11)}${bunting(540, 1130, 126, 11)}${far}`)}
-  ${css(p, "sky1", "from{transform:translate(0px,0px)}to{transform:translate(46px,0px)}", 14, { ease: "ease-in-out", dir: "alternate" })}
-  <rect x="-60" y="368" width="1220" height="240" fill="${RED}"/><rect x="-60" y="368" width="1220" height="240" filter="url(#${p}-pageGrain)"/>${LANES.map(([y, w]) => `<path d="M-60 ${y} H1160" stroke="#ffffff" stroke-width="${w}" opacity="0.9"/>`).join("")}
-  ${run ? `<g id="${p}-marks">${Array.from({ length: 9 }, (_, i) => `<path d="M${i * 220 - 100} 436 h74 M${i * 220 + 10} 494 h104" stroke="#f3a48f" stroke-width="7" stroke-linecap="round"/>`).join("")}</g>${css(p, "marks", "from{transform:translate(0px,0px)}to{transform:translate(-220px,0px)}", dur)}` : ""}`;
-
-// ---- Props ----------------------------------------------------------------------------------------------------------------------
-const camera = (id, x, y, s = 1, turn = 0) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})"><g id="${id}"><path d="M-46 -24 H-20 L-12 -38 H14 L22 -24 H46 Q52 -24 52 -18 V30 Q52 36 46 36 H-46 Q-52 36 -52 30 V-18 Q-52 -24 -46 -24Z" fill="#3a3f58" stroke="${CREAM}" stroke-width="5"/><circle cx="0" cy="6" r="23" fill="#59607f"/><circle cx="0" cy="6" r="15" fill="#9fdcff"/><circle cx="-5" cy="1" r="5" fill="#ffffff"/><rect x="30" y="-16" width="13" height="9" rx="2" fill="${GOLD}"/></g></g>`;
-const tablet = (id, x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g id="${id}"><rect x="-56" y="-38" width="112" height="76" rx="10" fill="#3a3f58" stroke="${CREAM}" stroke-width="5"/><rect x="-47" y="-30" width="94" height="60" rx="5" fill="#e8f6ff"/><circle cx="-30" cy="-17" r="6" fill="#e0393e"/><path d="M-10 -14 L16 0 L-10 14Z" fill="${BLUE}"/></g></g>`;
-// A picture `w` x `h` with a white border, its top left at (x, y), a bit of the track in it; `inner` is drawn in its own box.
-let clipN = 0;
-function snap(p, id, x, y, w, h, inner, { tag = "", tone = PURPLE, hidden = true, floor = 0.84 } = {}) {
-  const c = `${p}-${id}-c${clipN++ % 1000}`, fy = r2(h * floor);
-  return `<g id="${p}-${id}"${hidden ? ' opacity="0"' : ""}><g filter="url(#${p}-soft)"><rect x="${x - 9}" y="${y - 9}" width="${w + 18}" height="${h + (tag ? 42 : 18)}" rx="12" fill="#ffffff"/></g><clipPath id="${c}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/></clipPath>
-    <g clip-path="url(#${c})"><g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" fill="#bfe7f5"/><path d="M0 ${fy - 34} Q${w / 2} ${fy - 52} ${w} ${fy - 34} V${fy} H0Z" fill="#9bd18a"/><rect y="${fy - 10}" width="${w}" height="${h}" fill="${RED}"/><path d="M0 ${fy - 10} H${w}" stroke="#ffffff" stroke-width="3"/>${inner}</g></g>${tag ? words(x + w / 2, y + h + 25, 24, tag, tone) : ""}</g>`;
-}
-// The space between the shoes and the ground, marked: a dashed line at each height and arrows between them.
-const gapMark = (id, x0, x1, ground, air, color = "#ffe83d") => { const d = `M${x0} ${ground} H${x1} M${x0} ${r2(ground - air)} H${x1}`, heads = [x0 + 10, x1 - 10].map((x) => `M${x} ${r2(ground - air + 6)} V${ground - 6} M${x - 6} ${r2(ground - air + 12)} L${x} ${r2(ground - air + 5)} L${x + 6} ${r2(ground - air + 12)} M${x - 6} ${ground - 12} L${x} ${ground - 5} L${x + 6} ${ground - 12}`).join(" "); return `<g id="${id}" opacity="0" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d} ${heads}" stroke="#7a2f1c" stroke-width="9" opacity="0.55"/><path d="${d}" stroke="${color}" stroke-width="4.5" stroke-dasharray="11 8"/><path d="${heads}" stroke="${color}" stroke-width="4.5"/></g>`; };
-const lens = (id, x, y, r = 60) => `<g id="${id}" opacity="0"><path d="M${r2(x + r * 0.72)} ${r2(y + r * 0.72)} l${r2(r * 0.62)} ${r2(r * 0.62)}" stroke="#8a5a34" stroke-width="${r2(r * 0.26)}" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" fill-opacity="0.16" stroke="${GOLD}" stroke-width="${r2(r * 0.15)}"/></g>`;
-const print = (id, x, y, flip) => `<g id="${id}" opacity="0"><g transform="translate(${x} ${y}) scale(1 ${flip ? -0.5 : 0.5})"><path d="M-24 -4 Q-26 -13 -14 -13 Q2 -10 14 -14 Q30 -14 30 0 Q30 13 12 11 Q-2 7 -14 10 Q-25 9 -24 -4Z" fill="#b94c34"/></g></g>`;
-// Footprints appear one after another.
-const prints = (L, p, key, n, at, step) => { for (let i = 0; i < n; i++) { appear(L, `#${p}-${key}${i}`, at + i * step, 0.1, 0.8); } };
-// A sprite gives way to the runner of the same child, or comes back.
-const swap = (L, out, into, at) => { to(L, out, "opacity: 0, duration: 0.15", at); to(L, into, "opacity: 1, duration: 0.15", at); };
-const puff = (p, key, x, y) => bits(p, key, x, y, 9, { dust: true, size: 11, colors: ["#ffffff", "#f6dccf"] });
-
+const { INK, r2, drawOn, room, paper, q, breathe, hop, shake, emote, pop, fade, pill, pillIn, confetti, shell, start } = KIT;
 // ---- Page 1: hello ------------------------------------------------------------------------------------------------------------
 function helloScene(p, t) {
   const { L, g } = start(t);
@@ -138,8 +98,6 @@ function photoScene(p, t) {
 }
 
 // ---- Page 3: the first question --------------------------------------------------------------------------------------------------
-const plain = (p) => `<g id="${p}-bg"><rect x="-40" y="-40" width="880" height="680" fill="#F3EBDD"/><rect x="-40" y="-40" width="880" height="680" filter="url(#${p}-pageGrain)"/></g><g filter="url(#${p}-paperF)"><path d="M-40 -40 H140 Q110 40 40 60 Q-10 74 -40 60Z" fill="#54ADF4"/><path d="M840 -40 V110 Q770 100 740 40 Q730 0 742 -40Z" fill="#F9B545"/></g>`;
-const ground = (p, y, { run = true, dur = 0.9 } = {}) => `<rect x="-60" y="${y}" width="920" height="${700 - y}" fill="${RED}"/><path d="M-60 ${y} H860" stroke="#ffffff" stroke-width="6"/>${run ? `<g id="${p}-marks">${Array.from({ length: 7 }, (_, i) => `<path d="M${i * 220 - 120} ${y + 46} h96" stroke="#f3a48f" stroke-width="8" stroke-linecap="round"/>`).join("")}</g>${css(p, "marks", "from{transform:translate(0px,0px)}to{transform:translate(-220px,0px)}", dur)}` : ""}`;
 function guessScene(p, t) {
   const { L, g } = start(t);
   const svg = shell(p, `${plain(p)}${ground(p, 500)}
@@ -154,14 +112,6 @@ function guessScene(p, t) {
 }
 
 // ---- Page 4: 24 cameras, and a tablet --------------------------------------------------------------------------------------------
-// A horse in old brown, its legs on the same kind of CSS loop: all four are off the ground for part of each stride.
-function horse(p, x, y, s) {
-  const A = "#5b3a24", B = "#472b19", legs = [[-62, 0.02, B], [52, 0.14, B], [-74, 0.1, A], [42, 0.24, A]];
-  const gait = (i, d) => `<style>@keyframes ${p}-hu${i}{0%{transform:rotate(-34deg)}30%{transform:rotate(30deg)}62%{transform:rotate(12deg)}100%{transform:rotate(-34deg)}}@keyframes ${p}-hl${i}{0%{transform:rotate(6deg)}30%{transform:rotate(14deg)}62%{transform:rotate(${i % 2 ? 96 : 74}deg)}100%{transform:rotate(6deg)}}#${p}-hu${i}{animation:${p}-hu${i} 0.82s linear ${-d}s infinite}#${p}-hl${i}{animation:${p}-hl${i} 0.82s linear ${-d}s infinite}@media (prefers-reduced-motion:reduce){#${p}-hu${i},#${p}-hl${i}{animation:none}}</style>`;
-  const one = ([lx, d, c], i) => `${gait(i, d)}<g transform="translate(${lx} 24)"><g id="${p}-hu${i}" transform="rotate(${[-30, -26, 30, 26][i]})"><path d="M0 0 V44" stroke="${c}" stroke-width="18" stroke-linecap="round"/><g transform="translate(0 44)"><g id="${p}-hl${i}" transform="rotate(${[10, 12, 44, 40][i]})"><path d="M0 0 V42" stroke="${c}" stroke-width="11" stroke-linecap="round"/><path d="M-6 40 h15 l3 11 h-19Z" fill="#2b1a10"/></g></g></g></g>`;
-  return `<g transform="translate(${x} ${y}) scale(${s})"><g id="${p}-hb">${one(legs[0], 0)}${one(legs[1], 1)}<path id="${p}-tail" d="M-88 -10 Q-132 -20 -150 20 Q-122 8 -112 16 Q-100 4 -84 10Z" fill="${B}"/><path d="M-92 -8 Q-90 -38 -50 -36 Q0 -28 46 -40 L92 -100 Q98 -112 108 -110 L112 -126 L122 -108 Q150 -92 164 -66 Q164 -54 148 -56 Q128 -60 120 -66 Q104 -50 92 -22 Q84 30 50 34 Q-10 26 -52 40 Q-88 34 -92 -8Z" fill="${A}"/><path d="M50 -44 L92 -108 L108 -116 L100 -92 L66 -36Z" fill="${B}"/><circle cx="128" cy="-88" r="4.5" fill="#ffffff"/>${one(legs[2], 2)}${one(legs[3], 3)}</g></g>
-    <style>@keyframes ${p}-hb{0%,100%{transform:translate(0px,-16px) rotate(-3deg)}34%{transform:translate(0px,4px) rotate(3deg)}62%{transform:translate(0px,-24px) rotate(0deg)}}#${p}-hb{animation:${p}-hb 0.82s ease-in-out infinite}@media (prefers-reduced-motion:reduce){#${p}-hb{animation:none}}</style>`;
-}
 const SHOTS = [0.08, 0.34, 0.6, 0.72, 0.9]; // five moments of Dan's stride: down, up, down, up, up
 function slowmoScene(p, t) {
   const { L, g } = start(t);
@@ -248,9 +198,6 @@ function tryScene(p, t) {
 }
 
 // ---- Page 6: three cards: step, push, fly ------------------------------------------------------------------------------------------
-// A coil of wire with its foot at (x, y); `id` is scaled from the foot.
-const coil = (id, x, y, w = 92, n = 5, gap = 30, color = BLUE) => `<g transform="translate(${x} ${y})"><g id="${id}"><path d="M${-w / 2} 0 ${Array.from({ length: n }, (_, i) => `C${-w / 2} ${-i * gap - 14} ${w / 2} ${-i * gap - 4} ${w / 2} ${-i * gap - gap / 2} C${w / 2} ${-i * gap - gap / 2 - 14} ${-w / 2} ${-i * gap - gap / 2 - 4} ${-w / 2} ${-(i + 1) * gap}`).join(" ")}" fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/><path d="M${-w / 2} 0 ${Array.from({ length: n }, (_, i) => `C${-w / 2} ${-i * gap - 14} ${w / 2} ${-i * gap - 4} ${w / 2} ${-i * gap - gap / 2} C${w / 2} ${-i * gap - gap / 2 - 14} ${-w / 2} ${-i * gap - gap / 2 - 4} ${-w / 2} ${-(i + 1) * gap}`).join(" ")}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round"/></g></g>`;
-const arrow = (id, x, y, turn, s = 1, color = PINK) => `<g id="${id}" opacity="0"><g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})"><path d="M-9 50 V-10 H-26 L0 -46 L26 -10 H9 V50Z" fill="${color}" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/></g></g>`;
 const teachCard = (word, color, { span, dur, sway, extra = () => "", act, still }) => (p, t) => {
   const { L, g } = start(t), Y = 500;
   const svg = shell(p, `${plain(p)}${ground(p, Y, { run: false })}
@@ -365,8 +312,6 @@ function posterScene(p, t) {
 }
 
 // ---- Icons for the opening tiles and the closing rows -----------------------------------------------------------------------------------
-const nod = (L, p, at, _, t) => loop(L, `#${p}-r`, "rotation: -1.5, svgOrigin: '120 158'", "rotation: 1.5", at, t, 0.9);
-const tileFloor = (color) => `<path d="M14 160 H226" stroke="${color}" stroke-width="9" stroke-linecap="round"/>`;
 const walkIcon = iconOf((p) => `${tileFloor("#7ecf9d")}${runner(p, "r", "jessica", 118, 158, 0.45, { gait: "walk", dur: 1.4 })}`, nod);
 const flyIcon = iconOf((p) => `${tileFloor(RED)}${runner(p, "r", "dan", 118, 158, 0.42, { dur: 0.74 })}`, nod);
 const bounceIcon = iconOf((p) => `${tileFloor("#c9b48c")}<g transform="translate(120 156) scale(0.62)">${coil(`${p}-coil`, 0, 0)}<g id="${p}-ball"><circle cx="0" cy="-196" r="42" fill="#F9B545" stroke="#ffffff" stroke-width="6"/><circle cx="-13" cy="-204" r="5" fill="${INK}"/><circle cx="13" cy="-204" r="5" fill="${INK}"/><path d="M-11 -188 q11 10 22 0" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/></g></g>`,

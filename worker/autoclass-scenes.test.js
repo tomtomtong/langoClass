@@ -84,7 +84,7 @@ test("the adult story pages have an act for every turn of their dialogue, and dr
 });
 
 test("every character speaking on a story card has a sprite to highlight", () => {
-  for (const id of ["hanzi-story-writing", "hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui", "hanzi-p1-04-mu", "run-trivia-1-flying", "little-gita-1-courage-to-try"]) {
+  for (const id of ["hanzi-story-writing", "hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui", "hanzi-p1-04-mu", "run-trivia-1-flying", "run-trivia-2-arms", "run-trivia-3-start", "run-trivia-4-horse", "run-trivia-5-marathon", "little-gita-1-courage-to-try"]) {
     const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
     for (const card of script.scenes.filter((s) => s.dialogue)) {
       const { svg } = SCENES[card.art.scene]("sc", { at: 0, go: 1, leave: 90 });
@@ -120,12 +120,29 @@ test("a runner has both feet up for part of every step, a walker never has", asy
   assert.ok(jointsAt("run", 0.06).air < 1);
 });
 
-test("the running lesson names only scenes and icons that are drawn", () => {
-  const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/run-trivia-1-flying.json", import.meta.url)));
-  const names = [...JSON.stringify(script).matchAll(/"scene":\s*"([^"]+)"/g)].map((m) => m[1]);
-  const icons = [...JSON.stringify(script).matchAll(/"scene:([^"]+)"/g)].map((m) => `icon-${m[1]}`);
-  assert.ok(names.length >= 10 && icons.length === 8);
-  for (const name of [...names, ...icons]) assert.equal(typeof SCENES[name], "function", name);
-  const quiz = script.scenes.find((s) => s.scene === "run-frames");
-  assert.deepEqual(Object.keys(SCENES["run-frames"]("sc", { at: 0, go: 1, leave: 90 }).choices), quiz.options);
+test("the running lessons name only scenes and icons that are drawn, and their questions' pictures settle on a choice", () => {
+  const settles = [];
+  for (const id of ["run-trivia-1-flying", "run-trivia-2-arms", "run-trivia-3-start", "run-trivia-4-horse", "run-trivia-5-marathon"]) {
+    const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
+    const names = [...JSON.stringify(script).matchAll(/"scene":\s*"([^"]+)"/g)].map((m) => m[1]);
+    const icons = [...JSON.stringify(script).matchAll(/"scene:([^"]+)"/g)].map((m) => `icon-${m[1]}`);
+    assert.ok(names.length >= 10 && icons.length === 8, id);
+    for (const name of [...names, ...icons]) assert.equal(typeof SCENES[name], "function", name);
+    for (const quiz of script.scenes.filter((s) => s.kind === "quiz")) {
+      const { choices } = SCENES[quiz.scene]("sc", { at: 0, go: 1, leave: 90 });
+      if (!choices) continue;
+      settles.push(quiz.scene);
+      assert.deepEqual(Object.keys(choices), quiz.options, quiz.scene);
+    }
+  }
+  assert.ok(settles.length >= 6, settles.join());
+});
+
+test("a running scene's acts start when its turns do", () => {
+  for (const [id, n] of [["run-trivia-1-flying", 1], ["run-trivia-2-arms", 2], ["run-trivia-3-start", 3], ["run-trivia-4-horse", 4], ["run-trivia-5-marathon", 5]]) {
+    const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
+    const code = readFileSync(new URL(`../public/autoclass-scenes/run-trivia-${n}.js`, import.meta.url), "utf8");
+    const lens = [...code.matchAll(/beats\(\[([\d, ]+)\]\)/g)].map((m) => m[1].split(", ").map(Number));
+    assert.deepEqual(lens, script.scenes.filter((s) => s.dialogue).map((s) => s.dialogue.map((turn) => turn.text.length)), id);
+  }
 });
