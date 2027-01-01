@@ -24,6 +24,11 @@ export const COVERS = new Set([
   "little-gita-1-courage-to-try",
   "machine-lab-1-claw",
   "pocket-money-smart-spending",
+  "run-trivia-1-flying",
+  "run-trivia-2-arms",
+  "run-trivia-3-start",
+  "run-trivia-4-horse",
+  "run-trivia-5-marathon",
   "unsdg-workplace-demo",
 ]);
 
