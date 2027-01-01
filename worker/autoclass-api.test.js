@@ -685,3 +685,41 @@ test("story speakers use their own provider and recording, including when they s
     globalThis.fetch = original;
   }
 });
+
+test("every line of the science stories is read in the voice its character was given", async () => {
+  const { call } = await setup();
+  const original = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url, init) => {
+    requests.push([String(url), JSON.parse(init.body)]);
+    return Response.json({ audio: "data:audio/mpeg;base64,SUQz" });
+  };
+  const VOICES = {
+    "science-trivia-1-otters-japanese": { ジェシカ: "Yui", ライアン: "Yuto", ダン: "Sota" },
+    "science-trivia-2-banana-berry-japanese-english": { クリス: "Riku" },
+    "science-trivia-3-lightning-english": { Ryan: "Avery" },
+    "science-trivia-5-morning-tall-english": { Dan: "Archie" },
+  };
+  try {
+    for (const [id, picked] of Object.entries(VOICES)) {
+      const source = JSON.parse(readFileSync(new URL(`../autoclass-video/lessons/${id}.json`, import.meta.url)));
+      const cast = new Map(source.cast.map((c) => [c.name, c])), path = `/api/autoclass/lessons/${id}`;
+      for (const [name, voice] of Object.entries(picked)) assert.equal(cast.get(name).voice, voice, `${id}: ${name}`);
+      assert.equal((await call(path, { method: "PUT", json: source })).status, 201);
+      const live = (await call(`${path}/live`)).body, heard = new Set();
+      for (const chunk of Object.values(live.chunks).flat().filter((c) => c.speaker)) {
+        if (heard.has(chunk.speaker)) continue; // one line for each character
+        heard.add(chunk.speaker);
+        assert.equal((await call(`${path}/voice`, { method: "POST", auth: false, json: { text: chunk.text } })).status, 200);
+        const body = requests.at(-1)[1], who = cast.get(chunk.speaker);
+        assert.equal(body.voice, who.voice, `${id}: ${chunk.speaker}`);
+        assert.equal(body.model, "inworld-tts-2");
+        assert.equal(body.language, source.voice.language);
+        if (who.reasoningContext) assert.ok(JSON.stringify(body.synthesisContext).includes(who.reasoningContext.slice(0, 40)), `${id}: ${chunk.speaker} is not read with Uncle Tommy's note`);
+      }
+      assert.deepEqual([...heard].sort(), [...cast.keys()].sort(), id);
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
+});

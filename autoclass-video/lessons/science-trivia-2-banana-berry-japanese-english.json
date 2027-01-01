@@ -660,23 +660,28 @@
   "cast": [
     {
       "name": "クリス",
-      "voice": "uncle_tommy"
+      "voice": "Riku",
+      "reasoningContext": "Chris is a calm, clever boy talking to his friends. Curious and clear, with a quiet sense of fun. Speak clearly for learners. Keep the exact words."
     },
     {
       "name": "ジェシカ",
-      "voice": "uncle_tommy"
+      "voice": "Yui",
+      "reasoningContext": "Jessica is a bright, curious girl talking to her friends. Let wonder and delight follow the line. Speak clearly for learners. Keep the exact words."
     },
     {
       "name": "ダン",
-      "voice": "uncle_tommy"
+      "voice": "Sota",
+      "reasoningContext": "Dan is a gentle, easy-going boy talking to his friends. Warm and relaxed, a little sleepy, honestly surprised. Speak clearly for learners. Keep the exact words."
     },
     {
       "name": "ポポ",
-      "voice": "uncle_tommy"
+      "voice": "Masaru",
+      "reasoningContext": "Bobo is a cheeky little pet parrot. Bright, short and funny, squawking with glee. Speak clearly for learners. Keep the exact words."
     },
     {
       "name": "ライアン",
-      "voice": "uncle_tommy"
+      "voice": "Yuto",
+      "reasoningContext": "Ryan is a confident, sporty boy talking to his friends. Quick and lively, sometimes boasting, sometimes caught out. Speak clearly for learners. Keep the exact words."
     }
   ],
   "visualStyle": "paper-collage"

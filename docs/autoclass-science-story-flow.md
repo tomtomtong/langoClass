@@ -26,3 +26,18 @@ Pages, English and Japanese-English (16): warm-up, story 1, story 2, two words, 
 Outside Cantonese the cast has no voices of its own. To pass the check on saving, every part carries one for now: in Japanese all of them are Uncle Tommy's own voice; in English Jessica has the girl and Ryan, Dan and Chris the boy from Little Gita, and Bobo has Uncle Tommy's. Choose voices before the lessons go live.
 
 Lightning safety (30 minutes after the last thunder, indoors, not under a tree): US National Weather Service, weather.gov/safety/lightning-tips.
+
+## Voices
+
+Kobe picked these on 2 January 2027 from Inworld's own descriptions. Nobody has heard them in a lesson yet; the first play makes the recordings.
+
+| Character | Japanese | English |
+| --- | --- | --- |
+| Jessica | Yui | Little Gita's girl voice |
+| Ryan | Yuto | Avery |
+| Dan | Sota | Archie |
+| Chris | Riku | Little Gita's boy voice |
+| 波波 (ポポ, Bobo) | Masaru | Pixie |
+| Uncle Tommy | his own | his own |
+
+Every character but Uncle Tommy has a `reasoningContext` in `cast`. Without one the line is read with Uncle Tommy's delivery note (`worker/ai.js`, `speakAsTommy`).

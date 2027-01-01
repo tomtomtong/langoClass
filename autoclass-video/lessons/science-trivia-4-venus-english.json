@@ -544,11 +544,13 @@
     },
     {
       "name": "Chris",
-      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+      "voice": "default-zylgts2tamenvybeti3z0w__aryan",
+      "reasoningContext": "Chris is a calm, clever boy talking to his friends. Curious and clear, with a quiet sense of fun. Speak clearly for learners. Keep the exact words."
     },
     {
       "name": "Jessica",
-      "voice": "default-zylgts2tamenvybeti3z0w__myra"
+      "voice": "default-zylgts2tamenvybeti3z0w__myra",
+      "reasoningContext": "Jessica is a bright, curious girl talking to her friends. Let wonder and delight follow the line. Speak clearly for learners. Keep the exact words."
     }
   ],
   "visualStyle": "paper-collage"

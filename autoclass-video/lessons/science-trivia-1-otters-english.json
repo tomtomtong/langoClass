@@ -535,15 +535,18 @@
   "cast": [
     {
       "name": "Jessica",
-      "voice": "default-zylgts2tamenvybeti3z0w__myra"
+      "voice": "default-zylgts2tamenvybeti3z0w__myra",
+      "reasoningContext": "Jessica is a bright, curious girl talking to her friends. Let wonder and delight follow the line. Speak clearly for learners. Keep the exact words."
     },
     {
       "name": "Ryan",
-      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+      "voice": "Avery",
+      "reasoningContext": "Ryan is a confident, sporty boy talking to his friends. Quick and lively, sometimes boasting, sometimes caught out. Speak clearly for learners. Keep the exact words."
     },
     {
       "name": "Dan",
-      "voice": "default-zylgts2tamenvybeti3z0w__aryan"
+      "voice": "Archie",
+      "reasoningContext": "Dan is a gentle, easy-going boy talking to his friends. Warm and relaxed, a little sleepy, honestly surprised. Speak clearly for learners. Keep the exact words."
     }
   ],
   "visualStyle": "paper-collage"
