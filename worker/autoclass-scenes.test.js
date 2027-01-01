@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { SCENES } from "../public/autoclass-scenes/index.js";
 import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, SCI_STORY_STAGE_SCENES, SCI_STORY_ICONS, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES, HANZI_P1_STAGE_SCENES, WORKPLACE_STAGE_SCENES, HANZI_ICONS, HANZI_P1_ICONS, RUN_TRIVIA_STAGE_SCENES, RUN_TRIVIA_ICONS, AI_SCAM_ICONS } from "../lib/autoclass-script.mjs";
 
@@ -142,6 +143,15 @@ test("a running scene's acts start when its turns do", () => {
   for (const [id, n] of [["run-trivia-1-flying", 1], ["run-trivia-2-arms", 2], ["run-trivia-3-start", 3], ["run-trivia-4-horse", 4], ["run-trivia-5-marathon", 5]]) {
     const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
     const code = readFileSync(new URL(`../public/autoclass-scenes/run-trivia-${n}.js`, import.meta.url), "utf8");
+    for (const { art: { scene }, dialogue } of script.scenes.filter((s) => s.dialogue)) {
+      const { turnTimes, svg } = SCENES[scene]("sc", { at: 0, go: 1, leave: 90 });
+      assert.equal(turnTimes.length, dialogue.length, scene);
+      assert.ok(turnTimes.every((at, i) => at > (turnTimes[i - 1] ?? 0)), scene);
+      for (const [, url] of svg.matchAll(/<image href="([^"]+)"/g)) {
+        assert.doesNotMatch(url, /story-poses\/(dan|jessica|chris|ryan)\.webp$/, scene);
+        assert.ok(readFileSync(new URL("../public" + url, import.meta.url)).length > 0, url);
+      }
+    }
     const lens = [...code.matchAll(/beats\(\[([\d, ]+)\]\)/g)].map((m) => m[1].split(", ").map(Number));
     assert.deepEqual(lens, script.scenes.filter((s) => s.dialogue).map((s) => s.dialogue.map((turn) => turn.text.length)), id);
   }
@@ -208,5 +218,27 @@ test("nothing in a science story scene is timed before the scene starts", () => 
   for (const name of [...SCI_STORY_STAGE_SCENES, ...SCI_STORY_ICONS.map((k) => `icon-${k}`)]) {
     const { svg, lines } = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
     assert.doesNotMatch(lines, /\}, -[\d.]+\)/, name); assert.doesNotMatch(svg + lines, /NaN|undefined/, name);
+  }
+});
+
+test("running lesson preload covers the pictures embedded in its scene SVGs", async () => {
+  const window = {};
+  const fetched = new Set();
+  const fetch = async (url) => {
+    fetched.add(url);
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
+  };
+  runInNewContext(readFileSync(new URL("../public/autoclass-live.js", import.meta.url), "utf8"), { window, fetch });
+  for (const lessonId of ["run-trivia-1-flying", "run-trivia-2-arms", "run-trivia-3-start", "run-trivia-4-horse", "run-trivia-5-marathon"]) {
+    fetched.clear();
+    const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + lessonId + ".json", import.meta.url)));
+    const result = await window.LangoAutoclassLive.preloadLesson({ lessonId, payload: { script } });
+    const lead = new Set(fetched);
+    const finished = await result.finished;
+    assert.equal(finished.done, finished.total);
+    for (const [, name] of JSON.stringify(script).matchAll(/"scene":"([^"]+)"/g)) {
+      const { svg } = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
+      for (const [, url] of svg.matchAll(/<image href="([^"]+)"/g)) assert.ok(lead.has(url), lessonId + " " + url);
+    }
   }
 });

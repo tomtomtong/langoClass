@@ -1,8 +1,7 @@
-import { pose } from "./story-poses.js";
-import { KIT, who, iconOf } from "./hanzi-kai.js";
+import { KIT, iconOf } from "./hanzi-kai.js";
 import { loop, words, beats, again, bits, fling, ring, open, wash, light } from "./hanzi-p1-props.js";
 import { runner } from "./runner.js";
-import { RED, PURPLE, PINK, GREEN, GOLD, to, from, set, b, track, swap, puff, plain, ground, nod, tileFloor, tot, TOTS, panel, tickMark, palm } from "./run-trivia-props.js";
+import { pose, who, RED, PURPLE, PINK, GREEN, GOLD, to, from, set, b, track, swap, puff, plain, ground, nod, tileFloor, tot, TOTS, panel, tickMark, palm } from "./run-trivia-props.js";
 // Running trivia, lesson 3: 「聽到聲先跑，都會犯規？」 (lessons/run-trivia-3-start.json). Dan is the lead: he guesses when the start
 // will sound, and Chris's robot referee 嘟嘟 calls him back until he listens.
 //   run3-hello      the robot rolls in and switches on      run3-far, run3-late, run3-same   three cards on sound
@@ -63,20 +62,28 @@ function falseScene(p, t) {
   // 1. away he goes; the lamp is red; the robot fetches him back
   from(L, `#${p}-dr`, "x: 0", `x: 420, duration: 0.9, ease: "power1.in"`, g - 0.35); fling(L, p, "pf", g - 0.3, 9, 110, 0.7);
   lampOn(L, p, "bot", "red", g + 0.1); open(L, p, "r", g + 0.1, 5); light(L, p, g + 0.1, "wash", 0.25); pop(L, `#${p}-stop`, g + 0.2); shake(L, `#${p}-bot`, g + 0.2, 7);
-  pose(L, p, "chris", g, "point");
+  pose(L, p, "chris", g, "worry");
+  pose(L, p, "dan", g + 2.4, "shrug");
   to(L, `#${p}-rope`, "opacity: 1, duration: 0.1", g + 1); to(L, `#${p}-rope`, `attr: { d: "M610 372 L290 420" }, duration: 1.1, ease: "power1.inOut"`, g + 1.2);
   to(L, `#${p}-dr`, `x: 0, duration: 1.1, ease: "power1.inOut"`, g + 1.2);
   to(L, `#${p}-rope`, "opacity: 0, duration: 0.2", g + 2.5); swap(L, `#${p}-dr`, q(p, "dan"), g + 2.5);
   // 2. Dan is cross; 3. Jessica asks; 4. he owns up
-  pose(L, p, "dan", T[1], "stretch"); hop(L, q(p, "dan"), T[1], 22, 3); to(L, `#${p}-stop`, "opacity: 0, duration: 0.3", T[1] + 1);
-  pose(L, p, "jessica", T[2], "think"); emote(L, q(p, "jessica"), "q", T[2] + 0.1, T[3] + 0.4);
-  pose(L, p, "dan", T[3], "rest"); emote(L, q(p, "dan"), "sad", T[3] + 0.2, T[4]);
+  pose(L, p, "dan", T[1], "protest");
+  from(L, q(p, "dan"), "rotation: -6, transformOrigin: '50% 100%'", "rotation: 0, duration: 0.42, ease: 'back.out(1.8)'", T[1]);
+  to(L, `#${p}-stop`, "opacity: 0, duration: 0.3", T[1] + 1);
+  pose(L, p, "jessica", T[2], "listen");
+  pose(L, p, "dan", T[2] + 0.35, "listen"); emote(L, q(p, "jessica"), "q", T[2] + 0.1, T[3] + 0.4);
+  pose(L, p, "dan", T[3], "admit");
+  // Shoulders sink as Dan owns up, with his feet planted.
+  from(L, q(p, "dan"), "scaleY: 1", "scaleY: 0.94, duration: 0.42, transformOrigin: '50% 100%', ease: 'sine.inOut', repeat: 1, yoyo: true", T[3] + 0.25);
+  pose(L, p, "jessica", T[3] + 0.5, "think");
+  pose(L, p, "dan", T[5], "listen");
   // 5. Ryan wonders; 6. the clock
   pose(L, p, "ryan", T[4], "oops"); pop(L, `#${p}-hm`, T[4] + 1.2);
   pose(L, p, "chris", T[5], "look"); from(L, `#${p}-clock`, "opacity: 0, y: -160", `opacity: 1, y: 0, duration: 0.6, ease: "bounce.out"`, T[5] + 0.6);
   lampOn(L, p, "bot", "", T[2]); 
   again(t, T[5] + 4, 3.4, (at, k) => { lampOn(L, p, "bot", k % 2 ? "" : "red", at); from(L, `#${p}-clock`, "scale: 1, transformOrigin: '50% 50%'", "scale: 1.1, duration: 0.25, yoyo: true, repeat: 3", at); pose(L, p, "jessica", at, k % 2 ? "think" : "ready"); wave(L, p, "bot", at + 0.8, 1); }, 14);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 3: 0.05 ------------------------------------------------------------------------------------------------------------------------
@@ -114,15 +121,15 @@ function timelineScene(p, t) {
   ["dan", "ryan", "chris"].forEach((w, i) => breathe(L, q(p, w), t.at + i * 0.2, t, 1.5 + i * 0.1));
   // 1. the red line; 2. Dan's mark is before it
   pose(L, p, "chris", g, "point"); from(L, `#${p}-rl`, `scaleY: 1, svgOrigin: "${X(0.1)} ${Y + 12}"`, `scaleY: 1.5, duration: 0.28, yoyo: true, repeat: 7, ease: "sine.inOut"`, g + 1.8);
-  from(L, `#${p}-m1`, "opacity: 0, y: -120", `opacity: 1, y: 0, duration: 0.6, ease: "bounce.out"`, T[1] + 0.3); pose(L, p, "dan", T[1], "rest"); fade(L, `#${p}-fast`, T[1] + 1.4); fade(L, `#${p}-ok`, T[1] + 2.2);
+  from(L, `#${p}-m1`, "opacity: 0, y: -120", `opacity: 1, y: 0, duration: 0.6, ease: "bounce.out"`, T[1] + 0.3); pose(L, p, "dan", T[1], "admit"); fade(L, `#${p}-fast`, T[1] + 1.4); fade(L, `#${p}-ok`, T[1] + 2.2);
   lampOn(L, p, "bot", "red", T[1] + 2); lampOn(L, p, "bot", "", T[2]);
   // 3. so close that it takes a glass to see it
   pop(L, `#${p}-zoom`, T[2] + 2.4, 0.1); from(L, `#${p}-zm`, "x: -90", `x: 0, duration: 1, ease: "power2.out"`, T[2] + 2.8);
   pose(L, p, "ryan", T[3], "oops"); hop(L, q(p, "ryan"), T[3], 30, 2); emote(L, q(p, "ryan"), "wow", T[3] + 0.2, T[4]); fling(L, p, "sp", T[3] + 0.5, 14, 150);
   lampOn(L, p, "bot", "red", T[4]); shake(L, `#${p}-bot`, T[4], 9); pose(L, p, "chris", T[4], "look");
-  pose(L, p, "dan", T[5], "stretch"); hop(L, q(p, "dan"), T[5], 30, 3); lampOn(L, p, "bot", "green", T[5] + 1); wave(L, p, "bot", T[5] + 1);
+  pose(L, p, "dan", T[5], "listen"); lampOn(L, p, "bot", "green", T[5] + 1); wave(L, p, "bot", T[5] + 1);
   again(t, T[5] + 5, 4, (at, k) => { lampOn(L, p, "bot", k % 2 ? "green" : "red", at); from(L, k % 2 ? `#${p}-ok` : `#${p}-fast`, "scale: 1, transformOrigin: '50% 50%'", "scale: 1.15, duration: 0.3, yoyo: true, repeat: 3", at); }, 12);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 5: clap for the right sound --------------------------------------------------------------------------------------------------------
@@ -222,7 +229,7 @@ function finalScene(p, t) {
   from(L, q(p, "ryan"), "opacity: 0, x: -300", "opacity: 1, x: 0, duration: 0.7", FIN + 1.8); from(L, q(p, "dan"), "opacity: 0, x: -500", "opacity: 1, x: 0, duration: 0.8", FIN + 1.9);
   pose(L, p, "ryan", FIN + 1.8, "approve");
   // 4. Dan is second, and glad
-  pose(L, p, "dan", T[3], "stretch"); hop(L, q(p, "dan"), T[3], 36, 4);
+  pose(L, p, "dan", T[3], "self"); pose(L, p, "dan", T[3] + 1.3, "listen");
   // 5. the robot has something for him; 6. the prize
   pose(L, p, "chris", T[4], "point"); hop(L, `#${p}-bot`, T[4] + 0.6, 24, 3); wave(L, p, "bot", T[4] + 0.8);
   from(L, `#${p}-gift`, "opacity: 0, scale: 0.1, rotation: -200, transformOrigin: '50% 50%'", `opacity: 1, scale: 1, rotation: 0, duration: 0.9, ease: "back.out(1.5)"`, T[5] - 0.6);
@@ -231,7 +238,7 @@ function finalScene(p, t) {
   // then it dances
   loop(L, `#${p}-bot`, "rotation: -9, transformOrigin: '50% 100%'", "rotation: 9", T[5] + 2, t, 0.34);
   again(t, T[5] + 3, 3, (at, k) => { lampOn(L, p, "bot", k % 2 ? "green" : "", at); hop(L, q(p, k % 2 ? "dan" : "ryan"), at, 26, 2); fling(L, p, "sp", at + 0.4, 20, 260); wave(L, p, "bot", at, 2); }, 16);
-  return { svg: svg.replace("<!--rain-->", rainbow), lines: L.join("\n") };
+  return { turnTimes: T, svg: svg.replace("<!--rain-->", rainbow), lines: L.join("\n") };
 }
 
 // ---- Icons ------------------------------------------------------------------------------------------------------------------------------------------------

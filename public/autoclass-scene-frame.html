@@ -37,6 +37,10 @@
     const drawn = make("sc", { at: 0, go: 1, leave: 90, revealed });
     const fit = SCENE_FIT[name] || { par: "xMidYMid slice" };
     const art = document.getElementById("art");
+    const running = /^(?:icon-)?run[2-5]?-/.test(name);
+    // An SVG image can paint progressively, including just the hair or a suit without a face.
+    // Keep the timeline at its opening until the complete cast can be drawn.
+    if (running) art.style.visibility = "hidden";
     art.innerHTML = drawn.svg.replace('class="scene-svg"', `class="scene-svg" preserveAspectRatio="${fit.par}"${fit.bg ? ` style="background:${fit.bg}"` : ""}`);
     const view = (q.get("view") || "").split(",").map(Number);
     const paper = document.getElementById("sc-bg");
@@ -58,20 +62,40 @@
     const tl = gsap.timeline({ paused: true });
     new Function("tl", drawn.lines)(tl);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const turns = hold && !revealed && drawn.turnTimes;
+    let ready = !running, pendingGo = false, pendingTurn = null, activeTurn = -1;
+    function go() {
+      if (!ready) { pendingGo = true; return; }
+      if (activeTurn >= 0) return;
+      if (reduced) tl.time(drawn.revealStillAt ?? drawn.stillAt ?? 0.6);
+      else tl.play();
+    }
+    function playTurn(index) {
+      if (!turns || !Number.isInteger(index) || turns[index] == null || index === activeTurn) return;
+      if (!ready) { pendingTurn = index; return; }
+      // A long line must not trigger the NEXT character's reaction. A short line
+      // can skip idle time. Repeated onLoad / speaker notifications are harmless.
+      if (activeTurn < 0) {
+        for (const time of turns.slice(1)) tl.addPause(time - 0.01);
+      }
+      activeTurn = index;
+      const at = turns[index];
+      if (reduced) tl.pause(at + 1.2);
+      else tl.play(index === 0 ? 0.6 : at);
+    }
     if (revealed) {
       tl.time(drawn.revealStillAt ?? drawn.stillAt ?? 0.6);
-      if (!reduced) tl.play();
+      if (!reduced) go();
     } else if (hold && (!reduced || drawn.revealStillAt != null)) {
       tl.time(0.6);
       addEventListener("message", (e) => {
         if (e.data?.cf !== "scene" || !e.data.go || e.source !== parent) return;
-        if (reduced) tl.time(drawn.revealStillAt);
-        else tl.play();
+        go();
       });
     } else if (reduced) {
       tl.time(drawn.stillAt ?? drawn.revealStillAt ?? 0.6);
     } else {
-      tl.play(0);
+      go();
     }
     // A question's picture that shows its choices in turn (drawn.choices: option text -> element id) settles on the
     // right one once the answer is out.
@@ -94,6 +118,7 @@
     if (cast.size) {
       addEventListener("message", (e) => {
         if (e.source !== parent || e.origin !== location.origin || e.data?.cf !== "speaker") return;
+        if (e.data.speaker) playTurn(e.data.turn);
         const active = cast.get(String(e.data.speaker).toLowerCase());
         for (const body of cast.values()) body.style.filter = body === active ? "drop-shadow(0 0 8px #ffbd27) brightness(1.08)" : "";
       });
@@ -125,6 +150,26 @@
         now.show.forEach((id) => show(id, true));
         now.hide.forEach((id) => show(id, false));
       });
+    }
+    if (running) {
+      const images = [...new Set(Array.from(art.querySelectorAll("image"), el => el.href.baseVal))];
+      const decode = async (src) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+      };
+      let timeout;
+      const loaded = await Promise.race([
+        Promise.allSettled(images.map(decode)),
+        new Promise(resolve => { timeout = setTimeout(() => resolve(null), 4500); }),
+      ]);
+      clearTimeout(timeout);
+      // Fail open on a broken connection. The SVG can finish loading on its own.
+      if (!loaded || loaded.some(result => result.status === "rejected")) tell("scene-image-delay");
+      ready = true;
+      if (pendingTurn !== null) playTurn(pendingTurn);
+      else if (pendingGo) go();
+      art.style.visibility = "";
     }
     tell("scene-ready");
   }

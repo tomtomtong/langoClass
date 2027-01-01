@@ -183,7 +183,7 @@ export function LiveScene({ player, origin, qaLeft = null, own }: { player: Live
         <>
           {layers.map((l) => (
             <Swap key={l.id} leaving={l.leaving} rise={2 * u} style={phone && own && fillsPhone(l.view) ? whole : own?.talks && !phone && (l.kind === "ask" || l.kind === "speak") ? { ...fill, bottom: 9 * u } : fill} onGone={() => setLayers((all) => all.filter((x) => x.id !== l.id))}>
-              <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={isHero(l.view) ? "" : l.shot} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} qaLeft={qaLeft} own={l.leaving ? undefined : own} />
+              <Scene view={l.view} u={u} origin={origin} running={running && !l.leaving} shot={isHero(l.view) ? "" : l.shot} turn={player.speakerTurn} speaker={l.leaving ? "" : speaker} words={l.leaving ? "" : caption} qaLeft={qaLeft} own={l.leaving ? undefined : own} />
             </Swap>
           ))}
           {!asks && (
@@ -253,13 +253,13 @@ function hintParts(text: string): ReactNode {
 // talk. `answer`: a question's right option, once it is out. `area`: the part of the drawing to show (x,y,w,h), for a
 // card that fills the screen. Where there is no page to show, `fallback` (the
 // animal as an emoji) stands in.
-function SceneArt({ scene, hold, go, origin, fallback, revealed = false, speaker = "", answer = "", area = "" }: { scene: string; hold: boolean; go: boolean; origin: string; fallback: ReactNode; revealed?: boolean; speaker?: string; answer?: string; area?: string }) {
+function SceneArt({ scene, hold, go, origin, fallback, revealed = false, speaker = "", turn, answer = "", area = "" }: { scene: string; hold: boolean; go: boolean; origin: string; fallback: ReactNode; revealed?: boolean; speaker?: string; turn?: number; answer?: string; area?: string }) {
   const frame = useRef<HTMLIFrameElement | null>(null);
-  const now = useRef({ go, speaker, answer });
-  now.current = { go, speaker, answer };
+  const now = useRef({ go, speaker, turn, answer });
+  now.current = { go, speaker, turn, answer };
   const post = (message: object) => frame.current?.contentWindow?.postMessage(message, "*");
   const sendGo = () => now.current.go && post({ cf: "scene", go: true });
-  const sendSpeaker = () => post({ cf: "speaker", speaker: now.current.speaker });
+  const sendSpeaker = () => post({ cf: "speaker", speaker: now.current.speaker, turn: now.current.turn });
   const sendAnswer = () => now.current.answer && post({ cf: "answer", answer: now.current.answer });
   // The page may load after any of these has changed: it hears all of them then.
   const send = () => {
@@ -268,7 +268,7 @@ function SceneArt({ scene, hold, go, origin, fallback, revealed = false, speaker
     sendAnswer();
   };
   useEffect(() => void sendGo(), [go]);
-  useEffect(() => void sendSpeaker(), [speaker]);
+  useEffect(() => void sendSpeaker(), [speaker, turn]);
   useEffect(() => void sendAnswer(), [answer]);
   if (Platform.OS !== "web") return <>{fallback}</>;
   const src = `${Autoclass.lessonMediaUrl(origin, "/autoclass-scene-frame.html")}?scene=${encodeURIComponent(scene)}${hold ? "&hold=1" : ""}${revealed ? "&revealed=1" : ""}${area ? `&view=${area}` : ""}`;
@@ -336,7 +336,7 @@ const STORY_ART = (100 * 520) / 1100;
 const BIG_TEACH_AREA = "30,0,1067,600";
 const BIG_QUIZ_AREA = "0,-57,1269,714";
 
-function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: { view: Autoclass.LiveView; u: number; origin: string; running: boolean; shot: string; speaker: string; words: string; qaLeft: number | null; own?: OwnAnswer }) {
+function Scene({ view, u, origin, running, shot, speaker, turn, words, qaLeft, own }: { view: Autoclass.LiveView; u: number; origin: string; running: boolean; shot: string; speaker: string; turn: number; words: string; qaLeft: number | null; own?: OwnAnswer }) {
   const { t } = useI18n();
   const side = shot === "side";
   const off = shot === "off";
@@ -691,7 +691,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
 
   if (view.kind === "speak") {
     const drawing = view.scene;
-    const fullscreen: ViewStyle = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 };
+    const fullscreen = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as const;
     const content = (
       <>
         <View style={{ alignSelf: "center" }}>{eyebrow(view.tag, C.correct)}</View>
@@ -814,7 +814,7 @@ function Scene({ view, u, origin, running, shot, speaker, words, qaLeft, own }: 
               </Pop>
             )
           ) : view.scene ? (
-            <SceneArt scene={view.scene} hold go={view.step >= 1} origin={origin} speaker={view.step === 1 ? speaker : ""} fallback={<Text style={{ fontSize: fs(18), lineHeight: lh(21) }}>{view.media}</Text>} />
+            <SceneArt scene={view.scene} hold go={view.step >= 1} origin={origin} turn={turn} speaker={view.step === 1 ? speaker : ""} fallback={<Text style={{ fontSize: fs(18), lineHeight: lh(21) }}>{view.media}</Text>} />
           ) : (
           <Drift style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
             {isUrl(view.media) ? (

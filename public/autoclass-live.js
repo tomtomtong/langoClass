@@ -657,6 +657,7 @@
         } else if (Array.isArray(v)) v.forEach(walk);
         else if (v && typeof v === "object") Object.values(v).forEach(walk);
       };
+      walk(runningPictures(lessonId));
       walk(script.scenes);
       walk(script.intro);
       let next = 0;
@@ -1962,12 +1963,21 @@
       if (stopped) return;
       sceneGo(scn);
       const frame = scn?.querySelector(".ls-scene-frame");
-      const highlight = (speaker) => frame?.contentWindow?.postMessage({ cf: "speaker", speaker }, location.origin);
+      let currentSpeaker;
+      const sendSpeaker = () => {
+        if (currentSpeaker) frame?.contentWindow?.postMessage(currentSpeaker, location.origin);
+      };
+      // An uncached iframe may still be importing its scenes when the first line starts.
+      if (lessonId?.startsWith("run-trivia-")) frame?.addEventListener("load", sendSpeaker, { once: true });
+      const highlight = (speaker, turn) => {
+        currentSpeaker = { cf: "speaker", speaker, turn };
+        sendSpeaker();
+      };
       if (!talk) show("story", L.storyTag, scene.bubble);
       await speak(scene.say, [], (chunk, index) => {
         if (!chunk.speaker) return;
         show("speaker", chunk.speaker, scene.dialogue?.[index]?.text || "");
-        highlight(chunk.speaker);
+        highlight(chunk.speaker, index);
       });
       if (stopped) return;
       highlight("");
@@ -2429,7 +2439,18 @@
   // going; `result.finished` resolves when it is all done).
   const LEAD_LINES = 6;
   const LEAD_SCENES = 2;
-  // The characters drawn so far (public/assets/autoclass/story-poses/<name>.webp).
+  // SVG-internal images are absent from the lesson JSON. Warm them before the opening.
+  function runningPictures(id) {
+    if (!id?.startsWith("run-trivia-")) return [];
+    const actors = ["dan", "chris", "ryan", "jessica"];
+    return [
+      "/assets/autoclass/story-poses/tommy.webp",
+      "/assets/autoclass/ai-scam/bg-classroom.webp",
+      ...(id.startsWith("run-trivia-1-") ? ["/assets/autoclass/ai-scam/bg-corridor.webp"] : []),
+      ...actors.map((actor) => `/assets/autoclass/story-poses/${actor}-run.webp`),
+      ...actors.filter((actor) => actor !== "dan").map((actor) => `/assets/autoclass/ai-scam/kid-${actor}.webp`),
+    ];
+  }
   const STORY_SPRITES = ["ari", "chris", "dan", "ira", "jessica", "ryan"];
   async function preloadLesson({ lessonId, payload, onProgress, onReady, isCancelled }) {
     const script = payload?.script || {};
@@ -2468,8 +2489,10 @@
     const laterFiles = new Set(["/assets/soundeffect/applause-mid.mp3"]);
     const scenes = script.scenes || [];
     // Fetch each drawn character once, before the story pages first appear, with the guide who tells the story.
-    const cast = (script.cast || []).map((c) => c.name.toLowerCase()).filter((name) => STORY_SPRITES.includes(name)).map((name) => `${name}.webp`);
+    const sports = runningPictures(lessonId);
+    const cast = (sports.length ? [] : script.cast || []).map((c) => c.name.toLowerCase()).filter((name) => STORY_SPRITES.includes(name)).map((name) => `${name}.webp`);
     if (cast.length) cast.push(script.presenter === "vivana" ? "vivana.svg" : "tommy.webp");
+    sports.forEach((src) => leadFiles.add(src));
     cast.forEach((file) => leadFiles.add("/assets/autoclass/story-poses/" + file));
     walkInto(leadFiles)(script.intro);
     walkInto(leadFiles)(scenes.slice(0, LEAD_SCENES));
@@ -2556,6 +2579,7 @@
     const rest = voiceOrder.filter((t) => !leadTexts.has(t));
     result.finished = (async () => {
       try {
+        total += laterFiles.size;
         await Promise.all([voiceStep(rest, 3), runAll([...laterFiles], download, 2)]);
       } catch (err) {
         console.warn("autoclass: background preload", err);

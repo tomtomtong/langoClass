@@ -103,7 +103,7 @@
       "whySay": "好，我哋睇落去！一百九十五米，唔長唔短。點解馬拉松，會有個咁怪嘅零頭呢？播之前，先考下你！",
       "card": "怪零頭之謎",
       "tommy": "off",
-      "bgm": "playful",
+      "bgm": "lobby",
       "detectives": false
     },
     {
@@ -128,7 +128,7 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy",
+      "bgm": "lobby",
       "scene": "run5-guess"
     },
     {
@@ -170,7 +170,7 @@
       "whySay": "呢位跑手，係意大利嘅皮特里。佢第一個過終點，不過，有人扶住佢。咁算唔算贏呢？留返最後先揭曉！",
       "card": "最後 195 米",
       "tommy": "off",
-      "bgm": "playful",
+      "bgm": "lobby",
       "detectives": false
     },
     {
@@ -189,7 +189,7 @@
       "doSay": "好嘢！慢慢坐低，深呼吸一下。馬拉松跑手，真係好犀利！",
       "card": "17 秒跑 100 米",
       "tommy": "off",
-      "bgm": "energy",
+      "bgm": "lobby",
       "detectives": false
     },
     {
@@ -201,7 +201,7 @@
       "hl": 1,
       "say": "點解唔係啱啱好四十二公里呢？我哋攞把尺出嚟，一共三步！",
       "tommy": "off",
-      "bgm": "warm",
+      "bgm": "focus",
       "pairs": [
         {
           "emoji": "🏰",
@@ -254,7 +254,7 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy",
+      "bgm": "lobby",
       "scene": "run5-places"
     },
     {
@@ -298,7 +298,7 @@
       "doSay": "嚟，大家一齊大聲講！行埋最後一百九十五米！再嚟一次，行埋最後一百九十五米！",
       "card": "行埋最後 195 米",
       "tommy": "off",
-      "bgm": "playful",
+      "bgm": "lobby",
       "detectives": false
     },
     {
@@ -445,6 +445,69 @@
       "好問題！我哋繼續播菲林。",
       "多謝你！我哋繼續。",
       "希望答到你！好，繼續。"
+    ]
+  },
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/run-trivia-track-ede131c62e1d.mp3",
+        "trim": 0.82
+      },
+      "focus": {
+        "src": "/uploads/autoclass/_media/run-trivia-focus-389abf6235b4.mp3",
+        "trim": 0.51
+      }
+    },
+    "sfx": {
+      "enter": {
+        "src": "/uploads/autoclass/_media/run-trivia-enter-fcbe2e3a8cc2.mp3",
+        "volume": 0.73
+      },
+      "reveal": {
+        "src": "/uploads/autoclass/_media/run-trivia-reveal-3d0435eaa8c2.mp3",
+        "volume": 0.57
+      },
+      "done": {
+        "src": "/uploads/autoclass/_media/run-trivia-done-5156ac2b9384.mp3",
+        "volume": 0.75
+      }
+    },
+    "credit": [
+      {
+        "file": "run-trivia-track-ede131c62e1d.mp3",
+        "creator": "Lango",
+        "source": "OpenAI Sound, Lango running trivia session",
+        "license": "Original generated audio for Lango, OpenAI terms",
+        "downloaded": "2027-01-01"
+      },
+      {
+        "file": "run-trivia-focus-389abf6235b4.mp3",
+        "creator": "Lango",
+        "source": "OpenAI Sound, Lango running trivia session",
+        "license": "Original generated audio for Lango, OpenAI terms",
+        "downloaded": "2027-01-01"
+      },
+      {
+        "file": "run-trivia-enter-fcbe2e3a8cc2.mp3",
+        "creator": "Lango",
+        "source": "OpenAI Sound, Lango running trivia session",
+        "license": "Original generated audio for Lango, OpenAI terms",
+        "downloaded": "2027-01-01"
+      },
+      {
+        "file": "run-trivia-reveal-3d0435eaa8c2.mp3",
+        "creator": "Lango",
+        "source": "OpenAI Sound, Lango running trivia session",
+        "license": "Original generated audio for Lango, OpenAI terms",
+        "downloaded": "2027-01-01"
+      },
+      {
+        "file": "run-trivia-done-5156ac2b9384.mp3",
+        "creator": "Lango",
+        "source": "OpenAI Sound, Lango running trivia session",
+        "license": "Original generated audio for Lango, OpenAI terms",
+        "downloaded": "2027-01-01"
+      }
     ]
   }
 }

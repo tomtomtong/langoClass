@@ -103,7 +103,7 @@
       "whySay": "Ryan 話張相係真，Jessica 就覺得冇可能。跑步嗰陣，兩隻腳真係會一齊離地？你信邊個？",
       "card": "怪相之謎",
       "tommy": "off",
-      "bgm": "playful",
+      "bgm": "lobby",
       "detectives": false
     },
     {
@@ -124,7 +124,7 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy",
+      "bgm": "lobby",
       "scene": "run-guess"
     },
     {
@@ -166,7 +166,7 @@
       "whySay": "Ryan 冇改圖！跑步嗰陣，由一隻腳換去另一隻腳，中間有一刻，兩隻腳都離地。不過太快喇，要用慢鏡先睇到。",
       "card": "換腳嗰刻，飛一飛",
       "tommy": "off",
-      "bgm": "playful",
+      "bgm": "lobby",
       "detectives": false
     },
     {
@@ -185,7 +185,7 @@
       "doSay": "好嘢！慢慢坐低，深呼吸一下。記住：行路，成日都有一隻腳掂地。跑步，就有一刻飛起！",
       "card": "行路掂地，跑步會飛",
       "tommy": "off",
-      "bgm": "energy",
+      "bgm": "lobby",
       "detectives": false
     },
     {
@@ -197,7 +197,7 @@
       "hl": 1,
       "say": "對腳點樣將成個人，送上半空呢？睇住 Ryan，一共三步！",
       "tommy": "off",
-      "bgm": "warm",
+      "bgm": "focus",
       "pairs": [
         {
           "emoji": "🦶",
@@ -250,7 +250,7 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy",
+      "bgm": "lobby",
       "scene": "run-frames"
     },
     {
@@ -294,7 +294,7 @@
       "doSay": "嚟，大家一齊大聲講！我哋識飛！再嚟一次，我哋識飛！",
       "card": "我哋識飛！",
       "tommy": "off",
-      "bgm": "playful",
+      "bgm": "lobby",
       "detectives": false
     },
     {
@@ -441,6 +441,69 @@
       "好問題！我哋繼續睇跑步嘅秘密。",
       "多謝你！我哋繼續。",
       "希望答到你！好，繼續。"
+    ]
+  },
+  "audio": {
+    "bgm": {
+      "lobby": {
+        "src": "/uploads/autoclass/_media/run-trivia-track-ede131c62e1d.mp3",
+        "trim": 0.82
+      },
+      "focus": {
+        "src": "/uploads/autoclass/_media/run-trivia-focus-389abf6235b4.mp3",
+        "trim": 0.51
+      }
+    },
+    "sfx": {
+      "enter": {
+        "src": "/uploads/autoclass/_media/run-trivia-enter-fcbe2e3a8cc2.mp3",
+        "volume": 0.73
+      },
+      "reveal": {
+        "src": "/uploads/autoclass/_media/run-trivia-reveal-3d0435eaa8c2.mp3",
+        "volume": 0.57
+      },
+      "done": {
+        "src": "/uploads/autoclass/_media/run-trivia-done-5156ac2b9384.mp3",
+        "volume": 0.75
+      }
+    },
+    "credit": [
+      {
+        "file": "run-trivia-track-ede131c62e1d.mp3",
+        "creator": "Lango",
+        "source": "OpenAI Sound, Lango running trivia session",
+        "license": "Original generated audio for Lango, OpenAI terms",
+        "downloaded": "2027-01-01"
+      },
+      {
+        "file": "run-trivia-focus-389abf6235b4.mp3",
+        "creator": "Lango",
+        "source": "OpenAI Sound, Lango running trivia session",
+        "license": "Original generated audio for Lango, OpenAI terms",
+        "downloaded": "2027-01-01"
+      },
+      {
+        "file": "run-trivia-enter-fcbe2e3a8cc2.mp3",
+        "creator": "Lango",
+        "source": "OpenAI Sound, Lango running trivia session",
+        "license": "Original generated audio for Lango, OpenAI terms",
+        "downloaded": "2027-01-01"
+      },
+      {
+        "file": "run-trivia-reveal-3d0435eaa8c2.mp3",
+        "creator": "Lango",
+        "source": "OpenAI Sound, Lango running trivia session",
+        "license": "Original generated audio for Lango, OpenAI terms",
+        "downloaded": "2027-01-01"
+      },
+      {
+        "file": "run-trivia-done-5156ac2b9384.mp3",
+        "creator": "Lango",
+        "source": "OpenAI Sound, Lango running trivia session",
+        "license": "Original generated audio for Lango, OpenAI terms",
+        "downloaded": "2027-01-01"
+      }
     ]
   }
 }

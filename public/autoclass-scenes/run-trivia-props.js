@@ -1,4 +1,15 @@
-import { KIT } from "./hanzi-kai.js";
+import { KIT, who as actor } from "./hanzi-kai.js";
+import { pose as change } from "./story-poses.js";
+
+// Extra cells follow the original four. Only the sports stories request these strips.
+const actions = {
+  dan: ["protest", "admit", "listen", "shrug", "self"],
+  chris: ["pant", "worry", "water", "clap", "invite"],
+  jessica: ["shrug", "listen", "clap", "wave", "invite"],
+  ryan: ["think", "idea", "point", "proof", "wave"],
+};
+export const who = (p, name, x, y, h, flip, initial) => actor(p, name, x, y, h, flip, initial, actions[name]);
+export const pose = (L, p, name, at, action) => change(L, p, name, at, action, actions[name]);
 import { outdoor, cloud, sun, tree, loop, words, appear, bits } from "./hanzi-p1-props.js";
 // Props shared by the lessons of the running trivia course (run-trivia-1.js to run-trivia-5.js): the sports ground, photos,
 // cameras, the horse, and short names for the timeline calls. Live player only.

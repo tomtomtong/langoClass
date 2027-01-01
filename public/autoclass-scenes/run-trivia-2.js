@@ -1,8 +1,7 @@
-import { pose } from "./story-poses.js";
-import { KIT, who, iconOf } from "./hanzi-kai.js";
+import { KIT, iconOf } from "./hanzi-kai.js";
 import { loop, words, beats, again, bits, fling, ring, open, wash } from "./hanzi-p1-props.js";
 import { runner } from "./runner.js";
-import { RED, PURPLE, BLUE, PINK, GREEN, GOLD, to, from, set, b, css, track, tablet, puff, plain, ground, nod, tileFloor, talks, tot, TOTS, panel, tickMark, turnArrow } from "./run-trivia-props.js";
+import { pose, who, RED, PURPLE, BLUE, PINK, GREEN, GOLD, to, from, set, b, css, track, tablet, puff, plain, ground, nod, tileFloor, talks, tot, TOTS, panel, tickMark, turnArrow } from "./run-trivia-props.js";
 // Running trivia, lesson 2: 「對手唔郁，跑步會點？」 (lessons/run-trivia-2-arms.json). Jessica is the lead: her pineapple suit has
 // no holes for the arms, so she cannot run straight, until Ryan has tried it out and Chris has cut two holes.
 //   run2-hello    the pineapple waddles in           run2-legs, run2-arms, run2-straight   three cards seen from above
@@ -14,12 +13,13 @@ const { INK, CREAM, r2, drawOn, room, paper, q, breathe, hop, emote, pop, fade, 
 
 // ---- The pineapple suit ---------------------------------------------------------------------------------------------------------
 const LEAF = [[-46, -30, -34], [-26, -52, -18], [0, -66, 0], [26, -52, 18], [46, -30, 34]];
-const suit = (arms) => ({ head, arm }) => {
+// The face is a registered, independently selectable cell inside the costume opening.
+const suit = (arms) => ({ arm }) => {
   const body = "M0 -238 C66 -238 92 -170 92 -104 C92 -30 58 22 0 22 C-58 22 -92 -30 -92 -104 C-92 -170 -66 -238 0 -238Z";
   const leaves = LEAF.map(([x, y, a], i) => `<path transform="translate(${x * 0.55} -226) rotate(${a})" d="M-15 8 Q-20 ${y - 6} 0 ${y - 34} Q20 ${y - 6} 15 8Z" fill="${i % 2 ? "#5bb05a" : "#3f9a4f"}" stroke="${CREAM}" stroke-width="5" stroke-linejoin="round"/>`).join("");
   const grid = Array.from({ length: 8 }, (_, i) => `M${-150 + i * 40} 30 L${10 + i * 40} -250 M${150 - i * 40} 30 L${-10 - i * 40} -250`).join(" ");
   return `${arms ? `<g transform="translate(60 -92)">${arm("r", true)}</g>` : ""}${leaves}<path d="${body}" fill="${CREAM}" stroke="${CREAM}" stroke-width="13"/><path d="${body}" fill="#F7B733"/><clipPath id="@-pc"><path d="${body}"/></clipPath><g clip-path="url(#@-pc)"><path d="${grid}" stroke="#d98e1f" stroke-width="5" fill="none"/><path d="M-96 -60 Q-70 24 0 26 Q70 24 96 -60 V60 H-96Z" fill="#d98e1f" opacity="0.28"/></g>
-    <circle cx="8" cy="-150" r="62" fill="#5bb05a"/><circle cx="8" cy="-150" r="55" fill="#fff3dc"/><clipPath id="@-fc"><circle cx="8" cy="-150" r="55"/></clipPath><g clip-path="url(#@-fc)"><g transform="translate(4 -106) scale(0.86)">${head}</g></g>
+    <circle cx="8" cy="-150" r="62" fill="#5bb05a"/><circle cx="8" cy="-150" r="55" fill="#fff3dc"/><clipPath id="@-fc"><circle cx="8" cy="-150" r="55"/></clipPath><g clip-path="url(#@-fc)"><defs><pattern id="@-face" width="1" height="1" viewBox="${arms ? 7 : 4} 0 1 1"><image href="/assets/autoclass/story-poses/jessica-run.webp" width="9" height="1"/></pattern></defs><rect x="-116" y="-219" width="248" height="248" fill="url(#@-face)"/></g>
     ${arms ? `<ellipse cx="30" cy="-84" rx="19" ry="17" fill="#8a5a1c"/><g transform="translate(30 -84)">${arm("l", false)}</g>` : `<path d="M-40 -62 q40 16 84 0" stroke="#d98e1f" stroke-width="6" fill="none" stroke-linecap="round"/>`}`;
 };
 const pine = (p, key, x, y, s, { arms = false, ...o } = {}) => runner(p, key, "jessica", x, y, s, { ...o, costume: suit(arms) }).replaceAll("@-", `${p}-${key}-`);
@@ -64,16 +64,22 @@ function wobbleScene(p, t) {
   to(L, `#${p}-go`, `rotation: 84, x: 40, y: -84, svgOrigin: "400 486", duration: 0.55, ease: "power2.in"`, g - 0.1);
   open(L, p, "r", g + 0.42, 5, 0.7); fling(L, p, "pf", g + 0.42, 9, 170, 0.9); fling(L, p, "sp", g + 0.45, 14, 200);
   to(L, `#${p}-go`, `y: -130, duration: 0.2, yoyo: true, repeat: 1, ease: "power2.out"`, g + 0.47);
+  // Once the suit hits the mat the legs stop pedalling.
+  set(L, `#${p}-pa *`, "animationPlayState: 'paused'", g + 0.47);
   pillIn(L, `#${p}-oh`, g + 0.5);
-  pose(L, p, "ryan", g + 0.4, "oops"); pose(L, p, "chris", g + 0.4, "look");
+  pose(L, p, "ryan", g + 0.4, "oops"); pose(L, p, "chris", g + 0.4, "worry");
   to(L, `#${p}-go`, "opacity: 0, duration: 0.2", T[1] + 0.4);
   from(L, `#${p}-sit`, "opacity: 0, rotation: 60, svgOrigin: '560 480'", `opacity: 1, rotation: 0, duration: 0.6, ease: "back.out(1.5)"`, T[1] + 0.4);
   // 2. Ryan comes over
   from(L, q(p, "ryan"), "x: 0", `x: 130, duration: 0.8, ease: "power1.inOut"`, T[1]);
   emote(L, q(p, "ryan"), "q", T[1] + 1, T[2]);
   to(L, `#${p}-oh`, "opacity: 0, duration: 0.2", T[2]);
-  // 3. no holes
-  hop(L, `#${p}-sit`, T[2], 20, 2);
+  // Jessica listens, beams with relief, then looks down at her stuck arms.
+  set(L, `#${p}-pb-face`, "attr: {viewBox: '5 0 1 1'}", T[1] + 0.4);
+  set(L, `#${p}-pb-face`, "attr: {viewBox: '6 0 1 1'}", T[2]);
+  hop(L, `#${p}-sit`, T[2], 14, 1);
+  set(L, `#${p}-pb-face`, "attr: {viewBox: '4 0 1 1'}", T[2] + 1.5);
+  pose(L, p, "ryan", T[2] + 0.35, "think");
   pillIn(L, `#${p}-no`, T[2] + 1.6);
   // 4. Chris looks at the suit; 5. she wriggles
   from(L, q(p, "chris"), "x: 0", `x: -130, duration: 0.8, ease: "power1.inOut"`, T[3]);
@@ -83,10 +89,10 @@ function wobbleScene(p, t) {
   fade(L, `#${p}-a1, #${p}-a2`, T[4] + 0.2); fade(L, `#${p}-a1, #${p}-a2`, T[5], 0);
   // 6. and Ryan's question stays
   to(L, `#${p}-no`, "opacity: 0, duration: 0.2", T[5]);
-  pose(L, p, "ryan", T[5], "boast");
+  pose(L, p, "ryan", T[5], "think");
   pop(L, `#${p}-ask`, T[5] + 0.2);
   again(t, T[5] + 3, 3.4, (at, k) => { from(L, `#${p}-sit`, "rotation: 0, svgOrigin: '560 480'", `rotation: ${k % 2 ? 7 : -7}, duration: 0.35, yoyo: true, repeat: 3, ease: "sine.inOut"`, at); emote(L, q(p, k % 2 ? "ryan" : "chris"), "q", at, at + 2); pose(L, p, "chris", at, k % 2 ? "think" : "look"); }, 12);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 3: three ways to hold the arms ----------------------------------------------------------------------------------------
@@ -132,7 +138,7 @@ function testScene(p, t) {
   hop(L, `${q(p, "chris")}, #${p}-pad`, T[4], 20, 2);
   pose(L, p, "jessica", T[5], "show"); hop(L, q(p, "jessica"), T[5], 36, 3); pop(L, `#${p}-idea`, T[5] + 0.8);
   again(t, T[5] + 4, 6, (at) => [0, 1, 2].forEach((i) => { style(i, at + i * 2); from(L, `#${p}-n${i}`, "scale: 1, transformOrigin: '50% 50%'", "scale: 1.3, duration: 0.25, yoyo: true, repeat: 3", at + i * 2); }), 10);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 5: try it ------------------------------------------------------------------------------------------------------------------
@@ -234,10 +240,11 @@ function paradeScene(p, t) {
   const rainbow = confetti(p, L, T[4] + 0.9, 40);
   pose(L, p, "ryan", T[4] + 0.4, "boast"); pose(L, p, "chris", T[4] + 0.4, "cheer");
   ["ryan", "chris"].forEach((w) => hop(L, q(p, w), T[4] + 0.9, 34, 4));
+  set(L, `#${p}-pb-face`, "attr: {viewBox: '6 0 1 1'}", T[4] + 0.55);
   // 6. thank you
   ["ryan", "chris"].forEach((w, i) => emote(L, q(p, w), "love", T[5] + 0.3 + i * 0.5));
   again(t, T[5] + 4, 3.6, (at, k) => { hop(L, q(p, k % 2 ? "ryan" : "chris"), at, 26, 2); fling(L, p, "sp", at, 20, 300); pose(L, p, "chris", at, k % 2 ? "cheer" : "point"); }, 14);
-  return { svg: svg.replace("<!--rain-->", rainbow), lines: L.join("\n") };
+  return { turnTimes: T, svg: svg.replace("<!--rain-->", rainbow), lines: L.join("\n") };
 }
 
 // ---- Icons -------------------------------------------------------------------------------------------------------------------------------
