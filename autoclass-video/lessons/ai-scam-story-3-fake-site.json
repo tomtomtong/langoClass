@@ -15,18 +15,16 @@
       "平機票去探 Jessica？"
     ],
     "hl": 0,
-    "sub": "AI 整假網站好快又好靚。太平、倒數、怪網址，就要停一停，用官方 app 再查。",
+    "sub": "六千八蚊嘅機票，變咗三百八十蚊？仲要淨返十分鐘！",
     "emojis": [
-      "✈️",
-      "💻",
-      "⏰",
-      "🌐",
-      "📱",
-      "🦜"
+      "scene:scam3-plane",
+      "scene:scam3-count",
+      "scene:scam3-fox",
+      "scene:scam3-app"
     ],
     "say": [
-      "偵探隊，第三單案！我係 Tommy 老師。",
-      "Chris 好想暑假飛去探 Jessica。佢喺網上見到一張超平機票……係咪真咁好彩呢？"
+      "偵探隊，第三單案！我係 Uncle Tommy。",
+      "今日主角係 Chris，同埋佢隻鸚鵡波波。暑假喇，Chris 好想飛去探 Jessica。點知，佢見到一張超級平嘅機票！"
     ],
     "greetings": [
       "同學，早晨！",
@@ -39,48 +37,56 @@
       "kind": "ask",
       "warmup": true,
       "emoji": "👋",
-      "q": "同 Tommy 打聲招呼，講你個名！",
-      "ask": "偵探隊點名！撳個咪高峰，同我打聲招呼，講你個名！",
-      "reveal": "人齊喇！一齊幫 Chris 查案！",
+      "q": "打聲招呼，講你個名，同最想去邊度玩！",
+      "ask": "偵探隊點名！撳個咪高峰，同我打聲招呼，講你個名，再講埋你最想去邊度玩！",
+      "reveal": "嘩，個個都好想去旅行！一齊幫 Chris 查案先！",
       "seconds": 15,
       "tommy": "side",
-      "bgm": "silent"
+      "bgm": "silent",
+      "open": true,
+      "scene": "scam3-hello"
     },
     {
       "kind": "fact",
-      "hook": "Chris 見到幾錢嘅機票？",
-      "hookSay": "Chris 喺電腦見到一個廣告。原價六千八百蚊嘅機票，而家幾錢呢？",
+      "hook": "三百八十蚊飛去外國？",
+      "hookSay": "暑假喇！Jessica 返咗外國，去外婆屋企住。Chris 好掛住佢。今晚，佢喺房度望住窗外面啲飛機，部電腦突然彈出一個廣告！",
       "art": {
-        "scene": "scam-cheap-ticket"
+        "scene": "scam3-ad"
       },
       "bubble": "$380！淨返十分鐘！",
-      "say": "只係三百八十蚊！個鐘仲倒數緊：淨返十分鐘！Chris 好興奮，連波波都拍晒翼。",
-      "why": "太平、仲要倒數，係騙徒常用嘅招數。",
-      "whySay": "價錢平得好誇張，又有倒數鐘催你快啲俾錢。騙徒就係想你唔夠時間諗。",
-      "card": "太平又倒數？停一停！",
-      "tommy": "bust",
+      "say": "Chris 見到六千八百蚊嘅機票，變咗三百八十蚊，仲淨返十分鐘。波波跟住佢講嘢。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "嘩！飛去搵 Jessica，三百八十蚊咋！"
+        },
+        {
+          "speaker": "波波",
+          "text": "三百八十蚊！三百八十蚊！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "平時要六千八㗎！波波，我哋發達喇！"
+        },
+        {
+          "speaker": "波波",
+          "text": "發達喇！發達喇！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "慘喇，淨返十分鐘！爹哋張信用卡喺邊？"
+        },
+        {
+          "speaker": "波波",
+          "text": "冇時間喇！冇時間喇！"
+        }
+      ],
+      "why": "平得咁誇張，仲要倒數？",
+      "whySay": "Chris 周圍搵信用卡，波波就周圍飛，間房亂晒大籠！不過，六千八百蚊嘅機票，點解會變三百八十蚊？仲要得十分鐘俾你諗？你聞唔聞到，有陣古怪味？",
+      "card": "三百八十蚊嘅機票",
+      "tommy": "off",
       "bgm": "playful",
-      "detectives": false,
-      "doIt": "深呼吸，數三聲！",
-      "doSay": "一齊深呼吸，慢慢數：一、二、三。好，冷靜晒，再查清楚先。"
-    },
-    {
-      "kind": "fact",
-      "hook": "兩個網址，邊個係假？",
-      "hookSay": "Chris 好醒，佢睇下個網址。有兩個好似嘅網址，你估邊個係假？",
-      "art": {
-        "scene": "scam-fake-url"
-      },
-      "bubble": "長嗰個多咗一截！",
-      "say": "長嗰個係假！佢前面同真網址一樣，後面多咗一截古怪嘢。AI 可以好快整個好靚嘅網站，但網址呃唔到人。",
-      "why": "假網站樣好靚，但網址會多咗或者改咗啲字。",
-      "whySay": "AI 可以幾分鐘就整到一個好靚嘅假網站，樣同真嘅差唔多。所以唔好淨係睇個樣，要逐隻字睇網址。",
-      "card": "逐隻字睇網址",
-      "tommy": "bust",
-      "bgm": "playful",
-      "detectives": false,
-      "doIt": "用手指喺空中劃一條線！",
-      "doSay": "一齊用手指，由左至右慢慢劃，好似讀網址咁，逐隻字睇！"
+      "detectives": false
     },
     {
       "kind": "poll",
@@ -88,35 +94,81 @@
       "options": [
         "即刻俾錢，唔好錯過",
         "問屋企人或者老師",
-        "用航空公司官方 app 查價"
+        "自己開官方 app 查價"
       ],
-      "ask": "如果你係 Chris，你會點做？A，即刻俾錢，唔好錯過。B，問屋企人或者老師。C，用航空公司官方 app 查價。",
+      "ask": "如果你係 Chris，你會點做？A，即刻俾錢，唔好錯過。B，問屋企人或者老師。C，自己開官方 app 查價。",
       "seconds": 20,
       "explain": [
         {
           "emoji": "💸",
+          "scene": "scam3-p-pay",
           "say": [
-            "好想去探朋友，好明白！",
-            "但係一俾咗錢，可能攞唔返。先停一停，查清楚先。"
+            "好想去探朋友，我好明白！",
+            "但係錢一俾咗，可能攞唔返。停一停，查清楚先。"
           ]
         },
         {
           "emoji": "🙋",
+          "scene": "scam3-p-adult",
           "say": [
-            "搵大人一齊睇，多一對眼，就易啲發現問題。",
+            "好主意！多一對眼，就易啲發現問題。",
             "訂機票同俾錢，本來就應該同大人一齊做。"
           ]
         },
         {
           "emoji": "📱",
+          "scene": "scam3-p-app",
           "say": [
-            "自己開官方 app，或者自己打官方網址。",
-            "唔好撳廣告條 link。兩邊價錢差太遠，就有問題。"
+            "好醒！自己開航空公司嘅官方 app，睇真價錢。",
+            "記住，唔好撳廣告條 link 入去。"
           ]
         }
       ],
       "tommy": "side",
-      "bgm": "silent"
+      "bgm": "silent",
+      "thanks": "多謝各位偵探！睇下 Chris 點做。"
+    },
+    {
+      "kind": "fact",
+      "hook": "逐隻字睇網址",
+      "hookSay": "Chris 未搵到信用卡，就忍唔住打視像俾 Jessica 報喜。Dan 啱啱嚟咗佢屋企玩，都湊埋嚟睇。",
+      "art": {
+        "scene": "scam3-url"
+      },
+      "bubble": "有條狐狸尾！",
+      "say": "Jessica 叫佢哋睇清楚條網址。原來後面多咗一截，好似一條狐狸尾。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "Jessica！我可以飛嚟搵你喇！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "真㗎？你睇清楚條網址先啦！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "咦，前面係航空公司，後面仲有一大截！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "真嗰個，後面冇嘢㗎喎。"
+        },
+        {
+          "speaker": "Chris",
+          "text": "即係呢個網站，多咗條尾巴？"
+        },
+        {
+          "speaker": "Dan",
+          "text": "好似隻狐狸，扮人但係收唔埋條尾！"
+        }
+      ],
+      "why": "樣可以扮，網址要睇到尾。",
+      "whySay": "Jessica 話得啱。AI 好快就整到一個好靚嘅假網站，樣同真嘅差唔多。所以，唔好淨係睇個樣，要逐隻字睇網址，睇到最尾。呢個網址，最尾嗰截先係佢真正嘅名。狐狸尾，露出嚟喇！",
+      "card": "網址有條狐狸尾！",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -125,33 +177,58 @@
         "三個",
         "危險訊號"
       ],
-      "hl": 1,
-      "say": "AI 假網站，通常有三個危險訊號！",
-      "tommy": "bust",
+      "hl": 2,
+      "say": "呢個假網站，有三個危險訊號！",
+      "tommy": "off",
       "bgm": "warm",
       "pairs": [
         {
           "emoji": "💥",
           "home": "平得誇張",
-          "sentence": "原價幾千蚊，而家幾百蚊。",
-          "say": "第一，平得誇張。原價幾千蚊，突然變幾百蚊。",
-          "big": "太平"
+          "sentence": "$6800 變 $380。",
+          "say": "第一，平得誇張。原價六千八百蚊，突然變三百八十蚊。",
+          "stage": {
+            "scene": "scam3-t-cheap"
+          }
         },
         {
           "emoji": "⏰",
           "home": "倒數催你",
           "sentence": "「淨返十分鐘！」",
-          "say": "第二，倒數催你。淨返十分鐘，唔俾你諗。",
-          "big": "倒數"
+          "say": "第二，倒數催你。個鐘滴答滴答，唔俾時間你諗。",
+          "stage": {
+            "scene": "scam3-t-count"
+          }
         },
         {
-          "emoji": "🌐",
+          "emoji": "🦊",
           "home": "網址古怪",
-          "sentence": "多咗一截、改咗字母，或者好長。",
-          "say": "第三，網址古怪。多咗一截，改咗字母，或者長到睇唔晒。",
-          "big": "網址"
+          "sentence": "多咗一截，或者改咗字。",
+          "say": "第三，網址古怪。後面多咗一截，或者偷偷改咗一個字。",
+          "stage": {
+            "scene": "scam3-t-url"
+          }
         }
       ]
+    },
+    {
+      "kind": "fact",
+      "hook": "一齊玩：捉狐狸尾！",
+      "hookSay": "到你哋嚟捉狐狸！睇住個畫面，有四個網址。我逐個問。如果係假，就用隻手喺後面扮狐狸尾，搖下搖下，嗌「有尾」！如果係真，就拍兩下手。唔方便企嘅同學，坐喺度玩都得。",
+      "art": {
+        "scene": "scam3-try"
+      },
+      "bubble": "邊個有狐狸尾？",
+      "say": "先睇上面兩個。一號，後面多咗一大截。三，二，一。有尾！二號，唔多唔少，同真嘅一模一樣。三，二，一。拍手，係真！",
+      "story": true,
+      "why": "再睇下面兩個！",
+      "whySay": "跟住睇下面兩個，要好好眼力呀！三號，睇真第一隻字。佢唔係英文字母，係數目字一！三，二，一。有尾！四號，中間有隻字改咗，N 變咗 M。三，二，一。有尾！",
+      "doIt": "搖下條尾，嗌：捉到喇！",
+      "doSay": "三隻狐狸，全部捉晒！一齊搖下條尾，大聲嗌。捉到喇！",
+      "card": "三隻狐狸，全部捉晒！",
+      "tommy": "off",
+      "bgm": "energy",
+      "detectives": false
     },
     {
       "kind": "quiz",
@@ -163,46 +240,62 @@
       ],
       "correct": 1,
       "line": "平得誇張又倒數，就要停一停。",
-      "ask": "問題嚟喇！邊個係假網站常見嘅危險訊號？A，網址同平時用開嘅一樣。B，價錢平到誇張，仲有倒數。C，要同屋企人一齊訂。用手機揀！",
+      "ask": "考下你個鼻！邊個係假網站常見嘅危險訊號？A，網址同平時用開嘅一樣。B，價錢平到誇張，仲有倒數。C，要同屋企人一齊訂。用手機揀！",
       "reveal": "答案係 B！平得誇張，仲有倒數鐘催你，就係危險訊號。",
       "timeLimit": 20,
       "wrongLines": {
         "網址同平時用開嘅一樣": [
-          "網址一樣係好事。要小心嘅係多咗一截或者改咗字嘅網址。"
+          "網址一樣係好事。要小心嘅，係多咗一截或者改咗字嘅網址。"
         ],
         "要同屋企人一齊訂": [
           "同屋企人一齊訂係好習慣，唔係危險訊號。"
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
-    },
-    {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "問答・假網站",
-      "say": "第一部分完成！假網站有冇咩想問？撳「問 Tommy」，慢慢講。",
-      "close": "好，睇下 Tommy 老師點幫手！",
-      "tommy": "side",
-      "bgm": "silent"
+      "bgm": "energy",
+      "scene": "scam3-q-sign"
     },
     {
       "kind": "fact",
-      "hook": "Tommy 老師點樣查？",
-      "hookSay": "Chris 拎住電腦嚟搵我。我冇撳廣告。你估我點樣查呢？",
+      "hook": "個鐘識返轉頭？",
+      "hookSay": "第二朝，Chris 同 Dan 拎住部電腦，返學校暑期班搵我。奇怪喇，廣告上面個鐘，竟然又係……淨返十分鐘！",
       "art": {
-        "scene": "scam-official-app"
+        "scene": "scam3-app"
       },
-      "bubble": "用官方 app 查，就穩陣！",
-      "say": "我自己開航空公司嘅官方 app 查。真價錢係四千九百八十蚊，根本冇三百八十蚊！Chris 鬆一口氣，波波都話：停！查！問！",
-      "why": "唔撳廣告 link，自己開官方 app 或者打官方網址。",
-      "whySay": "記住，唔好撳廣告或者短訊條 link。自己開官方 app，或者自己打官方網址，先最穩陣。",
-      "card": "自己開官方 app",
-      "tommy": "bust",
+      "bubble": "真價錢係 $4980！",
+      "say": "倒數鐘識返轉頭。Uncle Tommy 唔撳廣告，自己開官方 app，睇到真價錢。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "尋日淨返十分鐘，今日又係十分鐘？"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "哈哈，佢個鐘識返轉頭㗎！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "咁真價錢係幾多呀？"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "唔撳廣告，自己開官方 app。四千九百八！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "吓，邊有三百八呀！"
+        },
+        {
+          "speaker": "波波",
+          "text": "邊有三百八呀！邊有三百八呀！"
+        }
+      ],
+      "why": "自己開官方 app，最穩陣。",
+      "whySay": "如果 Chris 尋晚俾咗錢，錢就冇咗，機票又冇，連信用卡號碼都俾人攞走！仲有一招，請大人用警方嘅防騙視伏器，打條網址入去查。不過，佢話未有記錄，都唔等於一定安全呀。",
+      "card": "倒數鐘，又係十分鐘？",
+      "tommy": "off",
       "bgm": "playful",
-      "detectives": false,
-      "doIt": "扮撳手機，開官方 app！",
-      "doSay": "一齊拎起隻手扮手機，自己撳開官方 app。好，查到真價錢喇！"
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -210,31 +303,37 @@
         "網上買嘢",
         "三步"
       ],
-      "hl": 0,
-      "say": "網上見到好平嘅嘢，記住三步！",
-      "tommy": "bust",
+      "hl": 1,
+      "say": "網上見到好平嘅嘢，記住偵探隊三步！",
+      "tommy": "off",
       "bgm": "warm",
       "pairs": [
         {
           "emoji": "✋",
           "home": "停",
-          "sentence": "唔好即刻俾錢，唔好打卡號。",
+          "sentence": "唔好即刻俾錢。",
           "say": "第一步，停。唔好即刻俾錢，唔好打信用卡號碼。",
-          "big": "停"
+          "stage": {
+            "scene": "scam3-s-stop"
+          }
         },
         {
           "emoji": "🔍",
           "home": "查",
-          "sentence": "逐隻字睇網址，用官方 app 比較價錢。",
-          "say": "第二步，查。逐隻字睇網址，再用官方 app 比較價錢。",
-          "big": "查"
+          "sentence": "逐隻字睇網址，開官方 app。",
+          "say": "第二步，查。逐隻字睇網址，再自己開官方 app，睇真價錢。",
+          "stage": {
+            "scene": "scam3-s-check"
+          }
         },
         {
-          "emoji": "🙋",
+          "emoji": "💬",
           "home": "問",
-          "sentence": "問屋企人或者老師，一齊決定。",
-          "say": "第三步，問。問屋企人或者老師，一齊決定先俾錢。",
-          "big": "問"
+          "sentence": "同屋企人一齊決定。",
+          "say": "第三步，問。同屋企人一齊睇，一齊決定先俾錢。",
+          "stage": {
+            "scene": "scam3-s-ask"
+          }
         }
       ]
     },
@@ -248,37 +347,83 @@
       ],
       "correct": 1,
       "line": "自己開官方 app，或者自己打官方網址。",
-      "ask": "問題嚟喇！想查機票真價錢，最穩陣係邊個方法？A，撳廣告條 link。B，自己開航空公司官方 app。C，問網站上面嘅客服。用手機揀！",
+      "ask": "又有平機票喇！想查真價錢，最穩陣係邊個方法？A，撳廣告條 link。B，自己開航空公司官方 app。C，問網站上面嘅客服。用手機揀！",
       "reveal": "答案係 B！自己開官方 app，或者自己打官方網址，唔好撳廣告。",
       "timeLimit": 20,
       "wrongLines": {
         "撳廣告條 link": [
-          "廣告條 link 可能帶你去假網站。自己開官方 app 先穩陣。"
+          "廣告條 link，可能帶你去假網站。自己開官方 app 先穩陣。"
         ],
         "問網站上面嘅客服": [
-          "假網站嘅客服都係騙徒。要去官方 app 或者官方網址問。"
+          "假網站嘅客服，都係騙徒嚟㗎！要去官方 app 或者官方網址問。"
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "scam3-q-do"
+    },
+    {
+      "kind": "fact",
+      "hook": "快啲開門！",
+      "hookSay": "過咗兩個星期，門鐘響喇！Chris 部電話，同時彈出一句，快啲開門！今次，Chris 冇即刻衝出去。佢停一停，打返 Jessica 本身個號碼。",
+      "art": {
+        "scene": "scam3-end"
+      },
+      "bubble": "Jessica 返嚟喇！",
+      "say": "Chris 打返去查清楚，原來門外面真係 Jessica。外婆用官方 app 幫佢買咗真機票。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "喂，Jessica？個訊息係咪你發㗎？"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "係呀！你開門睇下！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "嘩！你返咗嚟喇！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "外婆用官方 app，幫我買咗真機票！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "仲有外婆整嘅曲奇喎！"
+        },
+        {
+          "speaker": "波波",
+          "text": "真㗎！真㗎！曲奇！曲奇！"
+        }
+      ],
+      "why": "查清楚，先至最開心。",
+      "whySay": "Chris 學識停一停，先至開門。佢仲將成件事，話晒俾爹哋媽咪知。佢哋冇鬧佢，仲同佢約好，一齊儲錢，聖誕節，用官方 app 買真機票，去探外婆！",
+      "doIt": "跟波波講：唔好急！睇網址！問大人！",
+      "doSay": "波波食到成個嘴都係餅碎！一齊跟佢講。唔好急！睇網址！問大人！再大聲啲。唔好急！睇網址！問大人！",
+      "card": "第三單案，破咗！",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "ask",
       "emoji": "🛒",
       "q": "你喺網上見過咩好平到唔信得嘅嘢？",
-      "ask": "最後一條！你有冇喺網上見過平到唔信得嘅嘢？撳咪高峰講下，冇見過都可以講你會點做。",
+      "ask": "到你哋講喇！你有冇喺網上，見過平到唔信得嘅嘢？撳咪高峰講下。冇見過，都可以講你會點做。",
       "reveal": "好多偵探都好醒目！平到唔信得，就停一停，問大人。",
       "seconds": 30,
       "tommy": "side",
       "bgm": "silent",
-      "open": true
+      "open": true,
+      "scene": "scam3-a-cheap"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "最後問答",
-      "say": "第三單案完成！網址、官方 app、倒數鐘，有冇想再問？撳「問 Tommy」。",
-      "close": "多謝偵探隊！",
+      "say": "第三單案，破咗！網址、官方 app、倒數鐘，你仲想知啲咩？用手機撳「問 Uncle Tommy」。",
+      "close": "多謝偵探隊嘅問題！",
       "tommy": "full",
       "bgm": "silent"
     }
@@ -287,31 +432,35 @@
     "rows": [
       [
         "💥",
-        "平得",
-        "誇張",
-        "就要停"
+        "平得誇張",
+        "就要",
+        "停一停",
+        "scene:scam3-plane"
       ],
       [
         "⏰",
         "倒數鐘",
-        "係想你",
-        "唔夠時間諗"
+        "唔俾時間",
+        "你諗",
+        "scene:scam3-count"
       ],
       [
-        "🌐",
+        "🦊",
         "逐隻字",
         "睇網址",
-        "唔好淨係睇樣"
+        "睇到尾",
+        "scene:scam3-fox"
       ],
       [
         "📱",
         "自己開",
         "官方 app",
-        "再問大人"
+        "再問大人",
+        "scene:scam3-app"
       ]
     ],
-    "say": "今日記住：平得誇張、倒數催你、網址古怪，就要停一停。自己開官方 app 查，再同屋企人一齊決定！",
-    "bye": "下一課，Ryan 遇到一個 AI 師傅，話保證幫佢贏？拜拜！",
+    "say": "記住喇！平得誇張、倒數催你、網址古怪，就要停一停。逐隻字睇網址，自己開官方 app，再同屋企人一齊決定！",
+    "bye": "下一課，次次考第一嘅 Jessica，都會中伏？！有個 AI 師傅，話保證佢贏。下次見，拜拜！",
     "badge": "識破假網站偵探"
   },
   "analysis": {
@@ -402,7 +551,7 @@
     "maxAnswers": 3,
     "language": "yue",
     "sttLanguage": "yue",
-    "outline": "故事角色：Chris Wong（懂科技、熱情好奇、有少少調皮，有隻識講嘢嘅鸚鵡波波，暑假想去探 Jessica）；Dan（Chris 多年好友，樂觀開朗，成日幫 Chris 打氣）；Jessica（Chris 嘅外國朋友同交換生，成績好，鍾意閱讀同文化）；Ryan（高大運動型同學，好勝，成日同 Chris 鬥，內心溫柔，學識團隊合作）；Uncle Tommy（Chris 嘅英文老師兼班主任，風趣愛玩，有少少孤寒、運氣差、易心急，但係學生嘅英雄）。第三課：AI 假網站。Chris 想暑假去探 Jessica，見到原價 $6800 嘅機票廣告變 $380，仲有十分鐘倒數。兩個網址：lango-air.com 係真，lango-air.com.cheap-deal88.top 係假（後面多咗一截）。Tommy 老師自己開航空公司官方 app 查到真價 $4980。lango-air 係故事入面虛構嘅航空公司。危險訊號：平得誇張、倒數催你、網址古怪。做法：停（唔俾錢、唔打卡號）、查（逐隻字睇網址、官方 app 比較）、問（同屋企人或者老師一齊決定）。",
+    "outline": "故事角色：Chris Wong（懂科技、熱情好奇、有少少調皮，有隻識講嘢嘅鸚鵡波波，暑假想去探 Jessica）；Dan（Chris 多年好友，樂觀開朗，成日幫 Chris 打氣）；Jessica（Chris 嘅外國朋友同交換生，成績好，鍾意閱讀同文化）；Ryan（高大運動型同學，好勝，成日同 Chris 鬥，內心溫柔，學識團隊合作）；Uncle Tommy（Chris 嘅英文老師兼班主任，風趣愛玩，有少少孤寒、運氣差、易心急，但係學生嘅英雄）。第三課：AI 假網站。暑假，Jessica 返咗外國外婆屋企。Chris 想去探佢，見到原價 $6800 嘅機票廣告變 $380，仲有十分鐘倒數。波波今次學 Chris 講嘢。Jessica 視像通話入面提醒 Chris 睇網址：lango-air.com 係真，lango-air.com.cheap-deal88.top 係假，後面多咗一截，好似狐狸尾，最尾嗰截（第一個斜線之前）先係網站真正嘅名。遊戲入面仲有兩個假網址：第一隻字母 l 變咗數目字 1，同埋 n 變咗 m。第二日倒數鐘又係十分鐘，即係假倒數。Uncle Tommy 自己開航空公司官方 app，查到真價 $4980。lango-air 係故事入面虛構嘅航空公司。可以請大人用警方嘅防騙視伏器查可疑網址，不過「未有記錄」唔代表一定安全。結尾：Chris 收到訊息話快啲開門，佢先打返 Jessica 本身個號碼，原來 Jessica 真係返咗嚟，外婆用官方 app 買咗真機票；Chris 同屋企人約好儲錢，聖誕去探外婆。危險訊號：平得誇張、倒數催你、網址古怪。做法：停（唔俾錢、唔打信用卡號碼）、查（逐隻字睇網址、官方 app）、問（同屋企人一齊決定）。",
     "audience": "Hong Kong primary school students (P4 to P6) in an AI-safety storytelling class; speak simple, warm, playful Cantonese, call them 同學, never 小朋友",
     "leadIns": [
       "哦，有同學舉手！等我聽下你嘅問題。",
@@ -414,5 +563,31 @@
       "多謝你！偵探隊繼續出發。",
       "希望答到你！好，繼續。"
     ]
-  }
+  },
+  "cast": [
+    {
+      "name": "Jessica",
+      "voice": "JTQTOphOVJOlKHkZadOH"
+    },
+    {
+      "name": "Dan",
+      "voice": "ShgCeIIeYNU2iTalVg6S"
+    },
+    {
+      "name": "Ryan",
+      "voice": "f2yUVfK5jdm78zlpcZ8C"
+    },
+    {
+      "name": "Chris",
+      "voice": "oLPK5w3uE6D7LozxYWCE"
+    },
+    {
+      "name": "Uncle Tommy",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    },
+    {
+      "name": "波波",
+      "voice": "oLPK5w3uE6D7LozxYWCE"
+    }
+  ]
 }

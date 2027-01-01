@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "ai-scam-story-2-deepfake",
-  "title": "AI 呃人偵探隊（二）：Tommy 老師派錢？",
+  "title": "AI 呃人偵探隊（二）：Uncle Tommy 派錢？",
   "theme": "mist",
   "visualStyle": "paper-collage",
   "eyebrow": "Lango AI 呃人偵探隊 · 第 2 課",
@@ -12,21 +12,19 @@
   "intro": {
     "title": [
       "AI 呃人偵探隊",
-      "Tommy 老師派錢？"
+      "Uncle Tommy 派錢？"
     ],
     "hl": 0,
-    "sub": "AI 可以整假片。睇清楚嘴形、眼、手指同邊位，再去官方地方問本人。",
+    "sub": "有段片，入面嘅人同我一模一樣，仲話派錢！",
     "emojis": [
-      "🎬",
-      "🧙",
-      "💰",
-      "🔍",
-      "🖐️",
-      "🦜"
+      "scene:scam2-film",
+      "scene:scam2-six",
+      "scene:scam2-loupe",
+      "scene:scam2-pocket"
     ],
     "say": [
-      "偵探隊又集合喇！我係 Tommy 老師。",
-      "今日有段片，入面嘅人好似我。但係……佢竟然派錢！一齊查下係咪真啦！"
+      "偵探隊又集合喇！我係 Uncle Tommy。",
+      "今日主角係 Ryan。佢部平板彈出一段片，片入面有個我。但係……嗰個我，竟然派錢！"
     ],
     "greetings": [
       "同學，早晨！",
@@ -39,92 +37,138 @@
       "kind": "ask",
       "warmup": true,
       "emoji": "👋",
-      "q": "同 Tommy 打聲招呼，講你個名！",
-      "ask": "偵探隊點名！撳個咪高峰，講聲早晨，再講你個名！",
-      "reveal": "好嘢，人齊喇！偵探隊出發！",
+      "q": "打聲招呼，講你個名，同最鍾意嘅運動！",
+      "ask": "偵探隊點名！撳個咪高峰，同我打聲招呼，講你個名，再講埋你最鍾意嘅運動！",
+      "reveal": "好嘢，個個都好夠力！偵探隊，出發！",
       "seconds": 15,
       "tommy": "side",
-      "bgm": "silent"
+      "bgm": "silent",
+      "open": true,
+      "scene": "scam2-hello"
     },
     {
       "kind": "fact",
-      "hook": "Ryan 平板見到咩片？",
-      "hookSay": "小息嗰陣，Ryan 拎住平板，好興奮。佢見到一段片，入面嘅人好似我！片入面講咩呢？",
+      "hook": "Uncle Tommy 派錢？",
+      "hookSay": "小息嗰陣，Ryan 喺操場練跑。佢對波鞋穿咗個窿，好想買對新嘅。突然，部平板「叮」一聲，彈出一段片！",
       "art": {
-        "scene": "scam-tommy-video"
+        "scene": "scam2-video"
       },
-      "bubble": "頭十個登入，送大獎！",
-      "say": "片入面嘅 Tommy 老師話：頭十個同學撳掣登入，就送現金同大獎！Ryan 好勝，即刻想做第一個。",
-      "why": "片叫你撳掣登入，再送大獎。",
-      "whySay": "送大獎，仲要你即刻撳掣登入。登入要打帳戶同密碼，騙徒就係想要呢啲！",
-      "card": "撳掣登入領獎？小心！",
-      "tommy": "bust",
+      "bubble": "頭十個登入，即送一千蚊！",
+      "say": "片入面嘅人好似 Uncle Tommy，佢話登入就送一千蚊。Ryan 好想做第一個。",
+      "dialogue": [
+        {
+          "speaker": "片中人",
+          "text": "各位同學，我係 Uncle Tommy！我派錢呀！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "嘩，Uncle Tommy 派錢？"
+        },
+        {
+          "speaker": "片中人",
+          "text": "頭十個同學，撳掣登入，即送一千蚊！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "Ryan，不如問下佢本人先？"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "得頭十個咋！我跑得最快，我要做第一！"
+        },
+        {
+          "speaker": "片中人",
+          "text": "快啲啦！打你個名同密碼就得！"
+        }
+      ],
+      "why": "送錢俾你，點解要你個密碼？",
+      "whySay": "Ryan 隻手指，就嚟掂到個掣喇！不過，送錢俾你，點解要你個密碼呢？你覺唔覺得，好似有啲唔妥？",
+      "card": "派錢，仲要密碼？",
+      "tommy": "off",
       "bgm": "playful",
-      "detectives": false,
-      "doIt": "雙手揸住，唔好撳！",
-      "doSay": "大家一齊，雙手揸實，唔好撳掣！好，我哋查清楚先。"
-    },
-    {
-      "kind": "fact",
-      "hook": "呢段片有咩古怪？",
-      "hookSay": "Chris 走過嚟，拎個放大鏡。佢話段片有啲古怪。你搵到幾多個？",
-      "art": {
-        "scene": "scam-deepfake-clues"
-      },
-      "bubble": "四個破綻！",
-      "say": "Chris 搵到四個破綻！一，嘴形同把聲對唔上。二，眼好耐都唔眨。三，隻手有六隻手指！四，邊位郁郁下變形。",
-      "why": "AI 假片：嘴形、眼、手指、邊位，常常有破綻。",
-      "whySay": "AI 整嘅假片叫 deepfake。佢愈整愈真，但係嘴形、眨眼、手指同邊位，好多時都會出錯。",
-      "card": "嘴形 眼 手指 邊位",
-      "tommy": "bust",
-      "bgm": "playful",
-      "detectives": false,
-      "doIt": "數一數自己幾多隻手指！",
-      "doSay": "一齊伸出一隻手，數一數：一、二、三、四、五！五隻先啱。六隻？即刻有古怪！"
+      "detectives": false
     },
     {
       "kind": "poll",
-      "q": "你覺得邊個破綻最易見？",
+      "q": "如果你係 Ryan，你會先做咩？",
       "options": [
-        "嘴形對唔上",
-        "眼唔眨",
-        "手指數目唔啱",
-        "邊位變形"
+        "即刻登入，搶頭十名",
+        "去搵 Uncle Tommy 本人問",
+        "睇真段片，搵下破綻"
       ],
-      "ask": "你覺得邊個破綻最易見？A，嘴形對唔上。B，眼唔眨。C，手指數目唔啱。D，邊位變形。",
+      "ask": "如果你係 Ryan，你會先做咩？A，即刻登入，搶頭十名。B，去搵 Uncle Tommy 本人問。C，睇真段片，搵下破綻。",
       "seconds": 20,
       "explain": [
         {
-          "emoji": "👄",
+          "emoji": "💸",
+          "scene": "scam2-p-login",
           "say": [
-            "講嘢嗰陣，嘴形應該同把聲一齊郁。",
-            "如果把聲講完，個嘴仲郁緊，就要小心。"
+            "一千蚊好吸引，邊個都會心郁郁。",
+            "但係一打密碼，騙徒就可以入你個帳戶。停一停先！"
           ]
         },
         {
-          "emoji": "👀",
+          "emoji": "🏫",
+          "scene": "scam2-p-ask",
           "say": [
-            "真人大約幾秒就會眨一次眼。",
-            "如果段片入面嘅人好耐都唔眨，可能係 AI 整嘅。"
+            "好主意！本人就喺學校，行過去問最快。",
+            "記住，要搵本人，唔好喺段片下面留言問。"
           ]
         },
         {
-          "emoji": "🖐️",
+          "emoji": "🔍",
+          "scene": "scam2-p-look",
           "say": [
-            "AI 有時畫錯手，多咗或者少咗手指。",
-            "見到手，數一數，好快就知。"
-          ]
-        },
-        {
-          "emoji": "🌀",
-          "say": [
-            "頭髮、耳仔同背景嘅邊位，有時會郁郁下變形。",
-            "望下人同背景交界嘅地方，就會見到。"
+            "好醒！假片有時會露出破綻。",
+            "不過，搵唔到破綻，都未必係真。最後都要問本人。"
           ]
         }
       ],
       "tommy": "side",
-      "bgm": "silent"
+      "bgm": "silent",
+      "thanks": "多謝各位偵探！睇下 Ryan 點做。"
+    },
+    {
+      "kind": "fact",
+      "hook": "放大鏡查片",
+      "hookSay": "就喺 Ryan 差一啲撳落去嗰陣，Chris 同 Jessica 行過嚟。Chris 手上面，拎住個放大鏡。",
+      "art": {
+        "scene": "scam2-clues"
+      },
+      "bubble": "六隻手指？！",
+      "say": "Chris 同 Jessica 幫 Ryan 睇真段片，搵到四個破綻。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "Ryan，停手！段片有啲唔妥！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "有咩唔妥？明明係 Uncle Tommy 個樣！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "你聽，把聲停咗，個嘴仲郁緊。"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "佢成分鐘，都冇眨過眼！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "一、二、三、四、五、六……六隻手指？！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "仲有，佢隻耳仔識變形！"
+        }
+      ],
+      "why": "AI 可以整假片，愈整愈真。",
+      "whySay": "呢種用 AI 整出嚟嘅假片，英文叫 deepfake。騙徒攞啲相同片俾 AI 學，就整到一個假嘅我。記住，假片愈整愈真。搵到破綻，就一定有古怪。搵唔到，都未必係真。",
+      "card": "六隻手指嘅 Uncle Tommy！",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -134,39 +178,66 @@
         "破綻"
       ],
       "hl": 2,
-      "say": "睇片查假，記住四個位。一齊睇清楚！",
-      "tommy": "bust",
+      "say": "Ryan 搵到四個破綻。我哋一齊睇真啲！",
+      "tommy": "off",
       "bgm": "warm",
       "pairs": [
         {
           "emoji": "👄",
           "home": "嘴形",
           "sentence": "嘴形同把聲對唔上。",
-          "say": "第一，嘴形。把聲同嘴形對唔上，就係破綻。",
-          "big": "嘴形"
+          "say": "第一，嘴形。把聲停咗，個嘴仲郁緊，就係破綻。",
+          "stage": {
+            "scene": "scam2-t-mouth"
+          }
         },
         {
           "emoji": "👀",
           "home": "眼",
-          "sentence": "好耐都唔眨眼，或者眼神好奇怪。",
-          "say": "第二，眼。好耐都唔眨，或者眼神怪怪哋。",
-          "big": "眼"
+          "sentence": "好耐都唔眨眼。",
+          "say": "第二，眼。我哋過幾秒，就會眨一次眼。好耐都唔眨，就好奇怪。",
+          "stage": {
+            "scene": "scam2-t-eye"
+          }
         },
         {
           "emoji": "🖐️",
           "home": "手指",
-          "sentence": "手指多咗或者少咗。",
-          "say": "第三，手指。數一數，多咗或者少咗都唔啱。",
-          "big": "手指"
+          "sentence": "多咗，或者少咗。",
+          "say": "第三，手指。AI 有時會畫錯手，多咗或者少咗手指。",
+          "stage": {
+            "scene": "scam2-t-hand"
+          }
         },
         {
           "emoji": "🌀",
           "home": "邊位",
-          "sentence": "頭髮同背景嘅邊位郁郁下變形。",
-          "say": "第四，邊位。頭髮、耳仔同背景交界嘅地方，會變形。",
-          "big": "邊位"
+          "sentence": "頭髮、耳仔郁下就變形。",
+          "say": "第四，邊位。頭髮、耳仔同背景交界嘅地方，郁下就變形。",
+          "stage": {
+            "scene": "scam2-t-edge"
+          }
         }
       ]
+    },
+    {
+      "kind": "fact",
+      "hook": "一齊玩：扮假片！",
+      "hookSay": "到你哋嚟扮假片！企喺座位旁邊，跟我做。唔方便企嘅同學，坐喺度玩都得。",
+      "art": {
+        "scene": "scam2-try"
+      },
+      "bubble": "你係真人定假片？",
+      "say": "第一招，講完嘢，個嘴繼續郁。預備，三，二，一。郁呀郁，停！第二招，瞪大對眼，五秒唔准眨。五，四，三，二，一。好，眨返！",
+      "story": true,
+      "why": "再嚟兩招！",
+      "whySay": "第三招，慢慢郁你對耳仔。郁唔到？咁就啱喇，你係真人！最後一招，用隻手，喺塊面前面慢慢掃過。真人塊面唔會花。假片呢，有時就會花晒。",
+      "doIt": "一齊大聲嗌：我係真人！",
+      "doSay": "全部都係真人，好嘢！一齊大聲嗌一次。我係真人！",
+      "card": "郁嘴、瞪眼、手掃面！",
+      "tommy": "off",
+      "bgm": "energy",
+      "detectives": false
     },
     {
       "kind": "quiz",
@@ -177,8 +248,8 @@
         "片入面嘅人着咗外套"
       ],
       "correct": 2,
-      "line": "着外套唔係破綻，嘴形、眼、手指、邊位先係。",
-      "ask": "問題嚟喇！邊樣唔係 AI 假片常見嘅破綻？A，嘴形同把聲對唔上。B，隻手有六隻手指。C，片入面嘅人着咗外套。用手機揀！",
+      "line": "着外套好平常，唔係破綻。",
+      "ask": "考下你對眼！邊樣唔係 AI 假片常見嘅破綻？A，嘴形同把聲對唔上。B，隻手有六隻手指。C，片入面嘅人着咗外套。用手機揀！",
       "reveal": "答案係 C！着外套好平常。嘴形、眼、手指同邊位，先係要留意嘅破綻。",
       "timeLimit": 20,
       "wrongLines": {
@@ -186,38 +257,54 @@
           "呢個係破綻嚟㗎！把聲同嘴形對唔上，要小心。"
         ],
         "隻手有六隻手指": [
-          "六隻手指一定係破綻！AI 有時會畫錯手。"
+          "呢個係破綻嚟㗎！AI 有時會畫錯手。"
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
-    },
-    {
-      "kind": "qa",
-      "seconds": 60,
-      "title": "問答・睇片查假",
-      "say": "第一部分完成！睇片查假有冇咩想問？撳「問 Tommy」，慢慢講。",
-      "close": "好，睇下真 Tommy 點講！",
-      "tommy": "side",
-      "bgm": "silent"
+      "bgm": "energy",
+      "scene": "scam2-q-flaw"
     },
     {
       "kind": "fact",
-      "hook": "真 Tommy 老師點講？",
-      "hookSay": "Ryan 拎住平板，走去搵真嘅 Tommy 老師。你估我會點講？",
+      "hook": "真人喺度！",
+      "hookSay": "偵探隊拎住部平板，衝去教員室，搵真嘅我。嗰陣，我正喺度數緊硬幣，諗住買個菠蘿包。",
       "art": {
-        "scene": "scam-real-tommy"
+        "scene": "scam2-real"
       },
-      "bubble": "我咁孤寒，邊會派錢呀！",
-      "say": "我反轉兩個褲袋：你睇，一個銀都冇！我點會派錢呀？Ryan 面都紅埋，Chris 就笑到碌地。",
-      "why": "見到名人或者老師派錢，去官方地方問本人。",
-      "whySay": "所以見到片入面有人派錢，唔好撳。去學校網頁、官方帳號，或者當面問本人，就最穩陣。",
-      "card": "去官方地方問本人",
-      "tommy": "bust",
+      "bubble": "我邊有咁闊佬㗎！",
+      "say": "真嘅 Uncle Tommy 反轉兩個褲袋，一個銀都冇。大家一齊舉報段假片。",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "Uncle Tommy，你係咪派緊一千蚊呀？"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "派錢？你睇，我兩個褲袋都係窿！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "咁段片入面嗰個係邊個？"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "嘩，個樣好似我！但我邊有咁闊佬㗎！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "學校網頁，都冇講過派錢喎。"
+        },
+        {
+          "speaker": "Chris",
+          "text": "即係假片！一齊舉報佢！"
+        }
+      ],
+      "why": "問本人，最穩陣。",
+      "whySay": "好彩 Ryan 冇打到密碼！我哋即刻舉報段片，再話俾全校同學知，千祈唔好撳，亦都唔好轉發。Ryan 塊面紅晒。佢話，下次，我隻手唔會跑得快過個腦喇！",
+      "card": "真 Uncle Tommy 得兩個窿",
+      "tommy": "off",
       "bgm": "playful",
-      "detectives": false,
-      "doIt": "反轉褲袋，拍拍兩下！",
-      "doSay": "一齊扮孤寒 Tommy 老師！反轉褲袋，拍兩下：一個銀都冇！哈哈！"
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -226,57 +313,108 @@
         "送禮片",
         "點做？"
       ],
-      "hl": 0,
-      "say": "見到送錢送禮嘅片，記住三步！",
-      "tommy": "bust",
+      "hl": 1,
+      "say": "見到送錢送禮嘅片，記住偵探隊三步。停、查、問！",
+      "tommy": "off",
       "bgm": "warm",
       "pairs": [
         {
           "emoji": "✋",
           "home": "停",
-          "sentence": "唔好撳片入面嘅掣，唔好登入。",
+          "sentence": "唔好撳，唔好登入。",
           "say": "第一步，停。唔好撳片入面嘅掣，唔好打帳戶同密碼。",
-          "big": "停"
+          "stage": {
+            "scene": "scam2-s-stop"
+          }
         },
         {
           "emoji": "🔍",
           "home": "查",
-          "sentence": "睇嘴形、眼、手指、邊位。",
-          "say": "第二步，查。睇下嘴形、眼、手指同邊位，有冇破綻。",
-          "big": "查"
+          "sentence": "睇破綻，再睇官方網頁。",
+          "say": "第二步，查。睇下有冇破綻，再自己去官方網頁，睇下有冇講過。",
+          "stage": {
+            "scene": "scam2-s-check"
+          }
         },
         {
-          "emoji": "🏫",
+          "emoji": "💬",
           "home": "問",
-          "sentence": "去官方網頁、官方帳號，或者當面問本人。",
-          "say": "第三步，問。去官方網頁或者官方帳號，或者當面問本人。",
-          "big": "問"
+          "sentence": "當面問本人，或者問大人。",
+          "say": "第三步，問。當面問本人，或者問屋企人同老師。",
+          "stage": {
+            "scene": "scam2-s-ask"
+          }
         }
       ]
     },
     {
       "kind": "quiz",
-      "q": "片入面有人話「撳掣登入就送大獎」，你會點做？",
+      "q": "片入面有人話「撳掣登入，即送大獎」，最好點做？",
       "options": [
         "即刻登入，搶頭十名",
-        "唔撳，去官方地方問本人",
-        "將段片轉發俾全班"
+        "唔撳，去問本人",
+        "轉發俾全班一齊攞"
       ],
       "correct": 1,
-      "line": "唔撳，去官方地方問本人。",
-      "ask": "問題嚟喇！片入面有人話「撳掣登入就送大獎」，你會點做？A，即刻登入，搶頭十名。B，唔撳，去官方地方問本人。C，將段片轉發俾全班。用手機揀！",
-      "reveal": "答案係 B！唔好撳，唔好登入。去官方網頁、官方帳號，或者當面問本人。",
+      "line": "唔撳，唔登入，去問本人。",
+      "ask": "又有片彈出嚟喇！片入面有人話「撳掣登入，即送大獎」，最好點做？A，即刻登入，搶頭十名。B，唔撳，去問本人。C，轉發俾全班一齊攞。用手機揀！",
+      "reveal": "答案係 B！唔好撳，唔好登入。去官方網頁睇，或者當面問本人。",
       "timeLimit": 20,
       "wrongLines": {
         "即刻登入，搶頭十名": [
           "一登入，騙徒就攞到你個帳戶同密碼。唔好撳，先問清楚。"
         ],
-        "將段片轉發俾全班": [
-          "轉發會令更多人中伏。先查清楚，唔好轉發。"
+        "轉發俾全班一齊攞": [
+          "好心分享，都會令全班中伏。查清楚之前，唔好轉發。"
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "scam2-q-do"
+    },
+    {
+      "kind": "fact",
+      "hook": "假 Uncle Tommy 又嚟喇！",
+      "hookSay": "過咗兩日，就係接力賽。Ryan 對波鞋雖然舊，但係佢哋四個，一棒接一棒，攞咗冠軍！就喺呢個時候，部平板又「叮」一聲。",
+      "art": {
+        "scene": "scam2-end"
+      },
+      "bubble": "今次得四隻手指！",
+      "say": "假 Uncle Tommy 又出現，Ryan 停一停，即刻識破。真 Uncle Tommy 派朱古力金幣。",
+      "dialogue": [
+        {
+          "speaker": "片中人",
+          "text": "恭喜你哋！登入領獎，送新波鞋！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "停！等我睇清楚先。咦，今次得四隻手指！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "真嗰個，就企喺你後面呀！"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "今次，我真係有嘢派。朱古力金幣！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "嘩！每人一個？Uncle Tommy，你冇事吖嘛？"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "哈哈！呢個先至係真嘅 Uncle Tommy！"
+        }
+      ],
+      "why": "真嘅禮物，唔使你個密碼。",
+      "whySay": "你睇，真嘅禮物，唔使撳掣，亦都唔使密碼！咁對爛波鞋呢？Ryan 話咗俾屋企人知，一齊儲錢買對新嘅。佢話，自己儲返嚟嗰對，跑得仲快啲！",
+      "doIt": "跟波波講：唔撳！唔登入！問本人！",
+      "doSay": "波波仲偷食咗一個添！一齊跟佢講。唔撳！唔登入！問本人！再大聲啲。唔撳！唔登入！問本人！",
+      "card": "第二單案，破咗！",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "ask",
@@ -287,14 +425,15 @@
       "seconds": 30,
       "tommy": "side",
       "bgm": "silent",
-      "answer": "嘴形對唔上、唔眨眼、手指數目唔啱、邊位變形，講到其中兩個都得。"
+      "answer": "嘴形對唔上、唔眨眼、手指數目唔啱、邊位變形，講到其中兩個都得。",
+      "scene": "scam2-a-flaws"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "最後問答",
-      "say": "第二單案完成！假片同破綻，有冇想再問？撳「問 Tommy」。",
-      "close": "多謝偵探隊！",
+      "say": "第二單案，破咗！假片同破綻，你仲想知啲咩？用手機撳「問 Uncle Tommy」。",
+      "close": "多謝偵探隊嘅問題！",
       "tommy": "full",
       "bgm": "silent"
     }
@@ -305,29 +444,33 @@
         "🎬",
         "AI",
         "可以整",
-        "假片"
+        "假片",
+        "scene:scam2-film"
       ],
       [
-        "👄",
-        "嘴形 眼",
-        "手指 邊位",
-        "留意破綻"
+        "🖐️",
+        "嘴形、眼、手指、邊位",
+        "搵下",
+        "破綻",
+        "scene:scam2-six"
       ],
       [
-        "🙅",
-        "送禮片",
-        "唔撳",
-        "唔登入"
+        "🔍",
+        "搵唔到破綻",
+        "都未必",
+        "係真",
+        "scene:scam2-loupe"
       ],
       [
-        "🏫",
-        "去官方",
-        "地方",
-        "問本人"
+        "🧙",
+        "唔撳、唔登入",
+        "去問",
+        "本人",
+        "scene:scam2-pocket"
       ]
     ],
-    "say": "今日記住：AI 可以整假片。睇嘴形、眼、手指同邊位。送禮片唔撳、唔登入，去官方地方問本人！",
-    "bye": "下一課，Chris 搵到超平機票去探 Jessica？拜拜！",
+    "say": "記住喇！AI 可以整假片。睇下嘴形、眼、手指同邊位。不過，搵唔到破綻，都未必係真。唔好撳，唔好登入，去問本人！",
+    "bye": "下一課，Chris 見到一張好平好平嘅機票。平到……連波波都尖叫！下次見，拜拜！",
     "badge": "睇片查假偵探"
   },
   "analysis": {
@@ -418,7 +561,7 @@
     "maxAnswers": 3,
     "language": "yue",
     "sttLanguage": "yue",
-    "outline": "故事角色：Chris Wong（懂科技、熱情好奇、有少少調皮，有隻識講嘢嘅鸚鵡波波，暑假想去探 Jessica）；Dan（Chris 多年好友，樂觀開朗，成日幫 Chris 打氣）；Jessica（Chris 嘅外國朋友同交換生，成績好，鍾意閱讀同文化）；Ryan（高大運動型同學，好勝，成日同 Chris 鬥，內心溫柔，學識團隊合作）；Uncle Tommy（Chris 嘅英文老師兼班主任，風趣愛玩，有少少孤寒、運氣差、易心急，但係學生嘅英雄）。第二課：AI 假片（deepfake）。Ryan 見到一段好似 Uncle Tommy 嘅片，話頭十個同學撳掣登入就送現金同大獎。Chris 搵到四個破綻：嘴形同把聲對唔上、好耐唔眨眼、六隻手指、邊位變形。真 Tommy 老師話自己孤寒，點會派錢。做法：停（唔撳、唔登入、唔打帳戶密碼）、查（睇破綻）、問（官方網頁、官方帳號、當面問本人）。唔好轉發可疑片。",
+    "outline": "故事角色：Chris Wong（懂科技、熱情好奇、有少少調皮，有隻識講嘢嘅鸚鵡波波，暑假想去探 Jessica）；Dan（Chris 多年好友，樂觀開朗，成日幫 Chris 打氣）；Jessica（Chris 嘅外國朋友同交換生，成績好，鍾意閱讀同文化）；Ryan（高大運動型同學，好勝，成日同 Chris 鬥，內心溫柔，學識團隊合作）；Uncle Tommy（Chris 嘅英文老師兼班主任，風趣愛玩，有少少孤寒、運氣差、易心急，但係學生嘅英雄）。第二課：AI 假片（deepfake）。Ryan 對波鞋穿咗窿，想買新嘅。佢部平板彈出一段好似 Uncle Tommy 嘅片，話頭十個同學撳掣登入、打名同密碼，就送一千蚊。Chris 同 Jessica 搵到四個破綻：把聲停咗個嘴仲郁、好耐唔眨眼、六隻手指、耳仔變形。佢哋去教員室問真嘅 Uncle Tommy，佢兩個褲袋都係窿，冇派錢，學校網頁亦冇講過。大家舉報段片，提醒同學唔好撳、唔好轉發。結尾：四個人接力賽攞冠軍，假 Uncle Tommy 又出現，今次得四隻手指，Ryan 即刻識破，真 Uncle Tommy 派朱古力金幣，Ryan 同屋企人一齊儲錢買波鞋。重要：假片愈整愈真，搵唔到破綻都未必係真，最後都要問本人。叫對方用手掃過塊面，假樣有時會花。做法：停（唔撳、唔登入、唔打帳戶密碼）、查（睇破綻、自己去官方網頁睇）、問（當面問本人，或者問屋企人同老師）。有懷疑可以請大人打警方防騙易熱線 18222。",
     "audience": "Hong Kong primary school students (P4 to P6) in an AI-safety storytelling class; speak simple, warm, playful Cantonese, call them 同學, never 小朋友",
     "leadIns": [
       "哦，有同學舉手！等我聽下你嘅問題。",
@@ -430,5 +573,31 @@
       "多謝你！偵探隊繼續出發。",
       "希望答到你！好，繼續。"
     ]
-  }
+  },
+  "cast": [
+    {
+      "name": "Jessica",
+      "voice": "JTQTOphOVJOlKHkZadOH"
+    },
+    {
+      "name": "Dan",
+      "voice": "ShgCeIIeYNU2iTalVg6S"
+    },
+    {
+      "name": "Ryan",
+      "voice": "f2yUVfK5jdm78zlpcZ8C"
+    },
+    {
+      "name": "Chris",
+      "voice": "oLPK5w3uE6D7LozxYWCE"
+    },
+    {
+      "name": "Uncle Tommy",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    },
+    {
+      "name": "片中人",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    }
+  ]
 }

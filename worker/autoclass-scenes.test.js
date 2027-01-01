@@ -84,7 +84,7 @@ test("the adult story pages have an act for every turn of their dialogue, and dr
 });
 
 test("every character speaking on a story card has a sprite to highlight", () => {
-  for (const id of ["hanzi-story-writing", "hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui", "hanzi-p1-04-mu", "hanzi-p1-05-kou-shou", "run-trivia-1-flying", "run-trivia-2-arms", "run-trivia-3-start", "run-trivia-4-horse", "run-trivia-5-marathon", "little-gita-1-courage-to-try", "ai-scam-story-1-voice"]) {
+  for (const id of ["hanzi-story-writing", "hanzi-p1-01-ren", "hanzi-p1-02-ri-yue", "hanzi-p1-03-shui", "hanzi-p1-04-mu", "hanzi-p1-05-kou-shou", "run-trivia-1-flying", "run-trivia-2-arms", "run-trivia-3-start", "run-trivia-4-horse", "run-trivia-5-marathon", "little-gita-1-courage-to-try", "ai-scam-story-1-voice", "ai-scam-story-2-deepfake", "ai-scam-story-3-fake-site", "ai-scam-story-4-ai-bot", "ai-scam-story-5-video-call"]) {
     const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/" + id + ".json", import.meta.url)));
     for (const card of script.scenes.filter((s) => s.dialogue)) {
       const { svg } = SCENES[card.art.scene]("sc", { at: 0, go: 1, leave: 90 });
@@ -147,18 +147,34 @@ test("a running scene's acts start when its turns do", () => {
   }
 });
 
-test("the AI scam story draws every scene and icon it names, its acts start with its turns, and its questions settle on an answer", () => {
-  const script = JSON.parse(readFileSync(new URL("../autoclass-video/lessons/ai-scam-story-1-voice.json", import.meta.url)));
-  const names = [...JSON.stringify(script).matchAll(/"scene":\s*"([^"]+)"/g)].map((m) => m[1]);
-  const icons = [...JSON.stringify(script).matchAll(/"scene:([^"]+)"/g)].map((m) => `icon-${m[1]}`);
-  assert.ok(names.length >= 18 && icons.length === 8);
-  for (const name of [...names, ...icons]) assert.equal(typeof SCENES[name], "function", name);
-  const code = readFileSync(new URL("../public/autoclass-scenes/ai-scam-1.js", import.meta.url), "utf8");
-  const lens = [...code.matchAll(/beats\(\[([\d, ]+)\]\)/g)].map((m) => m[1].split(", ").map(Number));
-  assert.deepEqual(lens, script.scenes.filter((s) => s.dialogue).map((s) => s.dialogue.map((turn) => turn.text.length)));
-  for (const quiz of script.scenes.filter((s) => s.kind === "quiz")) assert.deepEqual(Object.keys(SCENES[quiz.scene]("sc", { at: 0, go: 1, leave: 90 }).choices), quiz.options, quiz.scene);
-  // the point of the story: the caller has Jessica's voice, and the parrot has Dan's
-  const voice = Object.fromEntries(script.cast.map((c) => [c.name, c.voice]));
-  assert.equal(voice["電話把聲"], voice.Jessica);
-  assert.equal(voice["波波"], voice.Dan);
+test("the AI scam stories draw every scene and icon they name, their acts start with their turns, and their questions settle on an answer", () => {
+  const voices = [];
+  for (const [n, file] of ["ai-scam-story-1-voice", "ai-scam-story-2-deepfake", "ai-scam-story-3-fake-site", "ai-scam-story-4-ai-bot", "ai-scam-story-5-video-call"].entries()) {
+    const script = JSON.parse(readFileSync(new URL(`../autoclass-video/lessons/${file}.json`, import.meta.url)));
+    const names = [...JSON.stringify(script).matchAll(/"scene":\s*"([^"]+)"/g)].map((m) => m[1]);
+    const icons = [...JSON.stringify(script).matchAll(/"scene:([^"]+)"/g)].map((m) => `icon-${m[1]}`);
+    assert.ok(names.length >= 18 && icons.length === 8, file);
+    for (const name of [...names, ...icons]) { assert.equal(typeof SCENES[name], "function", name); assert.ok(name.includes(`scam${n + 1}-`), name); }
+    const code = readFileSync(new URL(`../public/autoclass-scenes/ai-scam-${n + 1}.js`, import.meta.url), "utf8");
+    const lens = [...code.matchAll(/beats\(\[([\d, ]+)\]\)/g)].map((m) => m[1].split(", ").map(Number));
+    assert.deepEqual(lens, script.scenes.filter((s) => s.dialogue).map((s) => s.dialogue.map((turn) => turn.text.length)), file);
+    for (const quiz of script.scenes.filter((s) => s.kind === "quiz")) assert.deepEqual(Object.keys(SCENES[quiz.scene]("sc", { at: 0, go: 1, leave: 90 }).choices), quiz.options, quiz.scene);
+    voices.push(Object.fromEntries(script.cast.map((c) => [c.name, c.voice])));
+  }
+  // the point of the stories: the false caller sounds like the real person, and the parrot repeats its owner of the day
+  const [one, two, three, , five] = voices;
+  assert.equal(one["電話把聲"], one.Jessica);
+  assert.equal(one["波波"], one.Dan);
+  assert.equal(two["片中人"], two["Uncle Tommy"]);
+  assert.equal(three["波波"], three.Chris);
+  assert.equal(five["畫面校長"], five["真校長"]);
+  assert.equal(five["波波"], five["Uncle Tommy"]);
+});
+
+test("nothing in an AI scam scene is timed before the scene starts", () => {
+  for (const [name, make] of Object.entries(SCENES).filter(([k]) => /^(icon-)?scam[1-5]-/.test(k))) {
+    const { lines } = make("sc", { at: 0, go: 1, leave: 90 });
+    assert.ok(!/\}, -[\d.]+\);/.test(lines), name);
+    assert.ok(!/NaN|undefined/.test(lines), name);
+  }
 });

@@ -65,7 +65,7 @@ export const tileFloor = (color) => `<path d="M14 160 H226" stroke="${color}" st
 
 // ---- Shared by lessons 2 to 5 -----------------------------------------------------------------------------------------------------
 // Who lights up when a child speaks (autoclass-scene-frame.html looks for this name): for a child who is not a cast sprite here.
-export const talks = (p, name, inner) => `<g><defs><pattern id="${p}-pose-${name}" width="1" height="1"/></defs><g>${inner}</g></g>`;
+export const talks = (p, name, inner) => `<g><defs><pattern id="${p}-pose-${name.toLowerCase()}" width="1" height="1"/></defs><g>${inner}</g></g>`;
 // A small classmate in a paper cut, walking on the spot; feet at (x, y), `s` 1 is about 150 tall.
 export const tot = (p, key, x, y, s, { shirt = "#54ADF4", hair = "#3b2a22", skin = "#f7d3b5", at = 0, flag = "" } = {}) => `<style>@keyframes ${p}-tb{from{transform:translate(0px,0px) rotate(-4deg)}50%{transform:translate(0px,-7px) rotate(0deg)}to{transform:translate(0px,0px) rotate(4deg)}}@keyframes ${p}-ta{from{transform:rotate(34deg)}to{transform:rotate(-34deg)}}@keyframes ${p}-tz{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}#${p}-${key} .tb{animation:${p}-tb .42s ease-in-out ${-at}s infinite alternate}#${p}-${key} .ta{animation:${p}-ta .42s ease-in-out ${-at}s infinite alternate}#${p}-${key} .tz{animation:${p}-tz .42s ease-in-out ${-at}s infinite alternate}@media (prefers-reduced-motion:reduce){#${p}-${key} *{animation:none!important}}</style>
   <g id="${p}-${key}"><g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="2" cy="1" rx="34" ry="6" fill="#3C2814" opacity="0.25"/><g class="tb"><g filter="url(#${p}-paperF)">
