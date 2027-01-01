@@ -34,6 +34,7 @@ export class LiveLessonPlayer {
   caption = "";
   // The character saying it in a scene of several ("" is Tommy).
   speaker = "";
+  speakerTurn = 0;
   scene = 0;
   scenes = 0;
   private skips: ((sentence: string) => boolean) | null = null; // which sentences are left out: those about answering on the phones
@@ -110,6 +111,16 @@ export class LiveLessonPlayer {
       } else if (Array.isArray(v)) v.forEach(walk);
       else if (v && typeof v === "object") Object.values(v).forEach(walk);
     };
+    // These are nested inside scene SVGs, so the normal lesson walk cannot find them.
+    if (Platform.OS === "web" && this.lessonId.startsWith("run-trivia-")) {
+      for (const actor of ["dan", "chris", "ryan", "jessica"]) {
+        walk(`/assets/autoclass/story-poses/${actor}-run.webp`);
+        if (actor !== "dan") walk(`/assets/autoclass/ai-scam/kid-${actor}.webp`);
+      }
+      walk("/assets/autoclass/story-poses/tommy.webp");
+      walk("/assets/autoclass/ai-scam/bg-classroom.webp");
+      if (this.lessonId.startsWith("run-trivia-1-")) walk("/assets/autoclass/ai-scam/bg-corridor.webp");
+    }
     for (const b of beats) {
       walk(b.view);
       b.marks?.forEach((m) => walk(m.view));
@@ -432,6 +443,7 @@ export class LiveLessonPlayer {
       start += sizes[c];
       const urls = recorded?.text === chunk.text.trim() ? [Autoclass.lessonMediaUrl(this.origin, recorded.url)] : await this.voiceUrls(chunk.text);
       if (!live()) return false;
+      this.speakerTurn = c;
       this.setCaption(Autoclass.captionText(chunk, this.view), chunk.speaker);
       // A line in several voices: the share of the chunk is the piece's place plus how far into it.
       for (const [k, url] of urls.entries()) {

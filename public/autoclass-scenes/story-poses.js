@@ -13,19 +13,19 @@ const poses = {
 };
 
 const frameBox = (frame) => frame + " 0 1 1";
-export function sprite(p, name, height, flip = false, initial = 0) {
-  const size = poses[name].length;
+export function sprite(p, name, height, flip = false, initial = 0, extra = null) {
+  const size = poses[name].length + (extra?.length || 0);
   const top = name === "vivana" ? -height / 2 : -height;
   // Paint just one cell. A nested SVG would include the entire strip in
   // getBBox(), moving the character's rotation pivot when the frame changes.
   const id = `${p}-pose-${name}`;
-  const url = `/assets/autoclass/story-poses/${name}.${name === "vivana" ? "svg" : "webp"}`;
+  const url = `/assets/autoclass/story-poses/${name}${extra ? "-run" : ""}.${name === "vivana" ? "svg" : "webp"}`;
   return `<defs><pattern id="${id}" width="1" height="1" viewBox="${frameBox(initial)}"><image href="${url}" width="${size}" height="1"/></pattern></defs>
     <rect x="${-height / 2}" y="${top}" width="${height}" height="${height}" fill="url(#${id})"${flip ? ' transform="scale(-1 1)"' : ""}/>`;
 }
 
-export function pose(lines, p, name, at, action) {
-  const index = poses[name].indexOf(action);
+export function pose(lines, p, name, at, action, extra = []) {
+  const index = poses[name].concat(extra).indexOf(action);
   if (index < 0) throw new Error(`Unknown pose for ${name}: ${action}`);
   lines.push(`tl.set("#${p}-pose-${name}", { attr: { viewBox: "${frameBox(index)}" } }, ${+at.toFixed(2)});`);
 }

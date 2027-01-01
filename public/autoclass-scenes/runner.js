@@ -64,7 +64,7 @@ export function jointsAt(gait, f) {
 const ART = "/assets/autoclass/ai-scam";
 const CAST = {
   ryan: { img: "kid-ryan", ar: 345 / 620, cx: 182, hw: 184, chin: 322, top: "#d23a2c", cuff: "#2c4f8f", skin: "#f0a05f", leg: "#25262c", shin: "#25262c", shoe: "#8a4a2b", trim: "#4fd6c4" },
-  dan: { strip: "dan", cell: 3, img: "", ar: 1, cx: 342, hw: 150, chin: 288, top: "#c9c653", cuff: "#1d4f52", skin: "#f7cdb4", leg: "#1f5f5b", shin: "#1f5f5b", shoe: "#9a5a28", bib: "#1f5f5b" },
+  dan: { strip: "dan-run", cell: 3, img: "", ar: 1, cx: 342, hw: 150, chin: 288, top: "#c9c653", cuff: "#1d4f52", skin: "#f7cdb4", leg: "#1f5f5b", shin: "#1f5f5b", shoe: "#9a5a28", bib: "#1f5f5b" },
   jessica: { img: "kid-jessica", ar: 315 / 620, cx: 177, hw: 176, chin: 276, top: "#8fc4e8", cuff: "#f6c9bb", skin: "#f6c9bb", leg: "#f6c9bb", shin: "#f6c9bb", shoe: "#6f4a36", skirt: "#3f6f9f", hair: "#d4738c" },
   chris: { img: "kid-chris", ar: 319 / 620, cx: 175, hw: 176, chin: 280, top: "#a52634", cuff: "#ffffff", skin: "#f7cdb4", leg: "#39415f", shin: "#39415f", shoe: "#2c3250", tail: "#ffffff", sleeve: "#ffffff" },
   // Grown-up runners with a drawn head (chin at 0, 0): one from an old black and white film, the same man in colour, and one from today.
@@ -114,7 +114,7 @@ export function head(p, id, c) {
   if (c.draw) return `<g transform="translate(3 6)"><g stroke="${CREAM}" stroke-width="10" stroke-linejoin="round">${c.draw}</g>${c.draw}</g>`;
   const k = HEAD / c.chin, w = 680 * c.ar, x = c.cx - c.hw;
   const pic = c.strip
-    ? `<pattern id="${id}-hp" width="1" height="1" viewBox="${c.cell} 0 1 1"><image href="/assets/autoclass/story-poses/${c.strip}.webp" width="4" height="1"/></pattern><rect width="680" height="680" fill="url(#${id}-hp)"/>`
+    ? `<pattern id="${id}-hp" width="1" height="1" viewBox="${c.cell} 0 1 1"><image href="/assets/autoclass/story-poses/${c.strip}.webp" width="9" height="1"/></pattern><rect width="680" height="680" fill="url(#${id}-hp)"/>`
     : `<image href="${ART}/${c.img}.webp" width="${r2(w)}" height="680"/>`;
   return `<defs><clipPath id="${id}-hc"><path d="M${x} -6 H${c.cx + c.hw} V${c.chin - 96} Q${c.cx + c.hw * 0.8} ${c.chin + 2} ${c.cx} ${c.chin + 4} Q${c.cx - c.hw * 0.8} ${c.chin + 2} ${x} ${c.chin - 96}Z"/></clipPath>
     <filter id="${id}-hf" filterUnits="userSpaceOnUse" x="${x - 30}" y="-36" width="${2 * c.hw + 70}" height="${c.chin + 80}" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="11" result="fat"/><feFlood flood-color="${CREAM}"/><feComposite in2="fat" operator="in" result="edge"/><feGaussianBlur in="fat" stdDeviation="6"/><feOffset dx="6" dy="11" result="off"/><feFlood flood-color="#3C2814" flood-opacity="0.3"/><feComposite in2="off" operator="in" result="shade"/><feMerge><feMergeNode in="shade"/><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>

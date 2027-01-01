@@ -19,10 +19,10 @@ const LOOP = 8; // seconds between replays of a card's action
 export const loops = (t, from, every = LOOP) => Math.max(0, Math.min(8, Math.floor((t.leave - from) / every)));
 
 // A cast member in the paper look with a pose strip, the feet at (x, y), h tall.
-export function who(p, name, x, y, h, flip = false, initial = 0) {
+export function who(p, name, x, y, h, flip = false, initial = 0, extra = null) {
   const actor = name.startsWith("tommy") ? "tommy" : name;
   const id = q(p, name).slice(1);
-  return `<g transform="translate(${x} ${y})"><g id="${id}">${paper(p, sprite(p, actor, h, flip, initial))}${emotes(id, h)}</g></g>`;
+  return `<g transform="translate(${x} ${y})"><g id="${id}">${paper(p, sprite(p, actor, h, flip, initial, extra))}${emotes(id, h)}</g></g>`;
 }
 
 // ---- Characters --------------------------------------------------------------------------------------------------

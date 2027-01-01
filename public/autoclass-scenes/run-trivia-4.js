@@ -1,8 +1,7 @@
-import { pose } from "./story-poses.js";
-import { KIT, who, iconOf } from "./hanzi-kai.js";
+import { KIT, iconOf } from "./hanzi-kai.js";
 import { outdoor, cloud, sun, tree, loop, words, beats, again, bits, fling, streaks, rush } from "./hanzi-p1-props.js";
 import { runner } from "./runner.js";
-import { RED, PURPLE, BLUE, PINK, GREEN, GOLD, to, from, set, b, puff, plain, ground, nod, tileFloor, talks, panel, palm } from "./run-trivia-props.js";
+import { pose, who, RED, PURPLE, BLUE, PINK, GREEN, GOLD, to, from, set, b, puff, plain, ground, nod, tileFloor, talks, panel, palm } from "./run-trivia-props.js";
 // Running trivia, lesson 4: 「人同馬跑，邊個贏？」 (lessons/run-trivia-4-horse.json). Chris is the lead: he races the pony 棉花糖 up a
 // hill, and stops for it when the heat is too much. Bobo the parrot has something to say at the start and at the end.
 //   run4-hello    Bobo rides in on the pony            run4-hot, run4-sweaty, run4-pony   three cards: ten drops of sweat
@@ -96,7 +95,7 @@ function offScene(p, t) {
   from(L, `#${p}-go1`, "x: 150", `x: 240, duration: 1.6, ease: "sine.inOut"`, T[5]);
   pose(L, p, "jessica", T[5] + 1, "show"); hop(L, q(p, "jessica"), T[5] + 1, 24, 3);
   again(t, T[5] + 4, 3.6, (at, k) => { flap(L, p, at, 9); to(L, `#${p}-go1`, `x: ${k % 2 ? 240 : 170}, duration: 2.6, ease: "sine.inOut"`, at); if (k % 2) pop(L, `#${p}-home`, at); else to(L, `#${p}-home`, "opacity: 0, duration: 0.3", at); pose(L, p, "jessica", at, k % 2 ? "ready" : "show"); }, 14);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 3: thirty-odd kilometres ---------------------------------------------------------------------------------------------------------
@@ -134,7 +133,7 @@ function yearsScene(p, t) {
   to(L, `#${p}-r1`, `x: 60, duration: 1.4, ease: "sine.inOut"`, T[4]); emote(L, q(p, "jessica"), "love", T[4] + 1);
   pose(L, p, "jessica", END, "show"); pop(L, `#${p}-wb`, END + 0.6); hop(L, `${q(p, "jessica")}, #${p}-wb`, END + 1, 26, 3); pose(L, p, "dan", END, "stretch");
   again(t, END + 4, 4, (at) => YEARS.forEach((_, i) => hop(L, `#${p}-y${i}, #${p}-n${i}`, at + i * 0.18, 14, 1)), 14);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 5: a wet hand and a dry hand ---------------------------------------------------------------------------------------------------------------
@@ -203,16 +202,25 @@ function togetherScene(p, t) {
     <g id="${p}-bt">${tree(`${p}-big`, 300, 440, 1.5)}<ellipse cx="330" cy="470" rx="230" ry="26" fill="#3c6b2e" opacity="0.28"/></g>
     <g id="${p}-arch" opacity="0"><path d="M700 190 V470 M930 210 V520" stroke="#8a5a34" stroke-width="14" stroke-linecap="round"/><path d="M688 176 L944 200 V268 L688 240Z" fill="#ffffff"/>${words(816, 238, 52, "終點", HOT)}</g>
     <g id="${p}-pt">${pony(p, "pq", 360, 486, 0.98, { gait: "tired" })}${heat(p, "ht", 330, 240, HOT)}</g><g id="${p}-pk" opacity="0">${pony(p, "pw", 420, 486, 0.98, { gait: "walk" })}</g><g id="${p}-ps" opacity="0">${pony(p, "pz", 420, 486, 0.98)}</g>
-    <g id="${p}-pail" opacity="0">${paper(p, `<path d="M508 436 H592 L580 502 H520Z" fill="#8f9bb8"/>`)}<ellipse cx="550" cy="438" rx="42" ry="10" fill="${WET}"/></g>
+    <g id="${p}-pail" opacity="0">${paper(p, `<path d="M521 451 H579 L574 502 H526Z" fill="#316399"/>`)}<ellipse cx="550" cy="451" rx="29" ry="7" fill="${WET}"/></g>
     <g id="${p}-wk" opacity="0">${runner(p, "w0", "jessica", 190, 500, 0.72, { gait: "walk", dur: 1.15 })}${runner(p, "w2", "dan", 790, 500, 0.72, { gait: "walk", dur: 1.15, at: 0.5 })}${runner(p, "w1", "chris", 620, 508, 0.78, { gait: "walk", dur: 1.15, at: 0.25 })}</g>
-    ${who(p, "jessica", 110, 510, 206)}${who(p, "chris", 690, 512, 222)}${who(p, "dan", 900, 510, 200, false, 3)}
+    ${who(p, "jessica", 110, 510, 206)}${who(p, "chris", 672, 512, 254, false, 4)}${who(p, "dan", 900, 510, 200, false, 3)}
     <g id="${p}-tw" opacity="0">${paper(p, `<path d="M236 300 Q290 286 350 302 L346 352 Q290 338 240 352Z" fill="#8fd0f0"/>`)}</g>${bits(p, "sw", 360, 330, 10, { water: true, size: 11 })}${bits(p, "sp", 560, 300, 22, { size: 15 })}<!--rain-->
     <g id="${p}-ap" opacity="0">${basket}</g><g id="${p}-fly" opacity="0"><g transform="translate(830 424) scale(1.1)">${parrot(p)}</g></g>${b(p, "say", 880, 226, 196, 866, "一齊啦！", 40, "#E6F7D9")}`);
   drawOn(L, p, t);
   ["jessica", "chris", "dan"].forEach((w, i) => breathe(L, q(p, w), t.at + i * 0.2, t, 1.5 + i * 0.1));
   // 1. water; 2. a wet towel
-  pose(L, p, "chris", g, "point"); from(L, `#${p}-pail`, "opacity: 0, x: 150", `opacity: 1, x: 0, duration: 0.8, ease: "power1.out"`, g + 1.4); hop(L, q(p, "chris"), g + 1.2, 18, 1);
-  pose(L, p, "jessica", T[1], "show"); from(L, q(p, "jessica"), "x: 0", `x: 70, duration: 0.8, ease: "power1.inOut"`, T[1]);
+  from(L, q(p, "chris"), "scaleY: 0.96", "scaleY: 1, transformOrigin: '50% 100%', duration: 0.21, repeat: 3, yoyo: true", g - 0.35);
+  pose(L, p, "chris", g + 0.55, "worry");
+  pose(L, p, "chris", g + 1.9, "water");
+  to(L, q(p, "chris"), "x: -48, duration: 0.55, ease: 'power2.out'", g + 1.75);
+  // The bucket leaves his hands and lands under the pony's muzzle.
+  pose(L, p, "chris", g + 3.15, "worry");
+  from(L, `#${p}-pail`, "opacity: 1, y: -132, x: 16", "opacity: 1, y: 0, x: 0, duration: 0.36, ease: 'power1.inOut'", g + 3.15);
+  to(L, q(p, "chris"), "x: 0, duration: 0.5", g + 3.5);
+  pose(L, p, "chris", T[2] + 0.5, "clap");
+  pose(L, p, "jessica", T[2] + 0.8, "wave");
+  pose(L, p, "jessica", T[1], "invite"); from(L, q(p, "jessica"), "x: 0", `x: 70, duration: 0.8, ease: "power1.inOut"`, T[1]);
   from(L, `#${p}-tw`, "opacity: 0, y: -90", `opacity: 1, y: 0, duration: 0.5, ease: "power2.out"`, T[1] + 0.8); from(L, `#${p}-tw`, "x: -24", `x: 34, duration: 0.4, yoyo: true, repeat: 5, ease: "sine.inOut"`, T[1] + 1.3); fling(L, p, "sw", T[1] + 1.4, 10, 130); fling(L, p, "sw", T[1] + 2.4, 10, 130);
   // 3. better
   to(L, `#${p}-pt, #${p}-tw`, "opacity: 0, duration: 0.3", T[2] + 0.2); to(L, `#${p}-ps`, "opacity: 1, duration: 0.3", T[2] + 0.2); hop(L, `#${p}-ps`, T[2] + 0.6, 20, 2); to(L, `#${p}-ps`, "opacity: 0, duration: 0.15", T[3] + 0.6); to(L, `#${p}-pk`, "opacity: 1, duration: 0.15", T[3] + 0.6); to(L, `#${p}-pk`, "opacity: 0, duration: 0.15", END); to(L, `#${p}-ps`, "opacity: 1, duration: 0.15", END);
@@ -229,7 +237,7 @@ function togetherScene(p, t) {
   set(L, q(p, "dan"), "x: 110", END); set(L, `${q(p, "chris")}-e-love`, "opacity: 0", END);
   pop(L, `#${p}-ap`, END + 0.3); from(L, `#${p}-fly`, "opacity: 1, x: 300, y: -240", `x: 0, y: 0, duration: 1, ease: "power1.out"`, END + 0.4); flap(L, p, END + 0.4, 13); pop(L, `#${p}-say`, END + 1.4);
   again(t, END + 3.4, 3.4, (at, k) => { flap(L, p, at, 9); hop(L, q(p, ["chris", "jessica", "dan"][k % 3]), at, 24, 2); emote(L, q(p, ["jessica", "dan", "chris"][k % 3]), "love", at + 0.3, at + 2.4); }, 14);
-  return { svg: svg.replace("<!--rain-->", rainbow), lines: L.join("\n") };
+  return { turnTimes: T, svg: svg.replace("<!--rain-->", rainbow), lines: L.join("\n") };
 }
 const STOPRED = "#e0393e";
 

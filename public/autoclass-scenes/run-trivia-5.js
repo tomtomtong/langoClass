@@ -1,8 +1,7 @@
-import { pose } from "./story-poses.js";
-import { KIT, who, iconOf } from "./hanzi-kai.js";
+import { KIT, iconOf } from "./hanzi-kai.js";
 import { loop, words, beats, again, bits, fling, ring, open } from "./hanzi-p1-props.js";
 import { runner } from "./runner.js";
-import { RED, PURPLE, BLUE, PINK, GOLD, to, from, set, b, css, track, plain, ground, nod, tot, TOTS, panel } from "./run-trivia-props.js";
+import { pose, who, RED, PURPLE, BLUE, PINK, GOLD, to, from, set, b, css, track, plain, ground, nod, tot, TOTS, panel } from "./run-trivia-props.js";
 // Running trivia, lesson 5: 「馬拉松點解要跑 42.195 公里？」 (lessons/run-trivia-5-marathon.json). Uncle Tommy is the lead: an old film
 // (black and white, all greys) tells the story of the 1908 marathon, and at the end the children walk its last 195 metres with him.
 //   run5-hello    the projector runs                  run5-start, run5-finish, run5-measure   three cards: the odd bit
@@ -53,7 +52,7 @@ function helloScene(p, t) {
   again(t, g, 11, (at) => {
     pose(L, p, "tommy", at + 0.2, "present"); hop(L, q(p, "tommy"), at + 0.2, 18, 2); pop(L, `#${p}-say`, at + 0.5);
     pop(L, `#${p}-say2`, at + 2.6);
-    [["ryan", "approve"], ["jessica", "show"], ["dan", "stretch"], ["chris", "cheer"]].forEach(([w, a], i) => { pose(L, p, w, at + 2.5 + i * 0.2, a); hop(L, q(p, w), at + 2.5 + i * 0.2, 22, 2); });
+    [["ryan", "wave"], ["jessica", "invite"], ["dan", "clap"], ["chris", "clap"]].forEach(([w, a], i) => { pose(L, p, w, at + 2.5 + i * 0.2, a); hop(L, q(p, w), at + 2.5 + i * 0.2, 22, 2); });
     pose(L, p, "tommy", at + 5, "magic");
     [["ryan", "boast"], ["jessica", "ready"], ["dan", "clap"], ["chris", "look"], ["tommy", "teach"]].forEach(([w, a]) => pose(L, p, w, at + 9, a));
     to(L, `#${p}-say, #${p}-say2`, "opacity: 0, duration: 0.3", at + 9.5);
@@ -77,7 +76,7 @@ function reelScene(p, t) {
   pose(L, p, "chris", T[4], "look"); hop(L, q(p, "chris"), T[4], 24, 2); emote(L, q(p, "chris"), "wow", T[4] + 0.2, T[5] + 1);
   pose(L, p, "dan", T[5], "stretch"); pose(L, p, "jessica", T[5], "show"); ["ryan", "jessica", "dan", "chris"].forEach((w, i) => hop(L, q(p, w), T[5] + 0.4 + i * 0.15, 24, 3));
   again(t, T[5] + 4, 3.2, (at, k) => { from(L, `#${p}-plus`, "scale: 1, transformOrigin: '50% 50%'", "scale: 1.14, duration: 0.25, yoyo: true, repeat: 3", at); pose(L, p, "chris", at, k % 2 ? "think" : "point"); }, 14);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 3: three signs -----------------------------------------------------------------------------------------------------------------------------------
@@ -119,16 +118,16 @@ function routeScene(p, t) {
   // 3. down, up, and down again; 4. five times
   to(L, `#${p}-back`, "opacity: 0, duration: 0.1", T[2]); to(L, `#${p}-down`, "opacity: 1, duration: 0.1", T[2]);
   const fall = (at, up) => { from(L, `#${p}-dn`, `rotation: 0, svgOrigin: "400 ${YG}"`, `rotation: 82, duration: 0.4, ease: "power2.in"`, at); if (up) to(L, `#${p}-dn`, `rotation: 0, duration: 0.55, ease: "power1.out"`, at + 0.9); };
-  fall(T[2], true); fall(T[2] + 1.8, true); pose(L, p, "dan", T[2], "rest"); shake(L, q(p, "dan"), T[2] + 0.3, 7);
+  fall(T[2], true); fall(T[2] + 1.8, true); pose(L, p, "dan", T[2], "shrug"); pose(L, p, "chris", T[2], "worry");
   pose(L, p, "chris", T[3], "point"); [0, 1, 2, 3, 4].forEach((i) => pop(L, `#${p}-n${i}`, T[3] + 0.1 + i * 0.42)); fall(T[3] + 0.6, false);
   // 5. helped over the line
   to(L, `#${p}-down`, "opacity: 0, duration: 0.15", T[4]); from(L, `#${p}-help`, `opacity: 1, x: 400, y: ${YG}`, `x: 760, duration: 3.6, ease: "none"`, T[4]);
   [0, 1, 2, 3, 4].forEach((i) => to(L, `#${p}-n${i}`, "opacity: 0, duration: 0.2", T[4] + 0.2)); pose(L, p, "jessica", T[4], "show");
   // 6. did he win?
-  pose(L, p, "ryan", T[5], "oops"); emote(L, q(p, "ryan"), "q", T[5] + 0.1); pop(L, `#${p}-qm`, T[5] + 0.4);
+  pose(L, p, "ryan", T[5], "think"); emote(L, q(p, "ryan"), "q", T[5] + 0.1); pop(L, `#${p}-qm`, T[5] + 0.4);
   loop(L, `#${p}-qm`, "rotation: -8, transformOrigin: '50% 50%'", "rotation: 8", T[5] + 1, t, 0.8);
   again(t, T[5] + 4, 6, (at, k) => { from(L, `#${p}-help`, `opacity: 1, x: 300, y: ${YG}`, `x: 760, duration: 4.6, ease: "none"`, at); pose(L, p, "chris", at, k % 2 ? "think" : "look"); }, 9);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 5: 17 seconds --------------------------------------------------------------------------------------------------------------------------------------------------
@@ -202,7 +201,7 @@ function placesScene(p, t) {
 const lady = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-62 0 Q-40 -96 -22 -128 H24 Q40 -96 66 0Z" fill="${G.pale}" stroke="${CREAM}" stroke-width="6"/><path d="M-40 -10 Q0 -30 44 -10" stroke="${G.mid}" stroke-width="6" fill="none"/><path d="M-24 -126 Q-28 -176 0 -178 Q28 -176 26 -126Z" fill="${G.mid}" stroke="${CREAM}" stroke-width="5"/><path d="M18 -158 L66 -128" stroke="${G.mid}" stroke-width="16" stroke-linecap="round"/><circle cx="2" cy="-208" r="30" fill="${G.light}" stroke="${CREAM}" stroke-width="5"/><path d="M-30 -212 Q-34 -248 2 -248 Q36 -246 33 -216 Q12 -234 -30 -212Z" fill="${G.dark}"/><path d="M-24 -240 L-22 -272 L-8 -256 L4 -280 L16 -256 L30 -270 L28 -238Z" fill="${G.pale}" stroke="${G.dark}" stroke-width="3"/><circle cx="12" cy="-208" r="3.8" fill="${G.ink}"/><path d="M8 -194 q7 6 13 0" stroke="${G.ink}" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
 function lastScene(p, t) {
   const { L, g } = start(t);
-  const T = beats([15, 15, 25, 22, 12, 24]).map((s) => s + g), END = T[5] + 2.4;
+  const T = beats([15, 15, 25, 22, 12, 24]).map((s) => s + g), END = T[5] + 1.4;
   const marks = Array.from({ length: 9 }, (_, i) => `<path d="M${i * 220 - 100} 436 h74 M${i * 220 + 10} 494 h104" stroke="#f3a48f" stroke-width="7" stroke-linecap="round"/>`).join("");
   const svg = shell(p, `${track(p).replace(`id="${p}-bg"`, `id="${p}-bg2"`)}<g id="${p}-mk">${marks}</g>
     <g id="${p}-arch" opacity="0"><path d="M800 210 V480 M1030 232 V520" stroke="#8a5a34" stroke-width="14" stroke-linecap="round"/><path d="M788 196 L1044 220 V288 L788 260Z" fill="#ffffff"/>${words(916, 258, 52, "終點", "#e0393e")}</g>
@@ -227,12 +226,13 @@ function lastScene(p, t) {
   // 5, 6. over the line: the cup is for him
   from(L, `#${p}-arch`, "opacity: 1, x: 520", `x: 0, duration: ${r2(END - T[4])}, ease: "none"`, T[4]);
   to(L, `#${p}-wk`, "opacity: 0, duration: 0.2", END); [["ryan", 800], ["jessica", 150], ["dan", 960], ["chris", 310]].forEach(([w, x]) => { const x0 = KIDS.find(([n]) => n === w)[1]; set(L, q(p, w), `x: ${x - x0}, scale: 1.18, transformOrigin: '50% 100%'`, END - 0.1); to(L, q(p, w), "opacity: 1, duration: 0.2", END); });
-  [["ryan", "approve"], ["jessica", "show"], ["dan", "stretch"], ["chris", "cheer"]].forEach(([w, a]) => pose(L, p, w, END, a)); pose(L, p, "tommy", END + 0.4, "magic"); to(L, `#${p}-tg`, "rotation: 0, duration: 0.3", END + 0.3);
+  [["ryan", "wave"], ["jessica", "invite"], ["dan", "clap"], ["chris", "clap"]].forEach(([w, a]) => pose(L, p, w, END, a));
+  pose(L, p, "tommy", END + 0.4, "magic"); pose(L, p, "jessica", END + 1.1, "clap"); pose(L, p, "dan", END + 1.36, "stretch"); to(L, `#${p}-tg`, "rotation: 0, duration: 0.3", END + 0.3);
   from(L, `#${p}-cup`, "opacity: 0, y: 260, scale: 0.3, transformOrigin: '50% 50%'", `opacity: 1, y: 0, scale: 1, duration: 0.9, ease: "back.out(1.6)"`, END + 0.5);
   open(L, p, "r", END + 1, 6, 1); fling(L, p, "sp", END + 1, 22, 340, 1.3); const rainbow = confetti(p, L, END + 1, 44);
   loop(L, `#${p}-cup`, "rotation: -5, transformOrigin: '50% 90%'", "rotation: 5", END + 1.6, t, 0.8);
   again(t, END + 4, 3.2, (at, k) => { hop(L, q(p, ["dan", "jessica", "ryan", "chris"][k % 4]), at, 24, 2); fling(L, p, "sp", at, 22, 300); emote(L, q(p, ["jessica", "ryan", "chris", "dan"][k % 4]), "love", at + 0.3, at + 2.4); pose(L, p, "tommy", at, k % 2 ? "magic" : "present"); }, 14);
-  return { svg: svg.replace("<!--rain-->", rainbow), lines: L.join("\n") };
+  return { turnTimes: T, svg: svg.replace("<!--rain-->", rainbow), lines: L.join("\n") };
 }
 
 // ---- Icons -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

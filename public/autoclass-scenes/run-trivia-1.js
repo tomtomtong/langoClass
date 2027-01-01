@@ -1,8 +1,7 @@
-import { pose } from "./story-poses.js";
-import { KIT, who, iconOf } from "./hanzi-kai.js";
+import { KIT, iconOf } from "./hanzi-kai.js";
 import { cloud, loop, words, beats, again, bits, fling, ring, open, wash, light } from "./hanzi-p1-props.js";
 import { runner, jointsAt } from "./runner.js";
-import { RED, PURPLE, BLUE, PINK, GREEN, GOLD, to, from, set, b, css, track, camera, tablet, snap, lens, print, prints, swap, puff, gapMark, plain, ground, horse, coil, arrow, nod, tileFloor } from "./run-trivia-props.js";
+import { pose, who, RED, PURPLE, BLUE, PINK, GREEN, GOLD, to, from, set, b, css, track, camera, tablet, snap, lens, print, prints, swap, puff, gapMark, plain, ground, horse, coil, arrow, nod, tileFloor } from "./run-trivia-props.js";
 // Running trivia, lesson 1: 「跑步係咪飛緊？」 (lessons/run-trivia-1-flying.json). Ryan is the lead: his photo of Dan running
 // shows both feet off the ground, Jessica thinks he changed it, and Chris's slow motion settles it.
 //   run-hello    Ryan runs in and leaves footprints; everyone says hello
@@ -32,7 +31,7 @@ function helloScene(p, t) {
     if (!k) prints(L, p, "fp", 7, at + 0.45, 0.24);
     swap(L, `#${p}-rr`, q(p, "ryan"), at + 2.1);
     fling(L, p, "pf", at + 2.1, 9, 80, 0.6);
-    pose(L, p, "ryan", at + 2.1, "approve");
+    pose(L, p, "ryan", at + 2.1, "wave");
     hop(L, q(p, "ryan"), at + 2.3, 26, 2);
     pop(L, `#${p}-say`, at + 2.4);
     pop(L, `#${p}-say2`, at + 4);
@@ -83,18 +82,23 @@ function photoScene(p, t) {
   pillIn(L, `#${p}-real`, T[2] + 0.2);
   pose(L, p, "ryan", T[2], "oops");
   shake(L, `${q(p, "ryan")}, #${p}-camera`, T[2] + 0.1, 9);
-  // 4. Dan runs on the spot to show it
-  pose(L, p, "dan", T[3], "stretch");
-  hop(L, q(p, "dan"), T[3] + 0.1, 16, 4);
+  // Dan points to himself, then opens both hands. Ryan puts down his camera to think.
+  pose(L, p, "dan", T[3], "self");
+  pose(L, p, "dan", T[3] + 1, "shrug");
+  to(L, `#${p}-camera`, "opacity: 0, y: 22, duration: 0.3", T[3] + 0.4);
+  pose(L, p, "ryan", T[3] + 0.8, "think");
   // 5. Jessica is firm; 6. Ryan will find proof
-  pose(L, p, "jessica", T[4], "ready");
+  pose(L, p, "jessica", T[4], "shrug");
   emote(L, q(p, "jessica"), "wow", T[4] + 0.1, T[5]);
   to(L, `#${p}-real`, "opacity: 0, duration: 0.2", T[5]);
-  pose(L, p, "ryan", T[5], "approve");
-  hop(L, `${q(p, "ryan")}, #${p}-camera`, T[5] + 0.1, 32, 2);
+  pose(L, p, "ryan", T[5], "idea");
+  hop(L, q(p, "ryan"), T[5] + 0.05, 20, 1);
+  to(L, q(p, "ryan"), "x: -36, duration: 0.34, ease: 'power2.out'", T[5] + 0.68);
+  pose(L, p, "jessica", T[5] + 0.7, "listen");
+  pose(L, p, "ryan", T[5] + 1.2, "point");
   pillIn(L, `#${p}-find`, T[5] + 0.3);
   again(t, T[5] + 3, 3.2, (at, k) => { from(L, `#${p}-ph`, "rotation: -2", `rotation: ${k % 2 ? -5 : 3}, duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut"`, at); pose(L, p, "jessica", at, k % 2 ? "ready" : "think"); from(L, `#${p}-gap`, "opacity: 1", "opacity: 0.3, duration: 0.4, yoyo: true, repeat: 3", at + 0.4); }, 12);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 3: the first question --------------------------------------------------------------------------------------------------
@@ -154,14 +158,14 @@ function slowmoScene(p, t) {
   pillIn(L, `#${p}-up`, T[3] + 1.1);
   open(L, p, "r", T[3] + 0.9, 4);
   fling(L, p, "sp", T[3] + 1, 18, 220);
-  pose(L, p, "ryan", T[3], "approve");
+  pose(L, p, "ryan", T[3], "proof");
   hop(L, q(p, "ryan"), T[3] + 0.3, 36, 3);
   // 5. Jessica is sorry; 6. it is all right
   pose(L, p, "jessica", T[4], "think");
   emote(L, q(p, "jessica"), "wow", T[4] + 0.1, T[4] + 1.6);
   to(L, q(p, "jessica"), `x: -190, duration: 1.1, ease: "power1.inOut"`, T[4] + 2);
   hop(L, q(p, "jessica"), T[4] + 2, 10, 2);
-  pose(L, p, "jessica", T[5] - 0.6, "show");
+  pose(L, p, "jessica", T[5] - 0.6, "listen");
   emote(L, q(p, "ryan"), "love", T[5] + 0.2);
   emote(L, q(p, "jessica"), "love", T[5] + 0.8);
   hop(L, q(p, "ryan"), T[5] + 0.2, 22, 2);
@@ -171,7 +175,7 @@ function slowmoScene(p, t) {
   hop(L, `${q(p, "chris")}, #${p}-pad, ${q(p, "dan")}`, T[5] + 1.1, 24, 3);
   // Then the box reads the frames in turn: a foot down, up, down, up, up.
   again(t, T[5] + 5, 5.5, (at) => [0, 1, 2, 3, 1].forEach((i, k) => to(L, `#${p}-box`, `x: ${X(i) - X(0)}, duration: 0.35, ease: "power2.inOut"`, at + k * 1)), 9);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 5: try it ----------------------------------------------------------------------------------------------------------------
@@ -298,7 +302,7 @@ function posterScene(p, t) {
   pose(L, p, "jessica", T[4], "show");
   hop(L, q(p, "jessica"), T[4], 46, 3);
   emote(L, q(p, "jessica"), "love", T[4] + 0.2);
-  pose(L, p, "ryan", T[5], "approve");
+  pose(L, p, "ryan", T[5], "proof");
   from(L, `#${p}-head`, `opacity: 0, y: -160, rotation: -7`, `opacity: 1, y: 0, rotation: 0, duration: 0.6, ease: "bounce.out"`, T[5] + 1.6);
   pose(L, p, "chris", T[5] + 1.8, "cheer");
   TEAM.forEach((w, i) => hop(L, q(p, w), T[5] + 2 + i * 0.1, 34, 3));
@@ -308,7 +312,7 @@ function posterScene(p, t) {
   from(L, `#${p}-hung`, `y: -360`, `y: 0, duration: 0.8, ease: "back.out(1.1)"`, END + 0.2);
   TEAM.forEach((w, i) => { set(L, `${q(p, w)}-e-love`, "opacity: 0", END); pose(L, p, w, END, { chris: "look", jessica: "ready", dan: "clap", ryan: "boast" }[w]); });
   again(t, END + 3, 4, (at, k) => { const w = TEAM[(k * 2 + 1) % 4]; hop(L, q(p, w), at, 22, 2); pose(L, p, "jessica", at, k % 2 ? "ready" : "show"); pose(L, p, "dan", at + 1, k % 2 ? "clap" : "stretch"); }, 16);
-  return { svg: svg.replace("<!--rain-->", paperRain), lines: L.join("\n") };
+  return { turnTimes: T, svg: svg.replace("<!--rain-->", paperRain), lines: L.join("\n") };
 }
 
 // ---- Icons for the opening tiles and the closing rows -----------------------------------------------------------------------------------
