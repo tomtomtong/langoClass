@@ -746,4 +746,5 @@ export const AI_SCAM_SCENES = {
 export const BOOK_A = {
   INK, CREAM, FONT, COLS, SKIN, r2, yoyos, ink, tint, drawOn, emotes, room, page, paper, who, q, breathe, hop, tilt, lean, talk, shake,
   walkIn, emote, pop, fade, bob, bubble, pill, pillIn, burst, confetti, tick, redX, sparkle, heart, parrot, flap, shell, start,
+  phone, screen, face, wave, pulseWave, magnifier, stopHand, lockIcon, keyIcon,
 };
