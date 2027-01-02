@@ -30,10 +30,8 @@ import { playCountdownTick, playGoChime, playHandBell } from "./audio/sfx";
 import { doApplianceStep } from "./applianceFrame.ts";
 import { FAMILY } from "./family.ts";
 import { useHostSession } from "./HostSession.tsx";
-import { fetchLessonScript } from "./lessonScript.ts";
+import { openLesson, SOON_SCENES } from "./lessonWarm.ts";
 
-// At home a lesson starts once its opening and this many scenes are ready.
-const SOON_SCENES = 2;
 const RESULT_HOLD_MS = 1500;
 // Solo: "heard you!" or how the sentence went, before the lesson goes on.
 const SOLO_HEARD_MS = 2200;
@@ -261,30 +259,38 @@ export function useAutoclass({
   const { user, origin } = useHostSession();
   const teacher = useRef(user);
   teacher.current = lessonOrigin === origin ? user : null;
+  // Start waits for the opening and the first scenes; the rest comes in while they play. A failure never blocks it.
+  // A class also gets every line its results pages may say; at home only those already recorded.
+  const readying = useRef(0);
+  const getReady = useCallback(() => {
+    const run = ++readying.current;
+    const current = () => run === readying.current;
+    setPrepare(0);
+    void player
+      .prepare(
+        { from: firstScene.current, scenes: SOON_SCENES, results: !FAMILY ? "all" : solo ? undefined : "recorded" },
+        (done, total) => current() && setPrepare(Math.min(99, Math.floor((done / Math.max(1, total)) * 100))),
+        () => !current()
+      )
+      .catch(() => {})
+      .finally(() => current() && setPrepare(null));
+  }, [player, solo]);
   useEffect(() => {
     let alive = true;
     setStatus("loading");
     // The lesson plays from its script (no video): the virtual player walks its scenes.
-    fetchLessonScript(lessonOrigin, lessonId, teacher.current)
-      .then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.message || `No lesson "${lessonId}".`);
+    openLesson(lessonOrigin, lessonId, teacher.current)
+      .then(({ data, player: early }) => {
         if (!alive) return;
         const live = Autoclass.liveLesson(data, { solo });
-        player.load(lessonOrigin, data, live);
+        player.load(lessonOrigin, data, live, early);
         if (solo) player.setTimeline(live, (sentence) => Autoclass.isPhoneOnly(sentence, canSpeak.current));
         payload.current = data;
         firstScene.current = Autoclass.playingScene(data.script?.scenes, place.current, solo);
         setLecture(false);
         setLesson(live.lesson);
         setStatus("ready");
-        // Start waits for this; a failure never blocks it. A class gets the whole lesson first (a school's network
-        // may drop halfway), at home only its first scenes.
-        setPrepare(0);
-        void player
-          .prepare((done, total) => alive && setPrepare(Math.min(99, Math.floor((done / Math.max(1, total)) * 100))), () => !alive, FAMILY ? { from: firstScene.current, scenes: SOON_SCENES, results: !solo } : undefined)
-          .catch(() => {})
-          .finally(() => alive && setPrepare(null));
+        getReady();
       })
       .catch((err) => {
         if (!alive) return;
@@ -293,8 +299,9 @@ export function useAutoclass({
       });
     return () => {
       alive = false;
+      readying.current += 1;
     };
-  }, [lessonOrigin, lessonId, player, solo]);
+  }, [lessonOrigin, lessonId, player, solo, getReady]);
 
   // Interactive, or a lecture: chosen before Start, for this class only.
   const chooseLecture = useCallback(
@@ -304,9 +311,10 @@ export function useAutoclass({
       player.setTimeline(live, on ? Autoclass.isPhoneTask : null);
       setLesson(live.lesson);
       setLecture(on);
+      getReady(); // other lines may come first now; what is here already is not fetched again
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [player]
+    [player, getReady]
   );
 
   const watch = useCallback(() => emit("start_next_exercise", { exercise: Autoclass.watchExercise(lesson) }).catch(() => {}), [emit, lesson]);
@@ -1812,5 +1820,5 @@ export function useAutoclass({
   // The scene of the script that is on, from how the player counts them.
   const placeAt = useCallback((scene: number) => (scene < firstScene.current ? -1 : Autoclass.scriptScene(payload.current?.script?.scenes, scene, solo)), [solo]);
 
-  return { placeAt, fromStart: () => !firstScene.current, lesson, error, status, prepare, reading, live, result, totals, tally, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, lecture, chooseLecture, pickHands, finishWriting, start, skip, togglePause, stop };
+  return { cover: payload.current?.cover || "", placeAt, fromStart: () => !firstScene.current, lesson, error, status, prepare, reading, live, result, totals, tally, paused, poll, tutor: tutorCard, hands, group, retryGroup: joinGroup, lecture, chooseLecture, pickHands, finishWriting, start, skip, togglePause, stop };
 }

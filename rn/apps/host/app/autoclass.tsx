@@ -23,6 +23,7 @@ import { useAutoclass, type GroupView, type Live, type PollView, type ResultView
 import { useLessonLook } from "../src/useLessonLook.ts";
 import { useLiveBgm, useLiveCaption, useLiveLessonPlayer, useLiveSceneNumber, useLiveSpeaker } from "../src/liveLessonPlayer.ts";
 import { LiveScene } from "../src/LiveScene.tsx";
+import { LessonOpening, OpeningSwap } from "../src/LessonOpening.tsx";
 import { SoloHeard, SoloMicCard, SoloTalk, talkText } from "../src/SoloTalk.tsx";
 import { SoloWrite } from "../src/SoloWrite.tsx";
 import { AdultLook, CastActor, CastPhoto, SERIF, useAdultLook, useCoachPose } from "../src/AdultLesson.tsx";
@@ -139,7 +140,8 @@ export function LessonStage({
   useKeepAwake();
   const { t } = useI18n();
   const { tokens: hostTokens } = useStyles();
-  // An upright iPad: no room beside Start for the linked places (they are in Settings too).
+  const { course } = useHostSession();
+  // An upright iPad: no room beside the lecture switch for the linked places (they are in Settings too).
   const narrow = useWindowDimensions().width < 1000;
   // One player on a phone on its side: the buttons go left and right of the stage (src/SoloPhone.tsx).
   const phone = usePhoneScreen() && !!solo;
@@ -235,8 +237,9 @@ export function LessonStage({
   // The microphone is asked for before a lesson with something to say.
   const asksMic = !!solo && solo.mic !== "on" && solo.mic !== "off" && !!ac.lesson?.cues.some((cue) => ["ask", "speak"].includes(Autoclass.cueKind(cue)));
   const startsAlone = !!solo && !asksMic && seated && !upright && ac.status === "ready" && ac.prepare == null;
+  const byItself = startsAlone && !!(globalThis as any).navigator?.userActivation?.hasBeenActive;
   useEffect(() => {
-    if (startsAlone && (globalThis as any).navigator?.userActivation?.hasBeenActive) void ac.start();
+    if (byItself) void ac.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startsAlone]);
 
@@ -255,15 +258,41 @@ export function LessonStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ac.status]);
 
-  if (ac.status === "loading" || ac.status === "error") {
+  if (ac.status === "error") {
     return (
       <Screen title={t("host.autoclass")} onBack={onLeave}>
-        <Body tone={ac.status === "error" ? "wrong" : "muted"} live>
-          {ac.status === "error" ? ac.error : t("host.autoclassLoading")}
+        <Body tone="wrong" live>
+          {ac.error}
         </Body>
       </Screen>
     );
   }
+
+  // Before the lesson: its cover, and the loading bar that becomes Start (src/LessonOpening.tsx). The same page is up
+  // while the script is still on its way, with what the course list said of the lesson.
+  const listed = course?.lessonId === lessonId ? course : null;
+  const opening = ac.status === "loading" || ac.status === "ready";
+  const openingPage = (
+    <LessonOpening
+      title={ac.lesson?.title || listed?.name || ""}
+      cover={listed?.banner || ac.cover}
+      percent={ac.status === "loading" ? 0 : ac.prepare}
+      origin={lessonOrigin}
+      disabled={!seated}
+      byItself={byItself || (!!solo && !opening)}
+      onStart={asksMic ? undefined : ac.start}
+    />
+  );
+  if (ac.status === "loading")
+    return (
+      <LessonShell title={listed?.name || t("host.autoclass")} look={look} origin={lessonOrigin} onStop={leave} stopBody={solo ? t("play.soloStopBody") : undefined} bottom={null} phone={phone ? { left: null, right: null } : null}>
+        <>
+          <OpeningSwap opening page={openingPage}>
+            {null}
+          </OpeningSwap>
+        </>
+      </LessonShell>
+    );
 
   const lesson = ac.lesson!;
   if (end && ac.status === "ended") return <>{end({ totals: ac.totals, tally: ac.tally, practice: practice?.url || "", stop: ac.stop })}</>;
@@ -282,7 +311,7 @@ export function LessonStage({
   // A character's words are already on the story's own strip (LiveScene).
   const subtitle = ac.status === "playing" && look.subtitles && !speaker ? caption : "";
 
-  // Only what the teacher can use now: Start, then Pause while Tommy teaches, Skip while the class answers.
+  // Only what the teacher can use now: Pause while Tommy teaches, Skip while the class answers. Start is on the stage.
   let bottom;
   if (ac.status === "ready")
     bottom = (
@@ -296,16 +325,6 @@ export function LessonStage({
             )}
           </View>
         )}
-        <LessonButton
-          icon="play"
-          label={ac.prepare == null ? t("host.autoclassStart") : t("host.autoclassPreparing", { pct: ac.prepare })}
-          onPress={ac.start}
-          disabled={ac.prepare != null || !seated || asksMic}
-          main
-          wide={!narrow}
-          preferred
-          testID="lesson-start"
-        />
         <View style={{ flex: 1, minWidth: 0, alignItems: "flex-end" }}>
           {/* A lecture is for a teacher in front of a class. */}
           {!FAMILY && (
@@ -356,9 +375,7 @@ export function LessonStage({
         <>
           {live && stripLeft != null && !live.everyone ? <RailClock left={stripLeft} /> : <View />}
           {talks && <RailRecord talk={solo.talk} />}
-          {ac.status === "ready" ? (
-            <RailButton icon="play" label={ac.prepare == null ? t("host.autoclassStart") : `${ac.prepare}%`} onPress={ac.start} disabled={ac.prepare != null || !seated || asksMic} main testID="lesson-start" />
-          ) : goesOn ? (
+          {goesOn ? (
             <RailButton icon="play" label={t("host.autoclassGoOn")} onPress={ac.skip} main testID="lesson-go-on" />
           ) : (
             canSkip && <RailButton icon="skip" label={t("host.autoclassSkip")} onPress={ac.skip} testID="lesson-skip" />
@@ -399,12 +416,14 @@ export function LessonStage({
         </>
       ) : (
         <>
-          <LiveScene
-            player={player}
-            origin={lessonOrigin}
-            qaLeft={qaLeft}
-            own={solo && { talks: solo.mic === "on", open: solo.open && ac.status === "question" && ac.live?.phase === "mc", chosen: solo.chosen, onPick: solo.answer }}
-          />
+          <OpeningSwap opening={opening} page={openingPage}>
+            <LiveScene
+              player={player}
+              origin={lessonOrigin}
+              qaLeft={qaLeft}
+              own={solo && { talks: solo.mic === "on", open: solo.open && ac.status === "question" && ac.live?.phase === "mc", chosen: solo.chosen, onPick: solo.answer }}
+            />
+          </OpeningSwap>
           {ac.poll && (solo ? <HandsBoard poll={{ ...ac.poll, picked: solo.poll.myVote ?? undefined }} onPick={solo.poll.vote} waiting={!solo.poll.poll} /> : <PollBoard poll={ac.poll} onPick={ac.pickHands} />)}
           {solo && ac.status === "question" && ac.live?.phase === "spell" && <SoloSpell room={solo.spell} origin={lessonOrigin} />}
           {solo && ac.status === "question" && ac.live?.phase === "machine" && <SoloWrite room={solo.pad} onFinish={ac.finishWriting} />}

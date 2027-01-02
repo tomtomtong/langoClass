@@ -25,7 +25,7 @@ export type LiveVoice = { key?: string; url?: string; cached?: boolean; parts?: 
 // chunk's recording under `voices`, with the pause in ms after it. A line not in `chunks` is one chunk.
 // In a scene of several characters each chunk is one turn: `speaker`, and the text starts with "[speaker] ".
 export type LiveChunk = { text: string; pause: number; speaker?: string };
-export type LivePayload = { id: string; script: any; scenePictures?: string[]; voices?: Record<string, LiveVoice>; chunks?: Record<string, LiveChunk[]>; tommyVideo?: string | null };
+export type LivePayload = { id: string; script: any; scenePictures?: string[]; voices?: Record<string, LiveVoice>; chunks?: Record<string, LiveChunk[]>; tommyVideo?: string | null; cover?: string | null };
 
 export type LiveStep = { chip: string; tone: string; name: string; emoji: string; think: string; def: string; quote: string; shown: number };
 // "Say it with me" under a teaching pair: `lead` then the word in bold (or the chant alone).

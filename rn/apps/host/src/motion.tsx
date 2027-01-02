@@ -11,7 +11,7 @@ const POP = Easing.bezier(0.34, 1.56, 0.64, 1);
 
 let reduced = false;
 let checked = false;
-function useReducedMotion() {
+export function useReducedMotion() {
   const [value, setValue] = useState(reduced);
   useEffect(() => {
     if (!checked) {
