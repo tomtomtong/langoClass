@@ -203,8 +203,10 @@ export default function Waiting() {
   );
 }
 
-// Who has just joined: their names pop in, and a line says so for a few seconds.
+// Who has just joined: a chime, their names pop in, and a line says so for a few seconds.
+const JOIN_CHIME_MS = 1000;
 function useJoins(rows: LobbyRow[]) {
+  const chimedAt = useRef(0);
   const seen = useRef<Set<string> | null>(null);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string[] | null>(null);
@@ -213,6 +215,11 @@ function useJoins(rows: LobbyRow[]) {
     const next = newlyJoined(rows, seen.current);
     seen.current = next.seen;
     if (!next.keys.length) return;
+    // One chime at a time: a whole class scanning in together is not thirty on top of each other.
+    if (Date.now() - chimedAt.current > JOIN_CHIME_MS) {
+      chimedAt.current = Date.now();
+      playEffect("joined");
+    }
     setFresh(new Set(next.keys));
     setNotice(next.keys.map((k) => rows.find((r) => r.key === k)?.name || ""));
     const timer = setTimeout(() => setNotice(null), 4000);

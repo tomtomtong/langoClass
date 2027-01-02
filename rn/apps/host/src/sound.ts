@@ -20,6 +20,7 @@ const FADE_PER_TICK = 0.2 / 7; // about 700 ms from full to silent, in 100 ms st
 export const EFFECTS = {
   loginSuccess: { src: "/assets/soundeffect/login_success.mp3", trim: 0.38 },
   loginFail: { src: "/assets/soundeffect/login_fail.mp3", trim: 0.37 },
+  joined: { src: "/assets/soundeffect/login_success.mp3", trim: 0.5 },
   startSession: { src: "/assets/soundeffect/Start.mp3", trim: 1 },
   letsGo1: { src: "/assets/soundeffect/uncletommy_letsgo_1.mp3", trim: 0.39 },
   letsGo2: { src: "/assets/soundeffect/uncletommy_letsgo_2.mp3", trim: 0.6 },
