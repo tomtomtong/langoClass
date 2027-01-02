@@ -15,7 +15,7 @@ const scenes = {
   sci5: ["dan ryan jessica", "bg-bedroom kid-dan kid-jessica kid-ryan"],
 };
 
-// The machine lessons draw the first four poses of each child only (lab-props.js), so they need the short strips.
+// Machine stories share the extended child poses with running. Tommy keeps his original strip.
 const machines = {
   lab1: ["dan jessica tommy", "bg-playroom"],
   lab2: ["ryan chris tommy", ""],
@@ -30,7 +30,7 @@ export function scenePictures(script) {
   const machine = machines[/^(lab[1-4]|wash|drum)-/.exec(first)?.[1]];
   if (machine) {
     return [
-      ...machine[0].split(" ").map((actor) => `/assets/autoclass/story-poses/${actor}.webp`),
+      ...machine[0].split(" ").map((actor) => `/assets/autoclass/story-poses/${actor}${actor === "tommy" ? "" : "-run"}.webp`),
       ...machine[1].split(" ").filter(Boolean).map((prop) => `/assets/autoclass/ai-scam/${prop}.webp`),
     ];
   }

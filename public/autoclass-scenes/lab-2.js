@@ -25,10 +25,10 @@ const s1 = tale("lab2-s1", (p) => `${pitch(p)}${vending(p, "v", 560, 506, 1.06, 
   m.loop("far", "x: 0", "x: 40", m.t.at, 8); m.every(m.t.at, 2.2, (a) => [0, 1, 2].forEach((i) => m.from(`sw${i}`, "opacity: 1, y: 0", "opacity: 0, y: 60, duration: 0.8", a + i * 0.25)), 5); m.pill("hot", m.t.at + 0.4); m.to("cn", "x: 296, y: 0, scale: 0.4, transformOrigin: '50% 50%', opacity: 0, duration: 0.6", m.t.at + 1.5 > m.g ? m.g : m.t.at + 1.5);
   m.off("hot", T[0] + 0.6); m.pose("ryan", T[0], "oops"); m.hop("ryan", T[0], 20, 2); m.pill("st", T[0] + 0.8); m.ring("r", T[0] + 0.8, 4); m.jolt("v-st", T[0] + 0.6, 9, 7);
   m.pose("chris", T[1], "point"); m.hop("chris", T[1], 16, 2); m.ring("r", T[1] + 0.8, 4);
-  m.pose("ryan", T[2], "rush"); m.from("ryan", "x: 0", `x: 70, duration: 0.3, yoyo: true, repeat: 1`, T[2] + 0.7); m.jolt("v", T[2] + 0.9, 11, 2.4); m.off("st", T[2] + 0.5);
-  m.pop("h", T[3]); m.pill("tip", T[3] + 0.8); m.to("v", `rotation: -9, transformOrigin: "0% 100%", duration: 0.5, ease: "power2.out"`, T[3] + 0.4); m.to("v", `rotation: 0, duration: 0.5, ease: "bounce.out"`, T[3] + 1.4); m.pose("ryan", T[3] + 0.5, "oops"); m.feel("ryan", "wow", T[3] + 0.5, T[4] + 1); m.pose("chris", T[3], "look");
+  m.pose("ryan", T[2], "boast"); m.from("ryan", "x: 0", `x: 70, duration: 0.3, yoyo: true, repeat: 1`, T[2] + 0.7); m.jolt("v", T[2] + 0.9, 11, 2.4); m.off("st", T[2] + 0.5);
+  m.pop("h", T[3]); m.pill("tip", T[3] + 0.8); m.to("v", `rotation: -9, transformOrigin: "0% 100%", duration: 0.5, ease: "power2.out"`, T[3] + 0.4); m.to("v", `rotation: 0, duration: 0.5, ease: "bounce.out"`, T[3] + 1.4); m.pose("ryan", T[3] + 0.5, "oops"); m.feel("ryan", "wow", T[3] + 0.5, T[4] + 1); m.pose("chris", T[3], "worry");
   m.off("tip h", T[4]); m.pose("tommy", T[4], "present"); m.hop("tommy", T[4], 18, 2); m.pill("in", T[4] + 0.8);
-  m.feel("ryan", "q", T[5] + 0.6, T[6]); m.pose("ryan", T[5], "boast");
+  m.feel("ryan", "q", T[5] + 0.6, T[6]); m.pose("ryan", T[5], "think");
   m.pose("tommy", T[6] + 0.8, "magic"); m.every(T[6] + 1.4, 5, (a) => { m.from("ry", "opacity: 0", "opacity: 0.5, duration: 0.2, yoyo: true, repeat: 5", a); m.to("ryan", "scale: 0.35, transformOrigin: '50% 100%', duration: 1.1, ease: 'back.in(1.4)'", a + 0.3); m.to("ryan", "scale: 1, duration: 0.5, ease: 'back.out(2)'", a + 3.6); m.jolt("v-st", a + 2.4, 5, 6); }, 15);
 });
 // Inside the slot: a chute, a pair of scales, a gauge ring, a kicker.
@@ -43,7 +43,7 @@ const s2 = tale("lab2-s2", (p) => `<g id="${p}-bg"><rect x="-60" y="-60" width="
   m.to("rw", "x: 260, y: 164, duration: 1.6, ease: 'power1.in'", T[0]); m.to("cn", "x: 412, y: 276, duration: 1.3, ease: 'power1.in'", T[0]); m.to("cn", "rotation: 720, transformOrigin: '50% 50%', duration: 1.3", T[0]); m.pose("ryan", T[0], "approve");
   chat(m, "rb", T[1], 2.4); m.shake("rw", T[1], 5); m.pop("big", T[1] + 0.8); m.from("gg", "scaleX: 1, transformOrigin: '50% 50%'", "scaleX: 0.42, duration: 0.5, yoyo: true, repeat: 1", T[1] + 0.6); m.to("sc", "y: 10, duration: 0.2, yoyo: true, repeat: 3", T[1] + 1.8);
   chat(m, "rb", T[2], 1.8); m.off("big", T[2]); m.pill("ok", T[2] + 0.3); m.stars("sp", T[2] + 0.3, 16, 220); m.to("cn", "x: 640, y: 290, duration: 0.5, ease: 'power1.in'", T[2] + 1.2); m.to("cn", "x: 770, y: 380, opacity: 0, duration: 0.4", T[2] + 1.7); m.jolt("bx", T[2] + 2, 7, 3);
-  m.off("ok", T[3]); m.to("rw", "x: 518, y: 366, duration: 0.8, ease: 'power1.inOut'", T[3] - 0.4); m.pose("ryan", T[3] + 0.3, "boast"); m.on("qm", T[3] + 0.6); m.bob("qm", T[3] + 0.6, 10, 0.4); m.off("qm", T[4]);
+  m.off("ok", T[3]); m.to("rw", "x: 518, y: 366, duration: 0.8, ease: 'power1.inOut'", T[3] - 0.4); m.pose("ryan", T[3] + 0.3, "think"); m.on("qm", T[3] + 0.6); m.bob("qm", T[3] + 0.6, 10, 0.4); m.off("qm", T[4]);
   chat(m, "rb", T[4], 1.9); m.pill("no", T[4] + 0.2); m.to("sc", "y: -12, duration: 0.2, yoyo: true, repeat: 5", T[4]); m.pose("ryan", T[4] + 0.3, "oops"); m.feel("ryan", "wow", T[4] + 0.3, T[5]);
   m.off("no", T[5]); const fly = (a) => { m.from("kk", "x: 0", "x: -60, duration: 0.15, yoyo: true, repeat: 1", a); m.to("rw", "x: 900, y: 70, duration: 0.9, ease: 'power2.out'", a + 0.15); m.from("rw", "rotation: 0, transformOrigin: '50% 50%'", "rotation: 720, duration: 0.9", a + 0.15); }; m.pill("fl", T[5] + 0.3); fly(T[5]);
   m.every(T[6] + 1, 5.4, (a) => { m.to("rw", "x: 260, y: 164, duration: 0.01", a); m.to("rw", "x: 518, y: 366, duration: 0.9, ease: 'power1.in'", a + 0.1); m.to("sc", "y: -12, duration: 0.2, yoyo: true, repeat: 3", a + 1.2); m.pill("no", a + 1.2); chat(m, "rb", a + 1.2, 1); m.off("no", a + 2.4); fly(a + 2.5); }, 14);
@@ -61,9 +61,9 @@ const s3 = tale("lab2-s3", (p) => { const sp = spiral(p, "sp", 120, 220, 760, GA
   m.pill("q", T[0] + 0.7); m.pose("ryan", T[0], "boast"); m.feel("ryan", "q", T[0] + 0.6, T[1]);
   m.off("q", T[1]); chat(m, "rb", T[1], 2); m.pill("one", T[1] + 0.3); turn(T[1] + 0.6); m.from("row", "x: 0", "x: 20, duration: 0.5, yoyo: true, repeat: 1", T[1] + 0.6);
   m.off("one", T[2]); chat(m, "rb", T[2], 2.2); m.pill("nb", T[2] + 1.2); m.to("bm", "opacity: 0.3, duration: 0.15, yoyo: true, repeat: 7", T[2]);
-  m.pose("ryan", T[3], "rush"); m.hop("ryan", T[3], 14, 2); m.ring("r", T[3] + 0.4, 4); m.pill("stk", T[3] + 0.5); m.jolt("kf", T[3] + 0.4, 9, 4);
+  m.pose("ryan", T[3], "point"); m.hop("ryan", T[3], 14, 2); m.ring("r", T[3] + 0.4, 4); m.pill("stk", T[3] + 0.5); m.jolt("kf", T[3] + 0.4, 9, 4);
   m.off("stk nb", T[4]); chat(m, "rb", T[4], 1.5); m.pill("ag", T[4] + 0.2); m.pose("ryan", T[4], "approve");
-  m.off("ag", T[5]); m.pose("ryan", T[5], "rush"); m.from("rw", "x: 0", "x: 26, duration: 0.2, yoyo: true, repeat: 5", T[5]); m.jolt("kf", T[5], 15, 6); m.still("kf", T[5] + 1.3);
+  m.off("ag", T[5]); m.pose("ryan", T[5], "boast"); m.from("rw", "x: 0", "x: 26, duration: 0.2, yoyo: true, repeat: 5", T[5]); m.jolt("kf", T[5], 15, 6); m.still("kf", T[5] + 1.3);
   const E = T[6] - 0.9; turn(E, 1); m.to("row", `x: ${GAP}, duration: 1, ease: "none"`, E); m.to("kf", `x: 270, rotation: 70, transformOrigin: "50% 50%", duration: 0.8, ease: "none"`, E + 0.2); m.from("kf", "y: 0", `y: 330, duration: 0.8, ease: "power2.in"`, E + 0.4); m.to("bm", "opacity: 0, duration: 0.05", E + 0.9); m.to("bm", "opacity: 1, duration: 0.05", E + 1.3); m.stars("st", E + 0.95, 18, 240); m.pill("ok", E + 1.1); chat(m, "rb", E + 1.1, 1.6); m.hop("ryan", E + 1.4, 24, 3); m.pose("ryan", E + 1.4, "approve");
   m.every(E + 5, 5.5, (a) => { m.to("row", "x: 0, duration: 0.01", a - 0.3); m.to("kf", "x: 0, y: 0, rotation: 0, duration: 0.01", a - 0.3); turn(a, 1); m.to("row", `x: ${GAP}, duration: 1, ease: "none"`, a); m.to("kf", `x: 270, rotation: 70, duration: 0.8, ease: "none"`, a + 0.2); m.from("kf", "y: 0", `y: 330, duration: 0.8, ease: "power2.in"`, a + 0.4); m.to("bm", "opacity: 0, duration: 0.05", a + 0.9); m.to("bm", "opacity: 1, duration: 0.05", a + 1.3); m.stars("st", a + 0.95, 18, 240); }, 13);
 });
@@ -74,11 +74,11 @@ const s4 = tale("lab2-s4", (p) => `${pitch(p)}${vending(p, "v", 420, 506, 1.06)}
   m.loop("far", "x: 0", "x: 40", m.t.at, 8); m.set("big", "scale: 0.34, svgOrigin: '660 512'", m.t.at); m.jolt("v", m.t.at + 0.4, 9, 2);
   m.from("cn", "x: -230, y: -60, rotation: 0, transformOrigin: '50% 50%'", `x: 0, y: 0, rotation: 360, duration: 0.7, ease: "bounce.out"`, m.t.at + 1); m.from("big", "x: -300, y: -50", `x: -10, y: 0, duration: 0.8, ease: "bounce.out"`, m.t.at + 1.4 > m.g - 0.9 ? m.g - 0.9 : m.t.at + 1.4); m.loop("v-fl", "scaleY: 1, transformOrigin: '50% 0%'", "scaleY: 0.3", m.t.at + 0.9, 0.3, m.t.at + 2.2);
   m.pill("out", T[0]); m.pose("chris", T[0], "point"); m.hop("chris", T[0], 22, 2); m.pill("ry2", T[0] + 1.6); m.feel("chris", "wow", T[0] + 1.4, T[1] + 1);
-  m.off("out ry2", T[1]); m.pose("ryan", T[1], "rush"); m.hop("ryan", T[1], 40, 4);
+  m.off("out ry2", T[1]); m.pose("ryan", T[1], "oops"); m.hop("ryan", T[1], 40, 4);
   m.pose("tommy", T[2], "magic"); m.hop("tommy", T[2], 16, 2); m.from("ry", "opacity: 0", "opacity: 0.5, duration: 0.2, yoyo: true, repeat: 7", T[2] + 0.2); m.to("big", "scale: 1, x: 0, duration: 0.7, ease: 'back.out(2.2)'", T[2] + 1.3); m.stars("pf", T[2] + 1.3, 9, 200); m.stars("sp", T[2] + 1.4, 20, 280); m.pill("big2", T[2] + 1.4);
   m.off("big2", T[3]); m.pose("ryan", T[3], "boast"); m.to("cn", "y: -60, duration: 0.3, yoyo: true, repeat: 1", T[3] + 0.4); [0, 1, 2].forEach((i) => m.pop(`m${i}`, T[3] + 1.6 + i * 0.25)); m.pill("chg", T[3] + 2);
   m.pose("chris", T[4], "think"); m.feel("chris", "q", T[4] + 0.8, T[5]); m.pose("tommy", T[4], "present");
-  m.off("chg m0 m1 m2", T[5]); m.pose("ryan", T[5], "approve"); ["u0", "u1", "u2"].forEach((k, i) => m.pop(k, T[5] + 0.4 + i * 0.25)); m.pose("chris", T[5] + 0.5, "cheer"); m.pill("ch", T[6] - 0.2); shower(m, T[6] - 0.2);
+  m.off("chg m0 m1 m2", T[5]); m.pose("ryan", T[5], "idea"); ["u0", "u1", "u2"].forEach((k, i) => m.pop(k, T[5] + 0.4 + i * 0.25)); m.pose("chris", T[5] + 0.5, "clap"); m.pill("ch", T[6] - 0.2); shower(m, T[6] - 0.2);
   m.every(T[6] + 1, 4.6, (a) => { ["u0", "u1", "u2"].forEach((k, i) => m.from(k, "y: 0, x: 0", `y: -44, x: ${[70, 0, -60][i]}, duration: 0.35, yoyo: true, repeat: 1, ease: "power2.out"`, a)); m.stars("sp", a + 0.35, 20, 300); shower(m, a + 0.35); m.hop("ryan chris", a, 26, 2); m.hop("tommy", a + 0.2, 14, 1); }, 16);
 });
 
