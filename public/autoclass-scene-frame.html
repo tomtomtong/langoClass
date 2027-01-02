@@ -37,7 +37,7 @@
     const drawn = make("sc", { at: 0, go: 1, leave: 90, revealed });
     const fit = SCENE_FIT[name] || { par: "xMidYMid slice" };
     const art = document.getElementById("art");
-    const preloadArt = /^(?:icon-)?(?:run[2-5]?|sci[1-5]|scam[1-5]|lab[1-4]|wash|drum|jp[245])-/.test(name);
+    const preloadArt = /^(?:icon-)?(?:run[2-5]?|sci[1-5]|scam[1-5]|lab[1-4]|wash|drum|jp[245]|xm)-/.test(name);
     // An SVG image can paint progressively, including just the hair or a suit without a face.
     // Keep the timeline at its opening until the complete cast can be drawn.
     if (preloadArt) art.style.visibility = "hidden";

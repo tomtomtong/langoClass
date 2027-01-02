@@ -9,6 +9,28 @@
     "language": "en-US",
     "speakingRate": 1
   },
+  "cast": [
+    {
+      "name": "Ryan",
+      "voice": "Avery",
+      "reasoningContext": "Ryan is a confident, sporty boy talking to his friends. Quick and lively, sometimes boasting, sometimes caught out. Speak clearly for learners. Keep the exact words."
+    },
+    {
+      "name": "Jessica",
+      "voice": "default-zylgts2tamenvybeti3z0w__myra",
+      "reasoningContext": "Jessica is a bright, curious girl talking to her friends. Let wonder and delight follow the line. Speak clearly for learners. Keep the exact words."
+    },
+    {
+      "name": "Santa",
+      "voice": "default-zylgts2tamenvybeti3z0w__uncle_tommy",
+      "reasoningContext": "Santa is a big, jolly old man talking to children. Warm and hearty, a little worried when things go wrong. Speak clearly for learners. Keep the exact words."
+    },
+    {
+      "name": "Roly",
+      "voice": "Archie",
+      "reasoningContext": "Roly is a funny little snowman talking to his friends. Soft and comical, in a fluster when he melts. Speak clearly for learners. Keep the exact words."
+    }
+  ],
   "intro": {
     "title": [
       "Santa's",
@@ -16,17 +38,15 @@
       "Mix-up"
     ],
     "hl": 1,
-    "sub": "Help Santa, Rudolph and Frosty save Christmas!",
+    "sub": "Ryan catches Santa's bag. Can he be a reindeer too?",
     "emojis": [
-      "🎅",
-      "🧳",
-      "🦌",
-      "⛄",
-      "🔔",
-      "🧣"
+      "scene:xm-bag",
+      "scene:xm-deer",
+      "scene:xm-snow",
+      "scene:xm-bells"
     ],
     "say": [
-      "Hello everyone, I'm Uncle Tommy! Merry Christmas! Today, Santa needs our help.",
+      "Hello everyone, I'm Uncle Tommy! Merry Christmas! Tonight, Santa needs help from Ryan and Jessica.",
       "There are three jobs: unpack Santa's lost bag, train as reindeer, and build a crazy snowman. Answer on your phone when a question pops up. But first, let's warm up!"
     ]
   },
@@ -38,22 +58,53 @@
       "q": "Say Merry Christmas to Uncle Tommy, then say your name!",
       "ask": "Let's warm up! Tap the microphone, say Merry Christmas to me, and tell me your name!",
       "reveal": "Merry Christmas to you too! So many happy voices. Let me hear a few of your names!",
-      "seconds": 15
+      "seconds": 15,
+      "scene": "xm-hello",
+      "tommy": "side"
     },
     {
       "kind": "fact",
-      "hook": "Oh no! What fell out of Santa's sleigh?",
-      "hookSay": "Part one! Look up in the sky. Santa is flying his sleigh, and, bump! He hits a big cloud. Something falls down. What is it?",
+      "hook": "Oh no! What is falling?",
+      "hookSay": "Part one! It's Christmas Eve. Ryan and Jessica are with Roly, their snowman. Bump! A sleigh hits a big cloud, and something falls down!",
       "art": {
-        "scene": "xmas-sleigh"
+        "scene": "xm-s1-en"
       },
       "bubble": "My bag! Oh no!",
-      "say": "It's Santa's bag! It fell in the snow. Santa has to fly on, so let's unpack it for him.",
+      "say": "Part one! It's Christmas Eve. Ryan and Jessica are with Roly, their snowman. Bump! A sleigh hits a big cloud, and something falls down!",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "Look! Something is falling!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Quick, catch it!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Got it! Wow, it's heavy!"
+        },
+        {
+          "speaker": "Santa",
+          "text": "My bag! My warm clothes!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Oh no, Santa is so cold!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Don't worry! Let's open the bag!"
+        }
+      ],
       "why": "Santa packs warm clothes for his long, cold trip.",
-      "whySay": "What's inside? Santa packs warm clothes for his long, cold trip. Let's open it and see!",
+      "whySay": "It's very cold up in the sky. Santa packs warm clothes for his long trip. Let's open the bag and help him!",
       "doIt": "Hold out your arms and catch the bag!",
       "doSay": "Quick, hold out your arms and catch the bag! One, two, three, got it! Well done.",
-      "card": "Santa's lost bag"
+      "card": "Ryan catches Santa's bag.",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -74,7 +125,7 @@
           "big": "red hat",
           "chant": "Say it with me: It's a red hat!",
           "stage": {
-            "scene": "xmas-bag-hat"
+            "scene": "xm-c1"
           }
         },
         {
@@ -85,7 +136,7 @@
           "big": "green scarf",
           "chant": "Say it with me: It's a green scarf!",
           "stage": {
-            "scene": "xmas-bag-scarf"
+            "scene": "xm-c2"
           }
         },
         {
@@ -96,10 +147,11 @@
           "big": "brown boots",
           "chant": "Say it with me: brown boots!",
           "stage": {
-            "scene": "xmas-bag-boots"
+            "scene": "xm-c3"
           }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "teach",
@@ -120,7 +172,7 @@
           "big": "blue mittens",
           "chant": "Say it with me: blue mittens!",
           "stage": {
-            "scene": "xmas-bag-mittens"
+            "scene": "xm-c4"
           }
         },
         {
@@ -131,10 +183,11 @@
           "big": "gold bells",
           "chant": "Say it with me: gold bells!",
           "stage": {
-            "scene": "xmas-bag-bells"
+            "scene": "xm-c5"
           }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "quiz",
@@ -156,7 +209,9 @@
         "boots": [
           "Boots are for your feet. For cold hands, Santa needs mittens!"
         ]
-      }
+      },
+      "scene": "xm-q1-en",
+      "tommy": "side"
     },
     {
       "kind": "speak",
@@ -165,29 +220,61 @@
       "ask": "Your turn to speak! Tap the microphone and say: It's a red hat.",
       "again": "Let's say it together one more time. It's a red hat. Well done for speaking!",
       "seconds": 15,
-      "language": "en"
+      "language": "en",
+      "scene": "xm-v1",
+      "tommy": "side"
     },
     {
       "kind": "qa",
       "seconds": 60,
       "title": "Q&A time",
       "say": "That's the end of this part. Does anyone have a question for me? Tap the Ask Tommy button on your phone and take your time.",
-      "close": "Great, let's carry on!"
+      "close": "Great, let's carry on!",
+      "tommy": "full"
     },
     {
       "kind": "fact",
-      "hook": "Why is Rudolph's nose so dim?",
-      "hookSay": "Part two! Here is Rudolph, Santa's reindeer. But listen. Ah, ah, achoo! What's wrong with Rudolph?",
+      "hook": "Who can pull the sleigh?",
+      "hookSay": "Part two! Now Santa is warm, and he is ready to go. But listen to Jingle, his reindeer. Ah, ah, achoo!",
       "art": {
-        "scene": "xmas-rudolph-cold"
+        "scene": "xm-s2-en"
       },
       "bubble": "Ah... ah... ACHOO!",
-      "say": "Rudolph has a cold! His red nose is not bright tonight. Santa needs backup reindeer. That's us!",
+      "say": "Part two! Now Santa is warm, and he is ready to go. But listen to Jingle, his reindeer. Ah, ah, achoo!",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "Look! Jingle's antlers are dark!"
+        },
+        {
+          "speaker": "Santa",
+          "text": "Jingle has a cold. He needs to rest."
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Who can pull the sleigh?"
+        },
+        {
+          "speaker": "Santa",
+          "text": "I need a new reindeer."
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Me! Look, I have antlers!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Ha ha! You need training first!"
+        }
+      ],
       "why": "A reindeer needs to jump, fly and stay very quiet.",
-      "whySay": "What does a good reindeer do? Jump, fly, and be very quiet on the rooftops. Let's train!",
+      "whySay": "Jingle's antlers shine like lamps. But tonight he has a cold, so they are dark. A good reindeer can jump, fly, and be very quiet. Let's train with Ryan!",
       "doIt": "Put your hands on your head like antlers",
       "doSay": "Put your hands on your head, like antlers. Now you are a reindeer too! Ready for training?",
-      "card": "Reindeer training"
+      "card": "Jingle has a cold!",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -207,7 +294,7 @@
           "big": "fast",
           "chant": "Say it with me: jump fast!",
           "stage": {
-            "scene": "xmas-deer-jump"
+            "scene": "xm-c6"
           }
         },
         {
@@ -218,7 +305,7 @@
           "big": "slowly",
           "chant": "Say it with me: fly slowly!",
           "stage": {
-            "scene": "xmas-deer-fly"
+            "scene": "xm-c7"
           }
         },
         {
@@ -229,10 +316,11 @@
           "big": "quietly",
           "chant": "Whisper it with me: tiptoe quietly!",
           "stage": {
-            "scene": "xmas-deer-tiptoe"
+            "scene": "xm-c8"
           }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "teach",
@@ -251,7 +339,7 @@
           "big": "loudly",
           "chant": "Say it with me: stomp loudly!",
           "stage": {
-            "scene": "xmas-deer-stomp"
+            "scene": "xm-c9"
           }
         },
         {
@@ -262,10 +350,11 @@
           "big": "freeze",
           "chant": "Say it with me: freeze!",
           "stage": {
-            "scene": "xmas-deer-freeze"
+            "scene": "xm-c10"
           }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "quiz",
@@ -287,7 +376,9 @@
         "fast": [
           "Fast might be noisy! Near a sleeping dog, we tiptoe quietly."
         ]
-      }
+      },
+      "scene": "xm-q2-en",
+      "tommy": "side"
     },
     {
       "kind": "speak",
@@ -296,29 +387,61 @@
       "ask": "Your turn! Tap the microphone and say, in a soft voice: Tiptoe quietly!",
       "again": "One more time, nice and soft. Tiptoe quietly! Great reindeer voices!",
       "seconds": 15,
-      "language": "en"
+      "language": "en",
+      "scene": "xm-v2",
+      "tommy": "side"
     },
     {
       "kind": "qa",
       "seconds": 60,
       "title": "Q&A time",
       "say": "That's the end of this part. Does anyone have a question for me? Tap the Ask Tommy button on your phone and take your time.",
-      "close": "Great, let's carry on!"
+      "close": "Great, let's carry on!",
+      "tommy": "full"
     },
     {
       "kind": "fact",
-      "hook": "Where did Frosty the snowman go?",
-      "hookSay": "Part three! Look at Frosty the snowman. But a warm wind is blowing. Oh no! What is happening?",
+      "hook": "Where did Roly go?",
+      "hookSay": "Part three! Ryan comes back to Roly the snowman. But a warm wind is blowing. Oh no! Roly is getting small!",
       "art": {
-        "scene": "xmas-snowman-melt"
+        "scene": "xm-s3-en"
       },
       "bubble": "I'm melting!",
-      "say": "Frosty melted! Only a puddle and his hat are left. Let's build him again, with some silly new parts!",
+      "say": "Part three! Ryan comes back to Roly the snowman. But a warm wind is blowing. Oh no! Roly is getting small!",
+      "dialogue": [
+        {
+          "speaker": "Roly",
+          "text": "Help! I'm melting!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Roly! Don't go!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Only his bucket is left!"
+        },
+        {
+          "speaker": "Roly",
+          "text": "Please build me again!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "We have lights, a carrot and gloves!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Let's build a crazy snowman!"
+        }
+      ],
       "why": "Snow turns to water when the air gets warm.",
-      "whySay": "Why did he melt? Snow turns into water when the air gets warm. Brr, we need more snow!",
+      "whySay": "Why did he melt? Snow turns into water when the air gets warm. Brr, we need more snow, and some crazy new parts!",
       "doIt": "Roll a big snowball with your hands",
       "doSay": "Roll a big snowball with your hands. Roll, roll, roll! Now let's build.",
-      "card": "Build a crazy snowman"
+      "card": "A warm wind melts Roly.",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -340,7 +463,7 @@
           "big": "3",
           "chant": "Say it with me: three blue eyes!",
           "stage": {
-            "scene": "xmas-snow-eyes"
+            "scene": "xm-c11"
           }
         },
         {
@@ -351,7 +474,7 @@
           "big": "1",
           "chant": "Say it with me: one orange nose!",
           "stage": {
-            "scene": "xmas-snow-nose"
+            "scene": "xm-c12"
           }
         },
         {
@@ -362,7 +485,7 @@
           "big": "2",
           "chant": "Say it with me: two yellow arms!",
           "stage": {
-            "scene": "xmas-snow-arms"
+            "scene": "xm-c13"
           }
         },
         {
@@ -373,10 +496,11 @@
           "big": "5",
           "chant": "Say it with me: five red buttons!",
           "stage": {
-            "scene": "xmas-snow-buttons"
+            "scene": "xm-c14"
           }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "quiz",
@@ -398,7 +522,9 @@
         "ten": [
           "Ten is a lot of buttons! Let's count: he has five."
         ]
-      }
+      },
+      "scene": "xm-q3-en",
+      "tommy": "side"
     },
     {
       "kind": "spell",
@@ -440,7 +566,53 @@
       "ask": "Last one to say! Tap the microphone and say: He has three blue eyes.",
       "again": "Together now. He has three blue eyes. Brilliant speaking!",
       "seconds": 15,
-      "language": "en"
+      "language": "en",
+      "scene": "xm-v3",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "Three blue eyes, lights on!",
+      "hookSay": "It's time to fly! But it's dark and foggy, and Jingle's antlers can't shine tonight. Santa can't see the way. What can they do?",
+      "art": {
+        "scene": "xm-s4-en"
+      },
+      "bubble": "One, two, three, lights on!",
+      "say": "It's time to fly! But it's dark and foggy, and Jingle's antlers can't shine tonight. Santa can't see the way. What can they do?",
+      "dialogue": [
+        {
+          "speaker": "Santa",
+          "text": "I can't see! Where do we go?"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Roly's three eyes are lights!"
+        },
+        {
+          "speaker": "Roly",
+          "text": "Watch me! One, two, three, lights on!"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "So bright! Up we go!"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "Shh! A dog is sleeping. Tiptoe quietly."
+        },
+        {
+          "speaker": "Santa",
+          "text": "All done! Merry Christmas!"
+        }
+      ],
+      "why": "Crazy parts can be the best parts!",
+      "whySay": "Roly's three blue eyes show the way. Ryan flies slowly and tiptoes quietly. Every present gets home! Then Jingle feels better, and his antlers shine again. And Santa gives Ryan his red hat!",
+      "doIt": "Ring your bells and shout!",
+      "doSay": "Hands up! Ring your bells and say it loud: Merry Christmas!",
+      "card": "Three eyes light the way.",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "ask",
@@ -449,14 +621,17 @@
       "q": "Build your own crazy snowman! Say: He has…",
       "ask": "Now it's your snowman! Make it as crazy as you like. Tap the microphone and say, for example: He has four green eyes. Take your time!",
       "reveal": "Ha ha! What crazy snowmen! I love them all.",
-      "seconds": 30
+      "seconds": 30,
+      "scene": "xm-open",
+      "tommy": "side"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "Q&A time",
       "say": "That's the end of our Christmas class! Any last questions for me? Tap the Ask Tommy button on your phone.",
-      "close": "Thank you for your questions!"
+      "close": "Thank you for your questions!",
+      "tommy": "full"
     }
   ],
   "outro": {
@@ -465,28 +640,32 @@
         "🎅",
         "What is it?",
         "It's a",
-        "red hat"
+        "red hat",
+        "scene:xm-hat"
       ],
       [
         "🧤",
         "What are they?",
         "They're",
-        "blue mittens"
+        "blue mittens",
+        "scene:xm-mittens"
       ],
       [
         "🤫",
         "Santa says:",
         "tiptoe",
-        "quietly"
+        "quietly",
+        "scene:xm-dog"
       ],
       [
         "⛄",
         "He has",
         "three",
-        "blue eyes"
+        "blue eyes",
+        "scene:xm-snow"
       ]
     ],
-    "say": "Great job today, everyone! We unpacked Santa's bag, we trained as reindeer, and we built a crazy snowman. Santa says thank you! Merry Christmas, and see you next time. Bye-bye!",
+    "say": "Great job today, everyone! We unpacked Santa's bag, we trained as reindeer, and we built a crazy snowman with lights for eyes. Santa says thank you! Merry Christmas, and see you next time. Bye-bye!",
     "bye": "Merry Christmas! See you next time!",
     "badge": "Christmas Helper Card"
   },
@@ -494,7 +673,7 @@
     "maxAnswers": 3,
     "language": "en",
     "sttLanguage": "yue",
-    "outline": "A Christmas English class in three parts. 1) Santa's lost luggage: hat, scarf, boots, mittens, bells; 'What is it? It's a red hat.' 2) Reindeer training because Rudolph has a cold: action verbs jump, fly, tiptoe, stomp, freeze with adverbs fast, slowly, quietly, loudly; 'Santa says: tiptoe quietly!' 3) Build a crazy snowman: numbers 1 to 10, colours, body parts eyes, nose, arms, buttons; 'He has three blue eyes.'",
+    "outline": "A Christmas English class in three parts. 1) Santa's lost luggage: hat, scarf, boots, mittens, bells; 'What is it? It's a red hat.' 2) Reindeer training because Jingle the reindeer has a cold: action verbs jump, fly, tiptoe, stomp, freeze with adverbs fast, slowly, quietly, loudly; 'Santa says: tiptoe quietly!' 3) Build a crazy snowman: numbers 1 to 10, colours, body parts eyes, nose, arms, buttons; 'He has three blue eyes.' The story: on Christmas Eve, Ryan catches Santa's bag. Jingle the reindeer has a cold and his glowing antlers go dark, so Ryan puts on antlers and trains. Roly the snowman melts in a warm wind and is built again with three blue lights for eyes. In the fog his eyes light the way, and every present gets home.",
     "audience": "a family class of adults and children in Hong Kong learning simple English; speak simply, warmly and clearly"
   }
 }

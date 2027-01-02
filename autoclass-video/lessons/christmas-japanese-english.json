@@ -9,23 +9,43 @@
     "language": "ja-JP",
     "speakingRate": 1
   },
+  "cast": [
+    {
+      "name": "ライアン",
+      "voice": "Yuto",
+      "reasoningContext": "Ryan is a confident, sporty boy talking to his friends. Quick and lively, sometimes boasting, sometimes caught out. Speak clearly for learners. Keep the exact words."
+    },
+    {
+      "name": "ジェシカ",
+      "voice": "Yui",
+      "reasoningContext": "Jessica is a bright, curious girl talking to her friends. Let wonder and delight follow the line. Speak clearly for learners. Keep the exact words."
+    },
+    {
+      "name": "サンタさん",
+      "voice": "default-zylgts2tamenvybeti3z0w__uncle_tommy",
+      "reasoningContext": "Santa is a big, jolly old man talking to children. Warm and hearty, a little worried when things go wrong. Speak clearly for learners. Keep the exact words."
+    },
+    {
+      "name": "ローリー",
+      "voice": "Sota",
+      "reasoningContext": "Roly is a funny little snowman talking to his friends. Soft and comical, in a fluster when he melts. Speak clearly for learners. Keep the exact words."
+    }
+  ],
   "intro": {
     "title": [
       "サンタの",
       "大さわぎ"
     ],
     "hl": 1,
-    "sub": "サンタさん、ルドルフ、フロスティを助けて、クリスマスを救おう！",
+    "sub": "ライアンがサンタさんのかばんをキャッチ！トナカイにもなる？",
     "emojis": [
-      "🎅",
-      "🧳",
-      "🦌",
-      "⛄",
-      "🔔",
-      "🧣"
+      "scene:xm-bag",
+      "scene:xm-deer",
+      "scene:xm-snow",
+      "scene:xm-bells"
     ],
     "say": [
-      "みなさん、こんにちは！トミーおじさんです！<en>Merry Christmas</en>！今日は、サンタさんがわたしたちの助けを待っています。",
+      "みなさん、こんにちは！トミーおじさんです！<en>Merry Christmas</en>！今夜は、サンタさんがライアンとジェシカの助けを待っています。",
       "お仕事は三つ。サンタさんのかばんを開けます。トナカイになって練習します。そして、へんてこ雪だるまを作ります。どれも英語で楽しみましょう。質問が出たら、スマホで答えてね。まずは、ウォーミングアップから！"
     ]
   },
@@ -39,24 +59,52 @@
       "reveal": "<en>Merry Christmas</en>！元気な声がたくさん聞こえたよ。何人かの名前を読んでみるね！",
       "seconds": 15,
       "tommy": "side",
-      "bgm": "warm"
+      "bgm": "warm",
+      "scene": "xm-hello"
     },
     {
       "kind": "fact",
-      "hook": "サンタさんのそりから、何が落ちた？",
-      "hookSay": "パート1！空を見て。サンタさんがそりで飛んでいます。ドスン！大きな雲にぶつかりました。何かが落ちてきます。なんだろう？",
+      "hook": "空から何が落ちてきた？",
+      "hookSay": "パート1！クリスマスイブの夜。ライアンとジェシカは、雪だるまのローリーといっしょです。ドスン！そりが大きな雲にぶつかって、何かが落ちてきます！",
       "art": {
-        "scene": "xmas-sleigh"
+        "scene": "xm-s1-je"
       },
       "bubble": "My bag! Oh no!",
-      "say": "サンタさんのかばんです！雪の上に落ちちゃった。サンタさんは先に飛んでいくので、わたしたちが荷物を出してあげましょう。英語で、かばんは<en>bag</en>です。",
+      "say": "パート1！クリスマスイブの夜。ライアンとジェシカは、雪だるまのローリーといっしょです。ドスン！そりが大きな雲にぶつかって、何かが落ちてきます！",
+      "dialogue": [
+        {
+          "speaker": "ライアン",
+          "text": "見て！何か落ちてくるよ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "早く、キャッチして！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "とった！わあ、重いなあ！"
+        },
+        {
+          "speaker": "サンタさん",
+          "text": "わたしのかばんだよ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "サンタさん、ふるえてるよ！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "だいじょうぶ！かばんを開けよう！"
+        }
+      ],
       "why": "サンタさんは、寒い長旅のために、あたたかい服をつめています。",
-      "whySay": "中には何が入っているのかな？サンタさんは、寒い長旅のために、あたたかい服をつめています。あけてみましょう！",
+      "whySay": "空の上は、とても寒いんです。だから、サンタさんのかばんは、あたたかい物でいっぱい。英語で、かばんは<en>bag</en>です。あけてみましょう！",
       "doIt": "両手を広げて、かばんをキャッチ！",
       "doSay": "さあ、両手を広げて、かばんをキャッチ！いち、にの、さん、キャッチ！よくできました。",
-      "card": "Santa's lost bag",
-      "tommy": "full",
-      "bgm": "playful"
+      "card": "ライアンが、サンタさんのかばんをキャッチ！",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -76,7 +124,7 @@
           "big": "red hat",
           "chant": "いっしょに言おう！<en>It's a red hat!</en>",
           "stage": {
-            "scene": "xmas-bag-hat"
+            "scene": "xm-c1"
           }
         },
         {
@@ -87,7 +135,7 @@
           "big": "green scarf",
           "chant": "いっしょに言おう！<en>It's a green scarf!</en>",
           "stage": {
-            "scene": "xmas-bag-scarf"
+            "scene": "xm-c2"
           }
         },
         {
@@ -98,11 +146,11 @@
           "big": "brown boots",
           "chant": "いっしょに言おう！<en>They're brown boots!</en>",
           "stage": {
-            "scene": "xmas-bag-boots"
+            "scene": "xm-c3"
           }
         }
       ],
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "warm"
     },
     {
@@ -123,7 +171,7 @@
           "big": "blue mittens",
           "chant": "いっしょに言おう！<en>They're blue mittens!</en>",
           "stage": {
-            "scene": "xmas-bag-mittens"
+            "scene": "xm-c4"
           }
         },
         {
@@ -134,11 +182,11 @@
           "big": "gold bells",
           "chant": "いっしょに言おう！<en>They're gold bells!</en>",
           "stage": {
-            "scene": "xmas-bag-bells"
+            "scene": "xm-c5"
           }
         }
       ],
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "warm"
     },
     {
@@ -163,7 +211,8 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "xm-q1-je"
     },
     {
       "kind": "speak",
@@ -173,8 +222,9 @@
       "again": "もう一回、みんなで。<en>It's a red hat.</en>⏸ 声に出せて、えらい！",
       "seconds": 15,
       "language": "en",
-      "tommy": "off",
-      "bgm": "silent"
+      "tommy": "side",
+      "bgm": "silent",
+      "scene": "xm-v1"
     },
     {
       "kind": "qa",
@@ -182,25 +232,52 @@
       "title": "質問タイム",
       "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、ゆっくり話しかけてね。",
       "close": "ありがとう！では、続けましょう！",
-      "tommy": "side",
+      "tommy": "full",
       "bgm": "warm"
     },
     {
       "kind": "fact",
-      "hook": "ルドルフの鼻が暗いのは、なぜ？",
-      "hookSay": "パート2！こちらは、サンタさんのトナカイ、ルドルフ。でも、聞いて。は、は、はっくしょん！ルドルフ、どうしたのかな？",
+      "hook": "だれがそりを引くの？",
+      "hookSay": "パート2！サンタさんは、もうぽかぽか。さあ出発、というとき、トナカイのジングルが、は、は、はっくしょん！",
       "art": {
-        "scene": "xmas-rudolph-cold"
+        "scene": "xm-s2-je"
       },
       "bubble": "Ah... ah... ACHOO!",
-      "say": "ルドルフは風邪をひきました！赤い鼻が、今夜は光りません。サンタさんは、代わりのトナカイが必要です。それは、わたしたち！",
+      "say": "パート2！サンタさんは、もうぽかぽか。さあ出発、というとき、トナカイのジングルが、は、は、はっくしょん！",
+      "dialogue": [
+        {
+          "speaker": "ジェシカ",
+          "text": "ジングルのつのが、光ってない！"
+        },
+        {
+          "speaker": "サンタさん",
+          "text": "風邪をひいたんだ。今夜はお休みだよ。"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "だれがそりを引くの？"
+        },
+        {
+          "speaker": "サンタさん",
+          "text": "新しいトナカイを、さがさなくちゃ。"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ぼくがやる！つのもあるよ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "あはは！まずは練習だね！"
+        }
+      ],
       "why": "トナカイは、ジャンプして、飛んで、屋根の上ではとても静かにします。",
-      "whySay": "いいトナカイは、何をするのかな？ジャンプして、空を飛んで、屋根の上ではとても静かにします。トレーニングしましょう！",
+      "whySay": "ジングルのつのは、いつもランプみたいに光ります。でも今夜は風邪で、まっくら。いいトナカイは、ジャンプして、空を飛んで、屋根の上ではとても静かにします。ライアンと練習しましょう！",
       "doIt": "両手を頭にのせて、角にしよう",
       "doSay": "両手を頭にのせて、角にしてみて。これで、あなたもトナカイです！準備はいいかな？",
-      "card": "Reindeer training",
-      "tommy": "full",
-      "bgm": "playful"
+      "card": "ジングルは風邪。ライアンがトナカイになる！",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -220,7 +297,7 @@
           "big": "fast",
           "chant": "いっしょに言おう！<en>Jump fast!</en>",
           "stage": {
-            "scene": "xmas-deer-jump"
+            "scene": "xm-c6"
           }
         },
         {
@@ -231,7 +308,7 @@
           "big": "slowly",
           "chant": "いっしょに言おう！<en>Fly slowly!</en>",
           "stage": {
-            "scene": "xmas-deer-fly"
+            "scene": "xm-c7"
           }
         },
         {
@@ -242,11 +319,11 @@
           "big": "quietly",
           "chant": "小さな声で、いっしょに！<en>Tiptoe quietly!</en>",
           "stage": {
-            "scene": "xmas-deer-tiptoe"
+            "scene": "xm-c8"
           }
         }
       ],
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "warm"
     },
     {
@@ -266,7 +343,7 @@
           "big": "loudly",
           "chant": "いっしょに言おう！<en>Stomp loudly!</en>",
           "stage": {
-            "scene": "xmas-deer-stomp"
+            "scene": "xm-c9"
           }
         },
         {
@@ -277,11 +354,11 @@
           "big": "freeze",
           "chant": "いっしょに言おう！<en>Freeze!</en>",
           "stage": {
-            "scene": "xmas-deer-freeze"
+            "scene": "xm-c10"
           }
         }
       ],
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "warm"
     },
     {
@@ -306,7 +383,8 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "xm-q2-je"
     },
     {
       "kind": "speak",
@@ -316,8 +394,9 @@
       "again": "もう一回、そーっと。<en>Tiptoe quietly!</en>⏸ すてきなトナカイの声でした！",
       "seconds": 15,
       "language": "en",
-      "tommy": "off",
-      "bgm": "silent"
+      "tommy": "side",
+      "bgm": "silent",
+      "scene": "xm-v2"
     },
     {
       "kind": "qa",
@@ -325,25 +404,52 @@
       "title": "質問タイム",
       "say": "ここまでで、質問はあるかな？スマホの ✋ ボタンを押して、ゆっくり話しかけてね。",
       "close": "ありがとう！では、続けましょう！",
-      "tommy": "side",
+      "tommy": "full",
       "bgm": "warm"
     },
     {
       "kind": "fact",
-      "hook": "雪だるまのフロスティは、どこへ？",
-      "hookSay": "パート3！雪だるまのフロスティを見て。でも、あたたかい風がふいています。あれれ！何が起きているのかな？",
+      "hook": "雪だるまのローリーは、どこへ？",
+      "hookSay": "パート3！練習を終えたライアンが、雪だるまのローリーのところへ。でも、あたたかい風がふいています。あれれ、ローリーが小さくなった！",
       "art": {
-        "scene": "xmas-snowman-melt"
+        "scene": "xm-s3-je"
       },
       "bubble": "I'm melting!",
-      "say": "フロスティがとけちゃった！水たまりと帽子だけが残りました。へんてこな新しいパーツで、作り直しましょう！",
+      "say": "パート3！練習を終えたライアンが、雪だるまのローリーのところへ。でも、あたたかい風がふいています。あれれ、ローリーが小さくなった！",
+      "dialogue": [
+        {
+          "speaker": "ローリー",
+          "text": "助けて！とけちゃうよ！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ローリー！行かないで！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "バケツだけになっちゃった！"
+        },
+        {
+          "speaker": "ローリー",
+          "text": "もう一回、作ってよ！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "電球と、にんじんと、手袋があるよ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "へんてこ雪だるまを作ろう！"
+        }
+      ],
       "why": "空気があたたかくなると、雪は水になります。",
-      "whySay": "どうしてとけたのかな？空気があたたかくなると、雪は水になるんです。ぶるる、雪がもっといるね！",
+      "whySay": "どうしてとけたのかな？空気があたたかくなると、雪は水になるんです。雪をもっと集めて、へんてこなパーツで、ローリーを作り直しましょう！",
       "doIt": "両手で、大きな雪玉をころがそう",
       "doSay": "両手で、大きな雪玉をころがしてみて。ごろごろ、ごろごろ！さあ、作りましょう。",
-      "card": "Build a crazy snowman",
-      "tommy": "full",
-      "bgm": "playful"
+      "card": "あたたかい風で、ローリーがとけちゃった。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -364,7 +470,7 @@
           "big": "3",
           "chant": "いっしょに言おう！<en>Three blue eyes!</en>",
           "stage": {
-            "scene": "xmas-snow-eyes"
+            "scene": "xm-c11"
           }
         },
         {
@@ -375,7 +481,7 @@
           "big": "1",
           "chant": "いっしょに言おう！<en>One orange nose!</en>",
           "stage": {
-            "scene": "xmas-snow-nose"
+            "scene": "xm-c12"
           }
         },
         {
@@ -386,7 +492,7 @@
           "big": "2",
           "chant": "いっしょに言おう！<en>Two yellow arms!</en>",
           "stage": {
-            "scene": "xmas-snow-arms"
+            "scene": "xm-c13"
           }
         },
         {
@@ -397,11 +503,11 @@
           "big": "5",
           "chant": "いっしょに言おう！<en>Five red buttons!</en>",
           "stage": {
-            "scene": "xmas-snow-buttons"
+            "scene": "xm-c14"
           }
         }
       ],
-      "tommy": "bust",
+      "tommy": "off",
       "bgm": "warm"
     },
     {
@@ -426,7 +532,8 @@
         ]
       },
       "tommy": "side",
-      "bgm": "energy"
+      "bgm": "energy",
+      "scene": "xm-q3-je"
     },
     {
       "kind": "spell",
@@ -471,8 +578,53 @@
       "again": "いっしょに。<en>He has three blue eyes.</en>⏸ すばらしい英語でした！",
       "seconds": 15,
       "language": "en",
+      "tommy": "side",
+      "bgm": "silent",
+      "scene": "xm-v3"
+    },
+    {
+      "kind": "fact",
+      "hook": "三つの青い目、ライト・オン！",
+      "hookSay": "さあ、出発！でも、外はまっくらで、霧も出てきました。ジングルのつのは、今夜は光りません。サンタさんは、前が見えません。どうしよう？",
+      "art": {
+        "scene": "xm-s4-je"
+      },
+      "bubble": "One, two, three, lights on!",
+      "say": "さあ、出発！でも、外はまっくらで、霧も出てきました。ジングルのつのは、今夜は光りません。サンタさんは、前が見えません。どうしよう？",
+      "dialogue": [
+        {
+          "speaker": "サンタさん",
+          "text": "前が見えない！どっちかな？"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "ローリーの目は、電球だよ！"
+        },
+        {
+          "speaker": "ローリー",
+          "text": "見てて！ワン、ツー、スリー！"
+        },
+        {
+          "speaker": "ライアン",
+          "text": "明るい！さあ、出発だ！"
+        },
+        {
+          "speaker": "ジェシカ",
+          "text": "しーっ！犬が寝てるよ。静かに！"
+        },
+        {
+          "speaker": "サンタさん",
+          "text": "全部くばったよ！メリークリスマス！"
+        }
+      ],
+      "why": "へんてこが、いちばん役に立つこともある！",
+      "whySay": "ローリーの三つの青い目が、道を照らします。ライアンはゆっくり飛んで、静かに歩いて、プレゼントは全部とどきました。もどってみると、ジングルは元気になって、つのもまた光っています。サンタさんは、赤い帽子をライアンにくれました！",
+      "doIt": "ベルを鳴らして、大きな声で！",
+      "doSay": "両手を上げて、ベルを鳴らして、大きな声で言おう。<en>Merry Christmas!</en>",
+      "card": "へんてこ雪だるまが、道を照らした！",
       "tommy": "off",
-      "bgm": "silent"
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "ask",
@@ -483,7 +635,8 @@
       "reveal": "あはは！なんてへんてこな雪だるま！全部、大好きです。",
       "seconds": 30,
       "tommy": "side",
-      "bgm": "playful"
+      "bgm": "playful",
+      "scene": "xm-open"
     },
     {
       "kind": "qa",
@@ -491,7 +644,7 @@
       "title": "質問タイム",
       "say": "クリスマス教室は、これでおしまい！最後に、質問はあるかな？スマホの ✋ ボタンを押してね。",
       "close": "質問ありがとう！",
-      "tommy": "side",
+      "tommy": "full",
       "bgm": "warm"
     }
   ],
@@ -501,28 +654,32 @@
         "🎅",
         "What is it?",
         "It's a",
-        "red hat"
+        "red hat",
+        "scene:xm-hat"
       ],
       [
         "🧤",
         "What are they?",
         "They're",
-        "blue mittens"
+        "blue mittens",
+        "scene:xm-mittens"
       ],
       [
         "🤫",
         "Santa says:",
         "tiptoe",
-        "quietly"
+        "quietly",
+        "scene:xm-dog"
       ],
       [
         "⛄",
         "He has",
         "three",
-        "blue eyes"
+        "blue eyes",
+        "scene:xm-snow"
       ]
     ],
-    "say": "今日もおつかれさまでした！サンタさんのかばんを開けて、トナカイになって、へんてこ雪だるまを作りました。サンタさんも、ありがとうと言っています。<en>Merry Christmas</en>！また次回、会いましょう。<en>Bye-bye!</en>",
+    "say": "今日もおつかれさまでした！サンタさんのかばんを開けて、トナカイになりました。目が光る、へんてこ雪だるまも作りました。サンタさんも、ありがとうと言っています。<en>Merry Christmas</en>！また次回、会いましょう。<en>Bye-bye!</en>",
     "bye": "<en>Merry Christmas</en>！また次回！",
     "badge": "Christmas Helper Card"
   },
@@ -530,7 +687,7 @@
     "maxAnswers": 3,
     "language": "ja",
     "sttLanguage": "ja",
-    "outline": "「クリスマス英語」の授業です。1）サンタさんの落とし物のかばん：hat, scarf, boots, mittens, bells。What is it? It's a red hat. / What are they? They're brown boots. 2）風邪のルドルフの代わりに、トナカイトレーニング：jump, fly, tiptoe, stomp, freeze と、fast, slowly, quietly, loudly。Santa says: tiptoe quietly! 3）へんてこ雪だるま作り：数字1から10、色、eyes, nose, arms, buttons。He has three blue eyes.",
+    "outline": "「クリスマス英語」の授業です。1）サンタさんの落とし物のかばん：hat, scarf, boots, mittens, bells。What is it? It's a red hat. / What are they? They're brown boots. 2）風邪をひいたトナカイのジングルの代わりに、トナカイトレーニング：jump, fly, tiptoe, stomp, freeze と、fast, slowly, quietly, loudly。Santa says: tiptoe quietly! 3）へんてこ雪だるま作り：数字1から10、色、eyes, nose, arms, buttons。He has three blue eyes. お話：クリスマスイブ、ライアンがサンタさんのかばんをキャッチ。トナカイのジングルは風邪で、光るつのがまっくらになり、ライアンがトナカイになって練習。雪だるまのローリーは、あたたかい風でとけて、青い電球の目で作り直される。霧の中、三つの目が道を照らし、プレゼントが全部とどく。",
     "audience": "Japanese learners of simple English, adults and families: explain in short, warm, plain Japanese and give the English words and sentences clearly",
     "leadIns": [
       "あ、手が挙がりました！質問を聞いてみましょう。",

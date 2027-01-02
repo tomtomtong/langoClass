@@ -16,6 +16,7 @@ const scenes = {
   jp2: ["jessica ryan", ""],
   jp4: ["dan chris", ""],
   jp5: ["chris jessica", ""],
+  xm: ["ryan jessica", ""],
 };
 
 // Machine stories share the extended child poses with running. Tommy keeps his original strip.
@@ -37,7 +38,7 @@ export function scenePictures(script) {
       ...machine[1].split(" ").filter(Boolean).map((prop) => `/assets/autoclass/ai-scam/${prop}.webp`),
     ];
   }
-  const key = /^(sci[1-5]|scam[1-5]|jp[245])-/.exec(first)?.[1];
+  const key = /^(sci[1-5]|scam[1-5]|jp[245]|xm)-/.exec(first)?.[1];
   if (!key) return undefined;
   const [cast, props] = scenes[key];
   return [
