@@ -9,6 +9,24 @@
     "language": "yue-HK",
     "speakingRate": 1
   },
+  "cast": [
+    {
+      "name": "Chris",
+      "voice": "oLPK5w3uE6D7LozxYWCE"
+    },
+    {
+      "name": "Jessica",
+      "voice": "JTQTOphOVJOlKHkZadOH"
+    },
+    {
+      "name": "Uncle Tommy",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    },
+    {
+      "name": "波波",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    }
+  ],
   "audio": {
     "bgm": {
       "lobby": {
@@ -73,17 +91,17 @@
       "點解要轉個碟？"
     ],
     "hl": 1,
-    "sub": "微波點樣整熱飯？轉盤又幫到咩手？",
+    "sub": "碗飯入面，原來開緊一個熱辣辣嘅舞會！",
     "emojis": [
-      "🍚",
-      "📡",
-      "💧",
-      "🔄",
-      "⏱️"
+      "scene:lab4-rice",
+      "scene:lab4-wave",
+      "scene:lab4-drop",
+      "scene:lab4-disc",
+      "scene:lab4-ding"
     ],
     "say": [
       "大家好，我係 Uncle Tommy！日常機械研究所，最後一堂！",
-      "今日拆微波爐。冇火又冇爐頭，點解碗飯會熱？個碟又點解要轉？"
+      "冇火又冇爐頭，碗飯點解會熱？今日 Chris 帶大家去一個秘密舞會！"
     ]
   },
   "scenes": [
@@ -96,27 +114,100 @@
       "q": "同 Uncle Tommy 講聲你好，再講你最鍾意叮咩食！",
       "ask": "大家撳咪高峰，講聲你好，講埋你個名，同你最鍾意用微波爐叮咩！",
       "reveal": "叮叮叮！好多好嘢食，開工！",
-      "seconds": 18
+      "seconds": 18,
+      "scene": "lab4-hello"
     },
     {
       "kind": "fact",
-      "tommy": "bust",
       "hook": "點解碗飯有啲位熱，有啲位凍？",
-      "hookSay": "第一部分！大家有冇試過，翻熱碗飯，邊度熱辣辣，中間仲係凍？",
+      "hookSay": "Chris 返到屋企，肚餓到咕咕聲。佢叮咗一碗飯，「叮」一聲，快快手食落去！",
       "art": {
-        "scene": "ml-micro-spots"
+        "scene": "lab4-s1"
       },
       "bubble": "中間仲係凍嘅！",
-      "say": "微波爐入面，有啲位微波強，有啲位弱。所以個碟要轉，等每個位輪流加熱！",
-      "why": "轉盤帶住食物，輪流行過強弱唔同嘅位。",
-      "whySay": "轉盤好似旋轉木馬，帶住碗飯行過強嘅位、弱嘅位，熱得平均啲。",
-      "doIt": "坐住扭下身，扮個轉盤！",
-      "doSay": "大家坐住，慢慢左右扭下身，扮轉盤！好嘢，你哋轉得好平均！",
-      "card": "冷熱飯之謎"
+      "say": "碗飯出面好熱，中間仲係凍。Uncle Tommy 攞咗副微波眼鏡出嚟。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "嘩，好熱！熱到識跳舞！"
+        },
+        {
+          "speaker": "波波",
+          "text": "凍嘅！凍嘅！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "咦，中間真係凍㗎！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "同一碗飯，點會又熱又凍？"
+        },
+        {
+          "speaker": "Chris",
+          "text": "一定有人喺入面搞鬼！"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "戴上副眼鏡，你就睇到喇！"
+        }
+      ],
+      "why": "微波爐入面，有啲位強，有啲位弱。",
+      "whySay": "微波爐入面，有啲位微波強，有啲位弱。不過，微波係睇唔到㗎。幸好，研究所有副特別眼鏡！",
+      "doIt": "戴上微波眼鏡！",
+      "doSay": "大家用手指整兩個圈，放喺眼前面。呢副就係微波眼鏡！望左邊，望右邊，望碗飯。睇到未？",
+      "card": "冷熱飯之謎",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
+      "kind": "fact",
+      "hook": "水分子舞會",
+      "hookSay": "Chris 戴上眼鏡，望入碗飯度。嘩！原來入面有好多水分子，個個著晒靚鞋，等緊開舞會！",
+      "art": {
+        "scene": "lab4-s2"
+      },
+      "bubble": "音樂起！",
+      "say": "微波一到，水分子就左搖右擺。越跳越熱，碗飯就熱喇。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "嘩，飯入面有好多水呀！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "佢哋企定定，好似好凍咁。"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "磁控管，出微波！音樂起！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "郁喇！左搖右擺，越跳越快！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "越跳越熱，碗飯出煙喇！"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "水一郁，食物就變熱！"
+        }
+      ],
+      "why": "微波搖動食物入面嘅水，水一郁就變熱。",
+      "whySay": "冇火，又冇爐頭，都可以整熱碗飯。微波搖動食物入面嘅水，啲水左搖右擺，就變熱喇。",
+      "doIt": "坐住左搖右擺，扮水分子！",
+      "doSay": "大家坐住，扮水分子。冇微波，企定定。有微波，左搖右擺，搖快啲，再快啲！熱唔熱呀？",
+      "card": "水分子舞會",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
-      "tommy": "bust",
+      "tommy": "off",
       "title": [
         "第一部分：",
         "微波",
@@ -169,7 +260,8 @@
         "隻碗": [
           "好多碗本身唔熱，熱嘅係入面有水嘅食物！"
         ]
-      }
+      },
+      "scene": "lab4-q1"
     },
     {
       "kind": "appliance",
@@ -235,8 +327,52 @@
       "reveal": "開門、放飯、閂門、加時、開始、攞飯，六步做齊！食得喇！"
     },
     {
+      "kind": "fact",
+      "hook": "點解有人冇跳舞？",
+      "hookSay": "舞會好熱鬧。但係 Chris 發現，舞池有啲位好光，有啲位好暗。暗嗰邊嘅水分子，企喺度冇郁過！",
+      "art": {
+        "scene": "lab4-s3"
+      },
+      "bubble": "轉起個舞池！",
+      "say": "光嘅位微波強，暗嘅位微波弱。將舞池轉起嚟，個個都跳到。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "呢邊跳到出汗，嗰邊瞓着咗！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "啲光照唔到嗰邊喎。"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "光嘅位微波強，暗嘅位微波弱。"
+        },
+        {
+          "speaker": "Chris",
+          "text": "咁將成個舞池，轉起佢！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "轉喇，轉喇！個個都照到！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "原來個碟，係個旋轉舞台！"
+        }
+      ],
+      "why": "轉盤帶住食物，輪流行過強弱唔同嘅位。",
+      "whySay": "轉盤好似旋轉木馬，帶住碗飯行過強嘅位、弱嘅位，熱得平均啲。",
+      "doIt": "坐住扭下身，扮個轉盤！",
+      "doSay": "大家坐住，慢慢左右扭下身，扮轉盤！好嘢，你哋轉得好平均！",
+      "card": "旋轉舞台",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
       "kind": "teach",
-      "tommy": "bust",
+      "tommy": "off",
       "title": [
         "第二部分：",
         "個碟",
@@ -279,11 +415,12 @@
         "完全唔熱": [
           "都會熱嘅，只係有啲位熱，有啲位凍。"
         ]
-      }
+      },
+      "scene": "lab4-q2"
     },
     {
       "kind": "poll",
-      "tommy": "bust",
+      "tommy": "side",
       "bgm": "lab-quiz",
       "seconds": 20,
       "q": "你最常用微波爐翻熱咩？",
@@ -300,21 +437,24 @@
           "say": [
             "叮飯之前，灑少少水落去。",
             "水會變蒸氣，啲飯就唔會乾爭爭！"
-          ]
+          ],
+          "scene": "lab4-p1"
         },
         {
           "emoji": "🍲",
           "say": [
             "叮湯叮到一半，攞出嚟攪一攪。",
             "熱嘅凍嘅撈勻，就唔會一啖熱一啖凍。"
-          ]
+          ],
+          "scene": "lab4-p2"
         },
         {
           "emoji": "🍞",
           "say": [
             "麵包叮十幾秒就夠。",
             "叮太耐，啲水走晒，就會硬到好似石頭！"
-          ]
+          ],
+          "scene": "lab4-p3"
         }
       ]
     },
@@ -340,7 +480,52 @@
         "耐熱玻璃碗": [
           "耐熱玻璃碗可以用。危險嘅係金屬碗！"
         ]
-      }
+      },
+      "scene": "lab4-q3"
+    },
+    {
+      "kind": "fact",
+      "hook": "完美嘅一碗飯",
+      "hookSay": "Chris 由頭嚟過。今次，佢識得點叮喇！佢攞起第一隻碗，閃吓閃吓㗎。",
+      "art": {
+        "scene": "lab4-s4"
+      },
+      "bubble": "成碗都熱辣辣！",
+      "say": "Chris 換咗陶瓷碗，灑少少水，叮到一半攪一攪。成碗飯都熱。",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "停呀！呢隻係金屬碗嚟㗎！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "換陶瓷碗，再灑少少水！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "叮到一半，攪一攪！"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "叮！等一等，小心熱！"
+        },
+        {
+          "speaker": "波波",
+          "text": "熱嘅！熱嘅！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "成碗都熱辣辣，好正呀！"
+        }
+      ],
+      "why": "灑少少水，攪一攪，熱得勻。",
+      "whySay": "Chris 將碗飯分俾大家，波波都有幾粒。舞會散場，個個食得飽飽。日常機械研究所四部機，全部拆完。各位研究員，畢業喇！",
+      "doIt": "一齊倒數，叮！",
+      "doSay": "最後，一齊扮微波爐。轉呀轉，轉呀轉。五，四，三，二，一，叮！食得喇！",
+      "card": "完美一碗飯",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "ask",
@@ -351,11 +536,12 @@
       "q": "四部機入面，你最鍾意拆邊部？點解？",
       "ask": "最後一條！四部機入面，你最鍾意拆邊部？點解？撳咪高峰講，慢慢諗。",
       "reveal": "多謝大家！四部機都拆晒，你哋已經係真正嘅機械研究員！",
-      "seconds": 30
+      "seconds": 30,
+      "scene": "lab4-open"
     },
     {
       "kind": "qa",
-      "tommy": "bust",
+      "tommy": "full",
       "title": "問答時間",
       "say": "微波爐拆完，研究所都完喇！仲有冇嘢想問我？用電話撳「問 Uncle Tommy」，慢慢講。",
       "close": "多謝大家嘅問題！",
@@ -368,19 +554,22 @@
         "📡",
         "磁控管",
         "發出",
-        "微波"
+        "微波",
+        "scene:lab4-wave"
       ],
       [
         "💧",
         "水分子",
         "搖搖就",
-        "變熱"
+        "變熱",
+        "scene:lab4-drop"
       ],
       [
         "🔄",
         "轉盤",
         "令食物",
-        "熱得匀"
+        "熱得匀",
+        "scene:lab4-disc"
       ]
     ],
     "say": "四部機全部拆晒！夾公仔機、汽水機、雪櫃同微波爐，你而家知道佢哋入面點郁喇！",
@@ -453,7 +642,7 @@
     "maxAnswers": 3,
     "language": "yue",
     "sttLanguage": "yue",
-    "outline": "日常機械研究所第 4 堂：微波爐。磁控管（有散熱片，由高壓變壓器、電容同二極管供電）發出微波，經波導射入金屬爐腔，喺入面反射。微波令食物入面嘅水分子左搖右擺而變熱。爐腔有固定嘅熱點同凍點，轉盤（由轉盤馬達帶動）帶食物輪流經過，熱得較平均。門有門鎖開關，門一開微波即停。風扇散熱。金屬碗會反射微波、可能有火花，唔好放入去；叮飯灑少少水，叮湯中途攪一攪。",
+    "outline": "日常機械研究所第 4 堂：微波爐。磁控管（有散熱片，由高壓變壓器、電容同二極管供電）發出微波，經波導射入金屬爐腔，喺入面反射。微波令食物入面嘅水分子左搖右擺而變熱。爐腔有固定嘅熱點同凍點，轉盤（由轉盤馬達帶動）帶食物輪流經過，熱得較平均。門有門鎖開關，門一開微波即停。風扇散熱。金屬碗會反射微波、可能有火花，唔好放入去；叮飯灑少少水，叮湯中途攪一攪。故事：Chris 叮飯，出面熱中間凍；戴上微波眼鏡，見到飯入面嘅水分子開舞會，微波令佢哋左搖右擺變熱；有啲位微波弱，所以要轉盤。最後佢換咗陶瓷碗，灑少少水，叮到一半攪一攪，成碗都熱。",
     "audience": "Hong Kong learners of every age, from school kids to grandparents; speak plain, warm, playful Cantonese in short sentences, and never call them children",
     "leadIns": [
       "哦，有研究員舉手！等我聽下你嘅問題。",
