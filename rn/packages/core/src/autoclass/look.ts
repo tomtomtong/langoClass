@@ -94,10 +94,11 @@ export function bgmStep(level: number, target: number): number {
   return Math.max(0, Math.min(1, level + Math.max(-BGM_STEP, Math.min(BGM_STEP, target - level))));
 }
 
-// "" is the lesson's own light blue; a colour; or a photo (blurred and washed out behind the lesson).
+// "" is the lesson's own page (the night sky of the waiting room; light blue, cream or paper in the other looks); a colour; or a photo (blurred and washed out behind the lesson).
 export type Background = { id: string; color?: string; photo?: string };
 export const BACKGROUNDS: Background[] = [
   { id: "", color: "#eaf1ff" },
+  { id: "sky", color: "#eaf1ff" },
   { id: "cream", color: "#fff3df" },
   { id: "mint", color: "#e1f6ec" },
   { id: "rose", color: "#ffe6f0" },

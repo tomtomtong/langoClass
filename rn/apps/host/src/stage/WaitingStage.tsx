@@ -170,8 +170,9 @@ function Student({ row, width, height, face, size, pop }: { row: LobbyRow; width
 }
 
 // A white highlight top left fading into the name's colour, with a green dot once the student is in;
-// a plain dashed circle until then.
-function Bubble({ name, joined, size }: { name: string; joined: boolean; size: number }) {
+// a plain dashed circle until then. The lesson's own pages (LessonPages.tsx) show the same face with a
+// rim of their own and no dot.
+export function Bubble({ name, joined = true, size, rim }: { name: string; joined?: boolean; size: number; rim?: string }) {
   const hue = studentHue(name);
   const shape = { width: size, height: size, borderRadius: size / 2 };
   const letters = (
@@ -182,9 +183,9 @@ function Bubble({ name, joined, size }: { name: string; joined: boolean; size: n
   if (!joined) return <View style={[s.avatar, shape, s.away]}>{letters}</View>;
   const dot = size * 0.23;
   return (
-    <LinearGradient colors={[`hsl(${hue}, 80%, 84%)`, `hsl(${hue}, 68%, 60%)`, `hsl(${(hue + 34) % 360}, 66%, 48%)`]} locations={[0, 0.42, 1]} start={{ x: 0.2, y: 0.05 }} end={{ x: 0.8, y: 1 }} style={[s.avatar, shape, s.here]}>
+    <LinearGradient colors={[`hsl(${hue}, 80%, 84%)`, `hsl(${hue}, 68%, 60%)`, `hsl(${(hue + 34) % 360}, 66%, 48%)`]} locations={[0, 0.42, 1]} start={{ x: 0.2, y: 0.05 }} end={{ x: 0.8, y: 1 }} style={[s.avatar, shape, s.here, rim ? { borderColor: rim } : null]}>
       {letters}
-      <View style={[s.dot, { width: dot, height: dot, borderRadius: dot / 2 }]} />
+      {!rim && <View style={[s.dot, { width: dot, height: dot, borderRadius: dot / 2 }]} />}
     </LinearGradient>
   );
 }

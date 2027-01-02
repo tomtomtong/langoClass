@@ -18,7 +18,7 @@ export const SHOW = { left: 100, top: 126, width: 1720, bottom: 916, foot: 944 }
 export const SCREEN = { left: 258, top: 126, width: 1404, height: 790 } as const;
 export const CREAM = "#FFFDF8";
 export const GOLD = "#FECA57";
-const SHADOW = web({ boxShadow: "0 2px 6px rgba(20,10,50,0.25), 0 26px 60px rgba(20,10,50,0.38)" });
+export const SHADOW = web({ boxShadow: "0 2px 6px rgba(20,10,50,0.25), 0 26px 60px rgba(20,10,50,0.38)" });
 
 export type ShowFact = { value: string; label: string };
 export function ShowStage({ title, points, facts = [], step, steps, onBack, home, status, actions, children }: {
@@ -77,7 +77,7 @@ const RAYS = [-78, -56, -34, -12, 12, 34, 56, 78].map((deg) => {
   const at = (d: number) => `${960 + Math.sin((d * Math.PI) / 180) * 2200},${1240 - Math.cos((d * Math.PI) / 180) * 2200}`;
   return `M960,1240 L${at(deg - 5.5)} L${at(deg + 5.5)} Z`;
 }).join(" ");
-function Lights() {
+export function Lights() {
   const { width, height } = useWindowDimensions();
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
