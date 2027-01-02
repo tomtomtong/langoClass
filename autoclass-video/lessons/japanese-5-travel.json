@@ -3,11 +3,30 @@
   "id": "japanese-5-travel",
   "title": "廣東話學日文（五）：去日本旅行",
   "theme": "mist",
+  "visualStyle": "paper-collage",
   "eyebrow": "Lango 全家班 · 日文入門",
   "voice": {
     "language": "yue-HK",
     "speakingRate": 1
   },
+  "cast": [
+    {
+      "name": "Chris",
+      "voice": "oLPK5w3uE6D7LozxYWCE"
+    },
+    {
+      "name": "Jessica",
+      "voice": "JTQTOphOVJOlKHkZadOH"
+    },
+    {
+      "name": "Tommy 叔叔",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    },
+    {
+      "name": "波波",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    }
+  ],
   "intro": {
     "title": [
       "日文",
@@ -15,16 +34,16 @@
       "旅行"
     ],
     "hl": 1,
-    "sub": "車站、電車、酒店……仲有問路！",
+    "sub": "波波唔見咗！Chris 要用日文問路！",
     "emojis": [
-      "🚉",
-      "🚃",
-      "✈️",
-      "🏨"
+      "scene:jp5-station",
+      "scene:jp5-train",
+      "scene:jp5-plane",
+      "scene:jp5-hotel"
     ],
     "say": [
-      "大家好，我係 Tommy 叔叔！今日我哋學去日本旅行用得著嘅日文，仲學識點問路。",
-      "學完仲有串字比賽同投票！唔使驚，慢慢嚟。不過我哋熱下身先！"
+      "大家好，我係 Tommy 叔叔！今日我喺日本做站長。Chris 同 Jessica 帶住鸚鵡波波去旅行。",
+      "點知一落機，波波就唔見咗！大家幫佢哋學用日文問路，搵返波波！不過我哋熱下身先！"
     ]
   },
   "scenes": [
@@ -35,7 +54,53 @@
       "ask": "大家撳個咪高峰，同我講聲早晨，再講埋你個名！",
       "reveal": "好嘢！好多把聲呀，等我聽下係邊個！",
       "seconds": 15,
-      "warmup": true
+      "warmup": true,
+      "scene": "jp5-hello",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "波波唔見咗！",
+      "hookSay": "飛機啱啱到日本。Chris 望下波波個籠，道門打開咗，入面空空如也！",
+      "art": {
+        "scene": "jp5-s1"
+      },
+      "bubble": "波波去咗邊？",
+      "say": "飛機啱啱到日本。Chris 望下波波個籠，道門打開咗，入面空空如也！",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "弊！波波唔見咗！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "佢頭先話想坐電車喎。"
+        },
+        {
+          "speaker": "Chris",
+          "text": "我哋快啲搵人問下！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "但係，日文點問呀？"
+        },
+        {
+          "speaker": "Chris",
+          "text": "我淨係識講哈佬……"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "唔怕，邊行邊學啦！"
+        }
+      ],
+      "why": "識得地方嘅名，先識得搵。",
+      "whySay": "波波可能去咗機場、電車、車站，或者酒店。學識呢四個字，我哋就出發去搵佢！",
+      "doIt": "扮雀仔，拍翼三下！",
+      "doSay": "扮波波，拍下對翼！一下，兩下，三下！好，出發！",
+      "card": "一落機，鸚鵡波波就唔見咗。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -51,30 +116,43 @@
           "home": "えき",
           "sentence": "車站",
           "say": "呢個係車站，日文叫「えき」。",
-          "repeat": "大家跟我讀：えき！"
+          "repeat": "大家跟我讀：えき！",
+          "stage": {
+            "scene": "jp5-c1"
+          }
         },
         {
           "emoji": "🚃",
           "home": "でんしゃ",
           "sentence": "電車",
           "say": "呢個係電車，日文叫「でんしゃ」。",
-          "repeat": "大家跟我讀：でんしゃ！"
+          "repeat": "大家跟我讀：でんしゃ！",
+          "stage": {
+            "scene": "jp5-c2"
+          }
         },
         {
           "emoji": "✈️",
           "home": "くうこう",
           "sentence": "機場",
           "say": "呢個係機場，日文叫「くうこう」。",
-          "repeat": "大家跟我讀：くうこう！"
+          "repeat": "大家跟我讀：くうこう！",
+          "stage": {
+            "scene": "jp5-c3"
+          }
         },
         {
           "emoji": "🏨",
           "home": "ホテル",
           "sentence": "酒店",
           "say": "呢個係酒店，日文叫「ホテル」。",
-          "repeat": "大家跟我讀：ホテル！"
+          "repeat": "大家跟我讀：ホテル！",
+          "stage": {
+            "scene": "jp5-c4"
+          }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "speak",
@@ -83,7 +161,9 @@
       "ask": "輪到你喇！撳咪高峰，大聲講：えき！",
       "again": "我哋再一齊講一次：えき！好叻呀！",
       "seconds": 15,
-      "language": "ja"
+      "language": "ja",
+      "scene": "jp5-v1",
+      "tommy": "side"
     },
     {
       "kind": "quiz",
@@ -105,7 +185,9 @@
         "ホテル": [
           "ホテル係酒店，車站係えき。"
         ]
-      }
+      },
+      "scene": "jp5-q1",
+      "tommy": "side"
     },
     {
       "kind": "quiz",
@@ -127,14 +209,61 @@
         "車站": [
           "車站係えき，くうこう係機場。"
         ]
-      }
+      },
+      "scene": "jp5-q2",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "電車頂有隻鸚鵡！",
+      "hookSay": "Chris 喺月台執到一樣嘢。Jessica 一睇就知，佢哋行啱路喇！",
+      "art": {
+        "scene": "jp5-s2"
+      },
+      "bubble": "波波喺車頂！",
+      "say": "Chris 喺月台執到一樣嘢。Jessica 一睇就知，佢哋行啱路喇！",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "睇！綠色羽毛，係波波㗎！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "佢真係去咗坐でんしゃ！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "上車啦！車門要閂喇！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "嘩，佢坐咗喺車頂呀！"
+        },
+        {
+          "speaker": "波波",
+          "text": "好快呀！好涼呀！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "佢飛走咗！我哋喺えき落車！"
+        }
+      ],
+      "why": "でんしゃ停低嘅地方，就係えき。",
+      "whySay": "電車停低，就到車站喇。えき入面好多人，又好多出口。Chris 望嚟望去都見唔到波波。今次，一定要開口問路！",
+      "doIt": "捉住扶手，左搖右擺！",
+      "doSay": "扮坐電車，舉手捉住扶手。左搖，右擺，左搖，右擺！",
+      "card": "波波坐喺電車頂，去到車站就飛走咗。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "qa",
       "seconds": 60,
       "title": "問答時間",
       "say": "呢部分講完喇。大家有冇咩想問我呀？用電話㩒「問 Tommy」嗰粒掣，慢慢講。",
-      "close": "好，我哋繼續！"
+      "close": "好，我哋繼續！",
+      "tommy": "full"
     },
     {
       "kind": "teach",
@@ -143,37 +272,50 @@
         "問路"
       ],
       "hl": 1,
-      "say": "第二部分，問路！三句好用嘅說話。",
+      "say": "第二部分，問路！四句好用嘅說話。",
       "pairs": [
         {
           "emoji": "🙇",
           "home": "すみません",
           "sentence": "唔好意思",
           "say": "呢句係唔好意思，日文叫「すみません」，想問人嘅時候先講呢句。",
-          "repeat": "大家跟我讀：すみません！"
+          "repeat": "大家跟我讀：すみません！",
+          "stage": {
+            "scene": "jp5-c5"
+          }
         },
         {
           "emoji": "🧭",
           "home": "どこですか",
           "sentence": "喺邊度呀",
           "say": "呢句係喺邊度呀，日文叫「どこですか」。",
-          "repeat": "大家跟我讀：どこですか！"
+          "repeat": "大家跟我讀：どこですか！",
+          "stage": {
+            "scene": "jp5-c6"
+          }
         },
         {
           "emoji": "📍",
           "home": "ここです",
           "sentence": "喺呢度",
           "say": "呢句係喺呢度，日文叫「ここです」。",
-          "repeat": "大家跟我讀：ここです！"
+          "repeat": "大家跟我讀：ここです！",
+          "stage": {
+            "scene": "jp5-c7"
+          }
         },
         {
           "emoji": "🙏",
           "home": "ありがとう",
           "sentence": "多謝",
           "say": "呢句係多謝，日文叫「ありがとう」。",
-          "repeat": "大家跟我讀：ありがとう！"
+          "repeat": "大家跟我讀：ありがとう！",
+          "stage": {
+            "scene": "jp5-c8"
+          }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "quiz",
@@ -195,7 +337,53 @@
         "ありがとう": [
           "ありがとう係多謝，問路先講すみません。"
         ]
-      }
+      },
+      "scene": "jp5-q3",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "すみません！",
+      "hookSay": "Chris 深呼吸一下，行去站長面前。咦？個站長，原來係我！",
+      "art": {
+        "scene": "jp5-s3"
+      },
+      "bubble": "どこですか？",
+      "say": "Chris 深呼吸一下，行去站長面前。咦？個站長，原來係我！",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "すみません！"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "係，有咩幫到你呀？"
+        },
+        {
+          "speaker": "Chris",
+          "text": "波波，どこですか？"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "綠色嗰隻？飛咗去ホテル喎。"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "ホテル，即係酒店！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "ありがとう！我哋快啲去！"
+        }
+      ],
+      "why": "先叫人，再問路，最後多謝。",
+      "whySay": "Chris 先講すみません，再問どこですか，最後講ありがとう。淨係三句，就問到路喇！",
+      "doIt": "點下頭，講すみません！",
+      "doSay": "大家點下頭，一齊講：すみません！",
+      "card": "三句說話就問到路：すみません、どこですか、ありがとう。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "quiz",
@@ -217,7 +405,9 @@
         "喺呢度": [
           "喺呢度係ここです，どこですか係喺邊度呀。"
         ]
-      }
+      },
+      "scene": "jp5-q4",
+      "tommy": "side"
     },
     {
       "kind": "poll",
@@ -238,7 +428,8 @@
           "say": [
             "東京，日文叫「とうきょう」，係日本嘅首都。",
             "去東京可以睇東京塔，同埋逛淺草寺。"
-          ]
+          ],
+          "scene": "jp5-p1"
         },
         {
           "emoji": "🏯",
@@ -246,7 +437,8 @@
           "say": [
             "大阪，日文叫「おおさか」，出名食嘢多，章魚燒同大阪燒。",
             "大阪人好熱情，鍾意傾偈。"
-          ]
+          ],
+          "scene": "jp5-p2"
         },
         {
           "emoji": "⛩️",
@@ -254,7 +446,8 @@
           "say": [
             "京都，日文叫「きょうと」，有好多古老神社同寺廟。",
             "秋天嘅紅葉同春天嘅櫻花都好靚。"
-          ]
+          ],
+          "scene": "jp5-p3"
         },
         {
           "emoji": "❄️",
@@ -262,9 +455,11 @@
           "say": [
             "北海道，日文叫「ほっかいどう」，喺日本最北面。",
             "冬天有雪祭，海鮮同牛奶都好出名。"
-          ]
+          ],
+          "scene": "jp5-p4"
         }
-      ]
+      ],
+      "tommy": "side"
     },
     {
       "kind": "spell",
@@ -305,13 +500,59 @@
       ]
     },
     {
+      "kind": "fact",
+      "hook": "ここです！",
+      "hookSay": "去到酒店，前台冇人。得個鐘仔，叮一聲響咗。Chris 用盡力大聲問。",
+      "art": {
+        "scene": "jp5-s4"
+      },
+      "bubble": "ここです！",
+      "say": "去到酒店，前台冇人。得個鐘仔，叮一聲響咗。Chris 用盡力大聲問。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "波波！どこですか？"
+        },
+        {
+          "speaker": "波波",
+          "text": "ここです！ここです！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "佢戴住頂帽，做咗職員喎！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "搵咗你成日呀！"
+        },
+        {
+          "speaker": "波波",
+          "text": "ありがとう！好好玩呀！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "下次，要一齊去呀！"
+        }
+      ],
+      "why": "ここです：喺呢度！",
+      "whySay": "搵返波波喇！佢仲幫客人攞行李添。嗰晚，三個坐喺窗邊，睇住電車一架一架駛過。Chris 話，識得開口問，就唔怕迷路。",
+      "doIt": "舉高手，大聲講ここです！",
+      "doSay": "舉高隻手，大聲講：ここです！即係，我喺呢度！",
+      "card": "波波喺酒店做咗職員：ここです！",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
       "kind": "ask",
       "emoji": "🗾",
       "q": "你去過日本邊度？有咩印象？",
       "ask": "到你講！你去過日本邊度？有咩印象最深？用手機講俾我聽，用廣東話或者日文都得！",
       "reveal": "好嘢！聽到都想去，多謝大家分享！",
       "seconds": 30,
-      "open": true
+      "open": true,
+      "scene": "jp5-open",
+      "tommy": "side"
     },
     {
       "kind": "speak",
@@ -320,14 +561,17 @@
       "ask": "最後一次！撳咪高峰，一齊問：えきは どこですか！",
       "again": "我哋再一齊講一次：えきは どこですか！講得好呀！",
       "seconds": 20,
-      "language": "ja"
+      "language": "ja",
+      "scene": "jp5-v2",
+      "tommy": "side"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "問答時間",
       "say": "好，今日嘅內容就到呢度。大家有冇咩想問我呀？用電話㩒「問 Tommy」嗰粒掣，慢慢講，我會逐條答。",
-      "close": "好，多謝大家今日咁用心！下次再見！"
+      "close": "好，多謝大家今日咁用心！下次再見！",
+      "tommy": "full"
     }
   ],
   "outro": {
@@ -336,23 +580,27 @@
         "🚉",
         "車站",
         "日文係",
-        "えき"
+        "えき",
+        "scene:jp5-station"
       ],
       [
         "🚃",
         "電車",
         "日文係",
-        "でんしゃ"
+        "でんしゃ",
+        "scene:jp5-train"
       ],
       [
         "🧭",
         "喺邊度呀",
         "日文係",
-        "どこですか"
+        "どこですか",
+        "scene:jp5-compass"
       ]
     ],
-    "say": "今日學咗旅行用嘅日文，仲學識問路，大家好叻！",
-    "bye": "下堂再見！またね！"
+    "say": "今日同 Chris 一齊去日本，學識咗車站同電車。仲用三句日文搵返波波，大家好叻！",
+    "bye": "下堂再見！またね！",
+    "badge": "今日學識"
   },
   "analysis": {
     "leadIn": [
@@ -442,7 +690,7 @@
     "maxAnswers": 3,
     "language": "yue",
     "sttLanguage": "yue",
-    "outline": "呢堂係「廣東話學日文」第五課，對象係大人。旅行：えき（車站）、でんしゃ（電車）、くうこう（機場）、ホテル（酒店）。問路：すみません（唔好意思）、どこですか（喺邊度呀）、ここです（喺呢度）、ありがとう（多謝）。串字比賽用羅馬字：eki、densha、kuukou、hoteru、sumimasen、arigatou。",
+    "outline": "呢堂係「廣東話學日文」第五課，對象係大人。旅行：えき（車站）、でんしゃ（電車）、くうこう（機場）、ホテル（酒店）。問路：すみません（唔好意思）、どこですか（喺邊度呀）、ここです（喺呢度）、ありがとう（多謝）。串字比賽用羅馬字：eki、densha、kuukou、hoteru、sumimasen、arigatou。故事：Chris 同 Jessica 帶鸚鵡波波去日本，一落機波波唔見咗；執到綠色羽毛，坐でんしゃ見到波波喺車頂，到えき佢飛走咗；Chris 用すみません、どこですか、ありがとう問站長 Tommy 叔叔；喺ホテル搵返波波，佢話ここです。",
     "audience": "a family class of adults and children in Hong Kong learning basic Japanese in Cantonese; speak simply, warmly and clearly",
     "leadIns": [
       "哦，我見到有人舉手！等我聽下你嘅問題。",

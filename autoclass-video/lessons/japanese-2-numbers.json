@@ -3,11 +3,26 @@
   "id": "japanese-2-numbers",
   "title": "廣東話學日文（二）：數字同漢字",
   "theme": "mist",
+  "visualStyle": "paper-collage",
   "eyebrow": "Lango 全家班 · 日文入門",
   "voice": {
     "language": "yue-HK",
     "speakingRate": 1
   },
+  "cast": [
+    {
+      "name": "Jessica",
+      "voice": "JTQTOphOVJOlKHkZadOH"
+    },
+    {
+      "name": "Ryan",
+      "voice": "f2yUVfK5jdm78zlpcZ8C"
+    },
+    {
+      "name": "Tommy 叔叔",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    }
+  ],
   "intro": {
     "title": [
       "日文",
@@ -15,16 +30,16 @@
       "同漢字"
     ],
     "hl": 1,
-    "sub": "一、二、三……啲漢字你一睇就明！",
+    "sub": "夏日祭典，Jessica 攞住四號飛排隊！",
     "emojis": [
-      "1️⃣",
-      "2️⃣",
-      "3️⃣",
-      "💴"
+      "scene:jp2-one",
+      "scene:jp2-two",
+      "scene:jp2-three",
+      "scene:jp2-yen"
     ],
     "say": [
-      "大家好，我係 Tommy 叔叔！今日我哋學日文數字，啲漢字同廣東話一樣，一睇就明。",
-      "學完仲有串字比賽同投票！唔使驚，慢慢嚟。不過我哋熱下身先！"
+      "大家好，我係 Tommy 叔叔！今晚有夏日祭典，我開咗檔鯛魚燒，即係魚仔形嘅紅豆餅。",
+      "Jessica 排緊隊，但係佢聽唔明日文數字。啲漢字同廣東話一樣，大家一齊幫佢！不過我哋熱下身先！"
     ]
   },
   "scenes": [
@@ -35,7 +50,53 @@
       "ask": "大家撳個咪高峰，同我講聲早晨，再講埋你個名！",
       "reveal": "好嘢！好多把聲呀，等我聽下係邊個！",
       "seconds": 15,
-      "warmup": true
+      "warmup": true,
+      "scene": "jp2-hello",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "叫到我未呀？",
+      "hookSay": "祭典好熱鬧！個個都排隊買我嘅魚仔餅。我逐個嗌號碼，Jessica 攞住張飛，等咗好耐都未輪到。",
+      "art": {
+        "scene": "jp2-s1"
+      },
+      "bubble": "到我未呀？",
+      "say": "祭典好熱鬧！個個都排隊買我嘅魚仔餅。我逐個嗌號碼，Jessica 攞住張飛，等咗好耐都未輪到。",
+      "dialogue": [
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "下一位！いち！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "佢嗌咩呀？叫緊我哋？"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "に！さん！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "個個都有得食，淨係我哋冇！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "你張飛寫住咩呀？"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "「四」。四號，日文點讀呀？"
+        }
+      ],
+      "why": "識數字，先知幾時輪到你。",
+      "whySay": "排隊、睇價錢，樣樣都要識數字。Jessica 張飛寫住四，但係我嗌日文，佢聽唔明。我哋幫佢學識一至四！",
+      "doIt": "舉起手指，數到四！",
+      "doSay": "大家舉起手指。一隻，兩隻，三隻，四隻！好，開始學喇！",
+      "card": "Jessica 攞住四號飛，但係聽唔明日文數字。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -51,30 +112,43 @@
           "home": "いち",
           "sentence": "一",
           "say": "呢個係一，日文叫「いち」。",
-          "repeat": "大家跟我讀：いち！"
+          "repeat": "大家跟我讀：いち！",
+          "stage": {
+            "scene": "jp2-c1"
+          }
         },
         {
           "emoji": "2️⃣",
           "home": "に",
           "sentence": "二",
           "say": "呢個係二，日文叫「に」。",
-          "repeat": "大家跟我讀：に！"
+          "repeat": "大家跟我讀：に！",
+          "stage": {
+            "scene": "jp2-c2"
+          }
         },
         {
           "emoji": "3️⃣",
           "home": "さん",
           "sentence": "三",
           "say": "呢個係三，日文叫「さん」。",
-          "repeat": "大家跟我讀：さん！"
+          "repeat": "大家跟我讀：さん！",
+          "stage": {
+            "scene": "jp2-c3"
+          }
         },
         {
           "emoji": "4️⃣",
           "home": "よん",
           "sentence": "四",
           "say": "呢個係四，日文叫「よん」。",
-          "repeat": "大家跟我讀：よん！"
+          "repeat": "大家跟我讀：よん！",
+          "stage": {
+            "scene": "jp2-c4"
+          }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "speak",
@@ -83,7 +157,9 @@
       "ask": "輪到你喇！撳咪高峰，大聲數：いち、に、さん！",
       "again": "我哋再一齊數一次：いち、に、さん！好叻呀！",
       "seconds": 15,
-      "language": "ja"
+      "language": "ja",
+      "scene": "jp2-v1",
+      "tommy": "side"
     },
     {
       "kind": "quiz",
@@ -105,7 +181,9 @@
         "よん": [
           "よん係四，三係さん。"
         ]
-      }
+      },
+      "scene": "jp2-q1",
+      "tommy": "side"
     },
     {
       "kind": "quiz",
@@ -127,14 +205,61 @@
         "四": [
           "四係よん，に係二。"
         ]
-      }
+      },
+      "scene": "jp2-q2",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "よん！到我喇！",
+      "hookSay": "Jessica 一路聽，一路用手指數。いち、に、さん都叫完喇。下一個，會唔會就係佢？",
+      "art": {
+        "scene": "jp2-s2"
+      },
+      "bubble": "四號！係我呀！",
+      "say": "Jessica 一路聽，一路用手指數。いち、に、さん都叫完喇。下一個，會唔會就係佢？",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "一係いち，二係に，三係さん。"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "噓！佢要嗌喇。"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "よん！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "四號！係我呀！"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "好叻！一個，ひゃくえん。"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "ひゃくえん？即係幾多錢呀？"
+        }
+      ],
+      "why": "寫法一樣，讀法唔同。",
+      "whySay": "一、二、三、四，寫法同我哋一樣，淨係讀法唔同。而家 Jessica 又有新問題：ひゃくえん，到底係幾多錢呢？",
+      "doIt": "伸出雙手，接住魚仔餅！",
+      "doSay": "伸出雙手，接住個熱辣辣嘅魚仔餅！小心熱呀！",
+      "card": "聽到よん，Jessica 就知道輪到佢。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "qa",
       "seconds": 60,
       "title": "問答時間",
       "say": "呢部分講完喇。大家有冇咩想問我呀？用電話㩒「問 Tommy」嗰粒掣，慢慢講。",
-      "close": "好，我哋繼續！"
+      "close": "好，我哋繼續！",
+      "tommy": "full"
     },
     {
       "kind": "teach",
@@ -150,30 +275,43 @@
           "home": "ご",
           "sentence": "五",
           "say": "呢個係五，日文叫「ご」。",
-          "repeat": "大家跟我讀：ご！"
+          "repeat": "大家跟我讀：ご！",
+          "stage": {
+            "scene": "jp2-c5"
+          }
         },
         {
           "emoji": "🔟",
           "home": "じゅう",
           "sentence": "十",
           "say": "呢個係十，日文叫「じゅう」。",
-          "repeat": "大家跟我讀：じゅう！"
+          "repeat": "大家跟我讀：じゅう！",
+          "stage": {
+            "scene": "jp2-c6"
+          }
         },
         {
           "emoji": "💯",
           "home": "ひゃく",
           "sentence": "百",
           "say": "呢個係一百，日文叫「ひゃく」。",
-          "repeat": "大家跟我讀：ひゃく！"
+          "repeat": "大家跟我讀：ひゃく！",
+          "stage": {
+            "scene": "jp2-c7"
+          }
         },
         {
           "emoji": "💴",
           "home": "えん",
           "sentence": "圓",
           "say": "呢個係日本嘅錢，日文叫「えん」，即係圓。",
-          "repeat": "大家跟我讀：えん！"
+          "repeat": "大家跟我讀：えん！",
+          "stage": {
+            "scene": "jp2-c8"
+          }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "quiz",
@@ -195,7 +333,53 @@
         "一百": [
           "一百係ひゃく，じゅう係十。"
         ]
-      }
+      },
+      "scene": "jp2-q3",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "夠唔夠錢呀？",
+      "hookSay": "ひゃくえん，就係一百圓。Jessica 打開銀包，入面得返一個銀仔。Ryan 即刻攞佢個錢罌出嚟。",
+      "art": {
+        "scene": "jp2-s3"
+      },
+      "bubble": "十個十圓！",
+      "say": "ひゃくえん，就係一百圓。Jessica 打開銀包，入面得返一個銀仔。Ryan 即刻攞佢個錢罌出嚟。",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "弊！我得五圓，ごえん！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "我有好多十圓，じゅうえん！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "一齊數！いち、に、さん、よん、ご……"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "一共有十個十圓呀！"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "十個十，啱啱好ひゃくえん！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "得咗！魚仔餅，到手喇！"
+        }
+      ],
+      "why": "十個十，就係一百。",
+      "whySay": "十個じゅう，就係ひゃく。你知唔知？日本嘅五圓銀仔，中間有個窿。ごえん同日文嘅「緣份」同音，所以好多人當佢係幸運銀仔。",
+      "doIt": "十隻手指，一齊打開！",
+      "doSay": "十隻手指，一齊打開！大聲講：じゅう！",
+      "card": "十個十圓，啱啱好一百圓。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "quiz",
@@ -217,7 +401,9 @@
         "ご": [
           "ご係五，錢係えん。"
         ]
-      }
+      },
+      "scene": "jp2-q4",
+      "tommy": "side"
     },
     {
       "kind": "poll",
@@ -238,7 +424,8 @@
           "say": [
             "三，日文叫「さん」，同「先生」嘅「さん」讀音一樣。",
             "日本人叫人，會加個「さん」喺名後面，好有禮貌。"
-          ]
+          ],
+          "scene": "jp2-p1"
         },
         {
           "emoji": "7️⃣",
@@ -246,7 +433,8 @@
           "say": [
             "七，日文叫「なな」，有時都讀「しち」。",
             "日本人好鍾意七，例如七福神，就係七位帶嚟好運嘅神。"
-          ]
+          ],
+          "scene": "jp2-p2"
         },
         {
           "emoji": "8️⃣",
@@ -254,7 +442,8 @@
           "say": [
             "八，日文叫「はち」。",
             "八字開口向下，好似山咁愈嚟愈闊，日本人覺得吉利。"
-          ]
+          ],
+          "scene": "jp2-p3"
         },
         {
           "emoji": "9️⃣",
@@ -262,9 +451,11 @@
           "say": [
             "九，日文叫「きゅう」，有時都讀「く」。",
             "九同「苦」讀音近，所以日本人有時唔太鍾意，不過醫院病房一般會避開四同九。"
-          ]
+          ],
+          "scene": "jp2-p4"
         }
-      ]
+      ],
+      "tommy": "side"
     },
     {
       "kind": "spell",
@@ -305,13 +496,59 @@
       ]
     },
     {
+      "kind": "fact",
+      "hook": "最後一個魚仔餅",
+      "hookSay": "原來，嗰個係今晚最後一個魚仔餅。後面有個細路，眼濕濕咁望住。Jessica 諗咗一諗。",
+      "art": {
+        "scene": "jp2-s4"
+      },
+      "bubble": "一齊食啦！",
+      "say": "原來，嗰個係今晚最後一個魚仔餅。後面有個細路，眼濕濕咁望住。Jessica 諗咗一諗。",
+      "dialogue": [
+        {
+          "speaker": "Jessica",
+          "text": "一齊食啦！三個人分。"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "好，切開さん份！"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "食住先，要倒數喇！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "倒數？さん！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "に！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "いち！嘩，煙花呀！"
+        }
+      ],
+      "why": "倒轉數：さん、に、いち！",
+      "whySay": "成個天都係煙花！Jessica、Ryan 同個細路坐埋一齊，食住熱辣辣嘅魚仔餅。識咗數字，今晚真係好開心！",
+      "doIt": "倒數三聲，雙手做煙花！",
+      "doSay": "一齊倒數！さん、に、いち！雙手打開，嘭！",
+      "card": "一個魚仔餅，三個人一齊食，一齊睇煙花。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
       "kind": "ask",
       "emoji": "🛍️",
       "q": "你去日本會買啲乜嘢？",
       "ask": "到你講！你去日本，最想買乜嘢？用手機講俾我聽，用廣東話或者日文都得！",
       "reveal": "好嘢！聽落都好吸引，多謝大家分享！",
       "seconds": 30,
-      "open": true
+      "open": true,
+      "scene": "jp2-open",
+      "tommy": "side"
     },
     {
       "kind": "speak",
@@ -320,14 +557,17 @@
       "ask": "最後一次！撳咪高峰，一齊講：いち、に、さん、ご、じゅう！",
       "again": "我哋再一齊講一次：いち、に、さん、ご、じゅう！講得好呀！",
       "seconds": 20,
-      "language": "ja"
+      "language": "ja",
+      "scene": "jp2-v2",
+      "tommy": "side"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "問答時間",
       "say": "好，今日嘅內容就到呢度。大家有冇咩想問我呀？用電話㩒「問 Tommy」嗰粒掣，慢慢講，我會逐條答。",
-      "close": "好，多謝大家今日咁用心！下次再見！"
+      "close": "好，多謝大家今日咁用心！下次再見！",
+      "tommy": "full"
     }
   ],
   "outro": {
@@ -336,23 +576,27 @@
         "1️⃣",
         "一",
         "日文係",
-        "いち"
+        "いち",
+        "scene:jp2-one"
       ],
       [
         "3️⃣",
         "三",
         "日文係",
-        "さん"
+        "さん",
+        "scene:jp2-three"
       ],
       [
         "🔟",
         "十",
         "日文係",
-        "じゅう"
+        "じゅう",
+        "scene:jp2-ten"
       ]
     ],
-    "say": "今日學咗日文數字，仲玩咗串字比賽，大家好叻！",
-    "bye": "下堂再見！またね！"
+    "say": "今日同 Jessica 一齊逛祭典，學識咗日文數字，仲識得倒數，大家好叻！",
+    "bye": "下堂再見！またね！",
+    "badge": "今日學識"
   },
   "analysis": {
     "leadIn": [
@@ -442,7 +686,7 @@
     "maxAnswers": 3,
     "language": "yue",
     "sttLanguage": "yue",
-    "outline": "呢堂係「廣東話學日文」第二課，對象係大人。數字：一 いち、二 に、三 さん、四 よん、五 ご、十 じゅう、百 ひゃく、圓 えん。七 なな、八 はち、九 きゅう。串字比賽用羅馬字：ichi、ni、san、yon、go、hyaku。",
+    "outline": "呢堂係「廣東話學日文」第二課，對象係大人。數字：一 いち、二 に、三 さん、四 よん、五 ご、十 じゅう、百 ひゃく、圓 えん。七 なな、八 はち、九 きゅう。串字比賽用羅馬字：ichi、ni、san、yon、go、hyaku。故事：夏日祭典，Tommy 叔叔賣鯛魚燒（魚仔形紅豆餅），Jessica 攞住四號飛排隊，學識一至四；一個要ひゃくえん，Ryan 有十個十圓；最後一個餅三個人分，倒數さん、に、いち睇煙花。五圓銀仔中間有窿，ごえん同日文嘅「緣份」（ご縁）同音。",
     "audience": "a family class of adults and children in Hong Kong learning basic Japanese in Cantonese; speak simply, warmly and clearly",
     "leadIns": [
       "哦，我見到有人舉手！等我聽下你嘅問題。",

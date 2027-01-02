@@ -3,11 +3,26 @@
   "id": "japanese-4-food",
   "title": "廣東話學日文（四）：食嘢同飲嘢",
   "theme": "mist",
+  "visualStyle": "paper-collage",
   "eyebrow": "Lango 全家班 · 日文入門",
   "voice": {
     "language": "yue-HK",
     "speakingRate": 1
   },
+  "cast": [
+    {
+      "name": "Dan",
+      "voice": "ShgCeIIeYNU2iTalVg6S"
+    },
+    {
+      "name": "Chris",
+      "voice": "oLPK5w3uE6D7LozxYWCE"
+    },
+    {
+      "name": "Tommy 叔叔",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    }
+  ],
   "intro": {
     "title": [
       "日文",
@@ -15,16 +30,16 @@
       "同飲嘢"
     ],
     "hl": 1,
-    "sub": "壽司、拉麵、綠茶……去日本食嘢就識叫！",
+    "sub": "Dan 餓到咕咕聲，叫極都叫唔啱！",
     "emojis": [
-      "🍣",
-      "🍜",
-      "🍵",
-      "🍚"
+      "scene:jp4-sushi",
+      "scene:jp4-ramen",
+      "scene:jp4-tea",
+      "scene:jp4-rice"
     ],
     "say": [
-      "大家好，我係 Tommy 叔叔！今日我哋學食嘢同飲嘢嘅日文，去日本食飯就識叫喇。",
-      "學完仲有串字比賽同投票，睇下大家最想食乜！唔使驚，慢慢嚟。不過我哋熱下身先！"
+      "大家好，我係 Tommy 叔叔！今日我做師傅，開咗間日本餐廳。",
+      "Dan 餓到個肚咕咕聲，但係佢識嘅日文得一個字。大家幫佢學食嘢同飲嘢啦！不過我哋熱下身先！"
     ]
   },
   "scenes": [
@@ -35,7 +50,53 @@
       "ask": "大家撳個咪高峰，同我講聲早晨，再講埋你個名！",
       "reveal": "好嘢！好多把聲呀，等我聽下係邊個！",
       "seconds": 15,
-      "warmup": true
+      "warmup": true,
+      "scene": "jp4-hello",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "我要ごはん！",
+      "hookSay": "Dan 由朝早餓到而家。一坐低，佢就拍拍心口，話自己識講日文。",
+      "art": {
+        "scene": "jp4-s1"
+      },
+      "bubble": "ごはん！",
+      "say": "Dan 由朝早餓到而家。一坐低，佢就拍拍心口，話自己識講日文。",
+      "dialogue": [
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "歡迎歡迎！想食咩呀？"
+        },
+        {
+          "speaker": "Dan",
+          "text": "我識日文㗎！ごはん！"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "好，ごはん，即刻嚟！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "吓？得一碗白飯？"
+        },
+        {
+          "speaker": "Chris",
+          "text": "你淨係嗌咗白飯呀！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "我想食壽司同拉麵呀！"
+        }
+      ],
+      "why": "識個名，先叫到想食嘅嘢。",
+      "whySay": "ごはん即係白飯，有時都解一餐飯。Dan 想食壽司同拉麵，就要識佢哋嘅名。我哋幫佢學識點叫！",
+      "doIt": "摸下個肚，咕嚕咕嚕！",
+      "doSay": "大家摸下個肚，扮肚餓。咕嚕咕嚕！好，開始叫嘢食！",
+      "card": "Dan 嗌ごはん，嚟咗一碗白飯。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
@@ -51,30 +112,43 @@
           "home": "すし",
           "sentence": "壽司",
           "say": "呢個係壽司，日文叫「すし」。",
-          "repeat": "大家跟我讀：すし！"
+          "repeat": "大家跟我讀：すし！",
+          "stage": {
+            "scene": "jp4-c1"
+          }
         },
         {
           "emoji": "🍜",
           "home": "ラーメン",
           "sentence": "拉麵",
           "say": "呢個係拉麵，日文叫「ラーメン」。",
-          "repeat": "大家跟我讀：ラーメン！"
+          "repeat": "大家跟我讀：ラーメン！",
+          "stage": {
+            "scene": "jp4-c2"
+          }
         },
         {
           "emoji": "🥚",
           "home": "たまご",
           "sentence": "蛋",
           "say": "呢個係蛋，日文叫「たまご」。",
-          "repeat": "大家跟我讀：たまご！"
+          "repeat": "大家跟我讀：たまご！",
+          "stage": {
+            "scene": "jp4-c3"
+          }
         },
         {
           "emoji": "🍚",
           "home": "ごはん",
           "sentence": "飯",
           "say": "呢個係白飯，日文叫「ごはん」。",
-          "repeat": "大家跟我讀：ごはん！"
+          "repeat": "大家跟我讀：ごはん！",
+          "stage": {
+            "scene": "jp4-c4"
+          }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "speak",
@@ -83,7 +157,9 @@
       "ask": "輪到你喇！撳咪高峰，大聲講：ラーメン！",
       "again": "我哋再一齊講一次：ラーメン！好叻呀！",
       "seconds": 15,
-      "language": "ja"
+      "language": "ja",
+      "scene": "jp4-v1",
+      "tommy": "side"
     },
     {
       "kind": "quiz",
@@ -105,7 +181,9 @@
         "たまご": [
           "たまご係蛋，壽司係すし。"
         ]
-      }
+      },
+      "scene": "jp4-q1",
+      "tommy": "side"
     },
     {
       "kind": "quiz",
@@ -127,14 +205,61 @@
         "蛋": [
           "蛋係たまご，ごはん係白飯。"
         ]
-      }
+      },
+      "scene": "jp4-q2",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "嗰啲綠色係咩？",
+      "hookSay": "Dan 學識咗喇！佢企起身，大大聲叫嘢食。今次，我聽到一清二楚。",
+      "art": {
+        "scene": "jp4-s2"
+      },
+      "bubble": "辣到出煙！",
+      "say": "Dan 學識咗喇！佢企起身，大大聲叫嘢食。今次，我聽到一清二楚。",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "すし！ラーメン！たまご！"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "好！成枱都係你㗎！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "嘩，你食得晒呀？"
+        },
+        {
+          "speaker": "Dan",
+          "text": "梗係得！呢嚿綠色係咩？"
+        },
+        {
+          "speaker": "Chris",
+          "text": "唔好呀！嗰嚿係芥末！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "呀！辣到出煙呀！"
+        }
+      ],
+      "why": "芥末細細嚿，勁攻鼻。",
+      "whySay": "芥末，點少少就夠。千祈唔好學 Dan 一啖食晒成嚿，連耳仔都紅埋！佢要快啲叫嘢飲。但係，水，日文點講呢？",
+      "doIt": "用手撥住個口！",
+      "doSay": "扮食咗芥末，用手撥住個口。呼，呼，好辣呀！",
+      "card": "Dan 一啖食晒成嚿芥末。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "qa",
       "seconds": 60,
       "title": "問答時間",
       "say": "呢部分講完喇。大家有冇咩想問我呀？用電話㩒「問 Tommy」嗰粒掣，慢慢講。",
-      "close": "好，我哋繼續！"
+      "close": "好，我哋繼續！",
+      "tommy": "full"
     },
     {
       "kind": "teach",
@@ -150,30 +275,43 @@
           "home": "おちゃ",
           "sentence": "茶",
           "say": "呢個係茶，日文叫「おちゃ」。",
-          "repeat": "大家跟我讀：おちゃ！"
+          "repeat": "大家跟我讀：おちゃ！",
+          "stage": {
+            "scene": "jp4-c5"
+          }
         },
         {
           "emoji": "💧",
           "home": "みず",
           "sentence": "水",
           "say": "呢個係水，日文叫「みず」。",
-          "repeat": "大家跟我讀：みず！"
+          "repeat": "大家跟我讀：みず！",
+          "stage": {
+            "scene": "jp4-c6"
+          }
         },
         {
           "emoji": "🥛",
           "home": "ぎゅうにゅう",
           "sentence": "牛奶",
           "say": "呢個係牛奶，日文叫「ぎゅうにゅう」。",
-          "repeat": "大家跟我讀：ぎゅうにゅう！"
+          "repeat": "大家跟我讀：ぎゅうにゅう！",
+          "stage": {
+            "scene": "jp4-c7"
+          }
         },
         {
           "emoji": "☕",
           "home": "コーヒー",
           "sentence": "咖啡",
           "say": "呢個係咖啡，日文叫「コーヒー」。",
-          "repeat": "大家跟我讀：コーヒー！"
+          "repeat": "大家跟我讀：コーヒー！",
+          "stage": {
+            "scene": "jp4-c8"
+          }
         }
-      ]
+      ],
+      "tommy": "off"
     },
     {
       "kind": "quiz",
@@ -195,7 +333,9 @@
         "コーヒー": [
           "コーヒー係咖啡，茶係おちゃ。"
         ]
-      }
+      },
+      "scene": "jp4-q3",
+      "tommy": "side"
     },
     {
       "kind": "quiz",
@@ -217,7 +357,53 @@
         "茶": [
           "茶係おちゃ，みず係水。"
         ]
-      }
+      },
+      "scene": "jp4-q4",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "水呀，水呀！",
+      "hookSay": "Dan 個口好似着咗火咁，跑嚟跑去搵嘢飲。但係一急，佢就叫錯咗。",
+      "art": {
+        "scene": "jp4-s3"
+      },
+      "bubble": "おみず、ください！",
+      "say": "Dan 個口好似着咗火咁，跑嚟跑去搵嘢飲。但係一急，佢就叫錯咗。",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "水呀！係咪おちゃ呀？"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "おちゃ，熱茶嚟喇！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "熱㗎！越飲越辣呀！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "叫みず呀！みず先係水！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "おみず、ください！"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "嚟喇！凍冰冰，慢慢飲。"
+        }
+      ],
+      "why": "ください：唔該，俾我。",
+      "whySay": "みず係水，加個お，就更有禮貌。ください即係「唔該，俾我」。叫嘢食都用得：すし、ください！",
+      "doIt": "扮飲一大杯凍水！",
+      "doSay": "攞起隻杯，飲一大啖。呀，好涼呀！一齊講：おみず、ください！",
+      "card": "おみず、ください！即係唔該，俾杯水我。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "poll",
@@ -238,7 +424,8 @@
           "say": [
             "壽司，日文叫「すし」，一件一件好精緻。",
             "日本人食壽司，喜歡點少少豉油同加啲wasabi，即係芥末。"
-          ]
+          ],
+          "scene": "jp4-p1"
         },
         {
           "emoji": "🍜",
@@ -246,7 +433,8 @@
           "say": [
             "拉麵，日文叫「ラーメン」，湯底有豚骨、醬油同味噌。",
             "日本人食拉麵，會出聲吸麵，表示好好食。"
-          ]
+          ],
+          "scene": "jp4-p2"
         },
         {
           "emoji": "🍤",
@@ -254,7 +442,8 @@
           "say": [
             "天婦羅，日文叫「てんぷら」，將蝦同蔬菜炸到脆卜卜。",
             "點啲蘿蔔蓉同醬汁食，好香口。"
-          ]
+          ],
+          "scene": "jp4-p3"
         },
         {
           "emoji": "🥩",
@@ -262,9 +451,11 @@
           "say": [
             "燒肉，日文叫「やきにく」，自己喺枱面燒肉食。",
             "日本嘅和牛好出名，入口即溶。"
-          ]
+          ],
+          "scene": "jp4-p4"
         }
-      ]
+      ],
+      "tommy": "side"
     },
     {
       "kind": "spell",
@@ -311,7 +502,53 @@
       "ask": "到你講！你最鍾意食邊樣日本嘢食？用手機講俾我聽，用廣東話或者日文都得！",
       "reveal": "好嘢！聽到都想食，多謝大家分享！",
       "seconds": 30,
-      "open": true
+      "open": true,
+      "scene": "jp4-open",
+      "tommy": "side"
+    },
+    {
+      "kind": "fact",
+      "hook": "ごちそうさま！",
+      "hookSay": "Dan 定返神，今次慢慢食。不過，開動之前，要講一句說話先。",
+      "art": {
+        "scene": "jp4-s4"
+      },
+      "bubble": "好好味呀！",
+      "say": "Dan 定返神，今次慢慢食。不過，開動之前，要講一句說話先。",
+      "dialogue": [
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "食飯之前，要講咩呀？"
+        },
+        {
+          "speaker": "Chris",
+          "text": "いただきます！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "いただきます！好好味呀！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "嘩，啲碗疊到成座塔咁高！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "食飽喇！ごちそうさま！"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "聽日返嚟，你做師傅！"
+        }
+      ],
+      "why": "食之前、食完，都要多謝。",
+      "whySay": "食之前講いただきます，食完講ごちそうさま。Dan 食到一粒飯都冇剩，仲幫手洗碗。第二日，佢戴住師傅帽，企喺門口大聲問：想食咩呀？",
+      "doIt": "合埋雙手，一齊講！",
+      "doSay": "合埋雙手，一齊講：いただきます！",
+      "card": "Dan 食到一粒飯都冇剩，第二日仲做咗師傅。",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "speak",
@@ -320,14 +557,17 @@
       "ask": "最後一次！食飯前，日本人會講：いただきます！撳咪高峰，一齊講！",
       "again": "我哋再一齊講一次：いただきます！講得好呀！",
       "seconds": 20,
-      "language": "ja"
+      "language": "ja",
+      "scene": "jp4-v2",
+      "tommy": "side"
     },
     {
       "kind": "qa",
       "seconds": 90,
       "title": "問答時間",
       "say": "好，今日嘅內容就到呢度。大家有冇咩想問我呀？用電話㩒「問 Tommy」嗰粒掣，慢慢講，我會逐條答。",
-      "close": "好，多謝大家今日咁用心！下次再見！"
+      "close": "好，多謝大家今日咁用心！下次再見！",
+      "tommy": "full"
     }
   ],
   "outro": {
@@ -336,23 +576,27 @@
         "🍣",
         "壽司",
         "日文係",
-        "すし"
+        "すし",
+        "scene:jp4-sushi"
       ],
       [
         "🍵",
         "茶",
         "日文係",
-        "おちゃ"
+        "おちゃ",
+        "scene:jp4-tea"
       ],
       [
         "🍚",
         "飯",
         "日文係",
-        "ごはん"
+        "ごはん",
+        "scene:jp4-rice"
       ]
     ],
-    "say": "今日學咗食嘢同飲嘢，仲玩咗串字比賽，大家好叻！",
-    "bye": "下堂再見！ごちそうさま！またね！"
+    "say": "今日同 Dan 一齊去日本餐廳，學識咗叫嘢食同叫嘢飲，大家好叻！",
+    "bye": "下堂再見！ごちそうさま！またね！",
+    "badge": "今日學識"
   },
   "analysis": {
     "leadIn": [
@@ -442,7 +686,7 @@
     "maxAnswers": 3,
     "language": "yue",
     "sttLanguage": "yue",
-    "outline": "呢堂係「廣東話學日文」第四課，對象係大人。食物：すし（壽司）、ラーメン（拉麵）、たまご（蛋）、ごはん（飯）。飲品：おちゃ（茶）、みず（水）、ぎゅうにゅう（牛奶）、コーヒー（咖啡）。食飯前講いただきます。串字比賽用羅馬字：sushi、ramen、tamago、gohan、ocha、mizu。",
+    "outline": "呢堂係「廣東話學日文」第四課，對象係大人。食物：すし（壽司）、ラーメン（拉麵）、たまご（蛋）、ごはん（飯）。飲品：おちゃ（茶）、みず（水）、ぎゅうにゅう（牛奶）、コーヒー（咖啡）。食飯前講いただきます。串字比賽用羅馬字：sushi、ramen、tamago、gohan、ocha、mizu。故事：Tommy 叔叔做師傅，Dan 好肚餓，嗌ごはん得一碗白飯；學識すし、ラーメン、たまご之後，一啖食晒成嚿芥末；叫錯おちゃ，最後識講おみず、ください；食之前講いただきます，食完講ごちそうさま；第二日 Dan 做師傅。",
     "audience": "a family class of adults and children in Hong Kong learning basic Japanese in Cantonese; speak simply, warmly and clearly",
     "leadIns": [
       "哦，我見到有人舉手！等我聽下你嘅問題。",
