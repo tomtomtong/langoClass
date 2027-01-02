@@ -46,6 +46,32 @@ test("an autoclass lesson is previewed by its title, warm-up and parts, never by
   assert.deepEqual([made.url, made.title, made.sub], ["/assets/autoclass/covers/x.webp", "", ""], "a lettered cover has its own title");
 });
 
+test("a part with no picture shows its own drawing, and has the course's picture behind its title card", () => {
+  const clips = autoclassPreview({ ...course, lessonId: "x" }, {
+    intro: { title: "Sea otters" },
+    scenes: [
+      { kind: "ask", warmup: true, q: "Hello!", scene: "sci-hello" },
+      { kind: "fact", hook: "Why?", art: { scene: "sci-why" }, dialogue: [{ speaker: "Dan", say: "Look!" }] },
+      { kind: "fact", hook: "How many hearts?", art: { scene: "octopus-hearts" } },
+      { kind: "teach", title: "Part 1", pairs: [{ emoji: "🦦" }, { emoji: "🌊", stage: { scene: "sci-sea" } }] },
+      { kind: "teach", title: "Part 2", pairs: [{ image: "/a.jpg", stage: { scene: "sci-hand" } }] },
+      { kind: "teach", title: "Part 3", pairs: [{ emoji: "🐚" }] },
+      { kind: "quiz", q: "Which?", scene: "sci-quiz" },
+    ],
+  });
+  // Enough to look at, so Part 3, which has only its name, is left out.
+  assert.deepEqual(clips.map((clip) => [clip.title, clip.url, clip.scene || "", !!clip.held]), [
+    ["Sea otters", "/uploads/c.jpg", "", false],
+    ["Hello!", "", "sci-hello", false],
+    ["Why?", "", "sci-why", true],
+    ["Part 1", "", "sci-sea", false],
+    ["Part 2", "/a.jpg", "", false],
+  ]);
+  assert.equal(clips[1].behind, "/uploads/c.jpg");
+  const words = autoclassPreview({ ...course, lessonId: "x" }, { intro: { title: "Homes" }, scenes: [{ kind: "teach", title: "Part 1", pairs: [] }] });
+  assert.deepEqual(words.map((clip) => [clip.title, clip.url, clip.behind || ""]), [["Homes", "/uploads/c.jpg", ""], ["Part 1", "", "/uploads/c.jpg"]]);
+});
+
 test("with no course chosen, the class goes on with what it did last", () => {
   const other = { ...course, id: 6 };
   const row = (courseId: number, updatedAt: string | null) => ({ courseId, name: "", banner: null, totalExercises: 1, completedCount: 1, percent: 1, lastSectionTitle: null, updatedAt, status: "in_progress" as const });

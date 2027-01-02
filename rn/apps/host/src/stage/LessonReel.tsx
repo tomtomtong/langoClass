@@ -1,8 +1,8 @@
 // A short preview of the lesson, playing round and round while the class comes in: the start of its
 // films, its pictures and the names of its parts (@lango/core host/preview.ts picks them). It takes the
 // size it is given and everything on it follows its width. The films start silent, under the music.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Animated, Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { VideoView, useVideoPlayer } from "expo-video";
@@ -23,14 +23,18 @@ const FILM_MS = 15000;
 // A film that has not started by then is left out.
 const FILM_WAIT_MS = 9000;
 const FADE_MS = 650;
+// A drawing that is still not there by then is left out: its title goes on a card.
+const SCENE_WAIT_MS = 15000;
 
-// A film that will not play is left out; a picture that will not load leaves its title on a card,
-// once for each title. With "reduce motion" on, the films stay out as long as there is something else.
+// A film that will not play is left out; a picture or drawing that will not load leaves its title on a
+// card, once for each title. The drawings are web pages (Scene below), so the iPad and TV apps have the card. With "reduce motion" on, the films stay out as long as there is something else.
 function playable(all: PreviewClip[], bad: string[]): PreviewClip[] {
   const good = all
     .filter((clip) => clip.kind === "still" || !bad.includes(clip.url))
     .map((clip) => (bad.includes(clip.url) ? { ...clip, url: "" } : clip))
-    .filter((clip, i, list) => clip.url || (clip.title && list.findIndex((other) => other.title === clip.title) === i));
+    .map((clip) => (clip.scene && (Platform.OS !== "web" || bad.includes(clip.scene)) ? { ...clip, scene: "" } : clip))
+    .map((clip) => (clip.behind && bad.includes(clip.behind) ? { ...clip, behind: "" } : clip))
+    .filter((clip, i, list) => clip.url || clip.scene || (clip.title && list.findIndex((other) => other.title === clip.title) === i));
   const stills = good.filter((clip) => clip.kind === "still");
   const clips = prefersReducedMotion() && stills.length ? stills : good;
   // Nothing at all came through: the first title, on its own.
@@ -60,26 +64,38 @@ export function LessonReel({ clips: all, label, still, glow, style }: {
   // The clip on the screen, over the one it is fading out of.
   const count = useRef(0);
   const [layers, setLayers] = useState<Shown[]>([]);
+  // The one after it, got ready out of sight (a film is not): with its key, it becomes the next layer as it is.
+  const [ahead, setAhead] = useState<Shown | null>(null);
   const index = clips.length ? at % clips.length : 0;
   const clip = clips[index];
-  const id = clip ? `${clip.kind} ${clip.url} ${clip.title}` : "";
+  const id = clip ? `${clip.kind} ${clip.url || clip.scene || ""} ${clip.title}` : "";
   useEffect(() => {
     if (!clip) return;
     const next = { key: ++count.current, clip };
     setLayers((before) => [...before.slice(-1), next]);
+    const after = clips[(index + 1) % clips.length];
+    setAhead(clips.length > 1 && after.kind === "still" ? { key: next.key + 1, clip: after } : null);
     const timer = setTimeout(() => setLayers([next]), FADE_MS + 60);
     return () => clearTimeout(timer);
     // A new turn of the same clip is a new layer too.
   }, [id, at]);
   const top = layers[layers.length - 1];
 
-  // How far the clip is: moves its segment and, at the end, the reel. A film counts from its first picture.
-  const [ready, setReady] = useState(0);
+  // How far the clip is: moves its segment and, at the end, the reel. A film counts from its first picture,
+  // a drawing from when it is there.
+  const [ready, setReady] = useState<number[]>([]);
+  const arrived = useCallback((key: number) => setReady((keys) => (keys.includes(key) ? keys : [...keys.slice(-3), key])), []);
   const run = useRef(new Animated.Value(0)).current;
   const far = useRef(0);
   const one = clips.length < 2;
-  const going = !!top && !paused && (top.clip.kind === "still" ? !one : ready === top.key);
+  const going = !!top && !paused && (top.clip.kind === "film" || (top.clip.scene && !one) ? ready.includes(top.key) : !one);
   const next = useCallback(() => setAt((n) => n + 1), []);
+  // The clip on the screen stays until the drawing after it is there: never an empty screen.
+  const [over, setOver] = useState(0);
+  const waiting = !!ahead?.clip.scene && !ready.includes(ahead.key);
+  useEffect(() => {
+    if (top && over === top.key && !waiting && !paused) next();
+  }, [over, top?.key, waiting, paused, next]);
   useEffect(() => {
     far.current = 0;
     run.setValue(0);
@@ -88,9 +104,9 @@ export function LessonReel({ clips: all, label, still, glow, style }: {
     if (!going || !top) return;
     const length = top.clip.kind === "film" ? FILM_MS : STILL_MS;
     const move = Animated.timing(run, { toValue: 1, duration: length * (1 - far.current), easing: Easing.linear, useNativeDriver: false });
-    move.start(({ finished }) => finished && next());
+    move.start(({ finished }) => finished && setOver(top.key));
     return () => run.stopAnimation((value) => (far.current = value));
-  }, [going, top?.key, run, next]);
+  }, [going, top?.key, run]);
 
   const filmOn = top?.clip.kind === "film" && !paused;
   useSoundHold("duck", filmOn && loud);
@@ -100,7 +116,8 @@ export function LessonReel({ clips: all, label, still, glow, style }: {
   // The smallest words and buttons: the elderly page has its own floor (docs/host-tabs-plan.md 10).
   const least = still ? 24 : 20;
   const knob = Math.max(still ? 64 : 48, 60 * k);
-  const light = glow && top?.clip.kind === "still" && top.clip.url ? mediaUrl(origin, top.clip.url) : "";
+  const lit = top?.clip.kind === "still" ? top.clip.url || top.clip.behind : "";
+  const light = glow && lit ? mediaUrl(origin, lit) : "";
   return (
     <View style={style} onLayout={(event) => setWidth(event.nativeEvent.layout.width)} testID="lesson-reel">
       {glow && (
@@ -110,21 +127,36 @@ export function LessonReel({ clips: all, label, still, glow, style }: {
       )}
       <View style={[s.screen, { borderRadius: 30 * k }]}>
         {width > 0 &&
-          layers.map((layer) => (
-            <Layer key={layer.key} first={layer.key === 1}>
+          [...layers, ...(ahead && top && ahead.key > top.key ? [ahead] : [])].map((layer) => (
+            <Layer key={layer.key} first={layer.key === 1} on={layer !== ahead}>
               {layer.clip.kind === "film" ? (
                 <Film
                   url={mediaUrl(origin, layer.clip.url)}
                   on={layer === top && !paused}
                   loud={loud && layer === top}
-                  onReady={() => setReady(layer.key)}
+                  onReady={() => arrived(layer.key)}
                   onEnd={next}
                   onFail={() => fail(layer.clip.url)}
                 />
+              ) : layer.clip.scene ? (
+                <Scene
+                  clip={layer.clip}
+                  origin={origin}
+                  on={layer !== ahead}
+                  paused={paused}
+                  still={calm}
+                  onReady={() => arrived(layer.key)}
+                  onFail={() => {
+                    fail(layer.clip.scene!);
+                    arrived(layer.key);
+                  }}
+                />
+              ) : !layer.clip.url && layer.clip.behind ? (
+                <Behind uri={mediaUrl(origin, layer.clip.behind)} onFail={() => fail(layer.clip.behind!)} />
               ) : (
-                <Still clip={layer.clip} uri={mediaUrl(origin, layer.clip.url)} paused={paused} calm={calm} k={k} onFail={() => fail(layer.clip.url)} />
+                <Still clip={layer.clip} uri={mediaUrl(origin, layer.clip.url)} paused={paused || layer === ahead} calm={calm} k={k} onFail={() => fail(layer.clip.url)} />
               )}
-              <Words clip={layer.clip} k={k} least={least} segments={!one} />
+              <Words clip={layer.clip.scene && !ready.includes(layer.key) ? { ...layer.clip, scene: "" } : layer.clip} k={k} least={least} segments={!one} />
             </Layer>
           ))}
         {width > 0 && (
@@ -163,12 +195,16 @@ export function LessonReel({ clips: all, label, still, glow, style }: {
   );
 }
 
-function Layer({ first, children }: { first: boolean; children: ReactNode }) {
-  const v = useRef(new Animated.Value(first || prefersReducedMotion() ? 1 : 0)).current;
+function Layer({ first, on, children }: { first: boolean; on: boolean; children: ReactNode }) {
+  const v = useRef(new Animated.Value(first || (on && prefersReducedMotion()) ? 1 : 0)).current;
   useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: FADE_MS, useNativeDriver: true }).start();
-  }, [v]);
-  return <Animated.View style={[StyleSheet.absoluteFill, { opacity: v }]}>{children}</Animated.View>;
+    if (on) Animated.timing(v, { toValue: 1, duration: prefersReducedMotion() ? 0 : FADE_MS, useNativeDriver: true }).start();
+  }, [v, on]);
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, { opacity: v }]} aria-hidden={!on}>
+      {children}
+    </Animated.View>
+  );
 }
 
 // A picture, slowly coming closer. One that is not as wide as the screen is shown whole, over a
@@ -195,6 +231,57 @@ function Still({ clip, uri, paused, calm, k, onFail }: { clip: PreviewClip; uri:
           </Animated.View>
         </>
       )}
+    </View>
+  );
+}
+
+// The course's picture, blurred and dimmed, under the words of a card.
+function Behind({ uri, onFail }: { uri: string; onFail: () => void }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, s.behind, { backgroundColor: "#0B1030" }]}>
+      <Image source={{ uri }} style={s.spill} contentFit="cover" blurRadius={22} onError={onFail} accessible={false} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(10,14,34,0.5)" }]} />
+    </View>
+  );
+}
+
+// A part's own animated drawing (public/autoclass-scene-frame.html), over the course's picture until it is
+// drawn. It starts to move when it is `on` the screen. Nothing in it can be pressed or reached with the keys.
+function Scene({ clip, origin, on, paused, still, onReady, onFail }: { clip: PreviewClip; origin: string; on: boolean; paused: boolean; still: boolean; onReady: () => void; onFail: () => void }) {
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const go = on && !clip.held && !still;
+  const now = useRef({ go, paused, onReady, onFail });
+  now.current = { go, paused, onReady, onFail };
+  const post = (message: object) => frame.current?.contentWindow?.postMessage(message, "*");
+  const tell = () => {
+    post({ cf: "pause", paused: now.current.paused });
+    if (now.current.go) post({ cf: "scene", go: true });
+  };
+  useEffect(tell, [paused, go]);
+  useEffect(() => {
+    const timer = setTimeout(() => now.current.onFail(), SCENE_WAIT_MS);
+    const hear = (event: MessageEvent) => {
+      if (event.source !== frame.current?.contentWindow) return;
+      if (event.data?.cf === "scene-error") now.current.onFail();
+      if (event.data?.cf === "scene-ready") {
+        clearTimeout(timer);
+        tell();
+        now.current.onReady();
+      }
+    };
+    window.addEventListener("message", hear);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("message", hear);
+    };
+  }, []);
+  const src = `${mediaUrl(origin, "/autoclass-scene-frame.html")}?scene=${encodeURIComponent(clip.scene || "")}&wide=1${still && !clip.held ? "&still=1" : "&hold=1"}`;
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {clip.behind ? <Behind uri={mediaUrl(origin, clip.behind)} onFail={() => {}} /> : <LinearGradient colors={colourOf(clip.title)} style={StyleSheet.absoluteFill} />}
+      <View style={StyleSheet.absoluteFill}>
+        {createElement("iframe", { ref: (el: HTMLIFrameElement | null) => (frame.current = el), src, title: clip.title, tabIndex: -1, "aria-hidden": true, onLoad: tell, style: { width: "100%", height: "100%", border: 0, display: "block", pointerEvents: "none" } } as any)}
+      </View>
     </View>
   );
 }
@@ -241,7 +328,7 @@ function Film({ url, on, loud, onReady, onEnd, onFail }: { url: string; on: bool
 
 function Words({ clip, k, least, segments }: { clip: PreviewClip; k: number; least: number; segments: boolean }) {
   const size = (n: number) => Math.max(least, n * k);
-  if (!clip.url) {
+  if (!clip.url && !clip.scene) {
     return (
       <View style={[StyleSheet.absoluteFill, s.card, { padding: 70 * k, gap: 18 * k }]}>
         {!!clip.emojis?.length && (
