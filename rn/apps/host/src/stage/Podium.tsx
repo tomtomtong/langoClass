@@ -1,7 +1,7 @@
 // "Round complete!" in the standard look: the top three on their plinths, which rise third, second,
 // first while the points count up; everyone else on a cream board beside them, each with a bar against
 // the top score; "This round" / "Class total" at the bottom. With "reduce motion" on, it all just shows.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, ScrollView, StyleSheet, View } from "react-native";
 import { FocusPressable } from "../FocusPressable.tsx";
 import { LinearGradient } from "expo-linear-gradient";
@@ -113,7 +113,8 @@ const ROW_H = 92;
 const RISE_AT = [900, 450, 0];
 const RISE_MS = 620;
 
-export function Arena({ rows, text }: { rows: PodiumRow[]; text: (n: number) => string }) {
+// `host`: who stands beside the plinths, in place of Uncle Tommy. `accent`: the faces, scores and bars, in place of purple.
+export function Arena({ rows, text, host, accent }: { rows: PodiumRow[]; text: (n: number) => string; host?: ReactNode; accent?: string }) {
   const { t } = useI18n();
   // Only points put a student on a plinth.
   const top = rows.slice(0, 3).filter((row) => row.score > 0);
@@ -129,18 +130,18 @@ export function Arena({ rows, text }: { rows: PodiumRow[]; text: (n: number) => 
               {t("leaderboard.tommyCheer")}
             </T>
           </View>
-          <TommySprite width={206} />
+          {host || <TommySprite width={206} />}
         </Enter>
         {/* Left to right: second, first, third. */}
         {[1, 0, 2].filter((i) => i < top.length).map((i) => (
-          <Place key={top[i]!.id || i} row={top[i]!} rank={i} text={text} />
+          <Place key={top[i]!.id || i} row={top[i]!} rank={i} text={text} accent={accent} />
         ))}
       </View>
       {rest.length > 0 && (
         <Board top={SHOW.bottom - restH} height={restH} style={s.rest}>
           <ScrollView contentContainerStyle={{ paddingVertical: 20, paddingHorizontal: 28 }}>
             {rest.map((row, i) => (
-              <RestRow key={row.id || i} row={row} rank={top.length + i + 1} share={Math.max(0, row.score) / best} text={text} />
+              <RestRow key={row.id || i} row={row} rank={top.length + i + 1} share={Math.max(0, row.score) / best} text={text} accent={accent} />
             ))}
           </ScrollView>
         </Board>
@@ -149,7 +150,7 @@ export function Arena({ rows, text }: { rows: PodiumRow[]; text: (n: number) => 
   );
 }
 
-function Place({ row, rank, text }: { row: PodiumRow; rank: number; text: (n: number) => string }) {
+function Place({ row, rank, text, accent = C.primaryDeep }: { row: PodiumRow; rank: number; text: (n: number) => string; accent?: string }) {
   const look = PLINTHS[rank]!;
   const at = RISE_AT[rank]!;
   const rise = useRef(new Animated.Value(prefersReducedMotion() ? 0 : look.height)).current;
@@ -171,7 +172,7 @@ function Place({ row, rank, text }: { row: PodiumRow; rank: number; text: (n: nu
         {rank === 0 && <Crown />}
         <View style={{ alignItems: "center", justifyContent: "center" }}>
           {rank === 0 && <Burst bursts={bursts} color={GOLD} ink="#3A1C66" size={420} />}
-          <Face name={row.name} size={look.face} color={CREAM} ink={C.primaryDeep} />
+          <Face name={row.name} size={look.face} color={CREAM} ink={accent} />
         </View>
         <T size={fitText(row.name, COLUMN - 14, 60, look.name)} color="#FFFFFF" lines={1} style={{ maxWidth: COLUMN - 10, marginTop: 8 }}>
           {row.name}
@@ -191,25 +192,25 @@ function Place({ row, rank, text }: { row: PodiumRow; rank: number; text: (n: nu
   );
 }
 
-function RestRow({ row, rank, share, text }: { row: PodiumRow; rank: number; share: number; text: (n: number) => string }) {
+function RestRow({ row, rank, share, text, accent = C.primaryDeep }: { row: PodiumRow; rank: number; share: number; text: (n: number) => string; accent?: string }) {
   const v = useGlide(share, 900, undefined, 700 + Math.min(8, rank) * 60);
   return (
     <View style={s.row}>
       <T size={30} color={C.ink} style={{ width: 46, textAlign: "center" }}>
         {row.score > 0 ? rank : ""}
       </T>
-      <Face name={row.name} size={58} />
+      <Face name={row.name} size={58} color={accent} />
       <View style={{ flex: 1, gap: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "baseline", gap: 14 }}>
           <T w={800} size={28} color={C.title} lines={1} style={{ flex: 1 }}>
             {row.name}
           </T>
-          <T size={28} color={C.primaryDeep} style={{ fontVariant: ["tabular-nums"] }}>
+          <T size={28} color={accent} style={{ fontVariant: ["tabular-nums"] }}>
             {text(row.score)}
           </T>
         </View>
         <View style={{ height: 10, borderRadius: 5, backgroundColor: "#EFE1F5" }}>
-          <Animated.View style={{ height: 10, borderRadius: 5, backgroundColor: C.primary, width: v.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }} />
+          <Animated.View style={{ height: 10, borderRadius: 5, backgroundColor: accent === C.primaryDeep ? C.primary : accent, width: v.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }} />
         </View>
       </View>
     </View>

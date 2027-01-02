@@ -12,6 +12,9 @@ import { Dots, Meter } from "./SoloTalk.tsx";
 import { Enter } from "./motion.tsx";
 import { useStyles } from "./kit.tsx";
 import { phoneSizes } from "./phone.ts";
+import { web } from "./stage/css.ts";
+import { nunito } from "./stage/kit.tsx";
+import { CHOICES } from "./stage/LessonPages.tsx";
 
 const isBig = (t: Tokens) => t.minTouch >= 64;
 export const useLessonSizes = () => phoneSizes(isBig(useStyles().tokens));
@@ -107,7 +110,8 @@ export type PhoneChoice = { text: string; mark: string; look: "idle" | "picked" 
 export function usePhoneColumns(options: number): 1 | 2 {
   return phoneColumns(options, usePhoneRoom()?.height || 0, useLessonSizes().touch);
 }
-export function PhoneChoices({ choices, open, onPick }: { choices: PhoneChoice[]; open: boolean; onPick(index: number): void }) {
+// `night`: on the waiting room's night sky, each letter in the colour it has on the big screen.
+export function PhoneChoices({ choices, open, onPick, night = false }: { choices: PhoneChoice[]; open: boolean; onPick(index: number): void; night?: boolean }) {
   const { tokens } = useStyles();
   const z = useLessonSizes();
   const columns = usePhoneColumns(choices.length);
@@ -119,6 +123,7 @@ export function PhoneChoices({ choices, open, onPick }: { choices: PhoneChoice[]
         const { look } = choice;
         const filled = look === "picked";
         const tone = look === "right" ? tokens.color.correct : tokens.color.primary;
+        const letter = night && look !== "right" && !filled ? CHOICES[i % CHOICES.length] : null;
         return (
           <Enter key={i} delay={120 + i * 70} rise={8} style={{ flexGrow: 1, flexBasis: columns > 1 ? "45%" : "100%" }}>
             <Pressable
@@ -128,10 +133,10 @@ export function PhoneChoices({ choices, open, onPick }: { choices: PhoneChoice[]
               aria-pressed={look === "picked" || !!choice.note}
               accessibilityLabel={`${choice.mark} ${choice.text}`}
               testID={choice.testID}
-              style={({ pressed, focused }: any) => [s.choice, { minHeight: z.touch, flexGrow: 1, borderColor: look === "dim" ? tokens.color.line : tone, backgroundColor: filled ? tokens.color.primary : tokens.color.surface, opacity: look === "dim" ? 0.55 : 1 }, open && focused && { outlineWidth: 3, outlineStyle: "solid", outlineColor: tokens.color.selection }, pressed && { transform: [{ scale: 0.985 }] }]}
+              style={({ pressed, focused }: any) => [s.choice, { minHeight: z.touch, flexGrow: 1, borderColor: look === "dim" ? tokens.color.line : tone, backgroundColor: filled ? tokens.color.primary : tokens.color.surface, opacity: look === "dim" && !night ? 0.55 : 1 }, night && [{ borderColor: look === "right" ? "#5FE0BD" : filled ? "#FFFFFF" : "transparent", backgroundColor: filled ? tokens.color.primary : look === "dim" ? "#CFC2E2" : "#FFFDF8" }, web({ boxShadow: "0 3px 0 #B9A4E4, 0 8px 18px rgba(11,14,44,0.35)" })], open && focused && { outlineWidth: 3, outlineStyle: "solid", outlineColor: tokens.color.selection }, pressed && { transform: [{ scale: 0.985 }] }]}
             >
-              <View style={[s.mark, { backgroundColor: filled ? "#FFFFFF" : tone }]}>
-                <Text style={{ fontSize: 16, fontWeight: "900", color: filled ? tokens.color.primary : "#FFFFFF" }}>{look === "right" || filled ? "✓" : choice.mark}</Text>
+              <View style={[s.mark, { backgroundColor: letter ? letter.bg : filled ? "#FFFFFF" : tone }, letter && look === "dim" && { opacity: 0.6 }]}>
+                <Text style={{ fontSize: 16, fontWeight: "900", color: letter ? letter.fg : filled ? tokens.color.primary : "#FFFFFF" }}>{look === "right" || filled ? "✓" : choice.mark}</Text>
               </View>
               <Text style={{ flex: 1, fontSize: size, lineHeight: Math.round(size * 1.2), fontWeight: "800", color: filled ? tokens.color.onPrimary : tokens.color.ink }}>{choice.text}</Text>
               {!!choice.note && <Text style={{ fontSize: z.note, fontWeight: "900", color: look === "right" ? tokens.color.correct : tokens.color.ink }} testID="own-pick">{choice.note}</Text>}
@@ -144,7 +149,7 @@ export function PhoneChoices({ choices, open, onPick }: { choices: PhoneChoice[]
 }
 
 // A question over the whole room: its words on top, its picture (if it has one) beside the options.
-export function PhoneAsk({ question, tone, picture, testID, children }: { question: string; tone?: string; picture?: ReactNode; testID?: string; children: ReactNode }) {
+export function PhoneAsk({ question, tone, picture, testID, children, night = false }: { night?: boolean; question: string; tone?: string; picture?: ReactNode; testID?: string; children: ReactNode }) {
   const { tokens } = useStyles();
   const z = useLessonSizes();
   const adult = useAdultLook();
@@ -157,7 +162,7 @@ export function PhoneAsk({ question, tone, picture, testID, children }: { questi
   return (
     <>
       <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={s.ask} onContentSizeChange={(_, height) => setContent(height)} onScroll={(e) => setAt(e.nativeEvent.contentOffset.y)} scrollEventThrottle={50} testID={testID}>
-        <Text style={[{ fontSize: size, lineHeight: Math.round(size * 1.25), fontWeight: "900", color: tone || tokens.color.ink }, adult && SERIF]} accessibilityRole="header">
+        <Text style={[{ fontSize: size, lineHeight: Math.round(size * 1.25), fontWeight: "900", color: tone || (night ? "#FFFFFF" : tokens.color.ink) }, adult && SERIF, night && nunito(900)]} accessibilityRole="header">
           {question}
         </Text>
         <View style={s.beside}>

@@ -2,6 +2,7 @@
 // web. Resolves when it ends, fails or is stopped, so the host can tell the
 // room to open answers. A browser that blocks autoplay ends it at once.
 import { followSpeechRate } from "./speechRate.ts";
+import { clearVoice, setVoice } from "./voiceNow.ts";
 
 let current: HTMLAudioElement | null = null;
 let finish: (() => void) | null = null;
@@ -35,6 +36,7 @@ export function playUrl(url: string, volume = 1, onTime?: (progress: number) => 
       if (finish !== done) return;
       finish = null;
       unfollow();
+      clearVoice(audio);
       if (current === audio) current = null;
       resolve();
     };
@@ -42,6 +44,7 @@ export function playUrl(url: string, volume = 1, onTime?: (progress: number) => 
     audio.onended = done;
     audio.onerror = done;
     if (onTime) audio.ontimeupdate = () => audio.duration && onTime(audio.currentTime / audio.duration);
+    setVoice(audio);
     audio.play().catch(done);
   });
 }

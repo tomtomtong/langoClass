@@ -2,7 +2,7 @@
 let ctx: AudioContext | null = null;
 let unlockWired = false;
 
-function audioCtx(): AudioContext | null {
+export function audioCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;

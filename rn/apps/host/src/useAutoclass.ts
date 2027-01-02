@@ -959,7 +959,7 @@ export function useAutoclass({
     const onStart = (data: any) => {
       if (s.quiz?.kind !== "mc") return;
       clock.note(data?.serverNow);
-      setLive((prev) => ({ answered: 0, total: prev?.total || 0, everyone: false, endsAt: clock.deadline(data?.endsAt, data?.timeLimit || 15), phase: "mc", names: [] }));
+      setLive((prev) => ({ answered: 0, total: prev?.total || online(), everyone: false, endsAt: clock.deadline(data?.endsAt, data?.timeLimit || 15), phase: "mc", names: [] }));
     };
     const onCount = ({ answered = 0, total = 0 }: any = {}) => {
       const run = s.quiz;

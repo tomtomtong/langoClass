@@ -100,8 +100,12 @@ Use supported script fields to turn the plan into playable scenes (both the web 
   button at the same moment and keep it on the class-ended screen; the report names it too. The link must be on
   lango.ai or the open IELTS demo (`lib/signup-link.mjs`). Teach in class the words and patterns that lesson practises.
 - `scene.tommy`: `full`, `bust` (the default corner bust), `side` (a larger bust with room kept for him) or
-  `off`. The intro and outro are always full body. The React host shows `full` on the web only, and a
+  `off`. The intro and outro are always full body. In the React host the bust is for
+  drawings that fill the screen; on a page with no drawing of its own he stands whole in a gold disc, larger for `side`. A
   teaching card's picture grows into his place when he is `off`.
+- Tommy is drawn live, not a video: `public/autoclass-tommy.js` (22 gestures, blinking, mouth and hands following his
+  recording) from the twelve poses in `public/assets/tommy`. The page picks his pose
+  (`rn/apps/host/src/stage/tommyPoses.ts`). iPad and Android show the same pose as a still picture.
 - `cast`: the story's characters and their voices, `[{ name, voice, reasoningContext }]`, at most 8. A Cantonese
   lesson uses ElevenLabs voice ids, every other language Inworld ids. The known characters (Dan, Ryan, Jessica
   and Chris in Cantonese, Ari and Ira in English) may leave `voice` out. `reasoningContext` (how to say it) is
@@ -220,7 +224,8 @@ See [Pixabay's license summary](https://pixabay.com/service/license-summary/),
   Applause is recorded-style (`public/assets/soundeffect/applause-*.mp3`, made with earshot), not
   synthesised noise.
 - While students answer, the live strip counts answers as they come in, with a pop each time and a
-  fanfare when everyone is in.
+  fanfare when everyone is in. The whole strip fills up as they do: gold, orange to pink from half way, green when
+  everyone is in, with a shine over it (`rn/apps/host/src/StripFill.tsx`).
 
 ## Tommy's words
 
@@ -339,6 +344,10 @@ in `job.mjs`):
 
 ## The big screen
 
+- The pages every lesson shares (opening, questions, results, polls, Ask Tommy, Q&A, practice, ending) look like the
+  waiting room: night sky, cream raised cards, gold for the one thing to press. Results and polls have the purple stage
+  lights. The elderly look keeps its light page, the paper and adult looks their own. Use the pieces in
+  `rn/apps/host/src/stage` (LessonPages, LessonEnd, kit, show) rather than new styles.
 - The background is switchable (colours, or a photo that is blurred so it never competes); the
   default blur is light and there is a blur slider.
 - Background music plays from the moment the room opens until the lesson ends: lower while Tommy talks, very soft

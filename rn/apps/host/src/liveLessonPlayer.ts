@@ -12,6 +12,7 @@ import { Image, Platform } from "react-native";
 import { Autoclass } from "@lango/core";
 import { playClip, playEffect, playUrl, stopSpeech } from "./audio/playSpeech";
 import { followSpeechRate } from "./audio/speechRate.ts";
+import { clearVoice, setVoice } from "./audio/voiceNow.ts";
 
 type Listener = (payload: any) => void;
 // A breath between two of Tommy's lines (pauses inside a line come with the lesson: payload.chunks),
@@ -447,6 +448,7 @@ export class LiveLessonPlayer {
             const unfollow = followSpeechRate((rate) => (audio.playbackRate = rate));
             const end = () => {
               unfollow();
+              clearVoice(audio);
               if (this.audio === audio) this.audio = null;
               resolve();
             };
@@ -454,6 +456,7 @@ export class LiveLessonPlayer {
             audio.onended = end;
             audio.onerror = end;
             audio.onpause = end; // cut off by a pause or a seek
+            if (!chunk.speaker) setVoice(audio, chunk.text);
             audio.play().catch(end);
           });
         }
