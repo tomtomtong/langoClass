@@ -53,6 +53,7 @@ export class LiveLessonPlayer {
   private lessonId = "";
   private pace = 1;
   private gen = 0;
+  private scenePictures: string[] = [];
   private loadId = 0; // a newer load() ends the older one's picture fetching
   private running = false;
   private audio: HTMLAudioElement | null = null;
@@ -63,6 +64,7 @@ export class LiveLessonPlayer {
   load(origin: string, payload: Autoclass.LivePayload, live: Autoclass.LiveLesson) {
     this.origin = origin;
     this.lessonId = payload.id;
+    this.scenePictures = payload.scenePictures || [];
     this.voices = { ...(payload.voices || {}) };
     this.chunks = payload.chunks || {};
     this.ready.clear();
@@ -112,6 +114,7 @@ export class LiveLessonPlayer {
       else if (v && typeof v === "object") Object.values(v).forEach(walk);
     };
     // These are nested inside scene SVGs, so the normal lesson walk cannot find them.
+    if (Platform.OS === "web") walk(this.scenePictures);
     if (Platform.OS === "web" && this.lessonId.startsWith("run-trivia-")) {
       for (const actor of ["dan", "chris", "ryan", "jessica"]) {
         walk(`/assets/autoclass/story-poses/${actor}-run.webp`);

@@ -1,6 +1,6 @@
-import { KIT, who, iconOf } from "./hanzi-kai.js";
+import { KIT, iconOf } from "./hanzi-kai.js";
 import { words, beats, bits, ring, moon, star, outdoor, cloud, sun, land, loop } from "./hanzi-p1-props.js";
-import { PURPLE, BLUE, PINK, GREEN, GOLD, b, css, panel, talks, tickMark } from "./run-trivia-props.js";
+import { who, PURPLE, BLUE, PINK, GREEN, GOLD, b, css, panel, talks, tickMark } from "./run-trivia-props.js";
 import { RED, stage, card, ask, g, at, txt, X, line2, trickster, caught, halt, coin, clock, lady, gent, bobo, cry, piggy, fox, address, letterAt, laptop, planeIcon, openHand, callPhone, ringing } from "./ai-scam-props.js";
 // AI 呃人偵探隊, lesson 3: 「平機票去探 Jessica？」 (lessons/ai-scam-story-3-fake-site.json) as an animated story. Chris and his parrot 波波
 // lead; 波波 says what Chris says, in Chris's own voice. A false address grows a fox's tail. lango-air is the story's own airline.
@@ -32,12 +32,12 @@ const adScene = stage((p) => `${night(p)}<g id="${p}-de">${paper(p, `<path d="M5
   ${cry(p, "c1", 250, 92, "$380！", RED, 58)}${ring(p, "r", 760, 200, GOLD, 11)}${Array.from({ length: 6 }, (_, i) => `<g id="${p}-f${i}" opacity="0">${at(430, 420, 1, [`<path d="M-26 -18 H26 V18 H-26Z" fill="${[PINK, GREEN, GOLD][i % 3]}" stroke="#fff" stroke-width="4"/>`, `<path d="M-20 -24 Q0 -10 20 -24 V24 Q0 36 -20 24Z" fill="${[BLUE, PURPLE, PINK][i % 3]}" stroke="#fff" stroke-width="4"/>`][i % 2])}</g>`).join("")}${cry(p, "c2", 250, 440, "爹哋張信用卡呢？", "#c07a12", 32)}${bits(p, "sp", 760, 200, 18, { size: 14 })}
   ${g(p, "smell", `<path d="M470 210 q-16 -20 0 -40 t0 -40 M510 214 q-16 -20 0 -40 t0 -40 M1016 214 q-16 -20 0 -40 t0 -40" stroke="#8cae54" stroke-width="9" fill="none" stroke-linecap="round"/>`, true)}${g(p, "qm", words(770, 330, 130, "？", PURPLE), true)}`,
 (m) => {
-  const T = beats([21, 12, 17, 8, 18, 10]).map((s) => s + m.g), { L, p } = m;
+  const T = m.turnTimes = beats([21, 12, 17, 8, 18, 10]).map((s) => s + m.g), { L, p } = m;
   m.pop("mi", m.t.at + 0.4); m.to("pl", "x: 90, duration: 7, ease: 'none'", m.t.at); m.off("mi", m.g - 0.1); m.from("lap", "opacity: 1, scale: 0.1, svgOrigin: '760 360'", `scale: 1, duration: 0.6, ease: "back.out(1.5)"`, m.g - 0.5); m.stars("sp", m.g - 0.2, 18, 320, 1.1); m.ring("r", m.g - 0.2, 5);
   m.spin("ck", 340, 150, m.g, 1.1); m.loop("pr", "scale: 1, transformOrigin: '50% 50%'", "scale: 1.1", m.g, 0.35);
   m.pose("chris", m.g, "cheer"); m.feel("chris", "wow", m.g + 0.3, T[1]); m.hop("chris", m.g + 0.2, 34, 3); m.pill("c1", m.g + 3);
   m.flaps(T[1], 13); m.hop("bd", T[1], 40, 4); m.pose("chris", T[2], "point"); m.hop("chris", T[2], 26, 2); m.flaps(T[3], 9); m.to("bd", `x: 210, y: -150, duration: 0.8, ease: "sine.inOut"`, T[3]); m.to("bd", `x: 0, y: 0, duration: 0.8, ease: "sine.inOut"`, T[3] + 1.1);
-  m.off("c1", T[3] + 1); m.pose("chris", T[4], "look"); m.feel("chris", "sad", T[4], T[5] + 3); m.pill("c2", T[4] + 1.6);
+  m.off("c1", T[3] + 1); m.pose("chris", T[4], "worry"); m.feel("chris", "sad", T[4], T[5] + 3); m.pill("c2", T[4] + 1.6);
   const mess = (a) => [0, 1, 2, 3, 4, 5].forEach((i) => { const s = a + i * 0.28; m.from(`f${i}`, "opacity: 1, x: 0, y: 0, rotation: 0, transformOrigin: '50% 50%'", `x: ${[-170, 120, -90, 180, 40, -230][i]}, duration: 1.1, rotation: ${i % 2 ? 320 : -320}, ease: "none"`, s); m.to(`f${i}`, `y: ${-210 - i * 18}, duration: 0.5, ease: "power2.out"`, s); m.to(`f${i}`, `y: ${62 + (i % 3) * 14}, duration: 0.6, ease: "power2.in"`, s + 0.5); });
   mess(T[4] + 0.4); m.to("chris", `x: 130, duration: 0.35, yoyo: true, repeat: 5, ease: "sine.inOut"`, T[4] + 0.4); m.flaps(T[5], 13); m.to("bd", `x: 640, y: -230, duration: 1.1, ease: "sine.inOut"`, T[5]); m.to("bd", `x: 0, y: 0, duration: 1.1, ease: "sine.inOut"`, T[5] + 1.3);
   const E = T[5] + 3.2; m.off("c2", E); mess(E + 0.3); m.on("smell", E + 5); m.loop("smell", "y: 0", "y: -16", E + 5, 0.9); m.pop("qm", E + 6, 0.3); m.sway("qm", E + 6.5, 7, 0.8); m.pose("chris", E + 6, "think"); m.every(E + 7, 3, (a) => m.flaps(a, 7), 12);
@@ -60,12 +60,12 @@ const urlScene = stage((p) => `${night(p)}<g id="${p}-web">${paper(p, `<rect x="
   ${who(p, "chris", 420, 512, 236, false, 3)}${who(p, "dan", 620, 512, 240, false, 3)}${bird(p, 260, 500, 0.95)}${g(p, "lp", at(640, 210, 0.9, `<path d="M44 44 L96 96" stroke="#8a5a34" stroke-width="24" stroke-linecap="round"/><circle r="62" fill="#e8f6ff" fill-opacity="0.28" stroke="${GOLD}" stroke-width="13"/>`), true)}
   ${cry(p, "long", 766, 142, "多咗一大截！", RED, 38)}${g(p, "cmp", `${paper(p, `<rect x="322" y="122" width="360" height="58" rx="29" fill="#e1f6e9"/>`)}${txt(352, 162, 32, REAL, GREEN)}${tickMark(`${p}-ok`, 682, 150, 0.9)}`, true)}${fox(p, "fx", 900, 510, 1.5, { hidden: true })}${bits(p, "sp", 900, 400, 18, { size: 15 })}${cry(p, "fd", 900, 264, "假網站！", RED, 54)}`,
 (m) => {
-  const T = beats([17, 13, 18, 11, 13, 16]).map((s) => s + m.g), { L, p } = m; m.set("ok", "opacity: 1", m.t.at);
+  const T = m.turnTimes = beats([17, 13, 18, 11, 13, 16]).map((s) => s + m.g), { L, p } = m; m.set("ok", "opacity: 1", m.t.at);
   m.hop("chris", m.g, 34, 3); m.hop("bd", m.g + 0.3, 24, 3); m.flaps(m.g + 0.3, 11); m.pose("jessica", m.g + 1, "show");
   m.pose("jessica", T[1], "think"); m.hop("call", T[1], 12, 2); m.pose("chris", T[1] + 1.4, "look"); m.pop("lp", T[1] + 1.6); m.to("lp", `x: -220, y: -130, duration: 0.6`, T[1] + 2.1);
   // the glass runs along the address, letter by letter
-  m.to("lp", `x: -60, duration: 1.2, ease: "none"`, T[2] + 0.2); m.to("lp", `x: 260, duration: 2, ease: "none"`, T[2] + 1.5); m.on("ur-hl", T[2] + 2.2, 0.3, 0.45); m.pill("long", T[2] + 2.8); m.pose("dan", T[2], "clap"); m.feel("dan", "wow", T[2] + 1.6, T[3]);
-  m.off("long lp", T[3]); m.pose("jessica", T[3], "ready"); m.pop("cmp", T[3] + 0.3, 0.6);
+  m.to("lp", `x: -60, duration: 1.2, ease: "none"`, T[2] + 0.2); m.to("lp", `x: 260, duration: 2, ease: "none"`, T[2] + 1.5); m.on("ur-hl", T[2] + 2.2, 0.3, 0.45); m.pill("long", T[2] + 2.8); m.pose("dan", T[2], "shrug"); m.feel("dan", "wow", T[2] + 1.6, T[3]);
+  m.off("long lp", T[3]); m.pose("jessica", T[3], "invite"); m.pop("cmp", T[3] + 0.3, 0.6);
   m.pose("chris", T[4], "think"); m.feel("chris", "wow", T[4] + 0.6, T[5] + 1); m.hop("chris", T[4] + 0.6, 26, 1); m.from("tail", "opacity: 1, scale: 0, svgOrigin: '960 90'", `scale: 1, duration: 0.7, ease: "back.out(2)"`, T[4] + 1.4); m.loop("tail", "rotation: -8, svgOrigin: '960 90'", "rotation: 12", T[4] + 2.2, 0.35, T[5] + 4);
   m.pose("dan", T[5], "stretch"); m.from("fx", "opacity: 1, y: 320", `y: 0, duration: 0.7, ease: "back.out(1.5)"`, T[5] + 0.6); m.stars("sp", T[5] + 1, 18, 230); L.push(`      tl.fromTo("#${p}-fx-tail", { rotation: -10, svgOrigin: "20 -20" }, { rotation: 12, duration: 0.35, yoyo: true, repeat: ${2 * Math.floor((m.t.leave - T[5] - 2) / 0.7) - 1}, ease: "sine.inOut", immediateRender: false }, ${r2(T[5] + 1.5)});`);
   const E = T[5] + 4.4; m.pose("jessica", E, "show"); m.pop("fd", E, 1.7); m.shake("fx", E, 13); m.pose("chris", E, "point"); m.hop("chris dan", E, 24, 2); m.every(E + 4, 4, (a, k) => { m.from("ur-hl", "opacity: 0.2", "opacity: 0.6, duration: 0.3, yoyo: true, repeat: 5", a); m.hop(k % 2 ? "dan" : "fx", a + 1, 18, 2); m.flaps(a + 2, 7); }, 12);
@@ -100,12 +100,12 @@ const appScene = stage((p) => `${room(p, "classroom")}<g id="${p}-lp0">${laptop(
   ${appPhone(p, "ap", 920, 220, 1.1, true)}${ring(p, "r", 920, 220, GREEN, 11)}${g(p, "x", X(284, 186, 96, 28), true)}${tickMark(`${p}-ok`, 1030, 52, 1.4)}${bits(p, "sp", 920, 220, 18, { size: 14 })}${trickster(p, "tr", 284, 246, 1.08, true)}
   ${g(p, "sc", `${paper(p, `<rect x="716" y="24" width="356" height="392" rx="26" fill="#ffffff"/><path d="M716 50 Q716 24 742 24 H1046 Q1072 24 1072 50 V98 H716Z" fill="#26306e"/>`)}${words(894, 74, 36, "防騙視伏器", "#ffffff")}<rect x="742" y="122" width="304" height="54" rx="27" fill="#eef1f8"/>${words(894, 158, 27, TAIL.slice(1), INK)}${g(p, "hot", `<path d="M894 200 L1000 372 H788Z" fill="${RED}" stroke="${RED}" stroke-width="18" stroke-linejoin="round"/>${words(894, 358, 120, "!", "#ffffff")}`, true)}`, true)}${cry(p, "hi", 894, 452, "高危有伏！", RED, 46)}`,
 (m) => {
-  const T = beats([16, 12, 9, 21, 9, 14]).map((s) => s + m.g), { p } = m; m.spin("ck", 340, 150, m.t.at, 1.1); m.pose("chris", m.g, "think");
+  const T = m.turnTimes = beats([16, 12, 9, 21, 9, 14]).map((s) => s + m.g), { p } = m; m.spin("ck", 340, 150, m.t.at, 1.1); m.pose("chris", m.g, "think");
   m.pop("cal", m.g + 0.8); m.hop("chris", m.g, 16, 2); m.feel("chris", "q", m.g + 1.4, T[1] + 1);
   m.pose("tommy", T[1], "teach"); m.hop("tommy", T[1], 20, 2); m.pop("turn", T[1] + 0.8); m.from("turn", "rotation: 0, svgOrigin: '340 150'", `rotation: -720, duration: 1.8, ease: "power1.inOut"`, T[1] + 1.1); m.off("turn", T[1] + 3);
   m.off("cal", T[2]); m.hop("dan", T[2], 16, 2); m.feel("dan", "q", T[2], T[3]);
   m.pop("x", T[3] + 0.4, 1.8); m.shake("lp0", T[3] + 0.4, 9); m.pose("tommy", T[3] + 1, "present"); m.from("ap", "opacity: 1, y: 420", `y: 0, duration: 0.6, ease: "back.out(1.4)"`, T[3] + 1.6); m.ring("r", T[3] + 2.6, 4); m.pop("ok", T[3] + 3); m.stars("sp", T[3] + 3, 18, 220);
-  m.pose("chris", T[4], "look"); m.hop("chris", T[4], 36, 2); m.feel("chris", "wow", T[4], T[5]); m.flaps(T[5], 15); m.hop("bd", T[5], 30, 5);
+  m.pose("chris", T[4], "worry"); m.hop("chris", T[4], 36, 2); m.feel("chris", "wow", T[4], T[5]); m.flaps(T[5], 15); m.hop("bd", T[5], 30, 5);
   const E = T[5] + 3.6; m.to("lp0 x", "opacity: 0.25, duration: 0.3", E); m.pop("tr", E + 0.3); caught(m.L, p, "tr", E + 3); m.shake("tr", E + 3, 11); m.off("ap ok", E + 7); m.pop("sc", E + 7.4, 0.5); m.pop("hot", E + 9, 0.2); m.pill("hi", E + 9.4); m.pose("dan", E + 9, "stretch"); m.pose("chris", E + 9, "cheer"); m.every(E + 11, 3.5, (a, k) => { m.jolt("hot", a, 7, 5); m.hop(["chris", "dan", "tommy"][k % 3], a + 0.5, 18, 2); m.flaps(a + 1, 7); }, 12);
 });
 
@@ -132,12 +132,12 @@ const end = stage((p, m) => `${room(p, "home")}<g id="${p}-wall">${paper(p, `<re
   ${b(p, "yes", 600, 20, 260, 800, "係我呀！", 38, "#FFE6F0")}<g id="${p}-ck" opacity="0">${at(620, 400, 1, `${paper(p, `<path d="M-64 -20 H64 L54 42 H-54Z" fill="${GREEN}"/>`)}${[[-34, -28], [0, -36], [34, -28], [-16, -14], [20, -12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="21" fill="#d99a4e" stroke="#b97a30" stroke-width="3"/><circle cx="${x - 6}" cy="${y - 4}" r="4" fill="#6b3f1c"/><circle cx="${x + 7}" cy="${y + 5}" r="4" fill="#6b3f1c"/>`).join("")}`)}</g>${g(p, "tk", at(560, 170, 0.9, `${paper(p, `<path d="M-150 -60 H150 V-18 a18 18 0 0 0 0 36 V60 H-150 V18 a18 18 0 0 0 0 -36Z" fill="#ffffff"/>`)}${at(-88, 0, 0.5, planeIcon())}${words(50, -6, 32, "官方 app", BLUE)}${words(50, 36, 30, "真機票", GREEN)}`), true)}
   ${g(p, "plan", at(380, 130, 1, `${paper(p, `<rect x="-300" y="-112" width="600" height="224" rx="26" fill="#fffaf1"/>`)}${piggy(p, "pig", -190, 62, 1.15)}<path d="M-96 0 H-36 M-54 -18 L-34 0 L-54 18" stroke="${GREEN}" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${at(70, -20, 1.05, planeIcon())}${words(70, 72, 34, "聖誕去探外婆！", RED)}${[0, 1, 2].map((i) => coin(`${p}-pc${i}`, -190 + i * 6, -74, 17)).join("")}`), true)}${[["唔好急！", RED, 190], ["睇網址！", GREEN, 480], ["問大人！", BLUE, 760]].map(([c, col, x], i) => pill(p, `${p}-w${i}`, x, 130, c, col, 50)).join("")}${bits(p, "sp", 850, 260, 20, { size: 15 })}${confetti(p, m.L, m.g + 6.2, 30)}`,
 (m) => {
-  const T = beats([19, 9, 8, 18, 10, 12]).map((s) => s + m.g), { p } = m;
+  const T = m.turnTimes = beats([19, 9, 8, 18, 10, 12]).map((s) => s + m.g), { p } = m;
   m.every(m.t.at + 0.3, 1.6, (a) => { m.ring("r", a, 3); m.from("bell", "scale: 1, transformOrigin: '50% 50%'", "scale: 0.7, duration: 0.12, yoyo: true, repeat: 3", a); }, 4); m.pill("ding", m.t.at + 0.4); m.pop("msg", m.t.at + 0.8); m.pop("stop", m.g - 0.9); m.off("ding stop", m.g + 0.1);
   m.pop("ph", m.g); m.off("msg", m.g + 0.2); m.pose("chris", m.g, "think"); m.feel("chris", "q", m.g + 1.6, T[1]);
   m.off("ri", T[1]); m.talk("cp", T[1], 2); m.pop("yes", T[1]); m.pop("ok", T[1] + 0.6); m.pose("chris", T[1] + 1, "point"); m.hop("chris", T[1] + 1, 24, 2);
   // the door opens: she is really there
-  m.to("door", `scaleX: 0.08, svgOrigin: "752 300", duration: 0.7, ease: "power2.inOut"`, T[2] - 0.7); m.on("jj", T[2] - 0.4, 0.2); m.off("ph ok yes", T[2] - 0.2); m.stars("sp", T[2], 20, 260, 1.1); m.pose("chris", T[2], "cheer"); m.hop("chris dan", T[2], 46, 3); m.feel("chris", "love", T[2] + 0.3, T[3] + 1); m.hop("jessica", T[2] + 0.2, 26, 3); m.pose("dan", T[2], "stretch"); m.flaps(T[2], 11);
+  m.to("door", `scaleX: 0.08, svgOrigin: "752 300", duration: 0.7, ease: "power2.inOut"`, T[2] - 0.7); m.on("jj", T[2] - 0.4, 0.2); m.off("ph ok yes", T[2] - 0.2); m.stars("sp", T[2], 20, 260, 1.1); m.pose("chris", T[2], "clap"); m.hop("chris dan", T[2], 46, 3); m.feel("chris", "love", T[2] + 0.3, T[3] + 1); m.hop("jessica", T[2] + 0.2, 26, 3); m.pose("dan", T[2], "stretch"); m.flaps(T[2], 11);
   m.to("jj", `x: -70, duration: 0.6, ease: "power1.inOut"`, T[3] - 0.1); m.pop("tk", T[3] + 0.8); m.hop("jessica", T[3] + 0.8, 18, 2);
   m.pop("ck", T[4] + 0.4); m.pose("dan", T[4], "clap"); m.hop("dan", T[4], 28, 2); m.to("bd", `x: 500, y: 20, duration: 0.9, ease: "sine.inOut"`, T[5]); m.flaps(T[5], 15); m.hop("ck", T[5] + 1, 14, 4);
   const E = T[5] + 3.6; m.off("tk", E); m.pop("plan", E + 4, 0.5); [0, 1, 2].forEach((i) => { m.from(`pc${i}`, "opacity: 1, y: -60", `y: 46, duration: 0.5, ease: "power2.in"`, E + 5 + i * 0.5); m.off(`pc${i}`, E + 5.5 + i * 0.5, 0.05); m.hop("pig", E + 5.5 + i * 0.5, 10, 1); }); m.hop("chris jessica dan", E + 8, 24, 2); m.off("plan", E + 13);

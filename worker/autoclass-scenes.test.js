@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+import { scenePictures } from "./autoclass-scene-pictures.js";
 import { SCENES } from "../public/autoclass-scenes/index.js";
 import { STAGE_SCENES, XMAS_STAGE_SCENES, SCI_STAGE_SCENES, SCI_STORY_STAGE_SCENES, SCI_STORY_ICONS, KIDS_TRIVIA_STAGE_SCENES, MONEY_STAGE_SCENES, MACHINE_STAGE_SCENES, AI_SCAM_STAGE_SCENES, HANZI_STORY_STAGE_SCENES, GITA_STORY_STAGE_SCENES, HANZI_P1_STAGE_SCENES, WORKPLACE_STAGE_SCENES, HANZI_ICONS, HANZI_P1_ICONS, RUN_TRIVIA_STAGE_SCENES, RUN_TRIVIA_ICONS, AI_SCAM_ICONS } from "../lib/autoclass-script.mjs";
 
@@ -240,5 +241,27 @@ test("running lesson preload covers the pictures embedded in its scene SVGs", as
       const { svg } = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
       for (const [, url] of svg.matchAll(/<image href="([^"]+)"/g)) assert.ok(lead.has(url), lessonId + " " + url);
     }
+  }
+});
+
+test("science and detective scenes have one cue per spoken turn and preload exactly their own art", () => {
+  const dir = new URL("../autoclass-video/lessons/", import.meta.url);
+  const files = readdirSync(dir).filter((f) => /^(ai-scam-story|science-trivia)-[1-5]-.*\.json$/.test(f));
+  assert.equal(files.length, 20);
+  assert.equal(scenePictures({ scenes: [{ kind: "ask" }] }), undefined);
+  for (const file of files) {
+    const script = JSON.parse(readFileSync(new URL(file, dir)));
+    const seen = new Set();
+    for (const [, key, icon] of JSON.stringify(script).matchAll(/"scene":"([^"]+)"|"scene:([^"]+)"/g)) {
+      const name = key || "icon-" + icon;
+      const { svg, turnTimes } = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
+      for (const [, url] of svg.matchAll(/<image [^>]*href="([^"]+)"/g)) seen.add(url);
+      const dialogue = script.scenes.find((scene) => scene.art?.scene === name)?.dialogue;
+      if (!dialogue) continue;
+      assert.equal(turnTimes?.length, dialogue.length, name);
+      assert.ok(turnTimes.every((at, i) => at > (turnTimes[i - 1] ?? 0)), name);
+    }
+    assert.deepEqual(new Set(scenePictures(script)), seen, file);
+    for (const src of seen) assert.ok(readFileSync(new URL("../public" + src, import.meta.url)).length > 0, src);
   }
 });

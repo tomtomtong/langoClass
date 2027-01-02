@@ -1,7 +1,7 @@
 import { KIT, who as actor } from "./hanzi-kai.js";
 import { pose as change } from "./story-poses.js";
 
-// Extra cells follow the original four. Only the sports stories request these strips.
+// Extra cells follow the original four. Shared by running, science and detective stories.
 const actions = {
   dan: ["protest", "admit", "listen", "shrug", "self"],
   chris: ["pant", "worry", "water", "clap", "invite"],

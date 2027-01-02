@@ -1,8 +1,7 @@
-import { pose } from "./story-poses.js";
-import { KIT, who, iconOf } from "./hanzi-kai.js";
+import { KIT, iconOf } from "./hanzi-kai.js";
 import { loop, words, beats, again, bits, fling, ring, open, wash, light, frame } from "./hanzi-p1-props.js";
 import { runner } from "./runner.js";
-import { PURPLE, BLUE, PINK, GREEN, GOLD, to, from, set, b, css, swap, puff, plain, nod, talks, panel, tickMark } from "./run-trivia-props.js";
+import { pose, who, PURPLE, BLUE, PINK, GREEN, GOLD, to, from, set, b, css, swap, puff, plain, nod, talks, panel, tickMark } from "./run-trivia-props.js";
 import { RED, LILAC, trickster, caught, piggy, gift, openHand, halt, coin, clock, spin, lady, cake, wallet, callPhone, ringing, say, aiBox, book, cry, people, bobo, flaps, bars, head, options } from "./ai-scam-props.js";
 // AI 呃人偵探隊, lesson 1: 「Jessica 打嚟借錢？」 (lessons/ai-scam-story-1-voice.json) as an animated story. Dan is the lead. The caller
 // speaks in Jessica's own voice and the parrot 波波 in Dan's, so the class hears that the same voice is not the same person.
@@ -52,6 +51,11 @@ function callScene(p, t) {
     ${cry(p, "c2", 912, 448, "唔好話俾人知！", RED, 32)}<g id="${p}-clo" opacity="0">${clock(p, "ck", 990, 250, 58)}</g>
     <g id="${p}-qm" opacity="0">${words(PX, PY + 62, 190, "？", PURPLE)}</g>`);
   drawOn(L, p, t); people(L, p, ["dan"], t); set(L, `#${p}-hi`, "opacity: 1", t.at);
+  pose(L, p, "dan", g, "listen");
+  pose(L, p, "dan", T[1], "shrug");
+  pose(L, p, "dan", T[2], "listen");
+  pose(L, p, "dan", T[3], "self");
+  pose(L, p, "dan", T[4], "shrug");
   // 1. help! the video stops, the phone talks
   to(L, `#${p}-ri`, "opacity: 0, duration: 0.2", g); to(L, `#${p}-hi, ${[0, 1, 2, 3, 4].map((i) => `#${p}-v${i}`).join(", ")}`, "opacity: 0, duration: 0.3", g); say(L, p, "ph", g, 4.2, t); pillIn(L, `#${p}-c1`, g + 2.6);
   emote(L, q(p, "dan"), "wow", g + 0.3, T[1] + 1.4); hop(L, q(p, "dan"), g + 0.4, 30, 2);
@@ -72,7 +76,7 @@ function callScene(p, t) {
   // The room is empty. Who was it?
   to(L, `#${p}-c2, #${p}-clo`, "opacity: 0, duration: 0.4", END + 0.8); to(L, `#${p}-ph-j`, "opacity: 0.18, duration: 0.6", END + 1); pop(L, `#${p}-qm`, END + 1.2, 0.2);
   loop(L, `#${p}-qm`, "rotation: -7, transformOrigin: '50% 50%'", "rotation: 8", END + 1.7, t, 0.9); again(t, END + 2.5, 3, (at) => pulseWave(L, `${p}-ph-w`, 9, at, 1.4, t), 14);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 3: the vote: a drawing for each answer ------------------------------------------------------------------------------------------
@@ -129,14 +133,14 @@ function boboScene(p, t) {
   to(L, `#${p}-stop`, "opacity: 0, duration: 0.3", T[3]); fade(L, `#${p}-w1-g`, T[3], 1, 0.15); pulseWave(L, `${p}-w1`, 7, T[3], 2.8, t); hop(L, `${q(p, "dan")}, #${p}-hug`, T[3] + 0.2, 14, 3); pose(L, p, "chris", T[3], "think");
   fade(L, `#${p}-w2-g`, T[4], 1, 0.15); pulseWave(L, `${p}-w2`, 7, T[4], 2.8, t); flaps(L, p, T[4], 15);
   // 6. just the same!
-  fade(L, `#${p}-eq`, T[5]); pillIn(L, `#${p}-same`, T[5] + 0.3); pose(L, p, "ryan", T[5], "approve"); hop(L, q(p, "ryan"), T[5] + 0.1, 32, 3); pose(L, p, "chris", T[5] + 0.3, "cheer"); hop(L, q(p, "chris"), T[5] + 0.4, 24, 2); [1, 2].forEach((i) => pulseWave(L, `${p}-w${i}`, 7, T[5] + 0.3, 3.4, t));
+  fade(L, `#${p}-eq`, T[5]); pillIn(L, `#${p}-same`, T[5] + 0.3); pose(L, p, "ryan", T[5], "idea"); hop(L, q(p, "ryan"), T[5] + 0.1, 32, 3); pose(L, p, "chris", T[5] + 0.3, "cheer"); hop(L, q(p, "chris"), T[5] + 0.4, 24, 2); [1, 2].forEach((i) => pulseWave(L, `${p}-w${i}`, 7, T[5] + 0.3, 3.4, t));
   // Then how the trick is done: her video, the AI, a voice for the trickster.
   to(L, `#${p}-same, #${p}-eq, #${p}-w1-g, #${p}-w2-g`, "opacity: 0, duration: 0.3", END); from(L, `#${p}-board`, "opacity: 1, y: -330", `y: 0, duration: 0.7, ease: "back.out(1.1)"`, END + 2.2); pose(L, p, "chris", END + 2.2, "point"); pose(L, p, "ryan", END + 4, "oops"); pose(L, p, "dan", END + 2.2, "clap");
   ["in", "out"].forEach((w) => set(L, `#${p}-${w}`, "opacity: 0", t.at));
   again(t, END + 3.2, 6.5, (at, k) => { to(L, `#${p}-in`, "opacity: 1, duration: 0.2", at); pulseWave(L, `${p}-in`, 5, at, 1.6, t); from(L, `#${p}-in`, "x: -28", `x: 32, duration: 1.5, ease: "none"`, at); to(L, `#${p}-in`, "opacity: 0, duration: 0.15", at + 1.5);
     from(L, `#${p}-ai`, "rotation: -4, transformOrigin: '50% 100%'", `rotation: 4, duration: 0.11, yoyo: true, repeat: 11`, at + 1.6); to(L, `#${p}-ai`, "rotation: 0, duration: 0.1", at + 3); from(L, `#${p}-ai-b`, `attr: { fill: "${PINK}" }`, `attr: { fill: "${GOLD}" }, duration: 0.15, yoyo: true, repeat: 7`, at + 1.6);
     to(L, `#${p}-out`, "opacity: 1, duration: 0.2", at + 3); pulseWave(L, `${p}-out`, 5, at + 3, 1.6, t); from(L, `#${p}-out`, "x: -28", `x: 40, duration: 1.5, ease: "none"`, at + 3); to(L, `#${p}-out`, "opacity: 0, duration: 0.15", at + 4.6); hop(L, `#${p}-tr`, at + 4.5, 16, 2); if (!k) pillIn(L, `#${p}-fake`, at + 4.6); }, 11);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 5: the three danger signs ---------------------------------------------------------------------------------------------------------
@@ -229,7 +233,7 @@ function backScene(p, t) {
   to(L, `#${p}-bk`, "opacity: 0, duration: 0.3", END + 4); pop(L, `#${p}-sad`, END + 4.4, 0.4); caught(L, p, "tr", END + 5.4); shake(L, `#${p}-tr`, END + 5.4, 11);
   pillIn(L, `#${p}-safe`, END + 9); hop(L, `#${p}-pig`, END + 9, 40, 3); fling(L, p, "cn", END + 9.1, 12, 130); pose(L, p, "dan", END + 9, "stretch"); hop(L, q(p, "dan"), END + 9.1, 34, 3); flaps(L, p, END + 9.2, 11);
   again(t, END + 12.5, 4, (at, k) => { hop(L, `#${p}-pig`, at, 22, 2); hop(L, q(p, k % 2 ? "jessica" : "chris"), at + 0.6, 18, 2); flaps(L, p, at + 1.2, 5); loop(L, `#${p}-wal`, "rotation: -6, transformOrigin: '50% 50%'", "rotation: 6", at, { leave: at + 2 }, 0.3); }, 14);
-  return { svg, lines: L.join("\n") };
+  return { turnTimes: T, svg, lines: L.join("\n") };
 }
 
 // ---- Page 9: stop, check, ask --------------------------------------------------------------------------------------------------------------------
@@ -285,7 +289,7 @@ function endScene(p, t) {
     ${[["停", RED, 330], ["查", GREEN, 550], ["問", BLUE, 770]].map(([c, col, x], i) => `<g id="${p}-k${i}" opacity="0">${paper(p, `<circle cx="${x}" cy="148" r="86" fill="${col}"/>`)}${words(x, 188, 112, c, "#ffffff")}</g>`).join("")}<g id="${p}-bird">${bobo(p, 1036, 226, 1)}</g><!--rain-->`);
   drawOn(L, p, t); people(L, p, TEAM, t); set(L, `#${p}-lock`, "opacity: 1", t.at); loop(L, `#${p}-ck`, "rotation: -2, transformOrigin: '50% 100%'", "rotation: 2", t.at, t, 0.9); loop(L, `#${p}-bird`, "y: 0", "y: -14", t.at, t, 0.5);
   // 1. "I'm Jessica!"  2. But she is here.
-  to(L, `#${p}-ri`, "opacity: 0, duration: 0.2", g); say(L, p, "ph", g, 4.2, t); TEAM.forEach((w, i) => hop(L, q(p, w), g + 0.3 + i * 0.1, 14, 1)); pose(L, p, "ryan", g + 0.4, "oops"); pose(L, p, "chris", g + 0.4, "look");
+  to(L, `#${p}-ri`, "opacity: 0, duration: 0.2", g); say(L, p, "ph", g, 4.2, t); TEAM.forEach((w, i) => hop(L, q(p, w), g + 0.3 + i * 0.1, 14, 1)); pose(L, p, "ryan", g + 0.4, "oops"); pose(L, p, "chris", g + 0.4, "worry");
   pose(L, p, "jessica", T[1], "think"); emote(L, q(p, "jessica"), "wow", T[1], T[3]); hop(L, q(p, "jessica"), T[1], 42, 2); pop(L, `#${p}-here`, T[1] + 0.3); flaps(L, p, T[1], 9);
   // 3. Dan keeps calm: the secret word?
   to(L, `#${p}-here`, "opacity: 0, duration: 0.3", T[2] + 0.2); hop(L, q(p, "dan"), T[2], 18, 2); pop(L, `#${p}-code`, T[2] + 0.8); pop(L, `#${p}-lk`, T[2] + 1.1); pose(L, p, "chris", T[2], "point");
@@ -299,7 +303,7 @@ function endScene(p, t) {
   // Then the three steps, and 波波 says them too.
   [0, 1, 2].forEach((i) => pop(L, `#${p}-k${i}`, END + i * 0.6, 0.2)); to(L, `#${p}-bird`, `x: -60, duration: 0.6`, END);
   again(t, END + 2.6, 3.4, (at, k) => { [0, 1, 2].forEach((i) => from(L, `#${p}-k${i}`, "scale: 1, transformOrigin: '50% 50%'", "scale: 1.22, duration: 0.22, yoyo: true, repeat: 1", at + i * 0.6)); flaps(L, p, at, 11); hop(L, q(p, TEAM[k % 4]), at + 0.6, 22, 2); }, 18);
-  return { svg: svg.replace("<!--rain-->", rain), lines: L.join("\n") };
+  return { turnTimes: T, svg: svg.replace("<!--rain-->", rain), lines: L.join("\n") };
 }
 function magnifierMini() { return `<circle cx="-4" cy="-4" r="11" fill="#9fdcff" stroke="${INK}" stroke-width="4"/><path d="M5 5 L15 15" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`; }
 

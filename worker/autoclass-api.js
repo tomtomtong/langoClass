@@ -34,6 +34,7 @@
 //
 // A render (POST .../render, body { maxTokens } optional) is charged when it starts: 402 when the
 // teacher has too few tokens, 409 when it would cost more than maxTokens. A failed job is refunded.
+import { scenePictures } from "./autoclass-scene-pictures.js";
 import { mayReadLesson } from "./family-shelf.js";
 import { readAnswers } from "./answer-store.js";
 import { autoclassEnabled } from "./autoclass-page.js";
@@ -494,7 +495,7 @@ async function liveLessonPayload(env, id, ctx) {
   const renderId = lesson?.published?.renderId;
   const tommyVideo = renderId ? `${renderFolder(id, renderId).url}/tommy-talking.webm` : null;
   return new Response(
-    JSON.stringify({ ok: true, id, script: played, cover: lessonCover(script), voices, chunks, tommyVideo, reportCall: reportCallLine(language) }),
+    JSON.stringify({ ok: true, id, script: played, scenePictures: scenePictures(script), cover: lessonCover(script), voices, chunks, tommyVideo, reportCall: reportCallLine(language) }),
     { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" } }
   );
 }

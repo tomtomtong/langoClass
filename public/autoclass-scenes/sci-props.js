@@ -1,6 +1,6 @@
-import { KIT, who } from "./hanzi-kai.js";
+import { KIT } from "./hanzi-kai.js";
 import { words, loop } from "./hanzi-p1-props.js";
-import { PURPLE, BLUE, PINK, GREEN, GOLD, plain } from "./run-trivia-props.js";
+import { who, PURPLE, BLUE, PINK, GREEN, GOLD, plain } from "./run-trivia-props.js";
 import { stage, g, at } from "./ai-scam-props.js";
 import { TURNS, CHOICES } from "./sci-data.js";
 // Shared by the five science lessons as animated stories (sci-1.js to sci-5.js). Each lesson comes in Japanese, in English and in
@@ -14,7 +14,7 @@ const NAMES = { jessica: ["ジェシカ"], ryan: ["ライアン"], dan: ["ダン
 const named = (p, svg) => Object.entries(NAMES).reduce((s, [id, more]) => s.replaceAll(`<defs><pattern id="${p}-pose-${id}"`, `<defs>${more.map((n) => `<pattern id="${p}-pose-${n}" width="1" height="1"/>`).join("")}<pattern id="${p}-pose-${id}"`), svg);
 export const pic = (draw, act, o) => { const make = stage(draw, act, o); return (p, t) => { const d = make(p, t); return { ...d, svg: named(p, d.svg) }; }; };
 // A story page: `act(m, T)` gets the time each of its six lines starts, and T[6], when the talking is over.
-export const tale = (name, draw, act) => Object.fromEntries(["ja", "en"].map((lang) => [`${name}-${lang}`, (p, t) => { let s = 0; const T = [0, ...(TURNS[`${name}-${lang}`] || [3, 3, 3, 3, 3, 3]).map((d) => (s += d))].map((x) => x + t.go); return pic(draw, (m) => act(m, T))(p, t); }]));
+export const tale = (name, draw, act) => Object.fromEntries(["ja", "en"].map((lang) => [`${name}-${lang}`, (p, t) => { let s = 0; const T = [0, ...(TURNS[`${name}-${lang}`] || [3, 3, 3, 3, 3, 3]).map((d) => (s += d))].map((x) => x + t.go); return { ...pic(draw, (m) => act(m, T))(p, t), turnTimes: T.slice(0, -1) }; }]));
 // A teaching card (800 x 600, no words on it).
 export const cardPic = (draw, act) => pic((p, m) => `${plain(p)}${draw(p, m)}`, act, { w: 800, h: 600 });
 // A quiz: the left half is `draw`, the card on the right shows each answer in turn and settles on the one the class is told.
