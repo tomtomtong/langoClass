@@ -7,8 +7,11 @@
 <!-- A hand-drawn animated scene of an autoclass story card or Animal Homes card (public/autoclass-scenes), hosted
      in an iframe so the live page and the React host draw it the same way, as the city frame does.
      Query: ?scene=elephant-jump (any key of SCENES), &hold=1 (wait for go), &revealed=1 (start at the revealed pose).
+     &still=1 keeps it at its still picture, as "reduce motion" does; { cf: "pause", paused } from the parent stops it
+     and lets it go on (the waiting room's preview).
      &view=x,y,w,h shows that area of the drawing instead: a card drawn on paper (4:3, id "sc-bg") then fills a wide
      screen, its paper stretched and its torn edges moved out to the new sides.
+     &wide=1 does so with a drawing on paper that is taller than the screen: all of it shows, in the middle.
      It says { cf: "scene-ready" } to its parent once drawn. -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
@@ -42,8 +45,13 @@
     // Keep the timeline at its opening until the complete cast can be drawn.
     if (preloadArt) art.style.visibility = "hidden";
     art.innerHTML = drawn.svg.replace('class="scene-svg"', `class="scene-svg" preserveAspectRatio="${fit.par}"${fit.bg ? ` style="background:${fit.bg}"` : ""}`);
-    const view = (q.get("view") || "").split(",").map(Number);
+    let view = (q.get("view") || "").split(",").map(Number);
     const paper = document.getElementById("sc-bg");
+    if (q.get("wide") === "1" && paper?.querySelector('rect[fill="#F3EBDD"]')) {
+      const { width, height } = art.querySelector(".scene-svg").viewBox.baseVal;
+      const wide = (height * innerWidth) / Math.max(1, innerHeight);
+      if (wide > width) view = [(width - wide) / 2, 0, wide, height];
+    }
     if (view.length === 4 && view.every(Number.isFinite) && paper) {
       const svg = art.querySelector(".scene-svg");
       const { width, height } = svg.viewBox.baseVal;
@@ -61,7 +69,10 @@
     }
     const tl = gsap.timeline({ paused: true });
     new Function("tl", drawn.lines)(tl);
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = q.get("still") === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    addEventListener("message", (e) => {
+      if (e.source === parent && e.data?.cf === "pause") gsap.globalTimeline.paused(!!e.data.paused);
+    });
     const turns = hold && !revealed && drawn.turnTimes;
     let ready = !preloadArt, pendingGo = false, pendingTurn = null, activeTurn = -1;
     function go() {

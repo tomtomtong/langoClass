@@ -11,6 +11,12 @@ export type PreviewClip = {
   // "film" plays the start of `url`; "still" shows the picture at `url`, or with none a title card.
   kind: "film" | "still";
   url: string;
+  // With no picture: the part's own animated drawing (public/autoclass-scenes), and the course's
+  // picture, which goes behind the title card where the drawing cannot be shown.
+  scene?: string;
+  // The drawing stays at its opening: what it goes on to show is the lesson's to tell.
+  held?: boolean;
+  behind?: string;
   title: string;
   sub?: string;
   emojis?: string[];
@@ -31,7 +37,7 @@ const pictureOf = (value: unknown) => {
 function unique(clips: PreviewClip[]): PreviewClip[] {
   const seen = new Set<string>();
   return clips.filter((clip) => {
-    const key = clip.url || `card:${clip.title}`;
+    const key = clip.url || (clip.scene ? `scene:${clip.scene}` : `card:${clip.title}`);
     if ((!clip.url && !clip.title) || seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -82,7 +88,13 @@ function joinWords(value: unknown): string {
 }
 const isPicture = (value: string) => /\.(?:jpe?g|png|webp|gif|avif|svg)(?:[?#]|$)/i.test(value);
 
+// Stories that open on an almost empty page.
+const BARE = new Set(["gita-effort"]);
+
 // An autoclass lesson: its title and opening line, the warm-up question, then the name of each part.
+// Where those have nothing to show but words, its stories (the cards whose people talk) come in too, each
+// at its opening. A fact card with no story does not: its drawing has the answer in it from the start, and
+// the lesson covers it until then.
 export function autoclassPreview(course: CourseSummary, script: any): PreviewClip[] {
   const marks: string[] = (Array.isArray(script?.intro?.emojis) ? script.intro.emojis : []).map(text).filter(Boolean);
   const pictures = marks.filter(isPicture);
@@ -98,15 +110,22 @@ export function autoclassPreview(course: CourseSummary, script: any): PreviewCli
       emojis: emojis.length ? emojis : course.emoji ? [course.emoji] : [],
     },
   ];
+  const behind = clips[0].url;
+  const art = (url: string, scene: string) => ({ url, ...(!url && scene ? { scene } : {}), ...(!url && behind ? { behind } : {}) });
   for (const scene of Array.isArray(script?.scenes) ? script.scenes : []) {
     const emoji = text(scene?.emoji);
-    if (scene?.kind === "ask" && scene.warmup) clips.push({ kind: "still", url: text(scene.image), title: joinWords(scene.q), emojis: emoji ? [emoji] : [] });
+    if (scene?.kind === "ask" && scene.warmup) clips.push({ kind: "still", ...art(text(scene.image), text(scene.scene)), title: joinWords(scene.q), emojis: emoji ? [emoji] : [] });
+    else if (scene?.kind === "fact" && scene.dialogue?.length && text(scene.art?.scene) && !BARE.has(text(scene.art.scene))) clips.push({ kind: "still", ...art("", text(scene.art.scene)), held: true, title: joinWords(scene.hook) });
     else if (scene?.kind === "teach") {
       const pairs: any[] = Array.isArray(scene.pairs) ? scene.pairs : [];
-      clips.push({ kind: "still", url: text(pairs.find((pair) => pair?.image)?.image), title: joinWords(scene.title), emojis: pairs.map((pair) => text(pair?.emoji)).filter(Boolean).slice(0, 4) });
+      clips.push({ kind: "still", ...art(text(pairs.find((pair) => pair?.image)?.image), text(pairs.find((pair) => pair?.stage?.scene)?.stage.scene)), title: joinWords(scene.title), emojis: pairs.map((pair) => text(pair?.emoji)).filter(Boolean).slice(0, 4) });
     }
   }
-  const found = unique(clips);
+  const all = unique(clips);
+  const shown = (clip: PreviewClip) => !!(clip.url || clip.scene);
+  const asked = all.filter((clip) => !clip.held);
+  const drawn = all.filter(shown);
+  const found = asked.every(shown) && asked.length >= ENOUGH ? asked : drawn.length >= ENOUGH ? drawn : all;
   // A lesson with few parts still has the pictures of its opening.
   return (found.length >= ENOUGH ? found : unique([...found, ...pictures.map((url): PreviewClip => ({ kind: "still", url, title: "" }))])).slice(0, MOST);
 }
