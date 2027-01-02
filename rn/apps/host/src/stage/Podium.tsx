@@ -112,6 +112,8 @@ const ROW_H = 92;
 // Third, second, first.
 const RISE_AT = [900, 450, 0];
 const RISE_MS = 620;
+// When the winner lands, for the applause.
+export const WINNER_LANDS_MS = RISE_AT[0]! + RISE_MS;
 
 // `host`: who stands beside the plinths, in place of Uncle Tommy. `accent`: the faces, scores and bars, in place of purple.
 export function Arena({ rows, text, host, accent }: { rows: PodiumRow[]; text: (n: number) => string; host?: ReactNode; accent?: string }) {

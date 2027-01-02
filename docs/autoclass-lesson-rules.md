@@ -31,6 +31,7 @@ Use the plan below as a generation and review requirement for new courses.
   Keep voice, listening clips and student speech clear. Duck under speech, keep it
   very soft (`"silent"`) during microphone activities, and stop it only for listening clips. A class with no music
   at all feels dull, so never leave another scene bare. Respect the host's Music toggle.
+  The last page keeps the music of the recap, lower, and the class is applauded as the winner lands on the podium.
 - **Sound effects.** Give each course a small, coordinated set of short sounds tied to its topic.
   Map them to a few moments learners can recognize, such as entering a new activity, revealing a
   clue or celebrating completion. Leave quiet beats between cues. Use gentle, positive feedback and

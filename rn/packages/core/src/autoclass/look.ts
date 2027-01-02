@@ -81,11 +81,13 @@ export function sceneMood(audio: any, scene: any): string {
 
 export const BGM_VOLUME = 0.5;
 export const BGM_SOFT_VOLUME = 0.15; // the most a soft bed plays at, below the 0.2 kept under Tommy's voice
+export const BGM_END_VOLUME = 0.3; // on the last page: the room is still lively, and the teacher can talk over it
 const BGM_STEP = 0.04; // per 100 ms tick: about a second from silence to full
 
 // How loud the music should be now.
 export function bgmTarget({ muted, ended, videoPlaying, talking, trim = 1, volume = BGM_VOLUME }: { muted: boolean; ended: boolean; videoPlaying: boolean; talking: boolean; trim?: number; volume?: number }): number {
-  if (muted || ended || videoPlaying) return 0;
+  if (muted || videoPlaying) return 0;
+  if (ended) return Math.min(volume, BGM_END_VOLUME) * trim;
   return volume * trim * (talking ? 0.4 : 1);
 }
 

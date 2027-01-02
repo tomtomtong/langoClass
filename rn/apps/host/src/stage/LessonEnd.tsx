@@ -1,13 +1,16 @@
 // The last page of an autoclass lesson in a class: the top three on their plinths and everyone else beside them, on the
 // same stage as the end of an exercise (Podium.tsx). A lecture, and a class with no points, gets Tommy's thank-you.
+// The room claps as the winner lands; the lesson's music plays on underneath (useLessonLook).
+import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import type { LeaderboardRow } from "@lango/core";
+import { Autoclass, type LeaderboardRow } from "@lango/core";
 import { useI18n } from "@lango/ui";
+import { playEffect } from "../audio/playSpeech";
 import { CastPhoto, Evening, SERIF, useAdultLook } from "../AdultLesson.tsx";
 import { Enter } from "./Impact.tsx";
 import { PillButton, Stage, T } from "./kit.tsx";
 import { TommyActor } from "./TommyActor.tsx";
-import { Arena, toPodiumRows } from "./Podium.tsx";
+import { Arena, WINNER_LANDS_MS, toPodiumRows } from "./Podium.tsx";
 import { GOLD, Lights, SHOW } from "./show.tsx";
 
 export function LessonEnd({ title, totals, origin, onDone }: { title: string; totals: LeaderboardRow[]; origin: string; onDone: () => void }) {
@@ -15,6 +18,14 @@ export function LessonEnd({ title, totals, origin, onDone }: { title: string; to
   const adult = useAdultLook();
   const rows = toPodiumRows(totals);
   const scored = rows.filter((row) => row.score > 0);
+  const podium = scored.length > 0;
+  useEffect(() => {
+    const clap = setTimeout(
+      () => Autoclass.resultSounds(podium ? "podium" : "thanks").forEach((sound) => playEffect(Autoclass.lessonMediaUrl(origin, sound.src), sound.volume)),
+      podium ? WINNER_LANDS_MS : 300,
+    );
+    return () => clearTimeout(clap);
+  }, [podium, origin]);
   const facts = scored.length
     ? [
         { value: String(scored.length), label: t("leaderboard.playersScored") },
