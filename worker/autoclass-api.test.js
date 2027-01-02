@@ -687,7 +687,6 @@ test("story speakers use their own provider and recording, including when they s
 });
 
 test("every line of the science stories is read in the voice its character was given", async () => {
-  const { call } = await setup();
   const original = globalThis.fetch;
   const requests = [];
   globalThis.fetch = async (url, init) => {
@@ -698,10 +697,16 @@ test("every line of the science stories is read in the voice its character was g
     "science-trivia-1-otters-japanese": { ジェシカ: "Yui", ライアン: "Yuto", ダン: "Sota" },
     "science-trivia-2-banana-berry-japanese-english": { クリス: "Riku" },
     "science-trivia-3-lightning-english": { Ryan: "Avery" },
+    "science-trivia-4-venus-english": { "Uncle Tommy": "default-zylgts2tamenvybeti3z0w__uncle_tommy" },
+    "science-trivia-4-venus-japanese": { トミーおじさん: "default-zylgts2tamenvybeti3z0w__uncle_tommy" },
+    "science-trivia-4-venus-japanese-english": { トミーおじさん: "default-zylgts2tamenvybeti3z0w__uncle_tommy" },
     "science-trivia-5-morning-tall-english": { Dan: "Archie" },
   };
   try {
     for (const [id, picked] of Object.entries(VOICES)) {
+      // Japanese and bilingual editions share recordings. Give each a cold cache
+      // so a hit cannot leave the preceding speaker as the last TTS request.
+      const { call } = await setup();
       const source = JSON.parse(readFileSync(new URL(`../autoclass-video/lessons/${id}.json`, import.meta.url)));
       const cast = new Map(source.cast.map((c) => [c.name, c])), path = `/api/autoclass/lessons/${id}`;
       for (const [name, voice] of Object.entries(picked)) assert.equal(cast.get(name).voice, voice, `${id}: ${name}`);
