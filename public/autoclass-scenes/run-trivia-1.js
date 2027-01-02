@@ -263,14 +263,14 @@ function posterScene(p, t) {
   const { L, g } = start(t);
   const T = beats([8, 25, 13, 15, 9, 19]).map((s) => s + g), END = T[5] + 19 * 0.22 + 2.2;
   const W = 620, H = 232, X = 240, Y = 64, base = H * 0.9, s = 0.56;
-  const svg = shell(p, `${track(p)}
+  const svg = shell(p, `<g id="${p}-field">${track(p)}
     <path d="M1010 500 L1036 400 L1062 500 M1036 410 V500" stroke="#5b4630" stroke-width="8" stroke-linecap="round" fill="none"/>${tablet(`${p}-tab`, 1036, 384, 0.8)}
     ${TEAM.map((n, i) => runner(p, `go${i}`, n, 190 + i * 185, 502 - (i % 2) * 12, 0.72, { dur: 0.66 + i * 0.02, at: i * 0.21, hidden: true })).join("")}
     ${["三", "二", "一"].map((c, i) => `<g id="${p}-n${i}" opacity="0">${words(550, 250, 190, c, ["#ffffff", GOLD, PINK][i])}</g>`).join("")}
     ${snap(p, "A", X, Y, W, H, `${four(p, "a", ONE, W, base, s)}<g id="${p}-foot" opacity="0"><ellipse cx="${r2(W * 0.375 + 10)}" cy="${base - 4}" rx="60" ry="26" fill="none" stroke="${PINK}" stroke-width="7"/></g>`)}
     ${snap(p, "B", X, Y, W, H, `${four(p, "b", TWO, W, base, s)}<path id="${p}-line" d="M14 ${r2(base)} H${W - 14}" stroke="${GOLD}" stroke-width="6" stroke-dasharray="16 12" stroke-linecap="round" opacity="0"/>`)}
     <g id="${p}-head" opacity="0">${paper(p, `<path d="M${X + 90} ${Y - 56} L${X + W - 90} ${Y - 60} L${X + W - 80} ${Y + 4} L${X + 80} ${Y + 8}Z" fill="${PINK}"/>`)}${words(X + W / 2, Y - 10, 46, "我哋識飛！", "#ffffff")}</g>
-    ${bits(p, "sp", X + W / 2, Y + H / 2, 22, { size: 15 })}${ring(p, "r", X + W / 2, Y + H / 2, GOLD, 10)}${puff(p, "pf", 470, 500)}
+    ${bits(p, "sp", X + W / 2, Y + H / 2, 22, { size: 15 })}${ring(p, "r", X + W / 2, Y + H / 2, GOLD, 10)}${puff(p, "pf", 470, 500)}</g>
     <g id="${p}-hall" opacity="0"><image href="/assets/autoclass/ai-scam/bg-corridor.webp" x="-20" y="-96" width="1140" height="641" preserveAspectRatio="xMidYMid slice"/>
       <g id="${p}-hung"><g transform="translate(232 2)">${paper(p, `<rect x="0" y="0" width="640" height="298" rx="6" fill="#ffffff"/>`)}<clipPath id="${p}-pc"><rect x="16" y="62" width="608" height="222"/></clipPath>${words(320, 49, 40, "我哋識飛！", PINK)}<g clip-path="url(#${p}-pc)"><rect x="16" y="62" width="608" height="222" fill="#bfe7f5"/><path d="M16 236 Q320 212 624 236 V290 H16Z" fill="#9bd18a"/><rect x="16" y="250" width="608" height="60" fill="${RED}"/><path d="M16 250 H624" stroke="#ffffff" stroke-width="3"/><g transform="translate(16 0)">${four(p, "h", TWO, 608, 270, 0.57)}</g></g>${[[14, 12], [626, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#e0393e" stroke="#ffffff" stroke-width="3"/>`).join("")}</g></g></g>
     ${who(p, "chris", 190, 512, 206, false, 1)}${who(p, "jessica", 375, 510, 206)}${who(p, "dan", 560, 512, 200, false, 3)}${who(p, "ryan", 745, 512, 208)}<!--rain-->`);
@@ -309,6 +309,7 @@ function posterScene(p, t) {
   const paperRain = confetti(p, L, T[5] + 1.9, 34);
   // Then it hangs in the corridor, and everyone who goes by stops to look.
   fade(L, `#${p}-hall`, END, 1, 0.5);
+  set(L, `#${p}-field`, `visibility: "hidden"`, END + 0.6); // nothing of the field shows behind the corridor
   from(L, `#${p}-hung`, `y: -360`, `y: 0, duration: 0.8, ease: "back.out(1.1)"`, END + 0.2);
   TEAM.forEach((w, i) => { set(L, `${q(p, w)}-e-love`, "opacity: 0", END); pose(L, p, w, END, { chris: "look", jessica: "ready", dan: "clap", ryan: "boast" }[w]); });
   again(t, END + 3, 4, (at, k) => { const w = TEAM[(k * 2 + 1) % 4]; hop(L, q(p, w), at, 22, 2); pose(L, p, "jessica", at, k % 2 ? "ready" : "show"); pose(L, p, "dan", at + 1, k % 2 ? "clap" : "stretch"); }, 16);
