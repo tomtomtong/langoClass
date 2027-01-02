@@ -228,6 +228,10 @@ test("only the JSON asked for becomes an answer, cleaned for speech", () => {
   assert.deepEqual(parseTutorReply('Sure!\n{"ok": true, "question": "Why do bees make honey?", "answer": "**Bees** make honey\\nto eat. "}'), {
     ok: true, question: "Why do bees make honey?", answer: "Bees make honey to eat.",
   });
+  // A reply with no question in it takes the student's own words; one that has it keeps the tidied question.
+  assert.equal(parseTutorReply('{"ok": true, "answer": "To eat."}', " why do  bees make honey ").question, "why do bees make honey");
+  assert.equal(parseTutorReply('{"ok": true, "question": "Why?", "answer": "To eat."}', "um why").question, "Why?");
+  assert.deepEqual(parseTutorReply('{"ok": false, "answer": ""}', "something rude"), { ok: false });
   assert.deepEqual(parseTutorReply('{"ok": false, "answer": ""}'), { ok: false });
   assert.deepEqual(parseTutorReply('{"ok": "false", "answer": "x"}'), { ok: false });
   assert.deepEqual(parseTutorReply('{"ok": true, "answer": "  "}'), { ok: false });

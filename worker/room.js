@@ -453,7 +453,8 @@ export class RoomDurableObject extends DurableObject {
   // If the voice fails the host still gets the text.
   async #tutorAnswer(env, job) {
     const reply = parseTutorReply(
-      await completeText(env, [{ role: "user", content: tutorPrompt(job) }], 300, { title: "Lango Autoclass" })
+      await completeText(env, [{ role: "user", content: tutorPrompt(job) }], 300, { title: "Lango Autoclass" }),
+      job.question
     );
     if (!reply.ok) return { ok: true, declined: true };
     // The same language the prompt asked for (room-tutor.js tutorLanguage).

@@ -97,7 +97,7 @@ function Tommy({ view, u, origin, shot, words, speaker, waiting }: { view: Autoc
   // The pages with no drawing of their own give him the gold disc and the name he has on the results.
   const disc = width * 0.84;
   return (
-    <View pointerEvents="none" style={{ position: "absolute", right: (view.kind === "intro" ? 11 : hero ? 6.5 : shot === "side" ? 0.5 : 0) * u, bottom: own ? 0 : 0.4 * u, width, alignItems: "center", zIndex: 4, opacity: hidden ? 0 : 1 }}>
+    <View pointerEvents="none" style={{ position: "absolute", right: (hero ? 6.5 : shot === "side" ? 0.5 : 0) * u, bottom: own ? 0 : 0.4 * u, width, alignItems: "center", zIndex: 4, opacity: hidden ? 0 : 1 }}>
       {!own && !paper && <LinearGradient colors={["#FFE9A8", "#F9B545"]} style={{ position: "absolute", top: height * 0.1, width: disc, height: disc, borderRadius: disc / 2, borderWidth: 0.5 * u, borderColor: STANDARD.cream }} />}
       <TommyActor {...tommy} width={width} />
       {!own && !paper && (
