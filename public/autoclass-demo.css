@@ -276,3 +276,63 @@ body {
   .slot { grid-template-columns: 1fr auto; gap: 0.35rem 0.75rem; }
   .slot .name { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Running exhibition: keep all ten starts beside the animated preview between classes. */
+.running { --side-width: min(clamp(30rem, 42vw, 40rem), calc(100vw - 4.5rem)); }
+.running .pane-class, .running #class-frame { background: var(--page); }
+.running .clock::before { content: "而家 "; font-size: .8rem; }
+.running .countdown {
+  flex-direction: column;
+  justify-content: safe center;
+  overflow: auto;
+  gap: 2.4vh;
+  padding: 2vh 2rem;
+  text-align: center;
+  background: var(--page);
+}
+@media (min-width: 901px) {
+  .running.schedule-open .countdown { right: calc(var(--side-width) + 2rem); }
+}
+.run-kicker { color: var(--purple-deep); font-weight: 900; letter-spacing: .08em; }
+#run-heading h1 { margin: .12em 0; font-size: clamp(2rem, 6.4vh, 4rem); line-height: 1.15; font-weight: 900; }
+#run-date { color: var(--muted); font-weight: 700; }
+#run-art {
+  width: min(100%, 78vh);
+  flex: none;
+  aspect-ratio: 1100 / 520;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--cream);
+  pointer-events: none;
+}
+.running .cd-label { color: var(--teal); font-size: clamp(1rem, 2.6vh, 1.5rem); font-weight: 900; }
+.running .cd-title { max-width: none; margin-top: .25em !important; font-size: clamp(1.4rem, 3.9vh, 2.5rem); }
+.running .cd-time { font-size: clamp(3rem, 9vh, 6rem); }
+.running .cd-hint { margin-top: 1.5vh !important; font-size: 1rem; }
+.running .side { grid-template-rows: minmax(0, 1fr); }
+.running .side .pane { box-shadow: var(--shadow-card); }
+.running .pane-head { flex-wrap: wrap; gap: .25rem; padding: .45rem 1rem .25rem; }
+.running .pane-head h2 { font-size: 1.25rem; }
+.running .schedule {
+  display: grid;
+  grid-auto-rows: minmax(2.8rem, 1fr);
+  gap: .3rem;
+  padding-bottom: .25rem;
+}
+.running .slot { height: 100%; min-height: 0; padding: .12rem .6rem; gap: .6rem; border-radius: .7rem; border-width: 1px; }
+.running .slot.next { background: var(--gold-soft); border-color: var(--gold); }
+.running .slot.next .badge { background: var(--gold); color: var(--stage); }
+.running .slot .name { font-size: .96rem; }
+.running .slot .time { font-size: 1.14rem; }
+.running .badge { font-size: .8rem; padding: .22rem .54rem; }
+#run-footer { padding: .45rem 1rem .7rem; color: var(--muted); font-size: .86rem; font-weight: 700; }
+#run-login { display: inline-block; color: var(--purple-deep); }
+@media (max-width: 900px) {
+  .running.schedule-open .countdown { visibility: hidden; }
+  .running .countdown { padding-inline: 1.5rem; }
+  .running .schedule { padding-inline: .4rem; grid-auto-rows: minmax(3.25rem, 1fr); }
+  .running .slot { padding-inline: .35rem; gap: .35rem; }
+  .running .slot .name, .running .auto { font-size: .875rem; }
+  .running .slot .time { font-size: 1rem; }
+  .running .badge { padding-inline: .35rem; }
+}
