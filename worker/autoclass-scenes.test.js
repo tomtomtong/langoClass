@@ -302,3 +302,16 @@ test("nothing in a machine story scene is timed before the scene starts, and eve
     for (const [, id] of lines.matchAll(/#(sc[\w-]+)/g)) assert.ok(ids.includes(id), `${name}: #${id}`);
   }
 });
+
+test("machine dialogue reactions stay within the loaded sprite strip", () => {
+  for (const name of LAB_STAGE_SCENES) {
+    const { svg, lines } = SCENES[name]("sc", { at: 0, go: 1, leave: 90 });
+    for (const [, id, first, width] of svg.matchAll(/<pattern id="(sc-pose-[a-z]+)" [^>]*viewBox="(\d+) 0 1 1"><image [^>]*width="(\d+)"/g)) {
+      assert.ok(Number(first) < Number(width), id);
+      for (const line of lines.split("\n").filter((line) => line.includes(`"#${id}"`))) {
+        const frame = line.match(/viewBox: "(\d+) 0 1 1"/);
+        if (frame) assert.ok(Number(frame[1]) < Number(width), `${name} ${line}`);
+      }
+    }
+  }
+});

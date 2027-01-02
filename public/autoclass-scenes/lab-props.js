@@ -1,6 +1,6 @@
-import { KIT, who, iconOf } from "./hanzi-kai.js";
+import { KIT, iconOf } from "./hanzi-kai.js";
 import { words, loop } from "./hanzi-p1-props.js";
-import { PURPLE, BLUE, PINK, GREEN, GOLD, plain, talks } from "./run-trivia-props.js";
+import { who, PURPLE, BLUE, PINK, GREEN, GOLD, plain, talks } from "./run-trivia-props.js";
 import { RED, stage, card, ask, g, at, coin } from "./ai-scam-props.js";
 import { TURNS, CHOICES } from "./machine-story-data.js";
 // Shared by the machine lessons as animated stories: 日常機械研究所 1 to 4 (lab-1.js to lab-4.js) and the two about the washing machine

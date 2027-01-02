@@ -17,20 +17,20 @@ const notes = (p, n = 5) => Array.from({ length: n }, (_, i) => `<g id="${p}-nt$
 const sing = (m, a, n = 5, times = 40) => m.every(a, 1.5, (b) => { for (let i = 0; i < n; i++) m.from(`nt${i}`, "opacity: 1, y: 40, rotation: -14, transformOrigin: '50% 50%'", "opacity: 0, y: -110, rotation: 14, duration: 1.3", b + i * 0.16); }, times);
 
 const hello = stage((p) => `${kitchen(p, "#dfeaf7")}${counter(p, 330, 372, 440)}${microwave(p, "mw", 550, 364, 1.05, `<g id="${p}-in">${bowl(p, "bw", -36, -34, 0.66)}</g><ellipse cx="-36" cy="-28" rx="78" ry="9" fill="#dff1ff" opacity="0.8"/>`, { lit: true })}${kid(p, "chris", 210, 512, 276, 3)}${kid(p, "jessica", 890, 512, 264, 2)}${g(p, "bb", bobo(p, 770, 130, 0.9))}${cry(p, "dg", 550, 96, "叮！", RED, 78)}${notes(p)}${bits(p, "sp", 550, 200, 20, { size: 14 })}`,
-(m) => { m.bob("bb", m.t.at, 14, 0.5); m.loop("in", "x: -8", "x: 8", m.t.at, 0.9); m.every(m.g, 5, (a, k) => { m.jolt("mw", a - 0.1, 7, 1); m.pill("dg", a); m.stars("sp", a, 20, 300); m.hop("chris jessica", a, 28, 2); m.pose("chris", a, k % 2 ? "cheer" : "look"); m.pose("jessica", a, k % 2 ? "show" : "ready"); m.flaps(a, 7); m.off("dg", a + 2.2); }, 16); sing(m, m.g); });
+(m) => { m.bob("bb", m.t.at, 14, 0.5); m.loop("in", "x: -8", "x: 8", m.t.at, 0.9); m.every(m.g, 5, (a, k) => { m.jolt("mw", a - 0.1, 7, 1); m.pill("dg", a); m.stars("sp", a, 20, 300); m.hop("chris jessica", a, 28, 2); m.pose("chris", a, k % 2 ? "cheer" : "look"); m.pose("jessica", a, k % 2 ? "show" : "wave"); m.flaps(a, 7); m.off("dg", a + 2.2); }, 16); sing(m, m.g); });
 
 // ---- The story --------------------------------------------------------------------------------------------------------------------------
 // A bowl seen from above with a hot ring and a cold middle.
 const heatBowl = (p, key, x, y, r, { even = false } = {}) => g(p, key, `${paper(p, `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff"/>`)}<circle cx="${x}" cy="${y}" r="${r2(r * 0.86)}" fill="#ffb27a"/><circle id="${p}-${key}-m" cx="${x}" cy="${y}" r="${r2(r * 0.48)}" fill="${even ? "#ffb27a" : "#a9d8f5"}"/>${Array.from({ length: 30 }, (_, i) => { const a = i * 2.4, d = Math.sqrt(i / 30) * r * 0.78; return `<ellipse cx="${r2(x + Math.cos(a) * d)}" cy="${r2(y + Math.sin(a) * d)}" rx="12" ry="6.5" transform="rotate(${(i * 53) % 180} ${r2(x + Math.cos(a) * d)} ${r2(y + Math.sin(a) * d)})" fill="#fff" opacity="0.94"/>`; }).join("")}`);
-const s1 = tale("lab4-s1", (p) => `${kitchen(p, "#dfeaf7")}${counter(p, 400, 404, 300)}${microwave(p, "mw", 980, 212, 0.62, "", { lit: false })}${counter(p, 860, 218, 250, "#a8703f")}${heatBowl(p, "hb", 550, 214, 160)}${[0, 1, 2, 3].map((i) => `<path id="${p}-sm${i}" d="M${424 + i * 84} 66 q-14 -18 0 -36 t0 -36" stroke="#ff8a5c" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.2"/>`).join("")}${kid(p, "chris", 250, 512, 286, 3)}${kid(p, "jessica", 830, 514, 264, 0)}${g(p, "bb", bobo(p, 700, 400, 1, true))}${tommy(p, 1000, 516, 300, 1)}
+const s1 = tale("lab4-s1", (p) => `${kitchen(p, "#dfeaf7")}${counter(p, 400, 404, 300)}${microwave(p, "mw", 980, 212, 0.62, "", { lit: false })}${counter(p, 860, 218, 250, "#a8703f")}${heatBowl(p, "hb", 550, 214, 160)}${[0, 1, 2, 3].map((i) => `<path id="${p}-sm${i}" d="M${424 + i * 84} 66 q-14 -18 0 -36 t0 -36" stroke="#ff8a5c" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.2"/>`).join("")}${kid(p, "chris", 250, 512, 286, 1)}${kid(p, "jessica", 830, 514, 264, 0)}${g(p, "bb", bobo(p, 700, 400, 1, true))}${tommy(p, 1000, 516, 300, 1)}
   ${g(p, "sp9", specs(1000, 170, 1.7), true)}<g id="${p}-cg" opacity="0">${specs(250, 308, 1.1)}</g>${[["hot", 250, 150, "好熱！", RED], ["cd", 550, 214, "凍嘅！", BLUE], ["wy", 800, 150, "又熱又凍？", PURPLE], ["mk", 250, 150, "有人搞鬼！", "#c96a12"], ["gl", 940, 80, "微波眼鏡", GREEN]].map(([k, x, y, t, c]) => cry(p, k, x, y, t, c, 44)).join("")}${ring(p, "r", 550, 214, BLUE, 12)}${bits(p, "st", 250, 330, 14, { size: 13 })}`,
 (m, T) => {
   const puff = (a) => m.every(a, 1.6, (b) => [0, 1, 2, 3].forEach((i) => m.from(`sm${i}`, "opacity: 0.9, y: 10", "opacity: 0, y: -30, duration: 1.3", b + i * 0.15)), 50);
-  puff(m.t.at); m.jolt("mw", m.t.at, 9, 2); m.pose("chris", m.t.at + 0.6, "cheer");
-  m.pill("hot", T[0]); m.pose("chris", T[0], "cheer"); m.hop("chris", T[0], 46, 5); m.feel("chris", "wow", T[0], T[1]);
+  puff(m.t.at); m.jolt("mw", m.t.at, 9, 2); m.pose("chris", m.t.at + 0.6, "look");
+  m.pill("hot", T[0]); m.pose("chris", T[0], "worry"); m.hop("chris", T[0], 46, 5); m.feel("chris", "wow", T[0], T[1]);
   m.off("hot", T[1]); m.to("bb", "x: -130, y: -130, duration: 0.5", T[1] - 0.3); m.pill("cd", T[1] + 0.2); m.flaps(T[1], 9); m.ring("r", T[1] + 0.2, 4);
   m.pose("chris", T[2], "look"); m.hop("chris", T[2], 14, 1); m.from("hb-m", "opacity: 1", "opacity: 0.4, duration: 0.25, yoyo: true, repeat: 5", T[2]); m.to("bb", "x: 0, y: 0, duration: 0.6", T[2] + 0.4);
-  m.off("cd", T[3]); m.pose("jessica", T[3], "think"); m.pill("wy", T[3] + 0.4); m.feel("jessica", "q", T[3] + 0.8, T[4]);
+  m.off("cd", T[3]); m.pose("jessica", T[3], "shrug"); m.pill("wy", T[3] + 0.4); m.feel("jessica", "q", T[3] + 0.8, T[4]);
   m.off("wy", T[4]); m.pose("chris", T[4], "think"); m.pill("mk", T[4] + 0.5);
   m.off("mk", T[5]); m.pose("tommy", T[5], "magic"); m.pop("sp9", T[5] + 0.2, 1.8); m.pill("gl", T[5] + 0.5); m.bob("sp9", T[5] + 0.8, 10, 0.4);
   const E = T[6] + 1.5; m.to("sp9", "x: -750, y: 138, scale: 0.68, svgOrigin: '1000 170', duration: 0.7, ease: 'power2.inOut'", E); m.to("sp9", "opacity: 0, duration: 0.05", E + 0.7); m.on("cg", E + 0.68, 0.05); m.pose("chris", E - 0.2, "cheer"); m.stars("st", E + 0.7, 14, 180); m.off("gl", E);
@@ -46,7 +46,7 @@ const s2 = tale("lab4-s2", (p) => `${hall(p)}${notes(p)}${g(p, "wv", [0, 1, 2].m
   m.off("cl", T[2]); m.pose("tommy", T[2], "magic"); m.pop("mg", T[2] + 0.2); m.pill("mu", T[2] + 1.6); m.on("wv", T[2] + 1.4, 0.3, 0.8); [0, 1, 2].forEach((i) => m.loop(`v${i}`, "x: 0", "x: 60", T[2] + 1.4 + i * 0.1, 0.5)); m.jolt("mg", T[2] + 1.3, 15, 2); m.stars("sp", T[2] + 1.6, 20, 360);
   const D = T[2] + 1.7; lights(m, D); sing(m, D, 5, 46); boogie(m, all, D, 0.2, 13); FLOOR.forEach((_, i) => m.loop(`w${i}`, "y: 0", "y: -16", D + i * 0.07, 0.2));
   m.off("mu", T[3] + 0.4); m.pose("chris", T[3], "cheer"); m.every(T[3], 1.3, (a) => { m.hop("chris", a, 20, 2); m.hop("cg", a, 20, 2); m.hop("jessica", a + 0.3, 16, 2); }, 50);
-  m.pill("hh", T[4]); m.pose("jessica", T[4], "show"); for (let i = 0; i < 6; i++) m.every(T[4] + i * 0.25, 2, (a) => { m.from(`f${i}`, "opacity: 1, y: 20", "opacity: 0, y: -90, duration: 1.3", a); }, 32);
+  m.pill("hh", T[4]); m.pose("jessica", T[4], "clap"); for (let i = 0; i < 6; i++) m.every(T[4] + i * 0.25, 2, (a) => { m.from(`f${i}`, "opacity: 1, y: 20", "opacity: 0, y: -90, duration: 1.3", a); }, 32);
   m.off("hh", T[5]); m.pill("sh", T[5] + 0.3); m.pose("tommy", T[5], "teach"); m.every(T[6], 4, (a) => m.stars("sp", a, 20, 380), 18);
 });
 // A round floor with two lit places and two dark ones that stay still; the floor carries the dancers round them.
@@ -59,7 +59,7 @@ const s3 = tale("lab4-s3", (p) => `${hall(p, { lit: 0 })}<ellipse cx="550" cy="3
   [0, 1, 2].forEach((i) => m.set(`l${i}`, "opacity: 0", m.t.at)); m.loop("sp0 sp1", "opacity: 0.65", "opacity: 1", m.t.at, 0.35);
   ["w0", "w1"].forEach((k) => { m.loop(k, "rotation: -13, transformOrigin: '50% 100%'", "rotation: 13", m.t.at, 0.2); m.loop(`${k}-a`, "rotation: -20, transformOrigin: '100% 100%'", "rotation: 30", m.t.at, 0.2); });
   sleepFx(m, "za", m.t.at, 6); m.pose("chris", T[0], "think"); m.pill("sl", T[0] + 1); m.hop("chris", T[0], 14, 2);
-  m.off("sl", T[1]); m.pose("jessica", T[1], "think"); m.hop("jessica", T[1], 14, 1);
+  m.off("sl", T[1]); m.pose("jessica", T[1], "shrug"); m.hop("jessica", T[1], 14, 1);
   m.pose("tommy", T[2], "teach"); m.pill("st", T[2] + 0.5); m.pill("wk", T[2] + 1.9);
   m.off("st wk", T[3]); m.pose("chris", T[3], "point"); m.hop("chris", T[3], 24, 2); m.pill("tn", T[3] + 0.8); m.off("za0 za1 za2", T[3], 0.05);
   const S = T[4] - 0.3, per = 7, step = 15, n = Math.floor(((m.t.leave - S) / per) * (360 / step)); // once round in `per` seconds, in small steps along the floor
@@ -73,8 +73,8 @@ const s4 = tale("lab4-s4", (p) => `${kitchen(p, "#ffe9cf")}${counter(p, 360, 400
   ${g(p, "bg9", bowl(p, "bf", 372, 420, 1.15, { band: GREEN }), true)}${steamy(p, "sm", 372, 292, 1.5, "#ff9a6a")}${[["mt", 330, 156, "金屬，唔得！", RED], ["wa", 330, 110, "少少水！", BLUE], ["st", 330, 110, "攪一攪！", "#c96a12"], ["dg", 560, 110, "叮！", RED], ["ht", 720, 50, "熱嘅！", RED], ["ok", 420, 110, "成碗都熱！", GREEN]].map(([k, x, y, t, c]) => cry(p, k, x, y, t, c, 48)).join("")}${bits(p, "sp", 560, 250, 20, { size: 15 })}${confetti(p, 30)}`,
 (m, T) => {
   m.set("sm0 sm1 sm2", "opacity: 0", m.t.at); m.set("in", "opacity: 0", m.t.at); m.bob("bb", m.t.at, 12, 0.55); m.loop("gn", "opacity: 0.2, scale: 0.7, transformOrigin: '50% 50%'", "opacity: 1, scale: 1.2", m.t.at, 0.3, T[1]); m.bob("mb", m.t.at, 8, 0.5);
-  m.pop("h", T[0], 1.8); m.pill("mt", T[0] + 1); m.pose("jessica", T[0], "ready"); m.hop("jessica", T[0], 28, 2); m.pose("chris", T[0] + 0.5, "look"); m.feel("chris", "wow", T[0] + 0.5, T[1]);
-  m.off("h mt mb gn", T[1]); m.pop("cb", T[1] + 0.2); m.pose("chris", T[1], "cheer"); m.pill("wa", T[1] + 1.2); m.every(T[1] + 1.2, 0.6, (a) => [0, 1, 2, 3, 4].forEach((i) => m.from(`dr${i}`, "opacity: 1, y: 0", "opacity: 0, y: 100, duration: 0.5", a + i * 0.08)), 2);
+  m.pop("h", T[0], 1.8); m.pill("mt", T[0] + 1); m.pose("jessica", T[0], "think"); m.hop("jessica", T[0], 28, 2); m.pose("chris", T[0] + 0.5, "worry"); m.feel("chris", "wow", T[0] + 0.5, T[1]);
+  m.off("h mt mb gn", T[1]); m.pop("cb", T[1] + 0.2); m.pose("chris", T[1], "invite"); m.pill("wa", T[1] + 1.2); m.every(T[1] + 1.2, 0.6, (a) => [0, 1, 2, 3, 4].forEach((i) => m.from(`dr${i}`, "opacity: 1, y: 0", "opacity: 0, y: 100, duration: 0.5", a + i * 0.08)), 2);
   m.off("wa", T[2]); m.pose("jessica", T[2], "show"); m.on("spo", T[2]); m.pill("st", T[2] + 0.7); m.from("spo", "x: -26, rotation: -8, svgOrigin: '442 150'", "x: 26, rotation: 8, duration: 0.25, yoyo: true, repeat: 7", T[2]); m.off("spo", T[2] + 2.1);
   m.to("cb", "x: 150, y: 10, scale: 0.7, svgOrigin: '372 340', opacity: 0, duration: 0.5", T[3] - 0.5); m.on("in", T[3] - 0.15, 0.1); m.off("st", T[3] - 0.5); m.on("gl", T[3] - 0.1, 0.1); m.from("in", "x: -6", "x: 6, duration: 0.14, yoyo: true, repeat: 5", T[3]); m.jolt("mw", T[3], 9, 1); m.pill("dg", T[3] + 0.9 > T[3] ? T[3] + 0.5 : T[3]); m.stars("sp", T[3] + 0.5, 20, 300); m.pose("tommy", T[3], "teach");
   m.off("dg", T[4]); m.pill("ht", T[4]); m.flaps(T[4], 11); m.off("gl in", T[4]); m.pop("bg9", T[4]); puffs(m, "sm", T[4] + 0.3);
