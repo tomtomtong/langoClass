@@ -139,6 +139,9 @@ const RESULT_SOUNDS: Record<string, string[]> = {
   singleWrong: [],
   warmup: ["applauseMid"],
   everyoneIn: ["fanfare", "ding", "applauseSoft"],
+  // The last page: the winner lands on the podium, or Tommy's thank-you to a class with no points.
+  podium: ["fanfare", "applauseBig"],
+  thanks: ["applauseMid"],
 };
 export function resultSounds(situation: string): { src: string; volume: number }[] {
   return (RESULT_SOUNDS[situation] || []).map((name) => RESULT_SOUND_FILES[name]).filter(Boolean);

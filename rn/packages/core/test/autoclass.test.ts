@@ -39,6 +39,8 @@ test("the class clock previews, pauses on a question and shows the results when 
   assert.equal(classStep({ ...base, time: 140, resultAt: 126, cue: undefined }).kind, "dropResult");
   assert.equal(resultSounds("allRight").length, 2);
   assert.equal(resultSounds("noneRight").length, 0);
+  assert.match(resultSounds("podium").at(-1)!.src, /applause-big/);
+  assert.match(resultSounds("thanks")[0]!.src, /applause-mid/);
 });
 
 test("an open question: verdicts are the options, silence and unmarked answers are never right", () => {
@@ -138,6 +140,9 @@ test("the results donut, the music level and its fade", () => {
   assert.equal(bgmTarget({ ...base, videoPlaying: true }), 0);
   assert.equal(bgmTarget({ ...base, muted: true }), 0);
   assert.equal(bgmTarget({ ...base, talking: true, trim: 0.5 }), 0.1);
+  // The last page keeps its music, lower than a class at work; the Music button still mutes it.
+  assert.equal(bgmTarget({ ...base, ended: true }), 0.3);
+  assert.equal(bgmTarget({ ...base, ended: true, muted: true }), 0);
   assert.equal(bgmStep(0, 0.5), 0.04);
   assert.equal(bgmStep(0.49, 0.5), 0.5);
   assert.equal(bgmStep(0.02, 0), 0);

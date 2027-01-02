@@ -1,6 +1,6 @@
 // The lesson's background music and background on the big screen (public/autoclass.js).
-// Music plays from the moment the lesson is open until it ends, only while the video is paused,
-// lower while Tommy talks; the Music button mutes it. Subtitles and how fast Tommy talks are here too.
+// Music plays from the moment the lesson is open until its last page is left, only while the video is paused,
+// lower while Tommy talks and on the last page; the Music button mutes it. Subtitles and how fast Tommy talks are here too.
 // The choices are remembered on this device.
 import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
