@@ -37,10 +37,10 @@
     const drawn = make("sc", { at: 0, go: 1, leave: 90, revealed });
     const fit = SCENE_FIT[name] || { par: "xMidYMid slice" };
     const art = document.getElementById("art");
-    const running = /^(?:icon-)?run[2-5]?-/.test(name);
+    const preloadArt = /^(?:icon-)?(?:run[2-5]?|sci[1-5]|scam[1-5])-/.test(name);
     // An SVG image can paint progressively, including just the hair or a suit without a face.
     // Keep the timeline at its opening until the complete cast can be drawn.
-    if (running) art.style.visibility = "hidden";
+    if (preloadArt) art.style.visibility = "hidden";
     art.innerHTML = drawn.svg.replace('class="scene-svg"', `class="scene-svg" preserveAspectRatio="${fit.par}"${fit.bg ? ` style="background:${fit.bg}"` : ""}`);
     const view = (q.get("view") || "").split(",").map(Number);
     const paper = document.getElementById("sc-bg");
@@ -63,7 +63,7 @@
     new Function("tl", drawn.lines)(tl);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const turns = hold && !revealed && drawn.turnTimes;
-    let ready = !running, pendingGo = false, pendingTurn = null, activeTurn = -1;
+    let ready = !preloadArt, pendingGo = false, pendingTurn = null, activeTurn = -1;
     function go() {
       if (!ready) { pendingGo = true; return; }
       if (activeTurn >= 0) return;
@@ -115,12 +115,12 @@
       const body = pose.parentElement.nextElementSibling;
       if (body) cast.set(pose.id.slice("sc-pose-".length), body);
     }
-    if (cast.size) {
+    if (cast.size || turns) {
       addEventListener("message", (e) => {
         if (e.source !== parent || e.origin !== location.origin || e.data?.cf !== "speaker") return;
         if (e.data.speaker) playTurn(e.data.turn);
         const active = cast.get(String(e.data.speaker).toLowerCase());
-        for (const body of cast.values()) body.style.filter = body === active ? "drop-shadow(0 0 8px #ffbd27) brightness(1.08)" : "";
+        for (const body of new Set(cast.values())) body.style.filter = body === active ? "drop-shadow(0 0 8px #ffbd27) brightness(1.08)" : "";
       });
     }
     // A scene whose people act with the words (drawn.acts, workplace-story.js): each time another character starts to
@@ -151,7 +151,7 @@
         now.hide.forEach((id) => show(id, false));
       });
     }
-    if (running) {
+    if (preloadArt) {
       const images = [...new Set(Array.from(art.querySelectorAll("image"), el => el.href.baseVal))];
       const decode = async (src) => {
         const img = new Image();

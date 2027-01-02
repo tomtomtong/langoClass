@@ -1,7 +1,7 @@
-import { KIT, who, iconOf } from "./hanzi-kai.js";
+import { KIT, iconOf } from "./hanzi-kai.js";
 import { words, beats, bits, ring, frame } from "./hanzi-p1-props.js";
 import { runner } from "./runner.js";
-import { PURPLE, BLUE, PINK, GREEN, GOLD, b, css, track, puff, panel, talks, tickMark } from "./run-trivia-props.js";
+import { who, PURPLE, BLUE, PINK, GREEN, GOLD, b, css, track, puff, panel, talks, tickMark } from "./run-trivia-props.js";
 import { RED, stage, card, ask, g, at, txt, X, line2, medal, discs, handOf, fakeTommy, jabber, melt, film, pointer, trickster, caught, halt, coin, lady, bobo, cry, openHand, clock } from "./ai-scam-props.js";
 // AI 呃人偵探隊, lesson 2: 「Uncle Tommy 派錢？」 (lessons/ai-scam-story-2-deepfake.json) as an animated story. Ryan is the lead, on the
 // sports ground. The man in the film speaks in Uncle Tommy's own voice.
@@ -37,7 +37,7 @@ const video = stage((p) => `${track(p)}${talks(p, FILM, film(p, "tb", 610, 66, 4
   ${g(p, "pw", `${paper(p, `<rect x="660" y="390" width="330" height="86" rx="20" fill="#ffffff"/>`)}${words(736, 444, 32, "密碼", INK)}${[0, 1, 2, 3].map((i) => `<circle id="${p}-d${i}" cx="${806 + i * 42}" cy="433" r="12" fill="${INK}"/>`).join("")}`, true)}
   ${g(p, "fin", at(640, 392, 1, pointer()), true)}${ring(p, "r", 825, 322, GOLD, 9)}`,
 (m) => {
-  const T = beats([25, 17, 17, 14, 18, 14]).map((s) => s + m.g), { L, p } = m;
+  const T = m.turnTimes = beats([25, 17, 17, 14, 18, 14]).map((s) => s + m.g), { L, p } = m;
   m.set("tb", "opacity: 0", m.t.at); m.sway("hole", m.t.at + 0.5, 2, 0.7);
   // ding: the tablet drops in; Ryan stops running
   m.from("tb", "opacity: 1, y: -380, rotation: 4, transformOrigin: '50% 50%'", `y: 0, rotation: 0, duration: 0.7, ease: "back.out(1.2)"`, m.g - 0.6); m.off("hole", m.g - 0.6); m.loop("tb-b", "scale: 1, transformOrigin: '50% 50%'", "scale: 1.1", m.g, 0.4);
@@ -47,7 +47,7 @@ const video = stage((p) => `${track(p)}${talks(p, FILM, film(p, "tb", 610, 66, 4
   m.pose("ryan", T[1], "approve"); m.hop("rs", T[1], 46, 3);
   jabber(L, p, "ft", T[2], 3.8); m.pill("ten", T[2] + 0.3);
   m.from("dd", "opacity: 1, x: -260", `x: 0, duration: 0.5, ease: "back.out(1.4)"`, T[3] - 0.3); m.pop("ask", T[3] + 0.5);
-  m.off("ask", T[4]); m.pose("ryan", T[4], "boast"); m.hop("rs", T[4], 30, 2); m.to("rs", `x: 90, duration: 0.5, ease: "power2.out"`, T[4] + 1); m.feel("dan", "sad", T[4] + 0.6);
+  m.off("ask", T[4]); m.pose("ryan", T[4], "rush"); m.hop("rs", T[4], 30, 2); m.to("rs", `x: 90, duration: 0.5, ease: "power2.out"`, T[4] + 1); m.feel("dan", "sad", T[4] + 0.6);
   // name and password; the finger creeps to the button
   jabber(L, p, "ft", T[5], 3.2); m.off("ten", T[5] - 0.2); m.pop("pw", T[5] + 0.3); [0, 1, 2, 3].forEach((i) => m.pop(`d${i}`, T[5] + 1 + i * 0.4)); m.pose("ryan", T[5] + 0.5, "rush");
   const E = T[5] + 3.8; m.from("fin", "opacity: 1, x: 0, y: 0", `x: 190, y: -62, duration: 3, ease: "power1.inOut"`, E); m.ring("r", E + 2.8, 3); m.to("fin", `x: 158, y: -46, duration: 0.3`, E + 3.1); m.loop("fin", "rotation: -4, transformOrigin: '0% 100%'", "rotation: 4", E + 3.5, 0.18);
@@ -70,12 +70,12 @@ const clues = stage((p, m) => `${track(p)}${film(p, "tb", 330, 22, 480, 340, fak
     <g id="${p}-ai">${at(540, 176, 1.05, `${paper(p, `<path d="M0 -70 V-98" stroke="#8f9bb8" stroke-width="8"/><rect x="-92" y="-72" width="184" height="146" rx="34" fill="#cdbdf3"/><rect x="-70" y="-50" width="140" height="62" rx="24" fill="#3b3163"/>`)}<circle cx="0" cy="-104" r="12" fill="${PINK}" stroke="#fff" stroke-width="4"/><circle cx="-30" cy="-19" r="13" fill="#7ff0e0"/><circle cx="30" cy="-19" r="13" fill="#7ff0e0"/>${words(0, 54, 40, "AI", "#6E3A9E")}`)}</g>
     <path d="M330 170 H398 M384 152 L404 170 L384 188 M680 170 H748 M734 152 L754 170 L734 188" stroke="${BLUE}" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${g(p, "out", film(p, "ta", 790, 46, 226, 190, fakeTommy(p, "f9", 38, 8, 250), ""))}${words(902, 282, 32, "假嘅我", RED)}</g>`,
 (m) => {
-  const T = beats([15, 24, 14, 11, 19, 11]).map((s) => s + m.g), { L, p } = m; jabber(L, p, "ft", m.t.at, T[2] - m.t.at);
+  const T = m.turnTimes = beats([15, 24, 14, 11, 19, 11]).map((s) => s + m.g), { L, p } = m; jabber(L, p, "ft", m.t.at, T[2] - m.t.at);
   m.pose("chris", m.g, "point"); m.pop("stop", m.g + 0.1); m.jolt("stop", m.g + 0.5, 5, 9); m.pose("ryan", m.g + 0.3, "oops"); m.hop("ryan", m.g + 0.2, 34, 1); m.hop("chris", m.g, 22, 2);
-  m.off("stop", T[1]); m.pose("ryan", T[1] + 0.3, "boast"); m.hop("ryan", T[1] + 0.3, 14, 3);
+  m.off("stop", T[1]); m.pose("ryan", T[1] + 0.3, "think"); m.hop("ryan", T[1] + 0.3, 14, 3);
   // the mouth goes on though the voice has stopped
-  m.to("lp", "x: -250, y: -100, duration: 0.7", T[2]); jabber(L, p, "ft", T[2], 3.4); m.pop("cl1", T[2] + 1.4); m.ring("r", T[2] + 1.4, 2); m.pose("dan", T[2] + 1, "clap"); m.feel("dan", "wow", T[2] + 1.2, T[3] + 1);
-  m.to("lp", "x: -252, y: -146, duration: 0.6", T[3]); m.loop("ft-ey", "scale: 1, transformOrigin: '50% 50%'", "scale: 1.18", T[3] + 0.3, 0.3, T[3] + 2.6); m.pop("cl2", T[3] + 0.8); m.pose("jessica", T[3], "ready"); m.hop("jessica", T[3], 20, 2);
+  m.to("lp", "x: -250, y: -100, duration: 0.7", T[2]); jabber(L, p, "ft", T[2], 3.4); m.pop("cl1", T[2] + 1.4); m.ring("r", T[2] + 1.4, 2); m.pose("dan", T[2] + 1, "listen"); m.feel("dan", "wow", T[2] + 1.2, T[3] + 1);
+  m.to("lp", "x: -252, y: -146, duration: 0.6", T[3]); m.loop("ft-ey", "scale: 1, transformOrigin: '50% 50%'", "scale: 1.18", T[3] + 0.3, 0.3, T[3] + 2.6); m.pop("cl2", T[3] + 0.8); m.pose("jessica", T[3], "listen"); m.hop("jessica", T[3], 20, 2);
   // one, two, three, four, five, six
   m.to("lp", "x: -150, y: -140, duration: 0.5", T[4] - 0.4); m.pop("big", T[4] + 0.1, 0.3); m.off("lp cl1 cl2", T[4]); [0, 1, 2, 3, 4, 5].forEach((i) => m.pop(`n${i}`, T[4] + 0.3 + i * 0.44)); m.pose("ryan", T[4] + 2.9, "oops"); m.hop("ryan", T[4] + 2.9, 50, 2); m.feel("ryan", "wow", T[4] + 2.9, T[5] + 2); m.jolt("n5", T[4] + 3, 7, 16);
   m.off("big", T[5]); m.on("cl1 cl2", T[5] + 0.3); m.pop("cl4", T[5] + 0.8); melt(L, p, "ft", T[5] + 0.2, 9); m.pose("jessica", T[5], "think"); m.hop("jessica", T[5], 18, 2);
@@ -120,11 +120,11 @@ const real = stage((p) => `${room(p, "classroom")}${talks(p, UT, who(p, "tommy",
   ${cry(p, "no", 560, 130, "一個銀都冇！", "#c07a12", 42)}${g(p, "x", X(255, 145, 76, 24), true)}${cry(p, "rep", 255, 264, "舉報！", RED, 44)}${b(p, "pine", 640, 60, 240, 690, "我個菠蘿包……", 28)}${bits(p, "sp", 255, 150, 18, { size: 14 })}${bits(p, "ds", 560, 430, 9, { dust: true, size: 12, colors: ["#d9cdb8", "#ffffff"] })}
   ${g(p, "all", `${paper(p, `<rect x="70" y="10" width="960" height="166" rx="26" fill="#fffaf1"/>`)}${[0, 1, 2, 3, 4, 5].map((i) => `<g id="${p}-m${i}">${at(160 + i * 156, 96, 0.58, `${paper(p, `<rect x="-90" y="-112" width="180" height="224" rx="22" fill="#3a3f58"/><rect x="-78" y="-98" width="156" height="196" rx="10" fill="${["#ffe3e0", "#dff1ff", "#fff0c9", "#e1f6e9", "#efe4ff", "#ffe6f0"][i]}"/>`)}${words(0, -10, 62, "唔好", RED)}${words(0, 62, 62, "撳！", RED)}`)}</g>`).join("")}`, true)}`,
 (m) => {
-  const T = beats([22, 15, 11, 17, 13, 11]).map((s) => s + m.g), { L, p } = m;
+  const T = m.turnTimes = beats([22, 15, 11, 17, 13, 11]).map((s) => s + m.g), { L, p } = m;
   m.every(m.t.at + 0.3, 1.6, (a) => [0, 1, 2, 3].forEach((i) => m.hop(`c${i}`, a + i * 0.25, 16, 1)), 5); m.pop("pine", m.t.at + 0.5); m.off("pine", m.g);
   m.hop("ryan", m.g, 24, 2); jabber(L, p, "ft", m.g, 4); m.feel("tommy", "q", m.g + 1, T[1]);
   m.pose("tommy", T[1], "teach"); m.pop("pk0", T[1] + 1.4); m.pop("pk1", T[1] + 1.8); m.stars("ds", T[1] + 1.8, 9, 110); m.pill("no", T[1] + 2); m.hop("tommy", T[1] + 1.4, 20, 2); m.pose("jessica", T[1] + 2, "show"); m.sway("pk0 pk1", T[1] + 2.3, 6, 0.5);
-  m.off("no", T[2]); m.pose("dan", T[2], "clap"); m.feel("dan", "q", T[2] + 0.2, T[3]); m.to("tab", `x: 30, y: 14, scale: 1.2, transformOrigin: "50% 50%", duration: 0.5, ease: "back.out(1.4)"`, T[2] + 0.5);
+  m.off("no", T[2]); m.pose("dan", T[2], "shrug"); m.feel("dan", "q", T[2] + 0.2, T[3]); m.to("tab", `x: 30, y: 14, scale: 1.2, transformOrigin: "50% 50%", duration: 0.5, ease: "back.out(1.4)"`, T[2] + 0.5);
   m.pose("tommy", T[3], "present"); m.feel("tommy", "wow", T[3], T[3] + 2.2); m.hop("tommy", T[3], 30, 2); melt(L, p, "ft", T[3] + 1, 9); m.to("tab", `x: 0, y: 0, scale: 1, duration: 0.5`, T[3] + 3.4); m.pose("ryan", T[3] + 2.6, "oops");
   m.pose("jessica", T[4], "ready"); m.pop("web", T[4] + 0.3); m.hop("jessica", T[4], 18, 2);
   m.pose("chris", T[5], "point"); m.hop("chris", T[5], 24, 2); m.pop("x", T[5] + 1, 1.8); m.shake("tab", T[5] + 1, 9); m.pill("rep", T[5] + 1.4); m.stars("sp", T[5] + 1.1, 18, 190);
@@ -154,15 +154,15 @@ const end = stage((p, m) => `${track(p)}${cup(p, "cup", 430, 300, 1.15, false)}$
   ${halt(p, "stop", 560, 150, 0.95)}${g(p, "four", `${paper(p, `<rect x="250" y="20" width="330" height="230" rx="26" fill="#fffaf1"/>`)}${at(415, 128, 1.45, handOf(4))}${[1, 2, 3, 4].map((n, i) => badge(p, `n${i}`, 300 + i * 76, 222, String(n), RED)).join("")}`, true)}${b(p, "look", 430, 158, 250, 560, "喺你後面呀！", 32, "#FFE6F0")}
   ${g(p, "x", X(820, 168, 88, 26), true)}${Array.from({ length: 12 }, (_, i) => `<g id="${p}-g${i}" opacity="0"><circle cx="820" cy="330" r="23" fill="#e9b53c" stroke="#fff" stroke-width="4"/><circle cx="820" cy="330" r="15" fill="#7b4a2b"/>${words(820, 338, 22, "★", GOLD)}</g>`).join("")}${bobo(p, 1030, 330, 0.95)}${discsTwo(p)}${medal(p, "md", 420, 400, 0.9)}${bits(p, "sp", 820, 180, 18, { size: 15 })}${g(p, "new", at(560, 170, 1, `${paper(p, `<rect x="-170" y="-128" width="340" height="226" rx="26" fill="#fffaf1"/>`)}${at(0, 20, 1.25, `<path d="M-70 -46 Q-44 -34 -30 -52 L-8 -40 Q14 -18 62 -14 Q76 -8 74 10 H-72 Q-78 -20 -70 -46Z" fill="${BLUE}"/><path d="M-74 8 H76 V22 H-74Z" fill="${GOLD}"/><path d="M-20 -24 L24 -2" stroke="#fff" stroke-width="8"/>`)}${words(0, -84, 30, "一齊儲錢買！", GREEN)}`), true)}${confetti(p, m.L, m.t.at + 0.4, 26)}`,
 (m) => {
-  const T = beats([15, 19, 12, 16, 25, 23]).map((s) => s + m.g), { L, p } = m;
+  const T = m.turnTimes = beats([15, 19, 12, 16, 25, 23]).map((s) => s + m.g), { L, p } = m;
   m.every(m.t.at + 0.3, 1.5, (a) => m.hop("chris dan jessica ryan cup", a, 30, 2), 5); m.sway("cup", m.t.at, 4, 0.5);
   m.from("tab", "opacity: 1, y: -330", `y: 0, duration: 0.6, ease: "back.out(1.3)"`, m.g - 0.5); jabber(L, p, "ft", m.g, 3.4); m.pose("dan", m.g, "clap"); m.pose("chris", m.g, "look");
-  m.off("cup", T[1]); m.pop("stop", T[1]); m.jolt("stop", T[1] + 0.4, 5, 9); m.pose("ryan", T[1], "boast"); m.hop("ryan", T[1], 24, 2); m.off("stop", T[1] + 1.6); m.pop("four", T[1] + 1.8, 0.4); [0, 1, 2, 3].forEach((i) => m.pop(`n${i}`, T[1] + 2.2 + i * 0.3));
+  m.off("cup", T[1]); m.pop("stop", T[1]); m.jolt("stop", T[1] + 0.4, 5, 9); m.pose("ryan", T[1], "think"); m.hop("ryan", T[1], 24, 2); m.off("stop", T[1] + 1.6); m.pop("four", T[1] + 1.8, 0.4); [0, 1, 2, 3].forEach((i) => m.pop(`n${i}`, T[1] + 2.2 + i * 0.3));
   m.pose("jessica", T[2], "think"); m.off("four", T[2] + 0.2); m.pop("look", T[2] + 0.4); m.pop("x", T[2] + 1.6, 1.8); m.shake("tab", T[2] + 1.6, 9);
   m.to("tab", `y: -420, rotation: -14, duration: 0.6, ease: "power2.in"`, T[3] - 0.5); m.off("x look", T[3] - 0.5); m.from("ut", "opacity: 1, x: 420", `x: 0, duration: 0.6, ease: "back.out(1.3)"`, T[3] - 0.3); m.pose("tommy", T[3], "teach");
   const rainAt = (a) => Array.from({ length: 12 }, (_, i) => { const s = a + i * 0.09; m.from(`g${i}`, "opacity: 1, x: 0, y: 0", `x: ${-690 + i * 66}, duration: 1.1, ease: "none"`, s); m.to(`g${i}`, `y: ${-230 - (i % 3) * 30}, duration: 0.5, ease: "power2.out"`, s); m.to(`g${i}`, `y: 130, duration: 0.6, ease: "power2.in"`, s + 0.5); });
   rainAt(T[3] + 1.8); m.hop("tommy", T[3] + 1.8, 20, 2); m.pose("dan", T[4], "stretch"); m.feel("dan", "wow", T[4], T[4] + 2.4); m.hop("dan", T[4], 40, 3); m.pose("jessica", T[4], "show"); m.hop("jessica chris", T[4] + 1, 24, 2); m.feel("tommy", "sad", T[4] + 2.6, T[5] + 1);
-  m.pose("ryan", T[5], "approve"); m.hop("ryan", T[5], 34, 3); m.feel("ryan", "love", T[5] + 0.5, T[5] + 4); m.pose("chris", T[5] + 0.4, "cheer"); m.flaps(T[5], 11); m.off(Array.from({ length: 12 }, (_, i) => `g${i}`).join(" "), T[5] + 3);
+  m.pose("ryan", T[5], "idea"); m.hop("ryan", T[5], 34, 3); m.feel("ryan", "love", T[5] + 0.5, T[5] + 4); m.pose("chris", T[5] + 0.4, "cheer"); m.flaps(T[5], 11); m.off(Array.from({ length: 12 }, (_, i) => `g${i}`).join(" "), T[5] + 3);
   const E = T[5] + 6; m.pop("new", E + 2.6); m.from("md", "opacity: 0, y: -260", `opacity: 1, y: 0, duration: 0.7, ease: "bounce.out"`, E + 6); m.hop("ryan md", E + 7, 30, 2); m.off("new", E + 12);
   [0, 1, 2].forEach((i) => m.pop(`w${i}`, E + 12.4 + i * 0.5)); m.every(E + 14.5, 3.6, (a, k) => { [0, 1, 2].forEach((i) => m.from(`w${i}`, "scale: 1, transformOrigin: '50% 50%'", "scale: 1.14, duration: 0.22, yoyo: true, repeat: 1", a + i * 0.7)); m.flaps(a, 11); m.hop(TEAM[k % 4], a + 0.6, 24, 2); }, 14);
 });

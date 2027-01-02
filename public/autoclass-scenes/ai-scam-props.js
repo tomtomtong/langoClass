@@ -1,7 +1,6 @@
-import { pose } from "./story-poses.js";
-import { KIT, who } from "./hanzi-kai.js";
+import { KIT } from "./hanzi-kai.js";
 import { loop, words, again, bits, fling, ring, open } from "./hanzi-p1-props.js";
-import { PINK, BLUE, GREEN, GOLD, to, from, set, css, plain, talks } from "./run-trivia-props.js";
+import { pose, PINK, BLUE, GREEN, GOLD, to, from, set, css, plain, talks } from "./run-trivia-props.js";
 // Props shared by the lessons of 「AI 呃人偵探隊」 as animated stories (ai-scam-1.js to ai-scam-5.js): the masked trickster, phones,
 // the piggy bank, the parrot, and from lesson 2 the false Uncle Tommy, the principal, the fox and short names for the timeline calls.
 const { INK, CREAM, SKIN, r2, drawOn, paper, q, breathe, hop, shake, emote, pop, pill, pillIn, shell, start, parrot, flap, phone, screen, face, wave, pulseWave } = KIT;
@@ -71,7 +70,7 @@ export const stage = (draw, act, { w = 1100, h = 520, choices = null } = {}) => 
   drawOn(m.L, p, t);
   [...svg.matchAll(new RegExp(`id="${p}-pose-(${CASTIDS.join("|")})"`, "g"))].forEach(([, n], i) => breathe(m.L, q(p, n), t.at + i * 0.2, t, 1.5 + i * 0.1));
   act(m);
-  return { svg, lines: m.L.join("\n"), ...(choices ? { choices: Object.fromEntries(choices.map((c, i) => [c, `${p}-o${i}`])) } : {}) };
+  return { svg, turnTimes: m.turnTimes, lines: m.L.join("\n"), ...(choices ? { choices: Object.fromEntries(choices.map((c, i) => [c, `${p}-o${i}`])) } : {}) };
 };
 export const card = (title, color, draw, act, size = 62) => stage((p, m) => `${plain(p)}${draw(p, m)}${title ? head(p, title, color, size) : ""}`, (m) => { if (title) m.pill("w", m.g); act(m); }, { w: 800, h: 600 });
 // A quiz card: the three choices (ids o0, o1, o2) take turns in a white frame at the right; `draw` is what stands at the left.

@@ -657,7 +657,7 @@
         } else if (Array.isArray(v)) v.forEach(walk);
         else if (v && typeof v === "object") Object.values(v).forEach(walk);
       };
-      walk(runningPictures(lessonId));
+      walk(payload.scenePictures || runningPictures(lessonId));
       walk(script.scenes);
       walk(script.intro);
       let next = 0;
@@ -1968,7 +1968,7 @@
         if (currentSpeaker) frame?.contentWindow?.postMessage(currentSpeaker, location.origin);
       };
       // An uncached iframe may still be importing its scenes when the first line starts.
-      if (lessonId?.startsWith("run-trivia-")) frame?.addEventListener("load", sendSpeaker, { once: true });
+      if (lessonId?.startsWith("run-trivia-") || payload.scenePictures?.length) frame?.addEventListener("load", sendSpeaker, { once: true });
       const highlight = (speaker, turn) => {
         currentSpeaker = { cf: "speaker", speaker, turn };
         sendSpeaker();
@@ -2489,10 +2489,10 @@
     const laterFiles = new Set(["/assets/soundeffect/applause-mid.mp3"]);
     const scenes = script.scenes || [];
     // Fetch each drawn character once, before the story pages first appear, with the guide who tells the story.
-    const sports = runningPictures(lessonId);
-    const cast = (sports.length ? [] : script.cast || []).map((c) => c.name.toLowerCase()).filter((name) => STORY_SPRITES.includes(name)).map((name) => `${name}.webp`);
+    const embedded = payload.scenePictures || runningPictures(lessonId);
+    const cast = (embedded.length ? [] : script.cast || []).map((c) => c.name.toLowerCase()).filter((name) => STORY_SPRITES.includes(name)).map((name) => `${name}.webp`);
     if (cast.length) cast.push(script.presenter === "vivana" ? "vivana.svg" : "tommy.webp");
-    sports.forEach((src) => leadFiles.add(src));
+    embedded.forEach((src) => leadFiles.add(src));
     cast.forEach((file) => leadFiles.add("/assets/autoclass/story-poses/" + file));
     walkInto(leadFiles)(script.intro);
     walkInto(leadFiles)(scenes.slice(0, LEAD_SCENES));
