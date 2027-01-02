@@ -7,7 +7,20 @@
   // The classes opened here offer each student their report by WhatsApp at the end (&whatsapp=1,
   // worker/report-whatsapp.js). The autoclass lessons (autoclass-video/lessons/<id>.json), run in turn.
   // weight: how many times a lesson comes up in one round of the day's order (default 1).
-  const LESSONS = [
+  // ?course=running&date=2027-01-03 is a single Hong Kong exhibition day.
+  // Keep the regular booths' daily shuffle, local clock and promo reel separate.
+  const params = new URLSearchParams(location.search);
+  const running = params.get("course") === "running";
+  const eventDate = running && params.get("date");
+  const eventStart = /^\d{4}-\d{2}-\d{2}$/.test(eventDate) ? Date.parse(eventDate + "T00:00:00+08:00") : NaN;
+  const dated = Number.isFinite(eventStart);
+  const LESSONS = running ? [
+    { lesson: "run-trivia-1-flying", title: "跑步係咪飛緊？", scene: "run-hello" },
+    { lesson: "run-trivia-2-arms", title: "雙手唔郁，跑步會點？", scene: "run2-hello" },
+    { lesson: "run-trivia-3-start", title: "聽到聲先跑，都會犯規？", scene: "run3-hello" },
+    { lesson: "run-trivia-4-horse", title: "人同馬跑，邊個贏？", scene: "run4-hello" },
+    { lesson: "run-trivia-5-marathon", title: "馬拉松點解要跑 42.195 公里？", scene: "run5-hello" },
+  ] : [
     { lesson: "hk-nostalgia", title: "香港老友記：估估佢係乜", sub: "Hong Kong nostalgia" },
     { lesson: "dont-get-fooled-by-ai", title: "唔好俾 AI 呃到你", sub: "Don't get fooled by AI" },
     { lesson: "animal-homes", title: "Animal Homes", sub: "English" },
@@ -65,8 +78,12 @@
     const times = [];
     for (let t = sh * 60 + sm; t + LENGTH <= eh * 60 + em; t += LENGTH + GAP) times.push(t);
     // Booth n shows the lesson booth 1 shows n-1 slots later, so booth 2 never runs the lesson booth 1 runs.
-    const order = dayOrder(LESSONS.map((l) => l.weight || 1), times.length + BOOTH - 1);
-    times.forEach((t, i) => SCHEDULE.push({ ...LESSONS[order[i + BOOTH - 1]], from: hhmm(t), to: hhmm(t + LENGTH) }));
+    if (running) {
+      times.forEach((t, i) => SCHEDULE.push({ ...LESSONS[i % LESSONS.length], from: hhmm(t), to: hhmm(t + LENGTH) }));
+    } else {
+      const order = dayOrder(LESSONS.map((l) => l.weight || 1), times.length + BOOTH - 1);
+      times.forEach((t, i) => SCHEDULE.push({ ...LESSONS[order[i + BOOTH - 1]], from: hhmm(t), to: hhmm(t + LENGTH) }));
+    }
   }
   // Files in public/demo-media/, played in order and then round again.
   const PROMOS = [
@@ -84,6 +101,31 @@
   const autoBox = el("auto");
   const promo = el("promo");
 
+  if (running) {
+    document.body.classList.add("running");
+    document.title = "跑步冷知識 · 展位時間表 | Lango Class";
+    for (const id of ["run-heading", "run-art", "run-footer"]) el(id).hidden = false;
+    document.querySelector(".pane-video").hidden = true;
+    document.querySelector(".cd-tommy").hidden = true;
+    el("schedule-title").textContent = "跑步場次";
+    el("run-date").textContent = (dated ? new Intl.DateTimeFormat("zh-HK", {
+      timeZone: "Asia/Hong_Kong", month: "long", day: "numeric", weekday: "short",
+    }).format(eventStart) + "　" : "") + "香港時間 10:00 – 17:00";
+    el("clock").title = "香港時間";
+    autoBox.checked = true;
+    const refreshLogin = () => {
+      const signedIn = ["lango_host_prefs", "lango_host_prefs_hk"].some((key) => {
+        try {
+          const prefs = JSON.parse(localStorage.getItem(key));
+          return prefs?.token && prefs?.user?.id;
+        } catch { return false; }
+      });
+      el("run-login").hidden = signedIn;
+    };
+    refreshLogin();
+    window.addEventListener("storage", refreshLogin);
+  }
+
   const toMin = (hhmm) => {
     const [h, m] = String(hhmm).split(":").map(Number);
     return h * 60 + m;
@@ -91,14 +133,20 @@
   const pad = (n) => String(n).padStart(2, "0");
 
   // "Now" in seconds since midnight, honouring ?now=HH:MM.
-  const fake = new URLSearchParams(location.search).get("now");
-  const fakeOffset = fake && /^\d{1,2}:\d{2}$/.test(fake) ? (toMin(fake) * 60 - nowRealSeconds() + 86400) % 86400 : 0;
+  const fake = params.get("now");
+  const simulate = /^\d{1,2}:\d{2}$/.test(fake);
+  const fakeOffset = simulate ? (toMin(fake) * 60 - nowRealSeconds() + 86400) % 86400 : 0;
   function nowRealSeconds() {
+    if (running) {
+      const utc = Math.floor(Date.now() / 1000);
+      return dated ? utc - eventStart / 1000 : (utc + 8 * 3600) % 86400;
+    }
     const d = new Date();
     return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
   }
   function nowSeconds() {
-    return (nowRealSeconds() + fakeOffset) % 86400;
+    if (dated && !simulate) return nowRealSeconds();
+    return ((nowRealSeconds() + fakeOffset) % 86400 + 86400) % 86400;
   }
 
   function statusAt(slot, sec) {
@@ -119,7 +167,11 @@
     clearTimeout(endedTimer);
     selected = index;
     countdown.hidden = true;
-    frame.src = `/autoclass.html?autostart=1&lobby=${Math.round(lobbySeconds)}&lesson=${encodeURIComponent(SCHEDULE[index].lesson)}&whatsapp=1${BOOTH > 1 ? "&group=off" : ""}`;
+    if (running) {
+      setSide(false, { save: false });
+      el("run-art").removeAttribute("src");
+    }
+    frame.src = `/autoclass.html?autostart=1&lobby=${Math.round(lobbySeconds)}&lesson=${encodeURIComponent(SCHEDULE[index].lesson)}&whatsapp=1${running || BOOTH > 1 ? "&group=off" : ""}`;
     render();
   }
 
@@ -128,6 +180,8 @@
   function dueLesson(sec) {
     const i = SCHEDULE.findIndex((s) => sec < toMin(s.to) * 60 && toMin(s.from) * 60 - sec <= LOBBY_LEAD);
     if (i < 0 || i === autoSlot) return -1;
+    // A manual choice must never be interrupted before the participants get their reports.
+    if (running && selected >= 0) return -1;
     const busy = selected >= 0 && sec < toMin(SCHEDULE[selected].to) * 60 + 300;
     return busy && selected !== i ? -1 : i;
   }
@@ -138,6 +192,7 @@
     selected = -1;
     frame.src = "about:blank";
     countdown.hidden = false;
+    if (running) setSide(true, { save: false });
     updateCountdown();
     render();
   }
@@ -145,8 +200,26 @@
   function updateCountdown() {
     const sec = nowSeconds();
     // After the last lesson of the day: count down to tomorrow's first.
-    const today = SCHEDULE.find((s) => statusAt(s, sec) === "upcoming");
+    const today = SCHEDULE.find((s, i) => (!running || i !== autoSlot) && statusAt(s, sec) === "upcoming");
     const next = today || SCHEDULE[0];
+    if (running) {
+      const over = dated && !today;
+      const preview = el("run-art");
+      const scene = over ? SCHEDULE.at(-1).scene : next.scene;
+      const src = "/autoclass-scene-frame.html?scene=" + scene;
+      if (preview.getAttribute("src") !== src) preview.src = src;
+      el("cd-label").textContent = over ? "今日活動已完結" : "下一場　" + next.from;
+      el("cd-title").textContent = over ? "多謝參與！" : next.title;
+      el("cd-hint").textContent = over ? "請喺手機查看個人報告" : "開場前 3 分鐘，掃描 QR code 加入課堂";
+      el("cd-time").hidden = over;
+      el("cd-at").hidden = true;
+      if (!over) {
+        const remaining = toMin(next.from) * 60 - sec + (today ? 0 : 86400);
+        const h = Math.floor(remaining / 3600);
+        el("cd-time").textContent = (h ? h + ":" : "") + pad(Math.floor(remaining / 60) % 60) + ":" + pad(remaining % 60);
+      }
+      return;
+    }
     const left = toMin(next.from) * 60 - sec + (today ? 0 : 86400);
     const h = Math.floor(left / 3600);
     el("cd-label").textContent = today ? "下一堂" : "今日課堂完咗，多謝大家！下一堂";
@@ -160,7 +233,13 @@
   window.addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
     if (event.data?.type !== "autoclass-ended" || selected < 0) return;
+    if (running && event.data.lesson !== SCHEDULE[selected].lesson) return;
     const ended = selected;
+    if (running) {
+      const sec = nowSeconds();
+      const slot = SCHEDULE[ended];
+      if (sec >= toMin(slot.from) * 60 - LOBBY_LEAD && sec < toMin(slot.to) * 60) autoSlot = ended;
+    }
     clearTimeout(endedTimer);
     endedTimer = setTimeout(() => {
       if (selected === ended) showCountdown();
@@ -170,14 +249,15 @@
   let lastMinute = -1;
   function render() {
     const sec = nowSeconds();
-    const now = Math.floor(sec / 60);
-    lastMinute = now;
-    const nextIndex = SCHEDULE.findIndex((s) => statusAt(s, sec) === "upcoming");
+    lastMinute = Math.floor(sec / 60);
+    const now = (lastMinute % 1440 + 1440) % 1440;
+    const nextIndex = SCHEDULE.findIndex((s, i) => (!running || (i !== autoSlot && i !== selected)) && statusAt(s, sec) === "upcoming");
     el("clock").textContent = `${pad(Math.floor(now / 60))}:${pad(now % 60)}`;
     const keepScroll = list.scrollTop;
     list.textContent = "";
     SCHEDULE.forEach((slot, i) => {
-      const status = statusAt(slot, sec);
+      const status = running && i === selected ? "live"
+        : running && i === autoSlot && selected < 0 ? "done" : statusAt(slot, sec);
       const isNext = status === "upcoming" && i === nextIndex;
       const li = document.createElement("li");
       const btn = document.createElement("button");
@@ -187,9 +267,17 @@
       btn.innerHTML = `<span class="time"></span><span class="name"></span><span class="badge"></span>`;
       btn.querySelector(".time").textContent = `${slot.from}–${slot.to}`;
       btn.querySelector(".name").innerHTML = `${escapeHtml(slot.title)}<span class="sub">${escapeHtml(slot.sub || "")}</span>`;
-      btn.querySelector(".badge").textContent = badge;
+      if (running) {
+        btn.querySelector(".time").textContent = slot.from;
+        btn.querySelector(".sub").remove();
+        btn.querySelector(".badge").textContent = i === selected ? "進行中" : status === "done" ? "已完" : isNext ? "下一場" : "第 " + (i % LESSONS.length + 1) + " 堂";
+      } else btn.querySelector(".badge").textContent = badge;
       if (i === selected) btn.setAttribute("aria-current", "true");
-      btn.addEventListener("click", () => openLesson(i));
+      btn.addEventListener("click", () => {
+        if (running && selected >= 0 && i !== selected &&
+            !window.confirm("而家轉堂，參加者可能收唔到今堂嘅報告。確定轉堂？")) return;
+        openLesson(i);
+      });
       li.appendChild(btn);
       list.appendChild(li);
     });
@@ -276,7 +364,7 @@
     if (promo.duration) el("promo-fill").style.transform = `scaleX(${promo.currentTime / promo.duration})`;
   });
   promo.addEventListener("ended", () => playPromo(promoIndex + 1, true));
-  playPromo(0, false);
+  if (!running) playPromo(0, false);
   syncPromoButtons();
 
   // The side panel (timetable and videos) over the class. Closed at first, so the class has the whole screen;
@@ -285,18 +373,19 @@
   const side = el("side");
   const sideToggle = el("side-toggle");
   const SIDE_KEY = "autoclass-demo-side";
-  let promoWanted = true; // false once someone pauses the video by hand
+  let promoWanted = !running; // false once someone pauses the video by hand
   el("promo-play").addEventListener("click", () => (promoWanted = !promo.paused)); // runs after the toggle above, so it reads the new state
   function setSide(open, { save = true } = {}) {
     side.classList.toggle("is-open", open);
     side.inert = !open;
     sideToggle.setAttribute("aria-expanded", String(open));
-    const label = open ? "收埋時間表同影片" : "打開時間表同影片";
+    const label = (open ? "收埋" : "打開") + (running ? "時間表" : "時間表同影片");
+    if (running) document.body.classList.toggle("schedule-open", open);
     sideToggle.setAttribute("aria-label", label);
     sideToggle.title = label;
     if (open && promoWanted) promo.play().catch(() => {}); // muted, so the browser allows it; the lesson keeps the sound
     if (!open) promo.pause();
-    if (save) {
+    if (save && !running) {
       try {
         localStorage.setItem(SIDE_KEY, open ? "open" : "closed");
       } catch {
@@ -316,7 +405,7 @@
   } catch {
     /* private mode */
   }
-  setSide(savedSide === "open", { save: false });
+  setSide(!running && savedSide === "open", { save: false });
 
   // The whole page full screen (the class, with the dock and the panel still over it). Esc comes back.
   const pageFull = el("page-full");

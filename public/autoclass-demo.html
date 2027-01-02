@@ -11,7 +11,7 @@
   -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/autoclass-demo.css" />
+  <link rel="stylesheet" href="/autoclass-demo.css?v=2" />
 </head>
 <body>
   <main class="demo">
@@ -19,6 +19,12 @@
       <iframe id="class-frame" title="Autoclass" allow="autoplay; microphone; fullscreen" allowfullscreen></iframe>
       <!-- Between classes: counts down to the next one. -->
       <div id="countdown" class="countdown" role="timer" aria-live="off" hidden>
+        <div id="run-heading" hidden>
+          <div class="run-kicker">Lango Class　／　運動冷知識</div>
+          <h1>跑步冷知識</h1>
+          <p id="run-date"></p>
+        </div>
+        <iframe id="run-art" title="跑步課動畫預覽" tabindex="-1" hidden></iframe>
         <img class="cd-tommy" src="/assets/transitions/user_uncletommy_1.png" alt="" />
         <div class="cd-text">
           <p id="cd-label" class="cd-label"></p>
@@ -47,10 +53,14 @@
   <aside id="side" class="side" aria-label="時間表同影片" inert>
     <section class="pane pane-schedule" aria-label="時間表">
       <header class="pane-head">
-        <h2>時間表 <span id="clock" class="clock"></span></h2>
+        <h2><span id="schedule-title">時間表</span> <span id="clock" class="clock"></span></h2>
         <label class="auto"><input id="auto" type="checkbox" /> 到時間自動開課</label>
       </header>
       <ol id="schedule" class="schedule"></ol>
+      <div id="run-footer" hidden>
+        <span>每場完結後，可喺手機選擇經 WhatsApp 收取個人 PDF 報告。</span>
+        <a id="run-login" href="/host.html" target="_blank" rel="noopener" hidden>展位主持登入</a>
+      </div>
     </section>
 
     <section class="pane pane-video" aria-label="影片">
@@ -80,6 +90,6 @@
       </div>
     </section>
   </aside>
-  <script src="/autoclass-demo.js"></script>
+  <script src="/autoclass-demo.js?v=2"></script>
 </body>
 </html>
