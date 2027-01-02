@@ -163,7 +163,7 @@ export function useSpell(session: RoomSocket, state: PlayerState) {
 // go "wrong": the other buttons simply wait.
 export type ApplianceRun = { id: string | number; figure: string; title: string; steps: { id: string; text: string }[]; deadline: number; done: number; startedAt: number };
 const STEP_WAIT_MS = 9000;
-const waitsForMachine = (figure: string) => ["claw", "vending", "fridge", "microwave"].includes(figure);
+const waitsForMachine = (figure: string) => ["claw", "vending", "fridge", "microwave", "washer"].includes(figure);
 const applianceKey = (run: ApplianceRun) => `${run.id}@${run.startedAt}`;
 
 export function useAppliance(session: RoomSocket, state: PlayerState) {
