@@ -122,12 +122,12 @@ function forkScene(p, t) {
   const LX = 610, VX = 900, SY = 436, PX = 336, PY = 22, PS = 150;
   const pen = kaiPen(`${p}-pen`, "村", PX, PY, PS, { color: PINK, ghost: "#ece4da", idx: [0, 1, 2, 3] });
   const deep = [[90, 420, 1.1], [250, 392, 1], [420, 410, 1.15], [600, 388, 1], [770, 416, 1.2], [930, 392, 1.02], [1060, 430, 1.2]];
-  const svg = shell(p, `${outdoor(p, ["#9fdcf5", "#f0fbe4"], `${sun(`${p}-sun`, 90, 80, 40)}${cloud(`${p}-cl1`, 980, 70, 0.6)}${wood(250, "#a8d8a0")}${wood(320, "#7fc27c", 110, 60, -20)}${land(p, "M-60 390 Q500 362 1160 396 V600 H-60Z", "#86c96f")}
+  const svg = shell(p, `<g id="${p}-path">${outdoor(p, ["#9fdcf5", "#f0fbe4"], `${sun(`${p}-sun`, 90, 80, 40)}${cloud(`${p}-cl1`, 980, 70, 0.6)}${wood(250, "#a8d8a0")}${wood(320, "#7fc27c", 110, 60, -20)}${land(p, "M-60 390 Q500 362 1160 396 V600 H-60Z", "#86c96f")}
       <path d="M-60 520 Q240 500 420 470 Q560 440 700 384 L746 388 Q620 450 560 490 Q760 440 1010 380 L1070 390 Q800 470 640 600 H-60Z" fill="#ecd3a0"/>`)}
     ${beams(`${p}-beam`, [260, 560, 900])}${birds(p, "bd", -40, 120, 4)}
     ${paper(p, `${tree(`${p}-t0`, 1060, 440, 0.8)}${tree(`${p}-t1`, 756, 384, 0.62)}`)}
     ${post(p, "lin", "林", LX, SY)}${post(p, "cun", "村", VX, SY)}${ring(p, "rl", LX, SY - 200, "#ffd54a", 11)}${ring(p, "rv", VX, SY - 200, "#ffd54a", 11)}${bits(p, "bl", LX, SY - 200, 14, { size: 12 })}${bits(p, "bv", VX, SY - 200, 14, { size: 12 })}
-    ${sticks(`${p}-a0`, 470, 494, 0.62)}${sticks(`${p}-a1`, 586, 474, 0.56)}
+    ${sticks(`${p}-a0`, 470, 494, 0.62)}${sticks(`${p}-a1`, 586, 474, 0.56)}</g>
     <g id="${p}-deep" opacity="0"><rect x="-60" y="-60" width="1220" height="660" fill="#24523c"/>${wood(210, "#1f4a35", 100, 80)}<path d="M-60 400 Q500 372 1160 404 V600 H-60Z" fill="#2f6b45"/><path d="M-60 470 Q500 440 1160 470 V560 Q500 520 -60 560Z" fill="#6d6a48"/>${deep.map(([x, y, s], i) => pine(`${p}-pn${i}`, x, y, s, ["#2f7d4a", "#276e42", "#358a52"][i % 3])).join("")}
       ${[[176, 236], [676, 214], [1000, 250]].map(([x, y], i) => `<g id="${p}-ey${i}"><circle cx="${x - 13}" cy="${y}" r="11" fill="#ffe27a"/><circle cx="${x + 13}" cy="${y}" r="11" fill="#ffe27a"/><circle cx="${x - 13}" cy="${y}" r="5" fill="${INK}"/><circle cx="${x + 13}" cy="${y}" r="5" fill="${INK}"/></g>`).join("")}
       ${[0, 1, 2, 3].map((i) => `<ellipse id="${p}-gl${i}" cx="${940 - i * 150}" cy="486" rx="74" ry="26" fill="#ffe27a" opacity="0"/>`).join("")}${[0, 1, 2, 3].map((i) => sticks(`${p}-d${i}`, 940 - i * 150, 486, 0.72, -1)).join("")}</g>
@@ -146,7 +146,7 @@ function forkScene(p, t) {
   pose(L, p, "jessica", T[0], "ready"); pop(L, `#${p}-s1`, T[0] + 1.2); pop(L, `#${p}-a0`, T[0] + 1.8); pop(L, `#${p}-a1`, T[0] + 2.6); hop(L, q(p, "jessica"), T[0] + 1.8, 14, 3); fade(L, `#${p}-s1`, T[1], 0, 0.25);
   pose(L, p, "dan", T[1], "stretch"); twitch("lina", T[1] + 0.4, -12); twitch("cuna", T[1] + 0.8, -12); pop(L, `#${p}-s2`, T[1] + 1.4); hop(L, q(p, "dan"), T[1] + 2, 26, 3);
   // he is off, and the wood closes in
-  fade(L, `#${p}-s2`, N, 0, 0.25); appear(L, `#${p}-deep`, N, 0.6);
+  fade(L, `#${p}-s2`, N, 0, 0.25); appear(L, `#${p}-deep`, N, 0.6); L.push(`      tl.set("#${p}-path", { visibility: "hidden" }, ${r2(N + 0.7)});`, `      tl.set("#${p}-path", { visibility: "visible" }, ${r2(H + 0.1)});`);
   deep.forEach((_, i) => from(L, `#${p}-pn${i}`, `scale: 0, transformOrigin: "50% 100%"`, `scale: 1, duration: 0.55, ease: "back.out(1.5)"`, N + 0.2 + (i * 3 % 7) * 0.2));
   [0, 1, 2].forEach((i) => { from(L, `#${p}-ey${i}`, "opacity: 0", "opacity: 1, duration: 0.2", N + 1.2 + i * 0.35); from(L, `#${p}-ey${i}`, `scaleY: 1, transformOrigin: "50% 50%"`, "scaleY: 0.1, duration: 0.09, yoyo: true, repeat: 5, repeatDelay: 0.3", N + 1.8 + i * 0.35); });
   pose(L, p, "dan", N + 0.8, "yawn"); emote(L, q(p, "dan"), "wow", N + 1, T[2] + 2.2); pose(L, p, "jessica", T[2], "think"); pop(L, `#${p}-s3`, T[2] + 1.2); fade(L, `#${p}-s3`, H, 0, 0.25);

@@ -46,24 +46,19 @@ const ink = (fill, w = 4, stroke = INK) => (fill === "none"
   : `class="ink" fill="${fill}" fill-opacity="0" stroke="none"`);
 const tint = (fill, op = 1) => `class="ink" fill="${fill}" fill-opacity="0" data-op="${op}" stroke="none"`;
 
+// The cut-out look (cream edge, soft shadow) is worked out again on every frame for anything that moves, so it stays
+// cheap: noise (feTurbulence) in here left older Macs with half-drawn screens.
 function defs(p) {
   return `<defs>
     <filter id="${p}-paperF" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="warp"/>
-      <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="rough"/>
-      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" result="grain"/>
-      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.86  0 0 0 0 0.83  0 0 0 0 0.78  0 0 0 -1.8 1.25" result="grainA"/>
-      <feComposite in="grainA" in2="rough" operator="in" result="grainIn"/>
-      <feBlend in="grainIn" in2="rough" mode="multiply" result="tex0"/>
-      <feComposite in="tex0" in2="rough" operator="in" result="tex"/>
-      <feMorphology in="rough" operator="dilate" radius="3" result="fat"/>
+      <feMorphology in="SourceGraphic" operator="dilate" radius="3" result="fat"/>
       <feFlood flood-color="${CREAM}" result="white"/>
       <feComposite in="white" in2="fat" operator="in" result="border"/>
       <feGaussianBlur in="fat" stdDeviation="3" result="blur"/>
       <feOffset in="blur" dx="3" dy="5" result="off"/>
       <feFlood flood-color="#3C2814" flood-opacity="0.33"/>
       <feComposite in2="off" operator="in" result="shadow"/>
-      <feMerge><feMergeNode in="shadow"/><feMergeNode in="border"/><feMergeNode in="tex"/></feMerge>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="border"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
     <filter id="${p}-soft" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="4" dy="6" stdDeviation="0.5" flood-color="#46301a" flood-opacity=".2"/></filter>
     <filter id="${p}-pageGrain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="2"/><feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.45  0 0 0 0 0.35  0 0 0 0.09 0"/></filter>
