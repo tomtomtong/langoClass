@@ -589,12 +589,12 @@ export function TutorPage({ view }: { view: TutorView }) {
         <T size={34} color={look.accent} lines={1} style={{ lineHeight: 44 }}>
           {asks}
         </T>
-        {view.showText && !!view.question ? (
+        {view.question ? (
           <Words size={fitText(view.question, askW - 2 * 48, askH - 48 - 52, 54)} color={look.ink}>
             {view.question}
           </Words>
         ) : (
-          <Wave color={look.accent} height={60} bars={7} />
+          !view.showText && <Wave color={look.accent} height={60} bars={7} />
         )}
       </Enter>
       <Enter style={[s.says, { top, height, borderRadius: 40 * look.round, backgroundColor: look.board, paddingHorizontal: 56 }, edge(look), SHADOW]} from={{ x: 30, scale: 0.96 }} delay={260} duration={520} ease="expo">

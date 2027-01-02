@@ -310,7 +310,9 @@ export function tutorPrompt(job) {
 
 // { ok: true, question, answer } or { ok: false }. Anything that is not the JSON asked for
 // is dropped: this text is spoken to a class, so a stray reply is never used as it is.
-export function parseTutorReply(text) {
+// A reply that answers but leaves the question out takes the student's own words (`asked`), or the
+// class would see and hear an answer to nothing.
+export function parseTutorReply(text, asked = "") {
   const raw = String(text || "");
   const found = raw.match(/\{[\s\S]*\}/);
   if (!found) return { ok: false };
@@ -323,7 +325,7 @@ export function parseTutorReply(text) {
   if (!data || data.ok === false || String(data.ok).toLowerCase() === "false") return { ok: false };
   const answer = spoken(data.answer, ANSWER_MAX);
   if (!answer) return { ok: false };
-  return { ok: true, question: spoken(data.question, 120), answer };
+  return { ok: true, question: spoken(data.question, 120) || spoken(asked, 120), answer };
 }
 
 function spoken(value, max) {
