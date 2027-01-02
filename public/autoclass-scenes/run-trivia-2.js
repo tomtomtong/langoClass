@@ -2,7 +2,7 @@ import { KIT, iconOf } from "./hanzi-kai.js";
 import { loop, words, beats, again, bits, fling, ring, open, wash } from "./hanzi-p1-props.js";
 import { runner } from "./runner.js";
 import { pose, who, RED, PURPLE, BLUE, PINK, GREEN, GOLD, to, from, set, b, css, track, tablet, puff, plain, ground, nod, tileFloor, talks, tot, TOTS, panel, tickMark, turnArrow } from "./run-trivia-props.js";
-// Running trivia, lesson 2: 「對手唔郁，跑步會點？」 (lessons/run-trivia-2-arms.json). Jessica is the lead: her pineapple suit has
+// Running trivia, lesson 2: 「雙手唔郁，跑步會點？」 (lessons/run-trivia-2-arms.json). Jessica is the lead: her pineapple suit has
 // no holes for the arms, so she cannot run straight, until Ryan has tried it out and Chris has cut two holes.
 //   run2-hello    the pineapple waddles in           run2-legs, run2-arms, run2-straight   three cards seen from above
 //   run2-wobble   it runs, tips and lands on a mat   run2-pick     which hand goes forward?
