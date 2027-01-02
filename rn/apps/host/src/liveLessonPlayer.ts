@@ -49,6 +49,7 @@ export class LiveLessonPlayer {
   private voices: Record<string, Autoclass.LiveVoice> = {};
   private chunks: Record<string, Autoclass.LiveChunk[]> = {};
   private pending = new Map<string, Promise<string[]>>();
+  private files = new Map<string, Promise<void>>(); // recordings downloaded, or on their way, into the browser's cache
   private origin = "";
   private lessonId = "";
   private pace = 1;
@@ -61,11 +62,16 @@ export class LiveLessonPlayer {
   private speaking = false; // a line playing through playUrl (iOS and Android)
   private listeners = new Map<string, Set<Listener>>();
 
-  load(origin: string, payload: Autoclass.LivePayload, live: Autoclass.LiveLesson) {
+  // `early`: the player that got this lesson ready in the waiting room (lessonWarm.ts). Its sounds are shared, those
+  // still on their way too, so nothing is made or downloaded twice.
+  load(origin: string, payload: Autoclass.LivePayload, live: Autoclass.LiveLesson, early: LiveLessonPlayer | null = null) {
     this.origin = origin;
     this.lessonId = payload.id;
     this.scenePictures = payload.scenePictures || [];
-    this.voices = { ...(payload.voices || {}) };
+    this.voices = early?.voices ?? {};
+    this.pending = early?.pending ?? new Map();
+    this.files = early?.files ?? new Map();
+    for (const [text, voice] of Object.entries(payload.voices || {})) if (voice.cached || !this.voices[text]) this.voices[text] = voice;
     this.chunks = payload.chunks || {};
     this.ready.clear();
     this.lessonAudio = payload.script?.audio || null;
@@ -136,56 +142,17 @@ export class LiveLessonPlayer {
     void Promise.all([lane(), lane(), lane()]);
   }
 
-  // Gets the lesson ready before the class starts, so nothing waits on the network halfway through: every line
-  // Tommy says that has no recording yet is made now (3 at a time), then (on the web, where the browser keeps
-  // them) every recording is downloaded. Never throws: what fails is fetched when it is due, as before.
-  // `onProgress(done, total)` runs as items finish.
-  // `soon.from`: the scene it starts at, for a lesson that goes on where it was left.
-  // `soon`: at home nobody is kept waiting for the whole lesson. It resolves once the opening and that many scenes
-  // are ready, and the rest comes in while they play; with `results`, last of all what the results pages may say.
-  async prepare(onProgress?: (done: number, total: number) => void, cancelled?: () => boolean, soon?: { from: number; scenes: number; results: boolean }): Promise<void> {
-    if (soon) return this.prepareSoon(soon, onProgress, cancelled);
-    const texts = Object.keys(this.voices);
-    const urlsOf = (v?: Autoclass.LiveVoice | null) => (v?.parts ? v.parts.map((p) => p.url) : v?.url ? [v.url] : []).filter(Boolean).map((u) => Autoclass.lessonMediaUrl(this.origin, u));
-    const missing = texts.filter((t) => !(this.voices[t]?.cached && urlsOf(this.voices[t]).length));
-    const web = Platform.OS === "web";
-    let total = missing.length + (web ? texts.length : 0);
-    let done = 0;
-    const tick = () => onProgress?.(done, total);
-    const run = async <T,>(items: T[], work: (item: T) => Promise<unknown>, lanes: number) => {
-      const queue = [...items];
-      await Promise.all(
-        Array.from({ length: lanes }, async () => {
-          while (queue.length && !cancelled?.()) {
-            await work(queue.shift() as T).catch(() => {});
-            done += 1;
-            tick();
-          }
-        }),
-      );
-    };
-    tick();
-    await run(missing, (text) => this.voiceUrls(text), 3);
-    if (!web || cancelled?.()) return;
-    const files = new Set<string>();
-    for (const text of texts) urlsOf(this.voices[text]).forEach((u) => files.add(u));
-    for (const beat of this.beats) for (const src of [beat.clip?.src, beat.recorded?.url]) if (src) files.add(Autoclass.lessonMediaUrl(this.origin, src));
-    total = done + files.size;
-    await run([...files], async (url) => {
-      const res = await fetch(url);
-      if (res.ok) await res.arrayBuffer(); // all of it, so the whole file lands in the cache
-    }, 4);
-  }
-
-  private async prepareSoon({ from, scenes, results }: { from: number; scenes: number; results: boolean }, onProgress?: (done: number, total: number) => void, cancelled?: () => boolean): Promise<void> {
+  // Gets the lesson ready before it starts. It resolves once the opening and the first `scenes` after `from` (the scene
+  // it starts at) are ready; every later sound comes in while they play, in the order it is said. A line with no
+  // recording yet is made, and on the web, where the browser keeps them, each recording is downloaded. Last of all,
+  // with `results`, what only a results page may say: what is recorded already, or "all" of it.
+  // Never throws: what fails is fetched when it is due. `onProgress(done, total)` runs as the first ones finish.
+  async prepare({ from, scenes, results }: { from: number; scenes: number; results?: "recorded" | "all" }, onProgress?: (done: number, total: number) => void, cancelled?: () => boolean): Promise<void> {
     const sounds = Autoclass.soundOrder({ beats: this.beats }, this.chunks, this.getGreeting()).filter((sound) => sound.scene >= from);
     const get = async (sound: Autoclass.LiveSound) => {
       const urls = sound.src ? [Autoclass.lessonMediaUrl(this.origin, sound.src)] : await this.voiceUrls(sound.text);
       if (Platform.OS !== "web") return; // only a browser keeps what it fetched
-      for (const url of urls) {
-        const res = await fetch(url);
-        if (res.ok) await res.arrayBuffer(); // all of it, so the whole file lands in the cache
-      }
+      for (const url of urls) await this.keep(url);
     };
     const run = (queue: Autoclass.LiveSound[], lanes: number, after?: () => void) =>
       Promise.all(
@@ -207,9 +174,23 @@ export class LiveLessonPlayer {
     const later = sounds.filter((sound) => sound.scene > from + scenes);
     if (results) {
       const played = new Set(sounds.map((sound) => sound.text));
-      for (const [text, voice] of Object.entries(this.voices)) if (voice.cached && !played.has(text)) later.push({ scene: Infinity, text });
+      for (const [text, voice] of Object.entries(this.voices)) if ((voice.cached || results === "all") && !played.has(text)) later.push({ scene: Infinity, text });
     }
     void run(later, 3);
+  }
+
+  // One recording, all of it, so the whole file lands in the browser's cache. One that failed is asked for again.
+  private keep(url: string): Promise<void> {
+    const known = this.files.get(url);
+    if (known) return known;
+    const got = (async () => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(String(res.status));
+      await res.arrayBuffer();
+    })();
+    this.files.set(url, got);
+    got.catch(() => this.files.delete(url));
+    return got;
   }
 
   get currentTime() {

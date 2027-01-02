@@ -21,7 +21,12 @@ import { playEffect, setSound, useSound } from "../src/sound.ts";
 import { LessonReel } from "../src/stage/LessonReel.tsx";
 import { AdultLook } from "../src/AdultLesson.tsx";
 import { WaitingStage } from "../src/stage/WaitingStage.tsx";
+import { coolLesson, warmLesson } from "../src/lessonWarm.ts";
+import { OpeningArt } from "../src/LessonOpening.tsx";
 import { previewLabel, useLessonPreview } from "../src/useLessonPreview.ts";
+
+// As in autoclass.tsx: a dev build can take its lessons from another site.
+const LESSON_ORIGIN = process.env.EXPO_PUBLIC_LANGO_LESSON_ORIGIN || "";
 
 export default function Waiting() {
   useKeepAwake();
@@ -32,6 +37,13 @@ export default function Waiting() {
   const adult = Autoclass.isAdultLesson(course?.lessonId);
   const joinUrl = useJoinUrl(api, origin, room.roomId, phoneLook.uiLocale, phoneLook.theme);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  // The lesson chosen for this room is got ready while the class scans in, so Start need not wait for it.
+  const lessonId = course?.lessonId || "";
+  useEffect(() => {
+    if (!lessonId || !room.roomId) return;
+    warmLesson({ origin: LESSON_ORIGIN || origin, lessonId, teacher: LESSON_ORIGIN && LESSON_ORIGIN !== origin ? null : user, from: lessonFrom, results: FAMILY ? "recorded" : "all" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonId, room.roomId, origin]);
   // The app-wide music (src/sound.ts); its switch is the Sound menu's music switch.
   const sound = useSound();
   const music = { muted: !sound.bgmOn, toggleMusic: () => setSound({ bgmOn: !sound.bgmOn }) };
@@ -51,6 +63,7 @@ export default function Waiting() {
 
   const end = async () => {
     setConfirmEnd(false);
+    coolLesson();
     await endRoom();
     nav.replace(FAMILY ? "/play" : "/home");
   };
@@ -100,6 +113,7 @@ export default function Waiting() {
           startLabel={FAMILY && lessonFrom ? t("play.goOn") : t("common.start")}
         />
         </AdultLook>
+        {!!lessonId && !adult && <OpeningArt />}
         {confirm}
       </>
     );
@@ -183,6 +197,7 @@ export default function Waiting() {
           {!beside && !above && players}
         </View>
       </View>
+      {!!lessonId && !adult && <OpeningArt />}
       {confirm}
     </ElderlyPage>
   );

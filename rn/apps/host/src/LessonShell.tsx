@@ -82,7 +82,7 @@ export function useBarStyles() {
 }
 
 // A pill with its name on it (an iPad has no hover to explain a bare icon).
-export function LessonButton({ label, icon, onPress, main, disabled, wide, preferred, testID }: { label: string; icon?: LessonIconName; onPress(): void; main?: boolean; disabled?: boolean; wide?: boolean; preferred?: boolean; testID?: string }) {
+export function LessonButton({ label, icon, onPress, main, disabled, wide, large, preferred, testID }: { label: string; icon?: LessonIconName; onPress(): void; main?: boolean; disabled?: boolean; wide?: boolean; large?: boolean; preferred?: boolean; testID?: string }) {
   const { tokens } = useStyles();
   const s = shellStyles(tokens);
   const color = buttonInk(tokens, main);
@@ -95,10 +95,10 @@ export function LessonButton({ label, icon, onPress, main, disabled, wide, prefe
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       testID={testID}
-      style={({ pressed, focused }: any) => [s.pill, s.button, main && s.buttonMain, wide && s.buttonWide, disabled && s.disabled, (pressed || focused) && s.focus]}
+      style={({ pressed, focused }: any) => [s.pill, s.button, main && s.buttonMain, wide && s.buttonWide, large && s.buttonLarge, disabled && s.disabled, (pressed || focused) && s.focus]}
     >
-      {icon && <LessonIcon name={icon} color={color} />}
-      <Text style={[s.buttonText, { color }]} numberOfLines={1}>
+      {icon && <LessonIcon name={icon} size={large ? 30 : undefined} color={color} />}
+      <Text style={[s.buttonText, large && { fontSize: tokens.font.title }, { color }]} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -476,6 +476,7 @@ export function shellStyles(t: Tokens, grow = 1) {
     buttonMain: big ? { backgroundColor: "#FFC94F", borderWidth: 0, borderBottomWidth: 6, borderBottomColor: "#A86400" } : { backgroundColor: t.color.primary, borderColor: t.color.primary },
     chosen: { backgroundColor: t.color.primary, borderColor: t.color.primary },
     buttonWide: { minWidth: 280 },
+    buttonLarge: { minWidth: 340, minHeight: Math.round(t.minTouch * 1.35) },
     buttonText: { fontSize: t.font.body, fontWeight: "800" },
     switch: { paddingHorizontal: 3, paddingVertical: 3, gap: 0 },
     switchOption: { minHeight: big ? t.minTouch : t.minTouch - 8, borderRadius: 999, borderWidth: 1, borderColor: "transparent", paddingHorizontal: t.space.md, alignItems: "center", justifyContent: "center" },
