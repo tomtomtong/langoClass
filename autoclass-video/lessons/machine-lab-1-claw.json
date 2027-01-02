@@ -9,6 +9,24 @@
     "language": "yue-HK",
     "speakingRate": 1
   },
+  "cast": [
+    {
+      "name": "Dan",
+      "voice": "ShgCeIIeYNU2iTalVg6S"
+    },
+    {
+      "name": "Jessica",
+      "voice": "JTQTOphOVJOlKHkZadOH"
+    },
+    {
+      "name": "Uncle Tommy",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    },
+    {
+      "name": "波波",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    }
+  ],
   "audio": {
     "bgm": {
       "lobby": {
@@ -73,17 +91,17 @@
       "點解夾到又跌？"
     ],
     "hl": 1,
-    "sub": "拆開部機，睇下爪點郁、點夾、點放手！",
+    "sub": "Dan 想夾隻公仔送俾波波，不過次次都跌！",
     "emojis": [
-      "🧸",
-      "🕹️",
-      "🪙",
-      "🧲",
-      "🎁"
+      "scene:lab1-claw",
+      "scene:lab1-token",
+      "scene:lab1-coil",
+      "scene:lab1-parrot",
+      "scene:lab1-box"
     ],
     "say": [
       "大家好，我係 Uncle Tommy！歡迎嚟到日常機械研究所。",
-      "今日我哋拆一部夾公仔機。睇下佢點郁，點解夾到又會跌！"
+      "今日主角係 Dan。佢想夾隻公仔送俾波波，但係夾親都跌！"
     ]
   },
   "scenes": [
@@ -96,27 +114,100 @@
       "q": "同 Uncle Tommy 打個招呼，講你個名！",
       "ask": "大家撳咪高峰，同我講聲你好，再講埋你個名！",
       "reveal": "好多把聲呀！研究員全部到齊，開工！",
-      "seconds": 18
+      "seconds": 18,
+      "scene": "lab1-hello"
     },
     {
       "kind": "fact",
-      "tommy": "bust",
       "hook": "夾到喇！點解又跌返落去？",
-      "hookSay": "第一部分！睇下呢部夾公仔機。爪落去，夾住隻公仔，升呀升……",
+      "hookSay": "波波成日自己一個，好悶。商場部夾公仔機入面，有隻公仔，同波波一模一樣！Dan 攞住四個代幣，諗住夾佢返屋企。",
       "art": {
-        "scene": "ml-claw-slip"
+        "scene": "lab1-s1"
       },
       "bubble": "哎呀，跌咗！",
-      "say": "隻公仔滑走咗！好多人以為係自己手瘸。其實，部機入面有好多機關。",
+      "say": "Dan 夾極都跌，得返一個代幣。Jessica 話，爪好似特登放手。",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "波波，我夾隻公仔陪你！"
+        },
+        {
+          "speaker": "波波",
+          "text": "陪我！陪我！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "夾到喇！升呀，升呀……"
+        },
+        {
+          "speaker": "波波",
+          "text": "哎呀！跌咗！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "又跌？我得返一個代幣咋！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "停一停先！隻爪好似自己放手喎。"
+        }
+      ],
       "why": "爪靠馬達郁、靠線圈夾，幾大力由部機決定。",
-      "whySay": "爪點郁？點夾？幾大力？全部由部機入面嘅零件決定。我哋一件件睇！",
+      "whySay": "跌咗三次，唔一定係 Dan 手勢差。爪點郁、點夾、幾大力，都由部機入面嘅零件決定。想知點解，就要拆開嚟睇！",
       "doIt": "伸隻手出嚟，扮爪夾一下！",
       "doSay": "大家伸隻手出嚟，五隻手指扮爪。張開……夾！好叻，你已經係一部夾公仔機！",
-      "card": "夾到又跌之謎"
+      "card": "夾到又跌之謎",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
+      "kind": "fact",
+      "hook": "隻爪自己識行？",
+      "hookSay": "商場老闆，係 Uncle Tommy 嘅老朋友。佢熄咗部機，打開個頂，俾研究所拆嚟睇。",
+      "art": {
+        "scene": "lab1-s2"
+      },
+      "bubble": "原來係扯線公仔！",
+      "say": "部機打開咗。頂部有路軌，仲有個捲線器，爪就吊喺條線下面。",
+      "dialogue": [
+        {
+          "speaker": "Uncle Tommy",
+          "text": "老闆話，今日任我哋拆！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "嘩，上面有好多路軌呀！"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "搖桿一推，馬達就拉住爪行。"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "隻爪，仲吊住條線喎！"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "放線，爪就落。收線，爪就升。"
+        },
+        {
+          "speaker": "Dan",
+          "text": "哦！佢係一隻扯線公仔！"
+        }
+      ],
+      "why": "爪自己唔識郁，靠路軌同捲線器。",
+      "whySay": "冇錯！爪自己唔識郁。上面嘅路軌帶佢行，捲線器就放線同收線。等我逐樣指俾你睇！",
+      "doIt": "舉高隻手，扮爪落，扮爪升！",
+      "doSay": "大家舉高一隻手，扮隻爪。放線，慢慢落……收線，慢慢升！好嘢！",
+      "card": "扯線爪",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
-      "tommy": "bust",
+      "tommy": "off",
       "title": [
         "第一部分：",
         "爪",
@@ -169,7 +260,8 @@
         "公仔吸住個爪": [
           "公仔冇磁石㗎！係捲線器放線，爪先落去。"
         ]
-      }
+      },
+      "scene": "lab1-q1"
     },
     {
       "kind": "appliance",
@@ -227,8 +319,52 @@
       "reveal": "好嘢！投幣、移爪、落爪、出獎，四步全部做齊！"
     },
     {
+      "kind": "fact",
+      "hook": "隻爪點解會放手？",
+      "hookSay": "部機著返。Dan 發現一件怪事。隻爪喺下面夾得好實，一升到上面，就突然鬆手！",
+      "art": {
+        "scene": "lab1-s3"
+      },
+      "bubble": "邊個叫佢放手？",
+      "say": "爪入面有個線圈。電大啲，爪就實啲。電細啲，爪就冇力。",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "你睇！一升到頂，爪就鬆咗！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "好似突然冇晒力咁。"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "爪入面有個線圈，通電變磁石。"
+        },
+        {
+          "speaker": "Dan",
+          "text": "即係電大啲，爪就實啲？"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "啱喇！電細啲，爪就冇力。"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "咁幾多電，邊個話事？"
+        }
+      ],
+      "why": "好多部機都可以較爪力，由老闆決定。",
+      "whySay": "答案係，老闆話事！好多部夾公仔機，都可以較爪力。幾時大力，幾時細力，老闆一早較好。所以夾唔到，唔使怪自己。",
+      "doIt": "五隻手指扮爪，通電，斷電！",
+      "doSay": "五隻手指扮隻爪。我話通電，你就夾實。我話斷電，你就鬆手。通電！斷電！通電！斷電！好反應！",
+      "card": "放手嘅爪",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
       "kind": "teach",
-      "tommy": "bust",
+      "tommy": "off",
       "title": [
         "第二部分：",
         "爪",
@@ -271,11 +407,12 @@
         "變成磁石": [
           "有電先係磁石！斷電就冇磁力喇。"
         ]
-      }
+      },
+      "scene": "lab1-q2"
     },
     {
       "kind": "poll",
-      "tommy": "bust",
+      "tommy": "side",
       "bgm": "lab-quiz",
       "seconds": 20,
       "q": "如果你係老闆，爪力會調幾大？",
@@ -292,23 +429,70 @@
           "say": [
             "好大力，次次都夾到。",
             "但係公仔好快送晒，老闆就要蝕本喇！"
-          ]
+          ],
+          "scene": "lab1-p1"
         },
         {
           "emoji": "⚖️",
           "say": [
             "中中哋，有時夾到，有時跌。",
             "好多部機都係咁設定，等你想再玩多次！"
-          ]
+          ],
+          "scene": "lab1-p2"
         },
         {
           "emoji": "🪶",
           "say": [
             "好細力，爪一升公仔就跌。",
             "客人次次失望，以後就唔嚟玩喇！"
-          ]
+          ],
+          "scene": "lab1-p3"
         }
       ]
+    },
+    {
+      "kind": "fact",
+      "hook": "最後一個代幣",
+      "hookSay": "Dan 望住手上面最後一個代幣，諗咗好耐。最後，佢冇投落去。佢跑返屋企，搬咗個大紙皮箱出嚟！",
+      "art": {
+        "scene": "lab1-s4"
+      },
+      "bubble": "我自己整一部！",
+      "say": "Dan 用紙皮、筷子同線轆，整咗部夾公仔機。波波自己坐咗入去。",
+      "dialogue": [
+        {
+          "speaker": "Dan",
+          "text": "我唔夾喇，我自己整一部！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "紙皮做箱，筷子做路軌！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "線轆放線，隻爪就落！"
+        },
+        {
+          "speaker": "波波",
+          "text": "夾我！夾我！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "哈哈，波波自己坐咗入去！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "夾到喇！呢隻爪，唔會放手㗎！"
+        }
+      ],
+      "why": "識部機點運作，就可以自己整一部。",
+      "whySay": "原來波波想要嘅，唔係公仔，係有人陪佢玩。嗰個代幣，Dan 貼咗喺紙皮機上面做紀念。研究員 Dan，合格！",
+      "doIt": "伸隻爪出嚟，夾住波波，唔好放手！",
+      "doSay": "最後一次，伸隻爪出嚟。落爪，夾實，慢慢升。唔好放手呀！到頂喇，波波上嚟喇！",
+      "card": "紙皮夾公仔機",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "ask",
@@ -319,11 +503,12 @@
       "q": "你最想夾邊隻公仔？點解？",
       "ask": "最後問下大家：你最想夾邊隻公仔？撳咪高峰講，慢慢諗。",
       "reveal": "嘩，好多心水公仔！下次夾之前，記住部機入面嘅機關呀！",
-      "seconds": 30
+      "seconds": 30,
+      "scene": "lab1-open"
     },
     {
       "kind": "qa",
-      "tommy": "bust",
+      "tommy": "full",
       "title": "問答時間",
       "say": "夾公仔機拆完喇！仲有冇嘢想問我？用電話撳「問 Uncle Tommy」，慢慢講。",
       "close": "多謝大家嘅問題！",
@@ -336,23 +521,26 @@
         "🛤️",
         "爪行",
         "靠",
-        "路軌"
+        "路軌",
+        "scene:lab1-claw"
       ],
       [
         "🧵",
         "爪升降",
         "靠",
-        "捲線器"
+        "捲線器",
+        "scene:lab1-winch"
       ],
       [
         "🧲",
         "爪合埋",
         "靠",
-        "電磁線圈"
+        "電磁線圈",
+        "scene:lab1-coil"
       ]
     ],
     "say": "今日拆咗夾公仔機：路軌帶爪行，捲線器放線收線，線圈通電合爪。下次夾公仔，你就識睇喇！",
-    "bye": "下堂見！下次拆汽水機！",
+    "bye": "下堂見！下次輪到 Ryan，入去汽水機入面！",
     "badge": "機械研究員卡 第 1 張"
   },
   "analysis": {
@@ -421,7 +609,7 @@
     "maxAnswers": 3,
     "language": "yue",
     "sttLanguage": "yue",
-    "outline": "日常機械研究所第 1 堂：夾公仔機。爪掛喺頂部兩組路軌上，前後馬達同左右馬達帶佢行；小車入面嘅捲線器放線令爪落、收線令爪升；爪入面嘅電磁線圈通電變磁石令爪合埋，斷電就鬆開。爪力由部機設定，太大力老闆蝕本，太細力客人唔玩。投幣由收錢器數錢，獎品感應器記低贏咗。",
+    "outline": "日常機械研究所第 1 堂：夾公仔機。爪掛喺頂部兩組路軌上，前後馬達同左右馬達帶佢行；小車入面嘅捲線器放線令爪落、收線令爪升；爪入面嘅電磁線圈通電變磁石令爪合埋，斷電就鬆開。爪力由部機設定，太大力老闆蝕本，太細力客人唔玩。投幣由收錢器數錢，獎品感應器記低贏咗。故事：Dan 想夾隻鸚鵡公仔陪波波，夾親都跌；明白爪力由部機設定之後，佢冇再投最後一個代幣，用紙皮、筷子同線轆自己整咗部夾公仔機，同波波一齊玩。",
     "audience": "Hong Kong learners of every age, from school kids to grandparents; speak plain, warm, playful Cantonese in short sentences, and never call them children",
     "leadIns": [
       "哦，有研究員舉手！等我聽下你嘅問題。",

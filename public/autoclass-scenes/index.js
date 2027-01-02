@@ -15,6 +15,11 @@ import { KIDS_TRIVIA_SCENES } from "./kids-trivia.js";
 import { MONEY_SCENES } from "./money.js";
 // extras.js (a butterfly, and the confetti put over a quiz when the answer shows) is live-player only too.
 import { MACHINE_SCENES } from "./machines.js";
+import { LAB_1_SCENES } from "./lab-1.js";
+import { LAB_2_SCENES } from "./lab-2.js";
+import { LAB_3_SCENES } from "./lab-3.js";
+import { LAB_4_SCENES } from "./lab-4.js";
+import { WASH_SCENES } from "./wash.js";
 import { EXTRA_SCENES, FX_SCENES } from "./extras.js";
 // ai-scam.js (the AI scam storytelling course) is live-player only too.
 import { SCI_1_SCENES } from "./sci-1.js";
@@ -49,6 +54,6 @@ import { RUN_TRIVIA_5_SCENES } from "./run-trivia-5.js";
 // workplace-story.js (the lessons for adult learners, Lango IELTS) has its own grown-up cast; live-player only too.
 import { WORKPLACE_STORY_SCENES } from "./workplace-story.js";
 
-export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...ICON_SCENES, ...XMAS_SCENES, ...SCIENCE_SCENES, ...SCI_1_SCENES, ...SCI_2_SCENES, ...SCI_3_SCENES, ...SCI_4_SCENES, ...SCI_5_SCENES, ...KIDS_TRIVIA_SCENES, ...MONEY_SCENES, ...EXTRA_SCENES, ...FX_SCENES, ...MACHINE_SCENES, ...AI_SCAM_SCENES, ...AI_SCAM_1_SCENES, ...AI_SCAM_2_SCENES, ...AI_SCAM_3_SCENES, ...AI_SCAM_4_SCENES, ...AI_SCAM_5_SCENES, ...HANZI_STORY_SCENES, ...GITA_STORY_SCENES, ...HANZI_P1_SCENES, ...HANZI_P1_2_SCENES, ...HANZI_P1_3_SCENES, ...HANZI_P1_4_SCENES, ...HANZI_P1_5_SCENES, ...RUN_TRIVIA_1_SCENES, ...RUN_TRIVIA_2_SCENES, ...RUN_TRIVIA_3_SCENES, ...RUN_TRIVIA_4_SCENES, ...RUN_TRIVIA_5_SCENES, ...WORKPLACE_STORY_SCENES };
+export const SCENES = { "elephant-jump": elephantJump, "octopus-hearts": octopusHearts, "seahorse-dad": seahorseDad, ...HOME_SCENES, ...ICON_SCENES, ...XMAS_SCENES, ...SCIENCE_SCENES, ...SCI_1_SCENES, ...SCI_2_SCENES, ...SCI_3_SCENES, ...SCI_4_SCENES, ...SCI_5_SCENES, ...KIDS_TRIVIA_SCENES, ...MONEY_SCENES, ...EXTRA_SCENES, ...FX_SCENES, ...MACHINE_SCENES, ...LAB_1_SCENES, ...LAB_2_SCENES, ...LAB_3_SCENES, ...LAB_4_SCENES, ...WASH_SCENES, ...AI_SCAM_SCENES, ...AI_SCAM_1_SCENES, ...AI_SCAM_2_SCENES, ...AI_SCAM_3_SCENES, ...AI_SCAM_4_SCENES, ...AI_SCAM_5_SCENES, ...HANZI_STORY_SCENES, ...GITA_STORY_SCENES, ...HANZI_P1_SCENES, ...HANZI_P1_2_SCENES, ...HANZI_P1_3_SCENES, ...HANZI_P1_4_SCENES, ...HANZI_P1_5_SCENES, ...RUN_TRIVIA_1_SCENES, ...RUN_TRIVIA_2_SCENES, ...RUN_TRIVIA_3_SCENES, ...RUN_TRIVIA_4_SCENES, ...RUN_TRIVIA_5_SCENES, ...WORKPLACE_STORY_SCENES };
 // A wide scene whose actors stand near the edges is shown whole (fitted to the bottom, the sky colour above it).
 export const SCENE_FIT = { "elephant-jump": { par: "xMidYMax meet", bg: "#d6ebe5" } };

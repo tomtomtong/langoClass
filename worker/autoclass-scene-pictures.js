@@ -15,8 +15,25 @@ const scenes = {
   sci5: ["dan ryan jessica", "bg-bedroom kid-dan kid-jessica kid-ryan"],
 };
 
+// The machine lessons draw the first four poses of each child only (lab-props.js), so they need the short strips.
+const machines = {
+  lab1: ["dan jessica tommy", "bg-playroom"],
+  lab2: ["ryan chris tommy", ""],
+  lab3: ["jessica dan tommy", ""],
+  lab4: ["chris jessica tommy", ""],
+  wash: ["tommy", ""],
+  drum: ["ryan dan jessica tommy", "bg-playroom"],
+};
+
 export function scenePictures(script) {
   const first = script.scenes?.[0]?.scene;
+  const machine = machines[/^(lab[1-4]|wash|drum)-/.exec(first)?.[1]];
+  if (machine) {
+    return [
+      ...machine[0].split(" ").map((actor) => `/assets/autoclass/story-poses/${actor}.webp`),
+      ...machine[1].split(" ").filter(Boolean).map((prop) => `/assets/autoclass/ai-scam/${prop}.webp`),
+    ];
+  }
   const key = /^(sci[1-5]|scam[1-5])-/.exec(first)?.[1];
   if (!key) return undefined;
   const [cast, props] = scenes[key];

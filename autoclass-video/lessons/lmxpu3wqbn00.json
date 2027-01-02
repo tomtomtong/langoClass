@@ -1,0 +1,295 @@
+{
+  "version": 1,
+  "id": "lmxpu3wqbn00",
+  "title": "洗衣機大解構・滾筒點樣轉？",
+  "eyebrow": "Lango · 洗衣機大解構・滾筒點樣轉？",
+  "visualStyle": "paper-collage",
+  "voice": {
+    "language": "yue-HK"
+  },
+  "cast": [
+    {
+      "name": "Ryan",
+      "voice": "f2yUVfK5jdm78zlpcZ8C"
+    },
+    {
+      "name": "Jessica",
+      "voice": "JTQTOphOVJOlKHkZadOH"
+    },
+    {
+      "name": "Dan",
+      "voice": "ShgCeIIeYNU2iTalVg6S"
+    },
+    {
+      "name": "Tommy 叔叔",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    }
+  ],
+  "tutor": {
+    "language": "yue",
+    "sttLanguage": "yue",
+    "outline": "呢節講洗衣機個滾筒點樣轉：摩打轉，拉住皮帶，帶動大皮帶輪，大皮帶輪連住滾筒，滾筒就跟住轉；外缸負責盛水。故事：Ryan 件波衫要洗，但係皮帶甩咗，摩打有聲滾筒唔轉；大家扮人肉洗衣機，Ryan 做摩打，Jessica 做皮帶，Dan 做滾筒；裝返皮帶就洗乾淨，第二日 Ryan 入咗一球。"
+  },
+  "intro": {
+    "title": [
+      "洗衣機大解構",
+      "滾筒點樣轉？"
+    ],
+    "say": [
+      "大家早晨，我係 Tommy 叔叔！",
+      "撳咗開始之後，係邊個零件令滾筒轉㗎？一齊拆開部機睇吓。"
+    ],
+    "sub": "聽日決賽，Ryan 件波衫仲係滿身泥！",
+    "emojis": [
+      "scene:drum-shirt",
+      "scene:drum-motor",
+      "scene:drum-belt"
+    ]
+  },
+  "scenes": [
+    {
+      "kind": "ask",
+      "warmup": true,
+      "bgm": "silent",
+      "tommy": "side",
+      "seconds": 15,
+      "emoji": "🧺",
+      "q": "同 Tommy 打招呼，再估一估滾筒點解會轉。",
+      "ask": "同我講聲早晨同你個名。再估一估：部洗衣機入面，係咩令滾筒轉㗎？",
+      "reveal": "好，我哋一齊睇吓部機入面！",
+      "scene": "drum-hello"
+    },
+    {
+      "kind": "fact",
+      "hook": "滾筒動都唔動！",
+      "hookSay": "聽日就係足球決賽，Ryan 件波衫仲係滿身泥。佢撳咗開始，部機嗡嗡聲，但係滾筒動都唔動！",
+      "art": {
+        "scene": "drum-s1"
+      },
+      "bubble": "轉呀，快啲轉呀！",
+      "say": "摩打有聲，滾筒就唔轉。佢哋兩個之間，有樣嘢甩咗。",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "喂，你轉呀！我聽日要着㗎！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "個摩打明明有聲喎。"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "有聲，但係滾筒唔郁。"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "佢哋中間，有樣嘢甩咗！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "咩嘢呀？拆開佢睇下！"
+        },
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "拔咗插頭先。等我嚟拆！"
+        }
+      ],
+      "why": "摩打轉，滾筒唔轉，中間少咗啲咩？",
+      "whySay": "摩打識轉，滾筒又冇壞。咁中間，究竟少咗啲咩？我哋將部機變成透明，睇真啲！",
+      "doIt": "扮摩打，嗡嗡嗡！",
+      "doSay": "大家扮摩打。兩隻手喺心口前面打圈，嗡嗡嗡！轉快啲，再轉快啲！停！",
+      "card": "唔郁嘅滾筒",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
+      "kind": "appliance",
+      "figure": "washer",
+      "inside": true,
+      "title": "拆件導覽・滾筒點樣轉",
+      "seconds": 80,
+      "bgm": "silent",
+      "tommy": "bust",
+      "ask": "望住大屏幕。外殼透明咗，我哋由放衫嗰個滾筒開始。",
+      "tour": [
+        "拉出嚟嗰個有窿嘅筒叫滾筒，係放衫嘅地方。留喺原位嗰個外缸，就負責盛水。",
+        "裝返滾筒，睇吓下面嘅摩打。摩打一轉，就拉住皮帶，帶動上面嘅大皮帶輪。",
+        "大皮帶輪連住滾筒，輪一轉，滾筒就跟住轉。由摩打去皮帶，再去皮帶輪，睇到喇嗎？"
+      ],
+      "steps": [
+        {
+          "id": "load",
+          "text": "放衫入去"
+        },
+        {
+          "id": "soap",
+          "text": "加洗衣液"
+        },
+        {
+          "id": "close",
+          "text": "閂好門"
+        },
+        {
+          "id": "program",
+          "text": "揀洗衣程序"
+        },
+        {
+          "id": "start",
+          "text": "開始洗"
+        }
+      ],
+      "reveal": "好，完成喇！你撳咗開始之後，就可以留意個滾筒點樣轉。"
+    },
+    {
+      "kind": "fact",
+      "hook": "人肉洗衣機",
+      "hookSay": "睇完部機，我叫大家扮一部人肉洗衣機。Ryan 做摩打，Jessica 做皮帶，Dan 就做滾筒！",
+      "art": {
+        "scene": "drum-s2"
+      },
+      "bubble": "我係皮帶！",
+      "say": "Ryan 做摩打，Jessica 做皮帶拉住 Dan，Dan 就跟住轉。一放手，Dan 就停。",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "我係摩打，我轉，我轉！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "我係皮帶，拉住你哋兩個！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "嘩，我跟住轉喇！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "Jessica，你放手睇下？"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "放手喇！一、二、三！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "咦？我停咗喎！"
+        }
+      ],
+      "why": "皮帶將摩打嘅轉動，傳去滾筒。",
+      "whySay": "明喇！皮帶拉住摩打同滾筒。摩打轉，滾筒就跟住轉。皮帶一甩，摩打轉極，滾筒都唔會郁。",
+      "doIt": "兩隻手扮皮帶，拉住再放手！",
+      "doSay": "兩隻手勾住，扮皮帶。拉住，轉呀轉！放手，停！再勾返，又轉喇！",
+      "card": "人肉洗衣機",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
+      "kind": "quiz",
+      "bgm": "silent",
+      "tommy": "side",
+      "q": "如果摩打仲識轉，但皮帶甩咗，會點？",
+      "options": [
+        "摩打帶唔到滾筒轉",
+        "外缸會跟住轉",
+        "滾筒會轉得更快"
+      ],
+      "correct": 0,
+      "timeLimit": 20,
+      "line": "摩打帶唔到滾筒轉。",
+      "ask": "考考你：如果摩打仲識轉，但皮帶甩咗，會點？A，摩打帶唔到滾筒轉。B，外缸會跟住轉。C，滾筒會轉得更快。",
+      "reveal": "答案係 A！皮帶就係將摩打嘅轉動傳去滾筒嗰條連接。",
+      "scene": "drum-q1",
+      "wrongLines": {
+        "外缸會跟住轉": [
+          "外缸係盛水嘅，佢唔會轉。冇咗皮帶，滾筒就唔郁喇。"
+        ],
+        "滾筒會轉得更快": [
+          "冇皮帶拉住，滾筒點會快呀？佢郁都唔郁喇。"
+        ]
+      }
+    },
+    {
+      "kind": "fact",
+      "hook": "皮帶裝返喇！",
+      "hookSay": "搵到喇！條皮帶跌咗喺機底。插頭已經拔咗，我小心咁將佢裝返上去。",
+      "art": {
+        "scene": "drum-s3"
+      },
+      "bubble": "轉喇，轉喇！",
+      "say": "裝返條皮帶，滾筒就轉喇。Ryan 件波衫洗到乾乾淨淨。",
+      "dialogue": [
+        {
+          "speaker": "Tommy 叔叔",
+          "text": "一邊掛摩打，一邊掛大皮帶輪。"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "皮帶返工喇！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "撳開始！轉喇，轉喇！"
+        },
+        {
+          "speaker": "Dan",
+          "text": "你件波衫，白返晒喇！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "聽日你哋一定要嚟睇呀！"
+        },
+        {
+          "speaker": "Jessica",
+          "text": "梗係啦，我哋幫你打氣！"
+        }
+      ],
+      "why": "摩打、皮帶、滾筒，少一樣都唔得。",
+      "whySay": "第二日，Ryan 着住件乾淨波衫，入咗一球！佢指住 Jessica 同 Dan 大聲講：冇你哋，我轉唔到㗎！記住，屋企部機壞咗，要搵師傅整，唔好自己拆。",
+      "doIt": "一齊大聲嗌：入！",
+      "doSay": "決賽最後一分鐘，Ryan 起腳！大家一齊舉高雙手，大聲嗌。三，二，一，入！",
+      "card": "三個拍檔",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
+      "kind": "qa",
+      "bgm": "silent",
+      "tommy": "full",
+      "title": "問 Tommy",
+      "seconds": 30,
+      "say": "如果你仲想問部洗衣機點運作，依家可以撳個掣問我。",
+      "close": "好，我哋最後重溫一次。"
+    }
+  ],
+  "outro": {
+    "rows": [
+      [
+        "⚙️",
+        "摩打",
+        "經皮帶",
+        "帶動滾筒",
+        "scene:drum-belt"
+      ],
+      [
+        "🧺",
+        "滾筒",
+        "放衫",
+        "跟住轉",
+        "scene:wash-drum"
+      ],
+      [
+        "💧",
+        "外缸",
+        "盛水",
+        "包住滾筒",
+        "scene:drum-tub"
+      ]
+    ],
+    "say": "記住，摩打經皮帶帶動滾筒，外缸就負責盛水。下次見！",
+    "bye": "下次再拆解另一件家電！",
+    "badge": "今日學識"
+  }
+}

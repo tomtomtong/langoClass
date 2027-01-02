@@ -9,6 +9,24 @@
     "language": "yue-HK",
     "speakingRate": 1
   },
+  "cast": [
+    {
+      "name": "Ryan",
+      "voice": "f2yUVfK5jdm78zlpcZ8C"
+    },
+    {
+      "name": "Chris",
+      "voice": "oLPK5w3uE6D7LozxYWCE"
+    },
+    {
+      "name": "Uncle Tommy",
+      "voice": "SPRXwABrRtJGzRFBpO1H"
+    },
+    {
+      "name": "汽水機",
+      "voice": "OjkyUe8dIihIFvOisuvM"
+    }
+  ],
   "audio": {
     "bgm": {
       "lobby": {
@@ -73,17 +91,17 @@
       "點解只跌一罐？"
     ],
     "hl": 1,
-    "sub": "投錢、揀嘢、出貨、找錢，一步步拆開睇！",
+    "sub": "Ryan 縮到好似汽水咁細，走咗入部機度！",
     "emojis": [
-      "🥤",
-      "🪙",
-      "🔢",
-      "🌀",
-      "📦"
+      "scene:lab2-can",
+      "scene:lab2-coin",
+      "scene:lab2-spring",
+      "scene:lab2-beam",
+      "scene:lab2-ryan"
     ],
     "say": [
       "大家好，我係 Uncle Tommy！日常機械研究所，第二堂開工！",
-      "今日拆汽水機。點解你撳一個掣，佢只會跌一罐俾你？"
+      "點解撳一個掣，汽水機只會跌一罐？今日 Ryan 會走入部機度，親眼睇！"
     ]
   },
   "scenes": [
@@ -96,27 +114,100 @@
       "q": "同 Uncle Tommy 講聲你好，再講你最鍾意飲咩！",
       "ask": "大家撳咪高峰，講聲你好，講埋你個名，同最鍾意飲咩！",
       "reveal": "好多種飲品呀！我都口渴喇，開工！",
-      "seconds": 18
+      "seconds": 18,
+      "scene": "lab2-hello"
     },
     {
       "kind": "fact",
-      "tommy": "bust",
-      "hook": "點解每次只跌一罐？",
-      "hookSay": "第一部分！呢個係汽水機入面嘅一格。睇住啲汽水，佢哋排晒隊。",
+      "hook": "撳咗掣，汽水唔出嚟！",
+      "hookSay": "Ryan 啱啱踢完波，口渴到伸晒條脷。佢投咗十蚊，撳咗 B2。咦？罐汽水行到門口，卡住咗！",
       "art": {
-        "scene": "ml-vend-one"
+        "scene": "lab2-s1"
       },
-      "bubble": "下一位，到你！",
-      "say": "條彈弓轉一個圈，最前嗰罐就跌落去。後面嗰罐，啱啱好停喺邊！",
-      "why": "每罐汽水夾喺螺旋彈弓兩圈之間。",
-      "whySay": "秘密係呢條螺旋彈弓。每罐汽水夾喺兩圈之間，轉一圈，就郁一格。",
-      "doIt": "隻手指喺空中畫個圈！",
-      "doSay": "大家伸隻手指出嚟，喺空中畫一個圈。一圈，一罐！畫多個圈，又一罐！",
-      "card": "只跌一罐之謎"
+      "bubble": "我罐汽水呢？",
+      "say": "汽水卡住咗，Ryan 想踢部機。Uncle Tommy 話，入去睇下就知。",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "喂，我罐汽水呢？"
+        },
+        {
+          "speaker": "Chris",
+          "text": "卡住咗喎，差少少就跌。"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "等我踢佢一腳！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "唔好呀！部機會冧㗎！"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "踢佢冇用，入去睇下先知。"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "入去？我點入到去呀？"
+        }
+      ],
+      "why": "唔好搖部機，亦都唔好踢。",
+      "whySay": "搖部機、踢部機，都好危險。部機好重，冧落嚟會壓親人。好彩，Uncle Tommy 有支縮細電筒。Ryan，準備好未？",
+      "doIt": "慢慢縮埋一嚿，扮縮細！",
+      "doSay": "大家坐喺度，慢慢縮埋一嚿。愈縮愈細，愈縮愈細。三，二，一，噗！好，一齊入機！",
+      "card": "卡住咗嘅汽水",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
+      "kind": "fact",
+      "hook": "Ryan 變咗硬幣？",
+      "hookSay": "噗！Ryan 縮到好似硬幣咁細。佢同一個十蚊銀，一齊由入錢口，瀡咗入去！",
+      "art": {
+        "scene": "lab2-s2"
+      },
+      "bubble": "停！量一量你！",
+      "say": "收錢器量硬幣有幾大、幾重。Ryan 太輕，俾佢彈咗出嚟。",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "嘩，好似瀡滑梯呀！"
+        },
+        {
+          "speaker": "汽水機",
+          "text": "停！量下你幾大，量下你幾重。"
+        },
+        {
+          "speaker": "汽水機",
+          "text": "十蚊銀，啱晒！放行！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "咁我呢？我值幾多錢？"
+        },
+        {
+          "speaker": "汽水機",
+          "text": "太輕！你唔係硬幣！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "喂，唔好彈走我呀！"
+        }
+      ],
+      "why": "收錢器量硬幣大細同重量，認出係幾多錢。",
+      "whySay": "收錢器唔使眼睇，佢識得量。大細啱，重量啱，先當你係硬幣。Ryan 太輕，所以俾佢一彈，彈咗上貨架！",
+      "doIt": "坐直，量下自己有幾高！",
+      "doSay": "大家坐直，用隻手喺頭頂度一度。我有咁高！再用兩隻手，扮天秤。左邊重啲，右邊重啲！",
+      "card": "量硬幣",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "teach",
-      "tommy": "bust",
+      "tommy": "off",
       "title": [
         "第一部分：",
         "錢",
@@ -159,7 +250,8 @@
         "問你投咗幾多": [
           "佢唔會問你㗎，自己量就知！"
         ]
-      }
+      },
+      "scene": "lab2-q1"
     },
     {
       "kind": "appliance",
@@ -216,8 +308,52 @@
       "reveal": "投幣、揀嘢、攞嘢、找錢，全部搞掂！飲杯汽水先！"
     },
     {
+      "kind": "fact",
+      "hook": "下一位，到你！",
+      "hookSay": "Ryan 跌咗落貨架 B2。前面嗰罐，就係佢罐汽水。後面仲有成條隊，個個夾喺彈弓入面！",
+      "art": {
+        "scene": "lab2-s3"
+      },
+      "bubble": "下一位，到你！",
+      "say": "彈弓轉多一圈，Ryan 喺後面幫手推。汽水跌過道光，出貨成功。",
+      "dialogue": [
+        {
+          "speaker": "Ryan",
+          "text": "咁多罐汽水，排隊做咩呀？"
+        },
+        {
+          "speaker": "汽水機",
+          "text": "彈弓轉一圈，行前一格！"
+        },
+        {
+          "speaker": "汽水機",
+          "text": "道光冇俾人遮過，未出貨！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "前面嗰罐，卡住咗呀！"
+        },
+        {
+          "speaker": "汽水機",
+          "text": "收到！再轉多次！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "我幫手推！一、二、三！"
+        }
+      ],
+      "why": "每罐汽水夾喺螺旋彈弓兩圈之間。",
+      "whySay": "秘密係呢條螺旋彈弓。每罐汽水夾喺兩圈之間，轉一圈，就郁一格，最前嗰罐就跌落去。跌過遮住道光，部機就知道出咗貨。",
+      "doIt": "隻手指喺空中畫個圈！",
+      "doSay": "大家伸隻手指出嚟，喺空中畫一個圈。一圈，一罐！畫多個圈，又一罐！",
+      "card": "只跌一罐之謎",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
+    },
+    {
       "kind": "teach",
-      "tommy": "bust",
+      "tommy": "off",
       "title": [
         "第二部分：",
         "點知",
@@ -270,11 +406,12 @@
         "部機唔會知": [
           "其實佢知㗎！道光冇俾遮住，就知未出貨。"
         ]
-      }
+      },
+      "scene": "lab2-q2"
     },
     {
       "kind": "poll",
-      "tommy": "bust",
+      "tommy": "side",
       "bgm": "lab-quiz",
       "seconds": 20,
       "q": "你最想售賣機賣咩？",
@@ -291,23 +428,70 @@
           "say": [
             "凍飲最常見。",
             "汽水機底有壓縮機，好似雪櫃咁，令啲飲品凍冰冰。"
-          ]
+          ],
+          "scene": "lab2-p1"
         },
         {
           "emoji": "🍵",
           "say": [
             "日本有好多機賣熱飲！",
             "入面有發熱器，同一部機可以有凍又有熱。"
-          ]
+          ],
+          "scene": "lab2-p2"
         },
         {
           "emoji": "🍦",
           "say": [
             "雪糕機要更凍，大約零下十八度。",
             "好多部唔用彈弓，用吸盤臂攞雪糕俾你！"
-          ]
+          ],
+          "scene": "lab2-p3"
         }
       ]
+    },
+    {
+      "kind": "fact",
+      "hook": "出貨！出咗個 Ryan？",
+      "hookSay": "汽水跌咗落去。Ryan 腳一滑，都跟住跌咗落去！「砰」一聲，出貨口打開喇。",
+      "art": {
+        "scene": "lab2-s4"
+      },
+      "bubble": "出貨口有個 Ryan！",
+      "say": "Ryan 同罐汽水一齊跌出嚟，變返大個，仲攞返三蚊找錢。",
+      "dialogue": [
+        {
+          "speaker": "Chris",
+          "text": "出貨喇！咦，係 Ryan 嚟㗎！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "快啲變返我大個呀！"
+        },
+        {
+          "speaker": "Uncle Tommy",
+          "text": "三，二，一，變大！"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "嗱，一罐汽水，仲有三蚊找返！"
+        },
+        {
+          "speaker": "Chris",
+          "text": "得一罐，你飲定我飲？"
+        },
+        {
+          "speaker": "Ryan",
+          "text": "攞三隻杯，大家一齊飲！"
+        }
+      ],
+      "why": "一個掣，一個馬達，轉一圈，跌一罐。",
+      "whySay": "以後見到汽水卡住，Ryan 唔會再踢部機。佢會打部機上面嘅電話，搵人幫手。記住，千祈唔好伸手入去攞，好易夾親手。",
+      "doIt": "舉杯，一齊飲勝！",
+      "doSay": "大家舉起手，扮攞住隻杯。三，二，一，飲勝！咕嘟咕嘟咕嘟，好凍，好爽！",
+      "card": "出貨成功",
+      "tommy": "off",
+      "bgm": "playful",
+      "detectives": false
     },
     {
       "kind": "ask",
@@ -318,11 +502,12 @@
       "q": "如果可以發明一部新售賣機，你想佢賣咩？",
       "ask": "最後一條！如果你可以發明一部新售賣機，你想佢賣咩？撳咪高峰講，慢慢諗。",
       "reveal": "嘩，好多古靈精怪嘅發明！研究所要請你哋做工程師喇！",
-      "seconds": 30
+      "seconds": 30,
+      "scene": "lab2-open"
     },
     {
       "kind": "qa",
-      "tommy": "bust",
+      "tommy": "full",
       "title": "問答時間",
       "say": "汽水機拆完喇！仲有冇嘢想問我？用電話撳「問 Uncle Tommy」，慢慢講。",
       "close": "多謝大家嘅問題！",
@@ -335,23 +520,26 @@
         "🪙",
         "收錢器",
         "識認",
-        "錢"
+        "錢",
+        "scene:lab2-coin"
       ],
       [
         "🌀",
         "彈弓轉一圈",
         "跌",
-        "一罐"
+        "一罐",
+        "scene:lab2-spring"
       ],
       [
         "🔦",
         "遮住道光",
         "就係",
-        "出咗貨"
+        "出咗貨",
+        "scene:lab2-beam"
       ]
     ],
     "say": "今日拆咗汽水機：收錢器認錢，彈弓轉一圈跌一罐，道光確認出貨。下次買汽水，記得睇下！",
-    "bye": "下堂見！下次拆雪櫃！",
+    "bye": "下堂見！下次 Jessica 做醫生，幫雪櫃睇病！",
     "badge": "機械研究員卡 第 2 張"
   },
   "analysis": {
@@ -420,7 +608,7 @@
     "maxAnswers": 3,
     "language": "yue",
     "sttLanguage": "yue",
-    "outline": "日常機械研究所第 2 堂：汽水機。收錢器量硬幣大細同重量認錢，錢入錢箱，找錢由找錢筒出。每格貨架有條螺旋彈弓，後面有馬達；撳 B2，主機板只叫 B2 馬達轉一圈，每罐向前一格，最前一罐跌落出貨口。出貨口有道光（出貨感應器），汽水跌過遮住道光，部機就知出咗貨；冇遮住即係卡住，會再轉。機底有壓縮機令飲品凍。汽水七蚊，俾十蚊找三蚊。",
+    "outline": "日常機械研究所第 2 堂：汽水機。收錢器量硬幣大細同重量認錢，錢入錢箱，找錢由找錢筒出。每格貨架有條螺旋彈弓，後面有馬達；撳 B2，主機板只叫 B2 馬達轉一圈，每罐向前一格，最前一罐跌落出貨口。出貨口有道光（出貨感應器），汽水跌過遮住道光，部機就知出咗貨；冇遮住即係卡住，會再轉。機底有壓縮機令飲品凍。汽水七蚊，俾十蚊找三蚊。故事：Ryan 買汽水卡住咗，想踢部機，Chris 阻止佢，因為部機會冧；Uncle Tommy 將佢縮細，佢入部機度俾收錢器量，再同汽水排隊，一齊跌出嚟。汽水卡住要打部機上面嘅電話搵人，唔好搖、唔好踢、唔好伸手入去。",
     "audience": "Hong Kong learners of every age, from school kids to grandparents; speak plain, warm, playful Cantonese in short sentences, and never call them children",
     "leadIns": [
       "哦，有研究員舉手！等我聽下你嘅問題。",
