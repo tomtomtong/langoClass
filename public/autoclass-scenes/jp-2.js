@@ -17,14 +17,14 @@ const hello = stage((p) => `${festival(p)}${stall(p, 800, 506)}${kid(p, "jessica
 (m) => { air(m); m.every(m.g, 5, (a, k) => { m.hop("jessica ryan", a, 28, 2); boom(m, "b1", a + 0.3, 330, 130); boom(m, "b2", a + 1.1, 560, 120); m.stars("sp", a, 16, 240); m.pose("tommy", a, k % 2 ? "teach" : "present"); m.pose("ryan", a + 2, k % 2 ? "approve" : "wave"); m.pose("jessica", a + 2, k % 2 ? "clap" : "wave"); }, 16); });
 
 // ---- The story --------------------------------------------------------------------------------------------------------------------------
-const s1 = tale("jp2-s1", (p) => `${festival(p)}${stall(p, 880, 506)}${[["g3", 660, "#4f9fe0"], ["g2", 560, "#f08aa8"], ["g1", 460, "#6cbf8a"]].map(([k, x, c]) => `<g id="${p}-${k}o">${guest(p, k, x, 508, c, 1.02, k === "g2" ? "#7a4a2a" : "#3a2a22")}${taiyaki(p, `${k}f`, x + 6, 250, 0.62, true)}</g>`).join("")}${kid(p, "jessica", 310, 512, 268, 4)}${kid(p, "ryan", 130, 512, 258, 4)}${ticket(p, "tk", 420, 226, 1.3, "四", true)}${qmark(p, 520, 260, 120)}
+const s1 = tale("jp2-s1", (p) => `${festival(p)}${stall(p, 880, 506)}${[["g3", 660, "#4f9fe0"], ["g2", 560, "#f08aa8"], ["g1", 460, "#6cbf8a"]].map(([k, x, c]) => `<g id="${p}-${k}o">${guest(p, k, x, 508, c, 1.02, k === "g2" ? "#7a4a2a" : "#3a2a22")}${taiyaki(p, `${k}f`, x + 6, 250, 0.62, true)}</g>`).join("")}${kid(p, "jessica", 310, 512, 268, 5)}${kid(p, "ryan", 130, 512, 258, 4)}${ticket(p, "tk", 420, 226, 1.3, "四", true)}${qmark(p, 520, 260, 120)}
   ${pills(p, [["n1", 690, 92, "いち！", RED, 54], ["n2", 690, 92, "に！", BLUE, 54], ["n3", 690, 92, "さん！", GREEN, 54], ["hm", 196, 186, "叫緊邊個？", PURPLE], ["us", 300, 190, "淨係我哋冇！", "#c96a12"], ["no", 440, 90, "四號！點讀？", PINK]])}${bits(p, "sp", 700, 280, 14, { size: 12 })}`,
 (m, T) => {
   air(m); m.set("qm", "opacity: 0", m.t.at); m.bob("g1 g2 g3", m.t.at, 5, 0.6);
   const served = (k, a, d = 620) => { m.pop(`${k}f`, a + 0.3, 1.6); m.hop(`${k}o`, a + 0.3, 18, 2); m.to(`${k}o`, `x: ${d}, duration: 1.5, ease: "sine.in"`, a + 1); };
   m.pose("tommy", T[0], "present"); m.pill("n1", T[0] + 0.3); served("g3", T[0] + 0.4);
   m.pose("ryan", T[1], "think"); m.pill("hm", T[1] + 0.2); m.feel("ryan", "q", T[1], T[2]); m.to("g1o g2o", "x: 90, duration: 0.6, ease: 'sine.inOut'", T[1] + 0.4);
-  m.off("hm n1", T[2]); m.pose("tommy", T[2], "teach"); m.pill("n2", T[2]); m.pop("g2f", T[2] + 0.1, 1.6); m.to("g2o", `x: 720, duration: 1.2, ease: "sine.in"`, T[2] + 0.5); m.off("n2", T[2] + 0.7, 0.1); m.pill("n3", T[2] + 0.8); m.pop("g1f", T[2] + 0.8, 1.6); m.to("g1o", `x: 800, duration: 1.4, ease: "sine.in"`, T[2] + 1.2);
+  m.off("hm n1", T[2]); m.pose("ryan", T[2], "oops"); m.pose("tommy", T[2], "teach"); m.pill("n2", T[2]); m.pop("g2f", T[2] + 0.1, 1.6); m.to("g2o", `x: 720, duration: 1.2, ease: "sine.in"`, T[2] + 0.5); m.off("n2", T[2] + 0.7, 0.1); m.pill("n3", T[2] + 0.8); m.pop("g1f", T[2] + 0.8, 1.6); m.to("g1o", `x: 800, duration: 1.4, ease: "sine.in"`, T[2] + 1.2);
   m.off("n3", T[3] + 0.3); m.pose("jessica", T[3], "shrug"); m.pill("us", T[3] + 0.2); m.feel("jessica", "sad", T[3], T[4]); m.shake("jessica", T[3] + 0.4, 7);
   m.off("us", T[4]); m.pose("ryan", T[4], "point"); m.hop("ryan", T[4], 18, 2); m.pop("tk", T[4] + 0.3, 1.5); m.pose("jessica", T[4], "listen");
   m.pose("jessica", T[5], "think"); m.pill("no", T[5] + 0.2); m.jolt("tk", T[5], 9, 5); m.pop("qm", T[5] + 1.2, 1.5);
@@ -37,7 +37,7 @@ const s2 = tale("jp2-s2", (p) => `${festival(p)}${stall(p, 860, 506)}${kid(p, "r
   m.pose("ryan", T[0], "proof"); [0, 1, 2].forEach((i) => { m.pop(`t${i}`, T[0] + 0.1 + i * 0.95, 1.5); m.hop("ryan", T[0] + 0.1 + i * 0.95, 14, 1); });
   m.pose("jessica", T[1], "listen"); m.pill("sh", T[1] + 0.1); [0, 1, 2].forEach((i) => m.to(`t${i}`, "opacity: 0.35, duration: 0.3", T[1] + 0.2)); m.pose("ryan", T[1], "oops");
   m.off("sh", T[2]); m.pose("tommy", T[2], "present"); m.hop("tommy", T[2], 16, 1); m.pill("yo", T[2] + 0.1); m.ring("r", T[2] + 0.1, 5); m.off("t0 t1 t2", T[2]);
-  m.pose("jessica", T[3], "show"); m.pop("tk", T[3], 1.6); m.hop("jessica", T[3], 46, 3); m.off("yo", T[3] + 0.3); m.pill("me", T[3] + 0.3); m.stars("sp", T[3] + 0.2, 22, 280); m.pose("ryan", T[3], "approve");
+  m.pose("jessica", T[3], "wave"); m.pop("tk", T[3], 1.6); m.hop("jessica", T[3], 46, 3); m.off("yo", T[3] + 0.3); m.pill("me", T[3] + 0.3); m.stars("sp", T[3] + 0.2, 22, 280); m.pose("ryan", T[3], "approve");
   m.off("me", T[4]); m.pose("tommy", T[4], "teach"); m.pop("ty", T[4] + 0.1, 1.5); m.off("tk", T[4]); m.to("ty", `x: -240, y: 40, duration: 1, ease: "sine.inOut"`, T[4] + 0.7); m.pill("hy", T[4] + 1.1); m.pop("pr", T[4] + 1.6, 1.4); m.pose("jessica", T[4] + 1.5, "clap");
   m.pose("jessica", T[5], "think"); m.feel("jessica", "q", T[5] + 0.4, T[6]); m.jolt("pr", T[5] + 0.2, 9, 5); m.pop("qm", T[5] + 1, 1.5); m.pose("ryan", T[5], "think");
   m.every(T[6] + 0.5, 3.6, (a) => { m.hop("qm", a, 20, 2); m.hop("ty", a + 0.6, 16, 2); m.jolt("pr", a + 1.4, 7, 4); m.still("pr", a + 2.2); }, 18);
@@ -49,9 +49,9 @@ const s3 = tale("jp2-s3", (p) => `${festival(p, { far: false })}${unc(p, 830, 29
 (m, T) => {
   air(m); m.bob("pg", m.t.at, 6, 0.6);
   m.pose("jessica", T[0], "shrug"); m.feel("jessica", "sad", T[0], T[1]); m.pop("fv", T[0] + 0.2, 1.5); m.pill("go", T[0] + 0.9);
-  m.off("fv go", T[1], 0.3); m.pose("ryan", T[1], "boast"); m.hop("ryan", T[1], 22, 2); m.jolt("ja", T[1] + 0.2, 13, 12); m.still("ja", T[1] + 1.3); m.pill("ju", T[1] + 1);
-  m.off("ju", T[2]); m.pose("jessica", T[2], "ready"); [0, 1, 2, 3, 4].forEach((i) => { const a = T[2] + 0.75 + i * 0.66; m.from(`c${i}`, `opacity: 1, x: ${300 - spot(i)[0]}, y: ${220 - spot(i)[1]}`, `opacity: 1, x: 0, y: 0, duration: 0.4, ease: "power2.out"`, a); m.to(`k${i}`, "opacity: 1, duration: 0.15", a + 0.3); });
-  m.pose("ryan", T[3], "point"); [5, 6, 7, 8, 9].forEach((i, k) => m.from(`c${i}`, `opacity: 1, x: ${300 - spot(i)[0]}, y: ${220 - spot(i)[1]}`, `opacity: 1, x: 0, y: 0, duration: 0.35, ease: "power2.out"`, T[3] + 0.1 + k * 0.22)); m.off("ct", T[3]); m.pill("te", T[3] + 1.4); m.hop("c0 c1 c2 c3 c4 c5 c6 c7 c8 c9", T[3] + 1.5, 16, 1);
+  m.off("fv go", T[1], 0.3); m.pose("ryan", T[1], "idea"); m.hop("ryan", T[1], 22, 2); m.jolt("ja", T[1] + 0.2, 13, 12); m.still("ja", T[1] + 1.3); m.pill("ju", T[1] + 1);
+  m.off("ju", T[2]); m.pose("jessica", T[2], "invite"); [0, 1, 2, 3, 4].forEach((i) => { const a = T[2] + 0.75 + i * 0.66; m.from(`c${i}`, `opacity: 1, x: ${300 - spot(i)[0]}, y: ${220 - spot(i)[1]}`, `opacity: 1, x: 0, y: 0, duration: 0.4, ease: "power2.out"`, a); m.to(`k${i}`, "opacity: 1, duration: 0.15", a + 0.3); });
+  m.pose("ryan", T[3], "point"); m.pose("jessica", T[3], "think"); [5, 6, 7, 8, 9].forEach((i, k) => m.from(`c${i}`, `opacity: 1, x: ${300 - spot(i)[0]}, y: ${220 - spot(i)[1]}`, `opacity: 1, x: 0, y: 0, duration: 0.35, ease: "power2.out"`, T[3] + 0.1 + k * 0.22)); m.off("ct", T[3]); m.pill("te", T[3] + 1.4); m.hop("c0 c1 c2 c3 c4 c5 c6 c7 c8 c9", T[3] + 1.5, 16, 1);
   m.off("te", T[4]); m.pose("tommy", T[4], "magic"); for (let i = 0; i < 10; i++) m.to(`c${i}`, `x: ${580 - spot(i)[0]}, y: ${346 - spot(i)[1]}, opacity: 0, duration: 0.5, ease: "power2.in"`, T[4] + 0.3); m.pop("hd", T[4] + 0.8, 1.6); m.stars("sp", T[4] + 0.8, 24, 260); m.pill("eq", T[4] + 1.2); m.pose("jessica", T[4] + 0.9, "clap");
   m.off("eq", T[5]); m.to("hd", "y: 60, scale: 0.6, svgOrigin: '580 346', duration: 0.5", T[5]); m.pop("ty", T[5] + 0.4, 1.5); m.pill("ok", T[5] + 0.7); m.hop("jessica ryan", T[5] + 0.3, 40, 3); m.pose("ryan", T[5], "approve"); m.pose("jessica", T[5] + 0.3, "show"); shower(m, T[5] + 0.4, 26); m.pose("tommy", T[5], "present");
   m.every(T[6] + 0.5, 4, (a) => { m.hop("ty", a, 18, 2); m.stars("sp", a + 0.8, 14, 220); m.hop("ryan", a + 1.6, 16, 1); }, 16);
@@ -64,9 +64,9 @@ const s4 = tale("jp2-s4", (p) => `${festival(p, { lanterns: false })}${SKYWARD.m
   m.pose("jessica", T[0], "invite"); m.pill("sh", T[0] + 0.2); cheerUp(m, "to", T[0] + 1.2); m.hop("to", T[0] + 1.2, 30, 3); m.pop("h1", T[0] + 1.3, 1.5);
   m.off("sh h1", T[1]); m.pose("ryan", T[1], "idea"); m.jolt("wh", T[1] + 0.3, 7, 5); m.off("wh", T[1] + 1, 0.1); [0, 1, 2].forEach((i) => m.from(`pc${i}`, `opacity: 1, x: ${[30, -100, -220][i]}, y: -200`, `opacity: 1, x: 0, y: 0, duration: 0.5, ease: "back.out(1.5)"`, T[1] + 1)); m.pill("sa", T[1] + 1.1);
   m.off("sa", T[2]); m.pose("tommy", T[2], "present"); m.hop("tommy", T[2], 18, 2); m.pill("rd", T[2] + 0.7); m.pose("jessica", T[2], "listen");
-  m.off("rd", T[3]); m.pill("n3", T[3] + 0.7); m.hop("jessica", T[3] + 0.7, 22, 1); m.pose("jessica", T[3], "ready");
-  m.off("n3", T[4], 0.1); m.pill("n2", T[4] + 0.05); m.hop("ryan", T[4], 22, 1); m.pose("ryan", T[4], "proof");
-  m.off("n2", T[5], 0.1); m.pill("n1", T[5] + 0.05); m.off("n1", T[5] + 0.85, 0.15);
+  m.off("rd", T[3]); m.pill("n3", T[3] + 0.7); m.hop("jessica", T[3] + 0.7, 22, 1); m.pose("jessica", T[3], "wave");
+  m.off("n3", T[4], 0.1); m.pill("n2", T[4] + 0.05); m.hop("ryan", T[4], 22, 1); m.pose("ryan", T[4], "point");
+  m.pose("jessica", T[5], "show"); m.off("n2", T[5], 0.1); m.pill("n1", T[5] + 0.05); m.off("n1", T[5] + 0.85, 0.15);
   const show = (a, s = 0.34) => SKYWARD.forEach(([k, x, y], i) => { boom(m, k, a + i * s, x, y); m.from("gl", "opacity: 0.3", "opacity: 0, duration: 0.5", a + i * s); });
   show(T[5] + 0.9); m.pose("jessica", T[5] + 0.9, "clap"); m.hop("jessica to ryan", T[5] + 1, 34, 3); m.pose("ryan", T[5] + 0.9, "wave"); m.pose("tommy", T[5] + 0.9, "magic");
   m.every(T[6] + 1.2, 2.5, (a, k) => { show(a, k % 2 ? 0.42 : 0.3); m.hop(["to", "jessica", "ryan"][k % 3], a + 0.4, 22, 2); }, 30);
